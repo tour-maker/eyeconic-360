@@ -34,6 +34,7 @@ let n = 0;
 for (const { t, v } of withImages) {
   await p.$eval(`[data-testid=node-colours][data-key="${t.id}/${v.id}"]`, (e) => e.click());
   await settle(p, 700);
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-testid=colour-item] .colour-thumb img')].every((i) => i.complete), null, { timeout: 20000 });
   const thumbs = await p.$$eval('[data-testid=colour-item] .colour-thumb', (els) => els.map((e) => ({ src: e.querySelector('img').getAttribute('src'), ok: e.querySelector('img').naturalWidth > 0, tag: e.querySelector('.thumb-dot')?.title })));
   const approved = v.palette.filter((c) => c.previewApproved);
   for (const c of approved) {
