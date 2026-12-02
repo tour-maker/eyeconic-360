@@ -33,7 +33,15 @@ function Flow({ nodes, edges, first, onNodeClick, onPaneClick, testId, children,
   }, [focus?.key]);
   // keep React Flow's own node state so it can measure cards (needed by the minimap)
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<CardNode>(nodes);
-  useEffect(() => setRfNodes(nodes), [nodes, setRfNodes]);
+  // keep each box's measured size across updates, so React Flow never hides boxes while it re-measures
+  useEffect(
+    () =>
+      setRfNodes((prev) => {
+        const seen = new Map(prev.map((n) => [n.id, n.measured]));
+        return nodes.map((n) => (seen.get(n.id) ? { ...n, measured: seen.get(n.id) } : n));
+      }),
+    [nodes, setRfNodes],
+  );
   return (
     <div className="canvas" data-testid={testId}>
       <ReactFlow

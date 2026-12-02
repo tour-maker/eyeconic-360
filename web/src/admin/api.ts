@@ -26,6 +26,9 @@ export const api = {
     call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),
   /** save a square WebP preview; returns the stored path (with a version tag) */
   savePreview: (path: string, image: string) => call<{ ok: true; storage: Storage; path: string }>('preview', 'POST', { path, image }),
+  previewBatch: (files: { path: string; image: string }[]) => call<{ ok: true; items: { path: string; sha: string | null }[] }>('preview-batch', 'POST', { files }),
+  previewCommit: (items: { path: string; sha: string | null }[], dataset: Dataset, message: string) =>
+    call<{ ok: true; storage: Storage }>('preview-commit', 'POST', { items, dataset, message }),
   aiPreview: (prompt: string) => call<{ ok: true; image: string }>('ai-preview', 'POST', { prompt }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
 };

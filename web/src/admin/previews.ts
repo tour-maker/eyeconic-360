@@ -71,6 +71,12 @@ export function placeholderWebp(d: Dataset, x: Target, libraryOf: (id: string) =
   return canvasWebp(drawSwatch({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${targetKey(x)}#${Date.now()}`, finish: v?.finishes[0], size: 512 }));
 }
 
+/** Make an AI preview image (512 px WebP data URL) without saving it. */
+export async function aiImage(d: Dataset, x: Target): Promise<string> {
+  const r = await api.aiPreview(promptFor(d, x));
+  return toSquareWebp(r.image);
+}
+
 /** Make and save a preview. Returns the stored path and whether it is a placeholder. */
 export async function generatePreview(d: Dataset, x: Target, ai: boolean, libraryOf: (id: string) => string | undefined): Promise<{ path: string; placeholder: boolean }> {
   let image: string;

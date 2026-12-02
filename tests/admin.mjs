@@ -105,7 +105,7 @@ const genFile = ROOT + 'studio/catalogue/previews/marble/italian.webp';
 check(existsSync(genFile) && existsSync(ROOT + 'web/public/studio/catalogue/previews/marble/italian.webp'), 'generated preview file missing');
 if (existsSync(genFile)) notes.push(`generated: studio/catalogue/previews/marble/italian.webp, ${Math.round(statSync(genFile).size / 1024)} KB`);
 const italianTag = await p.locator('[data-testid=node-variant][data-title="Italian"] .thumb-tag').textContent().catch(() => '');
-check(italianTag === (ai ? '' : 'Placeholder'), `Italian tag after generate: "${italianTag}"`);
+check(italianTag === (ai ? 'Not approved' : 'Placeholder'), `Italian tag after generate: "${italianTag}"`);
 await settle(p, 500);
 await p.screenshot({ path: OUT + 'admin-4-generated.png' });
 
@@ -130,7 +130,7 @@ if (existsSync(upFile)) {
   check(meta[0] === 512 && meta[1] === 512, `uploaded preview is ${meta.join('×')}, not 512×512`);
   notes.push(`uploaded: studio/catalogue/previews/marble/book-matched.webp, ${meta.join('×')}, ${Math.round(statSync(upFile).size / 1024)} KB`);
 }
-check(await p.locator('[data-testid=drawer] .thumb-tag').count() === 0, 'uploaded preview still marked placeholder');
+check(await p.textContent('[data-testid=preview-status]') === 'Approved', 'an uploaded preview should be Approved');
 await settle(p, 600);
 const broken = await p.$$eval('.node-thumb img, .preview-box img', (els) => els.filter((e) => e.complete && e.naturalWidth === 0).length);
 check(broken === 0, `${broken} preview images failed to load`);
@@ -143,8 +143,8 @@ await p.waitForFunction(() => document.querySelector('.admin-toast.ok')?.textCon
 const saved = JSON.parse(readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'));
 const m = saved.categories.find((c) => c.id === 'floor').types.find((t) => t.id === 'marble');
 const it = m.variants.find((v) => v.id === 'italian'), bm = m.variants.find((v) => v.id === 'book-matched');
-check(it.preview.startsWith('previews/marble/italian.webp') && it.previewPlaceholder === !ai, `dataset Italian preview: ${it.preview} ${it.previewPlaceholder}`);
-check(bm.preview.startsWith('previews/marble/book-matched.webp') && !bm.previewPlaceholder, `dataset Book-matched preview: ${bm.preview}`);
+check(it.preview.startsWith('previews/marble/italian.webp') && !!it.previewPlaceholder === !ai, `dataset Italian preview: ${it.preview} ${it.previewPlaceholder}`);
+check(bm.preview.startsWith('previews/marble/book-matched.webp') && !bm.previewPlaceholder && bm.previewApproved === true, `dataset Book-matched preview: ${bm.preview}`);
 check(readFileSync(ROOT + 'web/public/studio/catalogue/dataset.json', 'utf8') === readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'), 'web copy of dataset.json differs');
 notes.push(`dataset.json: italian.preview = ${it.preview}, book-matched.preview = ${bm.preview}`);
 

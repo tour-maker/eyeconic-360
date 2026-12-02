@@ -11,7 +11,7 @@ export interface Catalogue {
 }
 
 /** A colour of one variant. preview = square image path under /studio/catalogue/ (empty: a placeholder is drawn). */
-export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean }
+export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean }
 export interface Variant {
   id: string; name: string;
   /** short spec line, e.g. "Italian · Statuario look" */
@@ -19,6 +19,8 @@ export interface Variant {
   preview: string;
   /** true when the stored preview is a drawn placeholder, not a photo */
   previewPlaceholder?: boolean;
+  /** an admin approved this preview: bulk generation never replaces it */
+  previewApproved?: boolean;
   /** surface finish ids (polished, honed, matt ...) */
   finishes: string[];
   /** this variant's colours, in order */
@@ -28,7 +30,7 @@ export interface Variant {
 }
 export interface DataType {
   id: string; name: string; variants: Variant[];
-  prompt: string; preview: string; previewPlaceholder?: boolean;
+  prompt: string; preview: string; previewPlaceholder?: boolean; previewApproved?: boolean;
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
 export interface DataCategory {

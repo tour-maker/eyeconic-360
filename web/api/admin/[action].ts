@@ -11,6 +11,7 @@
 //   github - live, with GITHUB_TOKEN set: one commit to main per save, so Vercel redeploys (about a minute).
 //   readonly - live without GITHUB_TOKEN: can view, cannot save.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -83,7 +84,7 @@ async function readText(path: string, origin: string): Promise<string> {
 }
 
 /** Write several files at once: one commit on GitHub, plain files locally. */
-type OutFile = { path: string; content: string } | { path: string; base64: string };
+type OutFile = { path: string; content: string } | { path: string; base64: string } | { path: string; sha: string };
 async function writeFiles(files: OutFile[], message: string) {
   const m = mode();
   if (m === 'readonly') throw new HttpError(503, 'Saving on the live site needs GITHUB_TOKEN in the Vercel settings. You can still download the file.');
@@ -91,6 +92,7 @@ async function writeFiles(files: OutFile[], message: string) {
     for (const f of files) {
       const p = join(repoRoot(), f.path);
       await mkdir(dirname(p), { recursive: true });
+      if ('sha' in f) continue; // local batches are written when uploaded
       await writeFile(p, 'base64' in f ? Buffer.from(f.base64, 'base64') : f.content);
     }
     return;
@@ -99,6 +101,7 @@ async function writeFiles(files: OutFile[], message: string) {
   const parent = await gh(`/git/commits/${ref.object.sha}`);
   const entries = await Promise.all(
     files.map(async (f) => {
+      if ('sha' in f) return { path: f.path, mode: '100644', type: 'blob', sha: f.sha };
       if (!('base64' in f)) return { path: f.path, mode: '100644', type: 'blob', content: f.content };
       const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: f.base64, encoding: 'base64' }) });
       return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };
@@ -174,6 +177,32 @@ function checkDataset(d: any) {
       if (!typeIds.has(t)) fail(`${obj} in ${room} uses type "${t}", which no longer exists. Keep that type or map the object to another one.`);
 }
 
+// ---------- previews ----------
+const PREVIEW_PATH = /^previews\/[a-z0-9-]+(\/[a-z0-9_-]+){0,2}\.webp$/;
+function previewBase64(path: unknown, image: unknown): string {
+  if (typeof path !== 'string' || !PREVIEW_PATH.test(path)) throw new HttpError(400, 'Bad preview path.');
+  const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
+  if (!m) throw new HttpError(400, 'Send the preview as a WebP image.');
+  if (m[1].length > 1_400_000) throw new HttpError(413, 'That preview is too large (max 1 MB).');
+  return m[1];
+}
+const aiOn = () => !!process.env.AI_IMAGE_KEY || (process.env.AI_IMAGE_MOCK === '1' && !process.env.VERCEL);
+
+/** Test only (AI_IMAGE_MOCK=1 on this computer): a flat PNG in the prompt's colour instead of a paid AI call. */
+function mockPng(prompt: string): string {
+  const hex = /#([0-9a-fA-F]{6})/.exec(prompt)?.[1] ?? '9a8f80';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const W = 64;
+  const raw = Buffer.alloc((W * 3 + 1) * W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = y * (W * 3 + 1) + 1 + x * 3; const k = 0.85 + 0.15 * ((x + y) / (2 * W)); raw[o] = r * k; raw[o + 1] = g * k; raw[o + 2] = b * k; }
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf: Buffer) => { let c = 0xffffffff; for (const v of buf) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type: string, data: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
 // ---------- handler ----------
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -193,12 +222,12 @@ async function handle(req: Request): Promise<Response> {
       return json({ error: 'Wrong password.' }, 401);
     }
     const exp = String(Date.now() + SESSION_HOURS * 3600e3);
-    return json({ ok: true, storage: mode(), ai: !!process.env.AI_IMAGE_KEY }, 200, { 'Set-Cookie': cookie(`${exp}.${sign(exp)}`, SESSION_HOURS * 3600) });
+    return json({ ok: true, storage: mode(), ai: aiOn() }, 200, { 'Set-Cookie': cookie(`${exp}.${sign(exp)}`, SESSION_HOURS * 3600) });
   }
   if (action === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   if (action === 'session') {
     if (!sessionOk(req)) return json({ ok: false });
-    return json({ ok: true, storage: mode(), repo: mode() === 'github' ? REPO : null, ai: !!process.env.AI_IMAGE_KEY });
+    return json({ ok: true, storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() });
   }
   if (!sessionOk(req)) return json({ error: 'Please log in.' }, 401);
 
@@ -242,23 +271,58 @@ async function handle(req: Request): Promise<Response> {
   if (action === 'preview' && req.method === 'POST') {
     // Save one square preview image (WebP, made in the browser: AI result, upload or placeholder).
     const { path, image } = (await req.json()) as { path?: string; image?: string };
-    if (!path || !/^previews\/[a-z0-9-]+(\/[a-z0-9_-]+){0,2}\.webp$/.test(path)) return json({ error: 'Bad preview path.' }, 400);
-    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(image || '');
-    if (!m) return json({ error: 'Send the preview as a WebP image.' }, 400);
-    if (m[1].length > 1_400_000) return json({ error: 'That preview is too large (max 1 MB).' }, 413);
-    await writeFiles(
-      [{ path: `studio/catalogue/${path}`, base64: m[1] }, { path: `web/public/studio/catalogue/${path}`, base64: m[1] }],
-      `Preview ${path}`,
-    );
+    const b64 = previewBase64(path, image);
+    await writeFiles([{ path: `studio/catalogue/${path}`, base64: b64 }, { path: `web/public/studio/catalogue/${path}`, base64: b64 }], `Preview ${path}`);
     return json({ ok: true, storage: mode(), path: `${path}?v=${Date.now().toString(36)}` });
+  }
+
+  if (action === 'preview-batch' && req.method === 'POST') {
+    // Part of a bulk run: store up to 30 images, no commit yet. Locally the files are written now;
+    // on GitHub they become blobs, committed together by preview-commit.
+    const { files } = (await req.json()) as { files?: { path: string; image: string }[] };
+    if (!Array.isArray(files) || !files.length || files.length > 30) return json({ error: 'Send 1 to 30 previews.' }, 400);
+    const m = mode();
+    if (m === 'readonly') throw new HttpError(503, 'Saving on the live site needs GITHUB_TOKEN in the Vercel settings.');
+    const items: { path: string; sha: string | null }[] = [];
+    for (const f of files) {
+      const b64 = previewBase64(f.path, f.image);
+      if (m === 'local') {
+        await writeFiles([{ path: `studio/catalogue/${f.path}`, base64: b64 }, { path: `web/public/studio/catalogue/${f.path}`, base64: b64 }], '');
+        items.push({ path: f.path, sha: null });
+      } else {
+        const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64, encoding: 'base64' }) });
+        items.push({ path: f.path, sha: blob.sha });
+      }
+    }
+    return json({ ok: true, items });
+  }
+
+  if (action === 'preview-commit' && req.method === 'POST') {
+    // End of a bulk run: every image of the run plus dataset.json in ONE commit.
+    const { items, dataset, message } = (await req.json()) as { items?: { path: string; sha: string | null }[]; dataset?: any; message?: string };
+    if (!Array.isArray(items)) return json({ error: 'Missing items.' }, 400);
+    checkDataset(dataset);
+    const files: OutFile[] = [];
+    for (const it of items) {
+      if (!PREVIEW_PATH.test(it.path)) return json({ error: 'Bad preview path.' }, 400);
+      if (it.sha) files.push({ path: `studio/catalogue/${it.path}`, sha: it.sha }, { path: `web/public/studio/catalogue/${it.path}`, sha: it.sha });
+    }
+    const text = JSON.stringify(dataset, null, 2) + '\n';
+    files.push({ path: 'studio/catalogue/dataset.json', content: text }, { path: 'web/public/studio/catalogue/dataset.json', content: text });
+    await writeFiles(files, (message || `Generate ${items.length} previews`).slice(0, 120));
+    return json({ ok: true, storage: mode() });
   }
 
   if (action === 'ai-preview' && req.method === 'POST') {
     // Cloud AI image (OpenAI Images, commercial use allowed). The key stays on the server.
     const key = process.env.AI_IMAGE_KEY;
-    if (!key) return json({ error: 'No AI image key is set yet. Placeholders are shown instead.' }, 503);
+    if (!aiOn()) return json({ error: 'No AI image key is set yet. Placeholders are shown instead.' }, 503);
     const { prompt } = (await req.json()) as { prompt?: string };
     if (!prompt || prompt.length > 600) return json({ error: 'Missing prompt.' }, 400);
+    if (!key) {
+      await new Promise((r) => setTimeout(r, Number(process.env.AI_IMAGE_MOCK_MS || 700)));
+      return json({ ok: true, image: mockPng(prompt) });
+    }
     const res = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },

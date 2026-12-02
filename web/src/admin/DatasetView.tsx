@@ -10,7 +10,7 @@ import { api, savedMessage, type Storage } from './api';
 import { Canvas } from './Canvas';
 import { NODE_W, type CardNode } from './Card';
 import { packBlocks } from './layout';
-import { generatePreview, pickImage, targetKey, uploadPreview, type Target } from './previews';
+import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPreview, type Target } from './previews';
 
 export const MAX_TYPES = 4;
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
@@ -61,16 +61,51 @@ function findType(x: Dataset, id: string): { t: DataType; c: DataCategory; list:
 }
 const findVariant = (x: Dataset, t: string, v: string) => findType(x, t)?.t.variants.find((y) => y.id === v);
 
-function setPreview(x: Dataset, tg: Target, path: string, placeholder: boolean) {
+type PreviewItem = { preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean };
+type Status = 'approved' | 'placeholder' | 'ai';
+
+function itemOf(x: Dataset, tg: Target): PreviewItem | undefined {
   const t = findType(x, tg.t)?.t;
-  if (!t) return;
-  const item: { preview?: string; previewPlaceholder?: boolean } | undefined =
-    tg.kind === 'type' ? t : tg.kind === 'variant' ? t.variants.find((v) => v.id === tg.v) : t.variants.find((v) => v.id === tg.v)?.palette.find((c) => c.id === tg.c);
+  if (!t) return undefined;
+  return tg.kind === 'type' ? t : tg.kind === 'variant' ? t.variants.find((v) => v.id === tg.v) : t.variants.find((v) => v.id === tg.v)?.palette.find((c) => c.id === tg.c);
+}
+
+/** Point the dataset at a saved preview. Uploads are approved straight away; AI images wait for approval. */
+function setPreview(x: Dataset, tg: Target, path: string, status: Status) {
+  const item = itemOf(x, tg);
   if (!item) return;
   item.preview = path;
-  if (placeholder) item.previewPlaceholder = true;
+  if (status === 'placeholder') item.previewPlaceholder = true;
   else delete item.previewPlaceholder;
+  if (status === 'approved') item.previewApproved = true;
+  else delete item.previewApproved;
 }
+
+/** Label shown over a preview. */
+export const statusTag = (item: PreviewItem | undefined) =>
+  !item?.preview || item.previewPlaceholder ? 'Placeholder' : item.previewApproved ? 'Approved' : 'Not approved';
+
+/** What a bulk run may fill: no real image yet, and never an approved one. */
+const needsPreview = (item: PreviewItem) => !item.previewApproved && (!item.preview || !!item.previewPlaceholder);
+
+export type Scope = { kind: 'category'; id: string } | { kind: 'type'; id: string };
+
+export function targetsIn(d: Dataset, scope: Scope): Target[] {
+  const out: Target[] = [];
+  for (const c of d.categories)
+    for (const t of activeTypes(c)) {
+      if (scope.kind === 'category' ? c.id !== scope.id : t.id !== scope.id) continue;
+      if (needsPreview(t)) out.push({ kind: 'type', t: t.id });
+      for (const v of t.variants) {
+        if (needsPreview(v)) out.push({ kind: 'variant', t: t.id, v: v.id });
+        for (const k of v.palette) if (needsPreview(k)) out.push({ kind: 'colour', t: t.id, v: v.id, c: k.id });
+      }
+    }
+  return out;
+}
+
+const COST_PER_IMAGE = 0.04; // OpenAI gpt-image-1, 1024 px, medium quality (approximate, USD)
+const SECONDS_PER_IMAGE = 8; // with 3 at a time
 
 export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: ViewProps) {
   const [saving, setSaving] = useState(false);
@@ -79,7 +114,10 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const [openTypes, setOpenTypes] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState<{ key: number; ids: string[] }>();
   const [busy, setBusy] = useState<Set<string>>(new Set());
-  const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
+  const [bulk, setBulk] = useState<{ done: number; total: number; failed: number; label: string; phase: 'making' | 'saving' } | null>(null);
+  const [dialog, setDialog] = useState(false);
+  /** images made in a bulk run, shown before they are saved */
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
   const stopBulk = useRef(false);
   const dRef = useRef(d);
   dRef.current = d;
@@ -102,8 +140,9 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const setBusyKey = (k: string, on: boolean) => setBusy((b) => { const n = new Set(b); if (on) n.add(k); else n.delete(k); return n; });
 
   /** Generate (AI or placeholder) or upload one preview, then point the dataset at it. */
-  const runPreview = async (tg: Target, how: 'generate' | 'upload', quiet = false) => {
+  const runPreview = async (tg: Target, how: 'generate' | 'upload') => {
     const k = targetKey(tg);
+    if (how === 'generate' && itemOf(dRef.current, tg)?.previewApproved && !confirm('This preview is approved. Replace it with a new one?')) return;
     let file: File | null = null;
     if (how === 'upload') {
       file = await pickImage();
@@ -114,53 +153,73 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
       let path: string, placeholder = false;
       if (file) path = await uploadPreview(tg, file);
       else ({ path, placeholder } = await generatePreview(dRef.current, tg, ai, (id) => libraryOf.get(id)));
-      mutate((x) => setPreview(x, tg, path, placeholder));
-      if (!quiet)
-        notify(
-          file ? 'Image uploaded. Press Save to keep it in the dataset.'
-            : placeholder ? 'No AI key yet, so a new placeholder swatch was made and saved. Press Save to keep it.'
-              : 'AI preview saved. Press Save to keep it in the dataset.',
-          true,
-        );
+      mutate((x) => setPreview(x, tg, path, file ? 'approved' : placeholder ? 'placeholder' : 'ai'));
+      notify(
+        file ? 'Image uploaded and approved. Press Save to keep it in the dataset.'
+          : placeholder ? 'No AI key yet, so a new placeholder swatch was made and saved. Press Save to keep it.'
+            : 'AI preview saved. Approve it in the side panel, then press Save.',
+        true,
+      );
     } catch (e) {
       notify((e as Error).message);
-      throw e;
     } finally {
       setBusyKey(k, false);
     }
   };
-  const tryPreview = (tg: Target, how: 'generate' | 'upload') => runPreview(tg, how).catch(() => {});
+  const tryPreview = (tg: Target, how: 'generate' | 'upload') => { void runPreview(tg, how); };
+  const approve = (tg: Target, on: boolean) => mutate((x) => { const it = itemOf(x, tg); if (it?.preview && !it.previewPlaceholder) { if (on) it.previewApproved = true; else delete it.previewApproved; } });
 
-  const missing = useMemo(() => {
-    const out: Target[] = [];
-    for (const c of d.categories)
-      for (const t of activeTypes(c)) {
-        if (!t.preview) out.push({ kind: 'type', t: t.id });
-        for (const v of t.variants) {
-          if (!v.preview) out.push({ kind: 'variant', t: t.id, v: v.id });
-          for (const k of v.palette) if (!k.preview) out.push({ kind: 'colour', t: t.id, v: v.id, c: k.id });
-        }
-      }
-    return out;
-  }, [d]);
-
-  const generateAll = async () => {
-    if (!ai) return notify('Generate all needs the AI image key (AI_IMAGE_KEY on the server). Until then every box shows a drawn placeholder.');
-    const list = missing;
-    if (!confirm(`Generate ${list.length} previews with AI? This costs roughly $${Math.ceil(list.length * 0.04)} and takes a while. You can stop at any time.`)) return;
+  /**
+   * Bulk AI run over one category or one type. Images are made 3 at a time, uploaded in batches
+   * without committing, then saved with dataset.json in ONE commit (also when stopped part way).
+   */
+  const runBulk = async (scope: Scope, list: Target[], label: string) => {
     stopBulk.current = false;
-    setBulk({ done: 0, total: list.length });
+    setDialog(false);
+    setBulk({ done: 0, total: list.length, failed: 0, label, phase: 'making' });
+    const stamp = Date.now().toString(36);
+    const made: { tg: Target; path: string; image: string }[] = [];
     let i = 0, failed = 0;
     const worker = async () => {
       while (i < list.length && !stopBulk.current) {
         const tg = list[i++];
-        await runPreview(tg, 'generate', true).catch(() => { failed++; });
-        setBulk((b) => b && { ...b, done: b.done + 1 });
+        const k = targetKey(tg);
+        setBusyKey(k, true);
+        try {
+          const image = await aiImage(dRef.current, tg);
+          made.push({ tg, path: previewPath(tg), image });
+          setLocalPreviews((m) => ({ ...m, [k]: image }));
+        } catch {
+          failed++;
+        } finally {
+          setBusyKey(k, false);
+          setBulk((b) => b && { ...b, done: b.done + 1, failed });
+        }
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    setBulk(null);
-    notify(`${stopBulk.current ? 'Stopped. ' : ''}${failed ? `${failed} failed. ` : ''}Press Save to keep the new previews.`, !failed);
+    if (!made.length) {
+      setBulk(null);
+      notify(stopBulk.current ? 'Stopped before any image was made. Nothing saved.' : `No images were made (${failed} failed). Nothing saved.`);
+      return;
+    }
+    setBulk((b) => b && { ...b, phase: 'saving' });
+    try {
+      const items: { path: string; sha: string | null }[] = [];
+      for (let j = 0; j < made.length; j += 20) items.push(...(await api.previewBatch(made.slice(j, j + 20).map((m) => ({ path: m.path, image: m.image })))).items);
+      const next = structuredClone(dRef.current);
+      for (const m of made) setPreview(next, m.tg, `${m.path}?v=${stamp}`, 'ai');
+      const scopeName = scope.kind === 'category' ? label : `${label} type`;
+      const r = await api.previewCommit(items, next, `Generate ${made.length} AI previews for ${scopeName}`);
+      setD(() => next);
+      setDirty(false);
+      setLocalPreviews({});
+      notify(`${stopBulk.current ? 'Stopped. ' : ''}${made.length} previews saved in one ${r.storage === 'github' ? 'commit' : 'save'}${failed ? `, ${failed} failed` : ''}. Approve the good ones.`, !failed);
+    } catch (e) {
+      notify(`Saving the run failed: ${(e as Error).message}`);
+    } finally {
+      setBulk(null);
+    }
   };
 
   const toggleCat = (id: string) => {
@@ -214,7 +273,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           data: {
             kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
             subtitle: plural(t.variants.length, 'variant'),
-            thumb: <img src={tp.src} alt="" />, tag: tp.placeholder ? 'Placeholder' : undefined,
+            thumb: <img src={localPreviews[t.id] ?? tp.src} alt="" />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
             body: actions({ kind: 'type', t: t.id }),
             toggle: t.variants.length ? { open: tOpen, onClick: () => toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
             outputs: tOpen && t.variants.length > 0,
@@ -229,7 +288,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             id: `var:${key}`, type: 'card', position: { x: 0, y: 0 },
             data: {
               kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
-              thumb: <img src={vp.src} alt="" />, tag: vp.placeholder ? 'Placeholder' : undefined,
+              thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : statusTag(v),
               body: actions({ kind: 'variant', t: t.id, v: v.id }),
             },
           });
@@ -271,7 +330,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
       first: (blocks[0]?.nodes ?? []).map((n) => ({ id: n.id })),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, closedCats, openTypes, busy, libraryOf]);
+  }, [d, closedCats, openTypes, busy, libraryOf, localPreviews]);
 
   const onNode = (id: string) => {
     const i = id.indexOf(':');
@@ -308,28 +367,32 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     setSel({ kind: 'category', cat: id });
   };
   const sid = selId(sel);
-  const formProps = { d, mutate, notify, libraryOf, busy, onPreview: tryPreview };
+  const formProps = { d, mutate, notify, libraryOf, busy, onPreview: tryPreview, onApprove: approve };
 
   return (
     <div className="view">
       <Canvas nodes={nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n))} edges={edges} first={first} focus={focus} testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
         <div className="canvas-bar">
           <button className="abtn" onClick={addCategory} data-testid="add-category">Add category</button>
-          {bulk ? (
-            <>
-              <span className="status" role="status">Generating {bulk.done} of {bulk.total}</span>
-              <button className="abtn" onClick={() => { stopBulk.current = true; }}>Stop</button>
-            </>
-          ) : (
-            <button className="abtn" onClick={generateAll} title={ai ? '' : 'Needs AI_IMAGE_KEY on the server'} data-testid="generate-all">
-              Generate all missing <span className="count">{missing.length}</span>
-            </button>
+          {!bulk && (
+            <button className="abtn" onClick={() => setDialog(true)} data-testid="generate-all">Generate missing…</button>
           )}
           <span className="status">{!ai && !bulk ? 'No AI key yet: placeholders shown · ' : ''}{dirty ? 'Unsaved changes' : storage === 'readonly' ? 'Read only on the live site' : 'All changes saved'}</span>
           <button className="abtn" onClick={download}>Download JSON</button>
           <button className="abtn primary" onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving' : 'Save'}</button>
         </div>
+        {bulk && (
+          <div className="bulk" role="status" data-testid="bulk-progress">
+            <div className="bulk-text">
+              <strong>{bulk.phase === 'saving' ? 'Saving in one commit' : 'Generating previews'} · {bulk.label}</strong>
+              <span>{bulk.done} of {bulk.total}{bulk.failed ? ` · ${bulk.failed} failed` : ''}</span>
+            </div>
+            <div className="bulk-bar"><span style={{ width: `${(100 * bulk.done) / Math.max(1, bulk.total)}%` }} /></div>
+            <button className="abtn small" onClick={() => { stopBulk.current = true; setBulk((x) => x && { ...x, label: `${x.label} · stopping` }); }} disabled={bulk.phase === 'saving' || stopBulk.current} data-testid="bulk-stop">Stop</button>
+          </div>
+        )}
       </Canvas>
+      {dialog && <BulkDialog d={d} ai={ai} onClose={() => setDialog(false)} onStart={runBulk} />}
       {sel && (
         <aside className="drawer" data-testid="drawer">
           <button className="drawer-close" onClick={() => setSel(null)} aria-label="Close">×</button>
@@ -351,22 +414,80 @@ interface FormProps {
   libraryOf: Map<string, string>;
   busy: Set<string>;
   onPreview(tg: Target, how: 'generate' | 'upload'): void;
+  onApprove(tg: Target, on: boolean): void;
 }
 
-/** Preview image with Generate / Upload, used in the side panel. */
-function PreviewEdit({ src, placeholder, tg, busy, onPreview }: { src: string; placeholder: boolean; tg: Target; busy: Set<string>; onPreview: FormProps['onPreview'] }) {
+/** Pick ONE category or type, see the count and cost, confirm. */
+function BulkDialog({ d, ai, onClose, onStart }: { d: Dataset; ai: boolean; onClose(): void; onStart(scope: Scope, list: Target[], label: string): void }) {
+  const [value, setValue] = useState(`category:${d.categories[0]?.id ?? ''}`);
+  const [kind, id] = value.split(':') as ['category' | 'type', string];
+  const scope: Scope = { kind, id };
+  const list = targetsIn(d, scope);
+  const label = kind === 'category' ? d.categories.find((c) => c.id === id)?.name ?? id : findType(d, id)?.t.name ?? id;
+  let approved = 0;
+  for (const c of d.categories)
+    for (const t of activeTypes(c)) {
+      if (kind === 'category' ? c.id !== id : t.id !== id) continue;
+      if (t.previewApproved) approved++;
+      for (const v of t.variants) { if (v.previewApproved) approved++; for (const k of v.palette) if (k.previewApproved) approved++; }
+    }
+  const counts = { type: list.filter((x) => x.kind === 'type').length, variant: list.filter((x) => x.kind === 'variant').length, colour: list.filter((x) => x.kind === 'colour').length };
+  const mins = Math.ceil((list.length * SECONDS_PER_IMAGE) / 60);
+  const cost = `$${(list.length * COST_PER_IMAGE).toFixed(2)}`;
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Generate missing previews" onClick={(e) => e.stopPropagation()} data-testid="bulk-dialog">
+        <p className="badge">AI PREVIEWS</p>
+        <h2>Generate missing previews</h2>
+        <label>For
+          <select value={value} onChange={(e) => setValue(e.target.value)} data-testid="bulk-scope">
+            {d.categories.map((c) => (
+              <optgroup key={c.id} label={c.name}>
+                <option value={`category:${c.id}`}>All of {c.name}</option>
+                {activeTypes(c).map((t) => <option key={t.id} value={`type:${t.id}`}>{c.name} › {t.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <dl className="bulk-sum">
+          <div><dt>Images to make</dt><dd data-testid="bulk-count">{list.length}</dd></div>
+          <div><dt>Estimated cost</dt><dd data-testid="bulk-cost">{cost}</dd></div>
+          <div><dt>Time</dt><dd>about {mins} min</dd></div>
+        </dl>
+        <p className="hint">{counts.type} type, {counts.variant} variant and {counts.colour} colour previews that are empty or placeholders. {approved} approved {approved === 1 ? 'preview is' : 'previews are'} never touched. All images of this run are saved together in one commit at the end, also if you stop early.</p>
+        {!ai && <p className="hint warn" data-testid="bulk-no-key">AI_IMAGE_KEY is not set on the server, so nothing can be generated yet. Every box shows a drawn placeholder meanwhile.</p>}
+        <div className="row end">
+          <button className="abtn" onClick={onClose}>Cancel</button>
+          <button className="abtn primary" disabled={!ai || !list.length} onClick={() => onStart(scope, list, label)} data-testid="bulk-start">
+            {list.length ? `Generate ${list.length} for ${cost}` : 'Nothing to generate'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Preview image with Generate / Upload / Approve, used in the side panel. */
+function PreviewEdit({ src, item, tg, busy, onPreview, onApprove }: { src: string; item: PreviewItem; tg: Target; busy: Set<string>; onPreview: FormProps['onPreview']; onApprove: FormProps['onApprove'] }) {
   const b = busy.has(targetKey(tg));
+  const tag = statusTag(item);
+  const real = !!item.preview && !item.previewPlaceholder;
   return (
     <div className="preview-edit">
       <div className="preview-box">
         <img src={src} alt="" />
-        {placeholder && <span className="thumb-tag">Placeholder</span>}
+        <span className={`thumb-tag${tag === 'Approved' ? ' ok' : ''}`} data-testid="preview-status">{tag}</span>
       </div>
       <div className="row">
         <button className="abtn small" disabled={b} onClick={() => onPreview(tg, 'generate')} data-testid="drawer-generate">{b ? 'Working' : 'Generate preview'}</button>
         <button className="abtn small" disabled={b} onClick={() => onPreview(tg, 'upload')} data-testid="drawer-upload">Upload image</button>
+        {real && (
+          <button className={`abtn small${item.previewApproved ? '' : ' primary'}`} onClick={() => onApprove(tg, !item.previewApproved)} data-testid="drawer-approve">
+            {item.previewApproved ? 'Unapprove' : 'Approve'}
+          </button>
+        )}
       </div>
-      <p className="hint">Square, 512 px. Saved in studio/catalogue/{`previews/${targetKey(tg)}.webp`}.</p>
+      <p className="hint">Square, 512 px. Saved in studio/catalogue/{`previews/${targetKey(tg)}.webp`}. Approved previews are never replaced by Generate missing.</p>
     </div>
   );
 }
@@ -459,7 +580,7 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
   );
 }
 
-function TypeForm({ d, mutate, notify, libraryOf, busy, onPreview, typeId, onGone, onOpenVariant }: FormProps & { typeId: string; onGone(): void; onOpenVariant(v: string): void }) {
+function TypeForm({ d, mutate, notify, libraryOf, busy, onPreview, onApprove, typeId, onGone, onOpenVariant }: FormProps & { typeId: string; onGone(): void; onOpenVariant(v: string): void }) {
   const found = findType(d, typeId);
   const [variant, setVariant] = useState('');
   if (!found) return null;
@@ -479,7 +600,7 @@ function TypeForm({ d, mutate, notify, libraryOf, busy, onPreview, typeId, onGon
       <p className="badge">TYPE{archived ? ' · ARCHIVED' : ''}</p>
       <h2>{t.name}</h2>
       {used.length > 0 && <p className="hint">Used by {used.join(', ')}.</p>}
-      <PreviewEdit {...typePreview(t, libraryOf, 512)} tg={{ kind: 'type', t: t.id }} busy={busy} onPreview={onPreview} />
+      <PreviewEdit src={typePreview(t, libraryOf, 512).src} item={t} tg={{ kind: 'type', t: t.id }} busy={busy} onPreview={onPreview} onApprove={onApprove} />
       <label>Name<input value={t.name} onChange={(e) => edit((y) => { y.name = e.target.value; })} data-testid="field-name" /></label>
       <fieldset>
         <legend>Variants · {t.variants.length}</legend>
@@ -513,7 +634,7 @@ function TypeForm({ d, mutate, notify, libraryOf, busy, onPreview, typeId, onGon
   );
 }
 
-function VariantForm({ d, mutate, libraryOf, busy, onPreview, typeId, variantId, onGone, onOpen }: FormProps & { typeId: string; variantId: string; onGone(): void; onOpen(k: 'finish' | 'colours'): void }) {
+function VariantForm({ d, mutate, libraryOf, busy, onPreview, onApprove, typeId, variantId, onGone, onOpen }: FormProps & { typeId: string; variantId: string; onGone(): void; onOpen(k: 'finish' | 'colours'): void }) {
   const t = findType(d, typeId)?.t;
   const v = t?.variants.find((x) => x.id === variantId);
   if (!t || !v) return null;
@@ -522,7 +643,7 @@ function VariantForm({ d, mutate, libraryOf, busy, onPreview, typeId, variantId,
     <>
       <p className="badge">VARIANT · {t.name.toUpperCase()}</p>
       <h2>{v.name}</h2>
-      <PreviewEdit {...variantPreview(t, v, libraryOf, undefined, 512)} tg={{ kind: 'variant', t: t.id, v: v.id }} busy={busy} onPreview={onPreview} />
+      <PreviewEdit src={variantPreview(t, v, libraryOf, undefined, 512).src} item={v} tg={{ kind: 'variant', t: t.id, v: v.id }} busy={busy} onPreview={onPreview} onApprove={onApprove} />
       <label>Name<input value={v.name} onChange={(e) => edit((y) => { y.name = e.target.value; })} data-testid="field-name" /></label>
       <label>Spec line<input value={v.spec} placeholder="Italian · Statuario look" onChange={(e) => edit((y) => { y.spec = e.target.value; })} data-testid="field-spec" /></label>
       <div className="row">
@@ -620,7 +741,7 @@ function ColoursForm({ d, mutate, libraryOf, busy, onPreview, typeId, variantId 
             <li key={`${c.id}-${i}`} className="colour-item" data-testid="colour-item">
               <span className="colour-thumb">
                 <img src={pv.src} alt="" />
-                {pv.placeholder && <span className="thumb-dot" title="Placeholder" />}
+                <span className={`thumb-dot${statusTag(c) === 'Approved' ? ' ok' : statusTag(c) === 'Placeholder' ? '' : ' ai'}`} title={statusTag(c)} />
               </span>
               <div className="colour-fields">
                 <div className="list-row">
