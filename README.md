@@ -32,6 +32,7 @@ Vercel environment variables:
 - Variant: `{id, name, spec, preview, finishes: [...], palette: [{id, name, hex, preview}], libraries}`. `spec` is the short line under the name ("Italian · Statuario look"); `finishes` are ids from the global finish list; `palette` is this variant's own colour list, in visitor order.
 - `preview`: a square 512 px WebP in `studio/catalogue/previews/<type>.webp`, `<type>/<variant>.webp` or `<type>/<variant>/<colour>.webp` (path relative to `studio/catalogue/`). Empty means the browser draws a material swatch (marble, wood, fabric, paint ...) marked "placeholder"; `previewPlaceholder: true` marks a saved drawn swatch.
 - Global: `finishes` (gloss, matt ...), the colour library `palettes` (paint, wood, stone, fabric, metal, appliance), and `objectMap` (room object -> type).
+Ready-made images: `../.venv-ai/bin/python tools/import_previews.py <folder> <category>` (folder = type, file = variant; marked Approved; new types go to the category's archive when it already has 4). The Floor set from floor-previews.zip is imported; its AI prompts are in `studio/catalogue/previews/floor-PROMPTS.txt`.
 v1 files are upgraded once with `python3 tools/migrate_dataset_v2.py` (nothing is deleted). `tools/make_dataset.py` refuses to overwrite a v2 file.
 
 ## Admin panel (/admin)

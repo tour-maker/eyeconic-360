@@ -11,7 +11,7 @@
       "id": "satin",
       "name": "Satin",
       "contrast": 1.07,
-      "detail": 1.0
+      "detail": 1
     },
     {
       "id": "matt",
@@ -29,18 +29,18 @@
       "id": "honed",
       "name": "Honed",
       "contrast": 0.92,
-      "detail": 1.0
+      "detail": 1
     },
     {
       "id": "natural",
       "name": "Natural",
-      "contrast": 1.0,
+      "contrast": 1,
       "detail": 1.15
     },
     {
       "id": "textured",
       "name": "Textured",
-      "contrast": 1.0,
+      "contrast": 1,
       "detail": 1.8
     },
     {
@@ -442,7 +442,7 @@
               "id": "600-x-600",
               "name": "600 x 600",
               "spec": "600 × 600 mm · double charged",
-              "preview": "",
+              "preview": "previews/vitrified-tile/600-x-600.webp?v=6b106735",
               "finishes": [
                 "gloss",
                 "matt",
@@ -528,7 +528,8 @@
               ],
               "libraries": [
                 "stone"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "800-x-800",
@@ -718,7 +719,7 @@
               "id": "800-x-1600",
               "name": "800 x 1600",
               "spec": "800 × 1600 mm · slab look",
-              "preview": "",
+              "preview": "previews/vitrified-tile/800-x-1600.webp?v=6b106735",
               "finishes": [
                 "gloss",
                 "matt",
@@ -804,11 +805,106 @@
               ],
               "libraries": [
                 "stone"
-              ]
+              ],
+              "previewApproved": true
+            },
+            {
+              "id": "wood-look-plank",
+              "name": "Wood-look plank",
+              "spec": "Wood-look plank · natural oak tone",
+              "preview": "previews/vitrified-tile/wood-look-plank.webp?v=6b106735",
+              "finishes": [
+                "gloss",
+                "matt",
+                "satin",
+                "polished",
+                "honed",
+                "natural",
+                "textured"
+              ],
+              "palette": [
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB",
+                  "preview": ""
+                },
+                {
+                  "id": "statuario",
+                  "name": "Statuario marble",
+                  "hex": "#EDEBE6",
+                  "preview": ""
+                },
+                {
+                  "id": "beige_marble",
+                  "name": "Beige marble",
+                  "hex": "#D9C8AE",
+                  "preview": ""
+                },
+                {
+                  "id": "emperador",
+                  "name": "Emperador brown",
+                  "hex": "#6B5142",
+                  "preview": ""
+                },
+                {
+                  "id": "white_quartz",
+                  "name": "White quartz",
+                  "hex": "#EEECE7",
+                  "preview": ""
+                },
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white granite",
+                  "hex": "#D8D2C8",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_brown",
+                  "name": "Tan brown granite",
+                  "hex": "#5A3F33",
+                  "preview": ""
+                },
+                {
+                  "id": "black_granite",
+                  "name": "Black granite",
+                  "hex": "#2C2C2D",
+                  "preview": ""
+                },
+                {
+                  "id": "kota",
+                  "name": "Kota blue",
+                  "hex": "#6E7B7A",
+                  "preview": ""
+                },
+                {
+                  "id": "jaisalmer",
+                  "name": "Jaisalmer yellow",
+                  "hex": "#CFAE72",
+                  "preview": ""
+                },
+                {
+                  "id": "grey_tile",
+                  "name": "Grey large tile",
+                  "hex": "#A7A6A2",
+                  "preview": ""
+                },
+                {
+                  "id": "terrazzo",
+                  "name": "Ivory terrazzo",
+                  "hex": "#E2DACB",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
             }
           ],
           "prompt": "a {variant} vitrified tile, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "previews/vitrified-tile/600-x-600.webp?v=6b106735",
+          "previewApproved": true
         },
         {
           "id": "marble",
@@ -818,7 +914,7 @@
               "id": "italian",
               "name": "Italian",
               "spec": "Italian · Statuario look",
-              "preview": "",
+              "preview": "previews/marble/italian.webp?v=6b106735",
               "finishes": [
                 "polished",
                 "honed",
@@ -852,13 +948,14 @@
               ],
               "libraries": [
                 "stone"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "indian",
               "name": "Indian",
               "spec": "Indian · Makrana white",
-              "preview": "",
+              "preview": "previews/marble/indian.webp?v=6b106735",
               "finishes": [
                 "polished",
                 "honed",
@@ -892,13 +989,14 @@
               ],
               "libraries": [
                 "stone"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "book-matched",
               "name": "Book-matched",
               "spec": "Book-matched · mirrored veins",
-              "preview": "",
+              "preview": "previews/marble/book-matched.webp?v=6b106735",
               "finishes": [
                 "polished",
                 "honed",
@@ -932,11 +1030,13 @@
               ],
               "libraries": [
                 "stone"
-              ]
+              ],
+              "previewApproved": true
             }
           ],
           "prompt": "a {variant} marble, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "previews/marble/italian.webp?v=6b106735",
+          "previewApproved": true
         },
         {
           "id": "wooden-flooring",
@@ -946,7 +1046,7 @@
               "id": "laminate",
               "name": "Laminate",
               "spec": "Laminate · 8 mm, AC4",
-              "preview": "",
+              "preview": "previews/wooden-flooring/laminate.webp?v=6b106735",
               "finishes": [
                 "matt",
                 "satin",
@@ -1011,13 +1111,14 @@
               ],
               "libraries": [
                 "wood"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "engineered",
               "name": "Engineered",
               "spec": "Engineered · oak top layer",
-              "preview": "",
+              "preview": "previews/wooden-flooring/engineered.webp?v=6b106735",
               "finishes": [
                 "matt",
                 "satin",
@@ -1082,7 +1183,8 @@
               ],
               "libraries": [
                 "wood"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "solid-wood",
@@ -1159,7 +1261,7 @@
               "id": "herringbone",
               "name": "Herringbone",
               "spec": "Herringbone · oak blocks",
-              "preview": "",
+              "preview": "previews/wooden-flooring/herringbone.webp?v=6b106735",
               "finishes": [
                 "matt",
                 "satin",
@@ -1224,11 +1326,13 @@
               ],
               "libraries": [
                 "wood"
-              ]
+              ],
+              "previewApproved": true
             }
           ],
           "prompt": "a {variant} wooden flooring, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "previews/wooden-flooring/laminate.webp?v=6b106735",
+          "previewApproved": true
         },
         {
           "id": "granite",
@@ -1301,13 +1405,243 @@
               "libraries": [
                 "stone"
               ]
+            },
+            {
+              "id": "black-galaxy",
+              "name": "Black galaxy",
+              "spec": "Black Galaxy · gold speckles",
+              "preview": "previews/granite/black-galaxy.webp?v=6b106735",
+              "finishes": [
+                "polished",
+                "honed",
+                "natural"
+              ],
+              "palette": [
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white granite",
+                  "hex": "#D8D2C8",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_brown",
+                  "name": "Tan brown granite",
+                  "hex": "#5A3F33",
+                  "preview": ""
+                },
+                {
+                  "id": "black_granite",
+                  "name": "Black granite",
+                  "hex": "#2C2C2D",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
+            },
+            {
+              "id": "steel-grey",
+              "name": "Steel grey",
+              "spec": "Steel Grey · black and white speckles",
+              "preview": "previews/granite/steel-grey.webp?v=6b106735",
+              "finishes": [
+                "polished",
+                "honed",
+                "natural"
+              ],
+              "palette": [
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white granite",
+                  "hex": "#D8D2C8",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_brown",
+                  "name": "Tan brown granite",
+                  "hex": "#5A3F33",
+                  "preview": ""
+                },
+                {
+                  "id": "black_granite",
+                  "name": "Black granite",
+                  "hex": "#2C2C2D",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
+            },
+            {
+              "id": "tan-brown",
+              "name": "Tan brown",
+              "spec": "Tan Brown · deep brown, black speckles",
+              "preview": "previews/granite/tan-brown.webp?v=6b106735",
+              "finishes": [
+                "polished",
+                "honed",
+                "natural"
+              ],
+              "palette": [
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white granite",
+                  "hex": "#D8D2C8",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_brown",
+                  "name": "Tan brown granite",
+                  "hex": "#5A3F33",
+                  "preview": ""
+                },
+                {
+                  "id": "black_granite",
+                  "name": "Black granite",
+                  "hex": "#2C2C2D",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
             }
           ],
           "prompt": "a {variant} granite, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "previews/granite/black-galaxy.webp?v=6b106735",
+          "previewApproved": true
         }
       ],
-      "archived": []
+      "archived": [
+        {
+          "id": "kota-stone",
+          "name": "Kota stone",
+          "preview": "previews/kota-stone/kota-blue-honed.webp?v=6b106735",
+          "variants": [
+            {
+              "id": "kota-blue-honed",
+              "name": "Kota blue",
+              "spec": "Kota blue · honed, 600 × 600 mm",
+              "preview": "previews/kota-stone/kota-blue-honed.webp?v=6b106735",
+              "finishes": [
+                "honed",
+                "natural",
+                "polished"
+              ],
+              "palette": [
+                {
+                  "id": "kota",
+                  "name": "Kota blue",
+                  "hex": "#6E7B7A",
+                  "preview": ""
+                },
+                {
+                  "id": "jaisalmer",
+                  "name": "Jaisalmer yellow",
+                  "hex": "#CFAE72",
+                  "preview": ""
+                },
+                {
+                  "id": "grey_tile",
+                  "name": "Grey large tile",
+                  "hex": "#A7A6A2",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
+            },
+            {
+              "id": "kota-brown",
+              "name": "Kota brown",
+              "spec": "Kota brown · honed slabs",
+              "preview": "previews/kota-stone/kota-brown.webp?v=6b106735",
+              "finishes": [
+                "honed",
+                "natural",
+                "polished"
+              ],
+              "palette": [
+                {
+                  "id": "kota",
+                  "name": "Kota blue",
+                  "hex": "#6E7B7A",
+                  "preview": ""
+                },
+                {
+                  "id": "jaisalmer",
+                  "name": "Jaisalmer yellow",
+                  "hex": "#CFAE72",
+                  "preview": ""
+                },
+                {
+                  "id": "grey_tile",
+                  "name": "Grey large tile",
+                  "hex": "#A7A6A2",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
+            }
+          ],
+          "prompt": "a {variant} kota stone, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "previewApproved": true
+        },
+        {
+          "id": "terrazzo",
+          "name": "Terrazzo",
+          "preview": "previews/terrazzo/classic-ivory.webp?v=6b106735",
+          "variants": [
+            {
+              "id": "classic-ivory",
+              "name": "Classic ivory",
+              "spec": "Classic ivory · grey, black and tan chips",
+              "preview": "previews/terrazzo/classic-ivory.webp?v=6b106735",
+              "finishes": [
+                "polished",
+                "honed",
+                "matt"
+              ],
+              "palette": [
+                {
+                  "id": "terrazzo",
+                  "name": "Ivory terrazzo",
+                  "hex": "#E2DACB",
+                  "preview": ""
+                },
+                {
+                  "id": "white_quartz",
+                  "name": "White quartz",
+                  "hex": "#EEECE7",
+                  "preview": ""
+                },
+                {
+                  "id": "beige_marble",
+                  "name": "Beige marble",
+                  "hex": "#D9C8AE",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ],
+              "previewApproved": true
+            }
+          ],
+          "prompt": "a {variant} terrazzo, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "previewApproved": true
+        }
+      ]
     },
     {
       "id": "wall",
@@ -12252,7 +12586,7 @@
               "id": "wall-to-wall",
               "name": "Wall to wall",
               "spec": "Wall to wall · cut pile",
-              "preview": "",
+              "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
               "finishes": [
                 "natural",
                 "textured"
@@ -12333,7 +12667,8 @@
               ],
               "libraries": [
                 "fabric"
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "rug",
@@ -12508,10 +12843,187 @@
               "libraries": [
                 "fabric"
               ]
+            },
+            {
+              "id": "carpet-tiles-charcoal",
+              "name": "Carpet tiles",
+              "spec": "Carpet tiles · laid in alternating direction",
+              "preview": "previews/carpet/carpet-tiles-charcoal.webp?v=6b106735",
+              "finishes": [
+                "natural",
+                "textured"
+              ],
+              "palette": [
+                {
+                  "id": "ivory_boucle",
+                  "name": "Ivory boucle",
+                  "hex": "#E6DDCC",
+                  "preview": ""
+                },
+                {
+                  "id": "beige_linen",
+                  "name": "Beige linen",
+                  "hex": "#CFC1A8",
+                  "preview": ""
+                },
+                {
+                  "id": "grey_linen",
+                  "name": "Grey linen",
+                  "hex": "#9C9993",
+                  "preview": ""
+                },
+                {
+                  "id": "blush_velvet",
+                  "name": "Blush velvet",
+                  "hex": "#C9A196",
+                  "preview": ""
+                },
+                {
+                  "id": "mustard_velvet",
+                  "name": "Mustard velvet",
+                  "hex": "#B88A2E",
+                  "preview": ""
+                },
+                {
+                  "id": "rust_velvet",
+                  "name": "Rust velvet",
+                  "hex": "#9A4C30",
+                  "preview": ""
+                },
+                {
+                  "id": "emerald_velvet",
+                  "name": "Emerald velvet",
+                  "hex": "#1F5A45",
+                  "preview": ""
+                },
+                {
+                  "id": "forest_velvet",
+                  "name": "Forest velvet",
+                  "hex": "#2F4B3B",
+                  "preview": ""
+                },
+                {
+                  "id": "navy_velvet",
+                  "name": "Navy velvet",
+                  "hex": "#2E3B54",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_leather",
+                  "name": "Tan leather",
+                  "hex": "#93613B",
+                  "preview": ""
+                },
+                {
+                  "id": "cognac_leather",
+                  "name": "Cognac leather",
+                  "hex": "#7A4426",
+                  "preview": ""
+                },
+                {
+                  "id": "charcoal_wool",
+                  "name": "Charcoal wool",
+                  "hex": "#3E3F42",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "fabric"
+              ],
+              "previewApproved": true
+            },
+            {
+              "id": "plush-ivory",
+              "name": "Plush ivory",
+              "spec": "Plush · soft and thick",
+              "preview": "previews/carpet/plush-ivory.webp?v=6b106735",
+              "finishes": [
+                "natural",
+                "textured"
+              ],
+              "palette": [
+                {
+                  "id": "ivory_boucle",
+                  "name": "Ivory boucle",
+                  "hex": "#E6DDCC",
+                  "preview": ""
+                },
+                {
+                  "id": "beige_linen",
+                  "name": "Beige linen",
+                  "hex": "#CFC1A8",
+                  "preview": ""
+                },
+                {
+                  "id": "grey_linen",
+                  "name": "Grey linen",
+                  "hex": "#9C9993",
+                  "preview": ""
+                },
+                {
+                  "id": "blush_velvet",
+                  "name": "Blush velvet",
+                  "hex": "#C9A196",
+                  "preview": ""
+                },
+                {
+                  "id": "mustard_velvet",
+                  "name": "Mustard velvet",
+                  "hex": "#B88A2E",
+                  "preview": ""
+                },
+                {
+                  "id": "rust_velvet",
+                  "name": "Rust velvet",
+                  "hex": "#9A4C30",
+                  "preview": ""
+                },
+                {
+                  "id": "emerald_velvet",
+                  "name": "Emerald velvet",
+                  "hex": "#1F5A45",
+                  "preview": ""
+                },
+                {
+                  "id": "forest_velvet",
+                  "name": "Forest velvet",
+                  "hex": "#2F4B3B",
+                  "preview": ""
+                },
+                {
+                  "id": "navy_velvet",
+                  "name": "Navy velvet",
+                  "hex": "#2E3B54",
+                  "preview": ""
+                },
+                {
+                  "id": "tan_leather",
+                  "name": "Tan leather",
+                  "hex": "#93613B",
+                  "preview": ""
+                },
+                {
+                  "id": "cognac_leather",
+                  "name": "Cognac leather",
+                  "hex": "#7A4426",
+                  "preview": ""
+                },
+                {
+                  "id": "charcoal_wool",
+                  "name": "Charcoal wool",
+                  "hex": "#3E3F42",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "fabric"
+              ],
+              "previewApproved": true
             }
           ],
           "prompt": "a {variant} carpet, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
+          "previewApproved": true
         }
       ],
       "archived": []

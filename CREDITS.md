@@ -22,6 +22,6 @@ Sample room photos are flat crops of Poly Haven panoramas (CC0): Lythwood Lounge
 
 The 360Eye logo belongs to 360Eye. `brand/360eye-logo.svg` is a trace of the supplied PNG.
 Colour names in `dataset.json` are common descriptive names, not paint-brand shade names.
-Preview images: placeholders are drawn in the browser by our own code (`web/src/swatch.ts`), no third-party textures. AI previews (when `AI_IMAGE_KEY` is set) come from the OpenAI Images API; under OpenAI's terms the output belongs to us and can be used commercially. Uploaded previews must be images 360Eye owns or has licensed.
+Preview images: placeholders are drawn in the browser by our own code (`web/src/swatch.ts`), no third-party textures. AI previews (when `AI_IMAGE_KEY` is set) come from the OpenAI Images API; under OpenAI's terms the output belongs to us and can be used commercially. Uploaded previews must be images 360Eye owns or has licensed. The Floor previews (floor-previews.zip, 18 images) are computer-made material images supplied by the team; its README says no AI, no stock photos, free to use.
 
 Font licence note: the ITF Free Font License forbids modifying the font files (no subsetting or conversion) and redistributing them, for example in a public repository or font library. The files are used as downloaded and only served by our own site. Keep this repository private, or remove `web/src/fonts` before making it public. Licence text: `web/src/fonts/ITF-Free-Font-License.txt`.

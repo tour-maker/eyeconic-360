@@ -1,0 +1,21 @@
+FLOOR PREVIEW PROMPTS (for a photo-real AI image model, 1:1, 1024 px)
+Add to every prompt: "top-down close-up photo, even soft daylight, realistic texture, sharp detail, no furniture, no people, no text"
+
+carpet/carpet-tiles-charcoal.jpg  ->  charcoal carpet tiles laid in alternating direction
+carpet/plush-ivory.jpg  ->  plush ivory carpet, soft and thick
+carpet/wall-to-wall-beige.jpg  ->  wall-to-wall beige loop pile carpet
+granite/black-galaxy.jpg  ->  Black Galaxy granite floor, black with gold speckles, polished
+granite/steel-grey.jpg  ->  Steel Grey granite floor, grey with black and white speckles, polished
+granite/tan-brown.jpg  ->  Tan Brown granite floor, deep brown with black speckles, polished
+kota-stone/kota-blue-honed.jpg  ->  Kota blue stone floor, honed, blue-grey, 600x600 slabs
+kota-stone/kota-brown.jpg  ->  Kota brown stone floor, honed, warm brown slabs
+marble/book-matched-calacatta.jpg  ->  book-matched Calacatta marble floor, mirrored gold-grey veins, polished
+marble/indian-makrana-white.jpg  ->  Indian Makrana white marble floor, warm white, faint veins, polished
+marble/italian-statuario.jpg  ->  Italian Statuario marble floor, white with soft grey veins, polished
+terrazzo/classic-ivory.jpg  ->  ivory terrazzo floor with small grey, black and tan chips
+vitrified-tile/glossy-white-800x1600.jpg  ->  glossy white vitrified floor tiles, 800x1600 mm, thin light grout
+vitrified-tile/matt-grey-600x600.jpg  ->  matt grey vitrified floor tiles, 600x600 mm, thin grout
+vitrified-tile/wood-look-plank.jpg  ->  wood-look vitrified plank tiles, natural oak tone
+wooden-flooring/engineered-walnut.jpg  ->  engineered walnut wooden flooring, dark brown planks, satin
+wooden-flooring/herringbone-oak.jpg  ->  oak herringbone parquet flooring, natural matt
+wooden-flooring/laminate-natural-oak.jpg  ->  natural oak laminate wooden flooring, long planks, matt
