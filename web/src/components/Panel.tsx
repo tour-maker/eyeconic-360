@@ -99,13 +99,20 @@ export function Panel({ assets, data }: Props) {
 
   if (!obj && !area) {
     const n = room.objects.length;
+    const custom = room.id === 'custom';
     return (
       <aside className="panel" data-testid="panel" data-state="empty" data-snap={snap}>
         {handle}
         <div className="panel-head fade" key="empty">
-          <p className="eyebrow">{n} objects to change</p>
+          <p className="eyebrow">{custom ? 'Your own image' : `${n} objects to change`}</p>
           <h2>{room.name}</h2>
-          <p className="meta">Tap a pin on the photo to start.</p>
+          <p className="meta">{custom ? 'Draw around anything to change it.' : 'Tap a pin on the photo to start.'}</p>
+          {custom && (
+            <>
+              <button className="btn primary panel-cta" onClick={() => useStore.getState().setDrawMode(true)} data-testid="panel-start-drawing">Start drawing</button>
+              <p className="meta">Your file stays on this device.</p>
+            </>
+          )}
         </div>
         <div className="panel-body" ref={bodyRef}>
           <ul className="object-list">

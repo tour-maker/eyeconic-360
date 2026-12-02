@@ -10,7 +10,7 @@ cd web && npm run build && npx vite preview   # production build, studio only
 `web/.env` holds `ADMIN_PASSWORD` for the admin panel (git ignores this file).
 
 ## Deploy (Vercel)
-The Vercel project's root directory is `web/`. Every push to `main` on GitHub deploys automatically; `cd web && npx vercel --prod` also works.
+The Vercel project's root directory is `web/`. Live at https://eyeconic360.vercel.app (the old https://agneya-interior-studio.vercel.app redirects there). Deploy with `npx vercel --prod` from a clean export of the repo (see the commit-author note in the team's deploy notes); git auto-deploy needs the Vercel GitHub app to have access to the repo.
 Vercel environment variables:
 - `ADMIN_PASSWORD`: admin panel password.
 - `GITHUB_TOKEN` (optional): a GitHub fine-grained token with Contents read/write on this repo only. With it, admin saves become commits to `main` and the site redeploys in about a minute. Without it the live admin is read only (it can still download `dataset.json`).
@@ -19,7 +19,8 @@ Vercel environment variables:
 ## Visitor UI
 - Welcome screen at `/`; a design link opens straight into its room.
 - Pins (style C): 12 px red pin; on hover (desktop) or tap, a 1 px red line rises 44 px and a label card shows the object and its current choice. One label at a time on touch screens; labels flip at photo edges and never overlap. Changed objects get a green tick; the category filter fades other pins to 20%. Tab/Enter work on pins.
-- Fonts are bundled (no font service): Cormorant Garamond for headings, Manrope for UI.
+- Fonts are bundled (no font service): Gambetta for headlines, Switzer for UI and body (Fontshare, ITF Free Font License; keep the repo private, see CREDITS.md).
+- "Use your own" on the welcome screen: a photo (JPG/PNG/HEIC, up to 20 MB) or a PDF brochure (pick a page, crop the room). It opens as a room with no pins; draw with Outline or Brush, then Finish and Colour. Nothing is uploaded: the file stays in the visitor's browser and is not part of design links (the saved and shared image carries it). Test: `../.venv-ai/bin/python tests/make_fixtures.py && node tests/custom.mjs [url]`.
 - Desktop: rail + photo + 400 px panel. Tablet landscape: right drawer. Tablet portrait and phone: bottom sheet (peek / half / full).
 
 ## Brand

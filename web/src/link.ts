@@ -51,8 +51,10 @@ export async function encodeDesign(
   choices: Record<string, Record<string, Choice>>,
   data: StudioData,
 ): Promise<string> {
+  // a visitor's own photo stays on their device, so it is never part of a link
+  if (currentRoomId === 'custom') return '/';
   const parts: string[] = [];
-  const roomIds = [currentRoomId, ...Object.keys(choices).filter((r) => r !== currentRoomId)];
+  const roomIds = [currentRoomId, ...Object.keys(choices).filter((r) => r !== currentRoomId && r !== 'custom')];
   for (const roomId of roomIds) {
     const entries = Object.entries(choices[roomId] ?? {});
     if (!entries.length) continue;

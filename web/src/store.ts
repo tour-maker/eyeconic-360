@@ -10,8 +10,11 @@ const initialTheme = (): Theme => {
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
-/** A shape the visitor drew around something without a gold dot. */
-export interface DrawnArea { id: string; label: string; polygon: [number, number][] }
+/** A brush stroke in photo pixels: the painted area is every point within r of the line. */
+export interface Stroke { r: number; points: [number, number][] }
+/** An area the visitor drew themselves: an outline (polygon) and/or brush strokes. */
+export interface DrawnArea { id: string; label: string; polygon?: [number, number][]; strokes?: Stroke[] }
+export type DrawTool = 'outline' | 'brush';
 
 interface Step { roomId: string; objectId: string; before: Choice | undefined; after: Choice | undefined; label: string }
 
@@ -35,6 +38,7 @@ interface State {
   startedAt: string;
   compare: boolean;
   drawMode: boolean;
+  drawTool: DrawTool;
   takeHome: boolean;
   toast: string | null;
   /** true once a design link in the URL has been read */
@@ -52,6 +56,9 @@ interface State {
   addDrawn(area: DrawnArea): void;
   setCompare(on: boolean): void;
   setDrawMode(on: boolean): void;
+  setDrawTool(t: DrawTool): void;
+  /** open the visitor's own image (already registered in the loader as room "custom") */
+  openCustom(name: string): void;
   setTakeHome(on: boolean): void;
   notify(msg: string): void;
   newVisitor(): void;
@@ -78,6 +85,7 @@ export const useStore = create<State>((set, get) => ({
   startedAt: new Date().toISOString(),
   compare: false,
   drawMode: false,
+  drawTool: 'outline',
   takeHome: false,
   toast: null,
   ready: false,
@@ -127,6 +135,21 @@ export const useStore = create<State>((set, get) => ({
     const { roomId, drawn } = get();
     set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false });
   },
+  setDrawTool: (drawTool) => set({ drawTool }),
+  openCustom: (name) =>
+    set((s) => ({
+      rooms: [...s.rooms.filter((r) => r.id !== 'custom'), { id: 'custom', name }],
+      roomId: 'custom',
+      screen: 'room',
+      selectedId: null,
+      category: null,
+      compare: false,
+      drawMode: false,
+      choices: { ...s.choices, custom: {} },
+      drawn: { ...s.drawn, custom: [] },
+      undo: s.undo.filter((u) => u.roomId !== 'custom'),
+      redo: [],
+    })),
   setCompare: (on) => set({ compare: on, drawMode: false }),
   setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
   setTakeHome: (on) => set({ takeHome: on }),
@@ -137,6 +160,7 @@ export const useStore = create<State>((set, get) => ({
   },
   newVisitor: () =>
     set((s) => ({
+      rooms: s.rooms.filter((r) => r.id !== 'custom'),
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
       category: null,

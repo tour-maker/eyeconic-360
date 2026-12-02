@@ -7,8 +7,9 @@
 | Zustand | MIT | App state |
 | Vite, @vitejs/plugin-react, TypeScript | MIT / Apache 2.0 | Build |
 | qrcode-generator | MIT | QR code on the take-home screen |
-| Cormorant Garamond (@fontsource/cormorant-garamond) | SIL Open Font License 1.1 | Heading font, bundled with the site |
-| Manrope (@fontsource/manrope) | SIL Open Font License 1.1 | UI font, bundled with the site |
+| Gambetta (Indian Type Foundry, Fontshare) | ITF Free Font License 2.0: free for commercial use, self-hosting allowed | Headline font, bundled with the site (`web/src/fonts`, files unmodified) |
+| Switzer (Indian Type Foundry, Fontshare) | ITF Free Font License 2.0: free for commercial use, self-hosting allowed | UI and body font, bundled with the site (`web/src/fonts`, files unmodified) |
+| pdf.js (pdfjs-dist) | Apache 2.0 | Shows brochure pages in the browser ("Use your own"); loaded only when a PDF is chosen |
 | React Flow (@xyflow/react, @xyflow/system) | MIT | Admin node canvas |
 | d3-zoom, d3-drag, d3-selection and related d3 modules | ISC | Used inside React Flow (admin only) |
 | dagre (@dagrejs/dagre, @dagrejs/graphlib) | MIT | Admin auto-layout |
@@ -21,3 +22,5 @@ Sample room photos are flat crops of Poly Haven panoramas (CC0): Lythwood Lounge
 
 The 360Eye logo belongs to 360Eye. `brand/360eye-logo.svg` is a trace of the supplied PNG.
 Colour names in `dataset.json` are common descriptive names, not paint-brand shade names.
+
+Font licence note: the ITF Free Font License forbids modifying the font files (no subsetting or conversion) and redistributing them, for example in a public repository or font library. The files are used as downloaded and only served by our own site. Keep this repository private, or remove `web/src/fonts` before making it public. Licence text: `web/src/fonts/ITF-Free-Font-License.txt`.

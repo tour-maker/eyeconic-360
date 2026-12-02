@@ -4,37 +4,49 @@ import { maskFromBits, type MaskData, type RoomAssets } from '../loader';
 import { composite, pixelAudit, type LayerSpec } from '../render/compositor';
 import { changesPixels, describe, type StudioData } from '../data';
 import { LineIcon } from './CategoryBar';
-import { useStore } from '../store';
+import { useStore, type DrawnArea, type Stroke } from '../store';
 import type { Choice } from '../types';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
-const drawnMasks = new Map<string, MaskData>();
+const drawnMasks = new WeakMap<RoomAssets, Map<string, MaskData>>();
 
-export function maskForDrawn(assets: RoomAssets, id: string, polygon: [number, number][]): MaskData | null {
-  const key = `${assets.room.id}/${id}`;
-  let m = drawnMasks.get(key);
+/** 8-bit mask for a drawn area (outline and/or brush strokes), hard edge, cached per image. */
+export function maskForDrawn(assets: RoomAssets, area: DrawnArea): MaskData | null {
+  let cache = drawnMasks.get(assets);
+  if (!cache) drawnMasks.set(assets, (cache = new Map()));
+  let m = cache.get(area.id);
   if (!m) {
     const [w, h] = assets.room.size;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    polygon.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
+    ctx.fillStyle = ctx.strokeStyle = '#fff';
+    if (area.polygon && area.polygon.length >= 3) {
+      ctx.beginPath();
+      area.polygon.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const st of area.strokes ?? []) {
+      ctx.lineWidth = st.r * 2;
+      ctx.beginPath();
+      st.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      if (st.points.length === 1) ctx.lineTo(st.points[0][0] + 0.01, st.points[0][1]);
+      ctx.stroke();
+    }
     const px = ctx.getImageData(0, 0, w, h).data;
     const full = new Uint8Array(w * h);
     for (let i = 0; i < full.length; i++) full[i] = px[i * 4 + 3] >= 128 ? 1 : 0; // hard edge: no dithering
     m = maskFromBits(full, w, h) ?? undefined;
-    if (m) drawnMasks.set(key, m);
+    if (m) cache.set(area.id, m);
   }
   return m ?? null;
 }
 
-export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, drawn: { id: string; polygon: [number, number][] }[]): LayerSpec[] {
+export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, drawn: DrawnArea[]): LayerSpec[] {
   const specs: LayerSpec[] = [];
   for (const [objectId, choice] of Object.entries(choices)) {
     if (!changesPixels(choice)) continue; // a type/variant alone is recorded, not drawn
@@ -45,7 +57,7 @@ export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, 
       continue;
     }
     const area = drawn.find((d) => d.id === objectId);
-    const mask = area && maskForDrawn(assets, area.id, area.polygon);
+    const mask = area && maskForDrawn(assets, area);
     if (mask) specs.push({ objectId, layer: 100, mask, choice });
   }
   return specs;
@@ -65,6 +77,12 @@ export function Stage({ assets, data }: Props) {
   const drawMode = useStore((s) => s.drawMode);
   const select = useStore((s) => s.select);
   const addDrawn = useStore((s) => s.addDrawn);
+  const drawTool = useStore((s) => s.drawTool);
+  const setDrawTool = useStore((s) => s.setDrawTool);
+  const setDrawMode = useStore((s) => s.setDrawMode);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [cur, setCur] = useState<Stroke | null>(null);
+  const [brush, setBrush] = useState(36); // brush diameter on screen, px
   const [fit, setFit] = useState({ scale: 0, x: 0, y: 0 });
   const [view, setView] = useState({ zoom: 1, px: 0, py: 0 });
   const [slider, setSlider] = useState(0.5);
@@ -90,9 +108,10 @@ export function Stage({ assets, data }: Props) {
   useEffect(() => {
     setView({ zoom: 1, px: 0, py: 0 });
     setPoints([]);
-  }, [room.id]);
+    setStrokes([]);
+  }, [assets]);
 
-  useEffect(() => { if (!drawMode) setPoints([]); }, [drawMode]);
+  useEffect(() => { if (!drawMode) { setPoints([]); setStrokes([]); setCur(null); } }, [drawMode]);
 
   // redraw whenever choices change: only changed layers are rebuilt (layer cache), the rest are reused
   useEffect(() => {
@@ -150,22 +169,42 @@ export function Stage({ assets, data }: Props) {
   });
   const onPointerDown = (e: React.PointerEvent) => {
     if (compare) return;
+    if (drawMode && drawTool === 'brush') {
+      const [x, y] = toPhoto(e);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      setCur({ r: brush / 2 / scale, points: [[Math.round(x), Math.round(y)]] });
+      return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, px: view.px, py: view.py, moved: false, id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (cur) {
+      const [x, y] = toPhoto(e);
+      const [lx, ly] = cur.points[cur.points.length - 1];
+      if (Math.hypot(x - lx, y - ly) * scale >= 3) setCur({ ...cur, points: [...cur.points, [Math.round(x), Math.round(y)]] });
+      return;
+    }
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.moved && Math.hypot(dx, dy) > 8) d.moved = true;
     if (d.moved && view.zoom > 1) setView((v) => ({ ...v, ...clampPan(d.px + dx, d.py + dy, v.zoom) }));
   };
+  const canFinish = drawTool === 'brush' ? strokes.length > 0 : points.length >= 3;
   const finishPolygon = () => {
-    if (points.length < 3) return;
+    if (!canFinish) return;
     const n = drawn.length + 1;
-    addDrawn({ id: `area-${n}`, label: `Drawn area ${n}`, polygon: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
+    if (drawTool === 'brush') addDrawn({ id: `area-${n}`, label: `Drawn area ${n}`, strokes });
+    else addDrawn({ id: `area-${n}`, label: `Drawn area ${n}`, polygon: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
     setPoints([]);
+    setStrokes([]);
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    if (cur) {
+      setStrokes((st) => [...st, cur]);
+      setCur(null);
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved) return;
@@ -190,7 +229,7 @@ export function Stage({ assets, data }: Props) {
   };
 
   const selMask = selectedId
-    ? assets.masks.get(selectedId) ?? (() => { const d = drawn.find((a) => a.id === selectedId); return d ? maskForDrawn(assets, d.id, d.polygon) : null; })()
+    ? assets.masks.get(selectedId) ?? (() => { const d = drawn.find((a) => a.id === selectedId); return d ? maskForDrawn(assets, d) : null; })()
     : null;
 
   return (
@@ -224,7 +263,16 @@ export function Stage({ assets, data }: Props) {
               }}
             />
           )}
-          {drawMode && points.length > 0 && (
+          {drawMode && drawTool === 'brush' && (strokes.length > 0 || cur) && (
+            <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} data-testid="brush-preview">
+              <g className="brush-strokes">
+                {[...strokes, ...(cur ? [cur] : [])].map((st, i) => (
+                  <polyline key={i} points={st.points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: st.r * 2 }} />
+                ))}
+              </g>
+            </svg>
+          )}
+          {drawMode && drawTool === 'outline' && points.length > 0 && (
             <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
               <polygon points={points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: 2 / scale }} />
               {points.map(([x, y], i) => (
@@ -265,10 +313,30 @@ export function Stage({ assets, data }: Props) {
         )}
       </div>
       {drawMode && (
-        <div className="draw-help">
-          <span>{points.length < 3 ? 'Tap around the edge of anything' : 'Tap the first point, or press Done'}</span>
-          <button className="pill" onClick={() => setPoints((p) => p.slice(0, -1))} disabled={!points.length}>Back</button>
-          <button className="pill primary" onClick={finishPolygon} disabled={points.length < 3}>Done</button>
+        <div className="draw-help" data-testid="draw-help">
+          <div className="seg" role="group" aria-label="Drawing tool">
+            <button className={drawTool === 'outline' ? 'active' : ''} aria-pressed={drawTool === 'outline'} onClick={() => setDrawTool('outline')} data-testid="tool-outline">Outline</button>
+            <button className={drawTool === 'brush' ? 'active' : ''} aria-pressed={drawTool === 'brush'} onClick={() => setDrawTool('brush')} data-testid="tool-brush">Brush</button>
+          </div>
+          {drawTool === 'brush' ? (
+            <label className="brush-size">
+              <span className="sr-only">Brush size</span>
+              <input type="range" min={12} max={96} step={2} value={brush} onChange={(e) => setBrush(Number(e.target.value))} aria-label="Brush size" />
+            </label>
+          ) : (
+            <span className="draw-tip">{points.length < 3 ? 'Tap around the edge' : 'Tap the first point, or Done'}</span>
+          )}
+          <button className="pill" onClick={() => (drawTool === 'brush' ? setStrokes((st) => st.slice(0, -1)) : setPoints((p) => p.slice(0, -1)))} disabled={drawTool === 'brush' ? !strokes.length : !points.length}>Back</button>
+          <button className="pill primary" onClick={finishPolygon} disabled={!canFinish} data-testid="draw-done">Done</button>
+          <button className="icon-btn draw-close" onClick={() => setDrawMode(false)} aria-label="Stop drawing" data-testid="draw-cancel">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+      )}
+      {!drawMode && !compare && room.id === 'custom' && !drawn.length && (
+        <div className="draw-hint" data-testid="draw-hint">
+          <span>Draw around anything to change it</span>
+          <button className="pill primary" onClick={() => setDrawMode(true)} data-testid="start-drawing">Start drawing</button>
         </div>
       )}
     </div>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { CategoryBar } from './components/CategoryBar';
+import { CustomCard } from './components/CustomStart';
 import { Panel } from './components/Panel';
 import { Stage, layerSpecs } from './components/Stage';
 import { describe, type StudioData } from './data';
 import { decodeDesign, encodeDesign } from './link';
-import { DATA, loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, type RoomAssets } from './loader';
+import { DATA, loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
 import { composite } from './render/compositor';
 import { useStore } from './store';
 import type { Choice } from './types';
@@ -79,7 +80,12 @@ export function App() {
   return (
     <div className={`app${selectedId ? ' has-selection' : ''}`}>
       <TopBar rooms={rooms} />
-      {ready ? <CategoryBar room={assets.room} data={data} /> : <nav className="categories" />}
+      {ready && assets.room.id === 'custom' ? (
+        <div className="categories custom-bar" data-testid="custom-bar">
+          <span className="eyebrow">{assets.room.name}</span>
+          <span className="meta">Draw around anything to change it. Your file stays on this device.</span>
+        </div>
+      ) : ready ? <CategoryBar room={assets.room} data={data} /> : <nav className="categories" />}
       <main className="main">
         <section className="stage-col">
           {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><span>Opening room</span></div>}
@@ -127,6 +133,7 @@ function Welcome({ rooms }: { rooms: { id: string; name: string }[] }) {
             </span>
           </button>
         ))}
+        <CustomCard />
       </section>
     </main>
   );
@@ -208,6 +215,7 @@ function Toolbar() {
         onClick={() => {
           if (Object.keys(s.choices).length && !window.confirm('Start fresh for a new visitor? This clears all choices.')) return;
           s.newVisitor();
+          setCustomAssets(null);
           s.notify('Ready for the next visitor');
         }}
         data-testid="tool-new"
@@ -364,6 +372,7 @@ function TakeHome({ assets, data }: { assets: RoomAssets; data: StudioData }) {
             </div>
           </aside>
         </div>
+        {assets.room.id === 'custom' && <p className="meta link-text">Your photo stays on this device: it is in the saved image, and the link opens the studio.</p>}
         <p className="meta link-text" data-testid="design-link">{link}</p>
       </div>
     </div>
