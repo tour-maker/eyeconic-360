@@ -90,8 +90,16 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   ready: false,
 
+  // a visitor may tap Start (or open their own photo) before the data arrives: keep what they chose
   init: (data, rooms, roomId, choices) =>
-    set({ data, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true, screen: roomId ? 'room' : 'welcome' }),
+    set((s) => ({
+      data,
+      rooms: [...rooms, ...s.rooms.filter((r) => r.id === 'custom')],
+      roomId: roomId ?? (s.screen === 'room' && s.roomId ? s.roomId : rooms[0]?.id ?? ''),
+      choices: { ...choices, ...(s.choices.custom ? { custom: s.choices.custom } : {}) },
+      ready: true,
+      screen: roomId || s.screen === 'room' ? 'room' : 'welcome',
+    })),
   start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null }),
   setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
   select: (id) => set({ selectedId: id, drawMode: false }),

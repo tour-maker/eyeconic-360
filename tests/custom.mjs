@@ -63,7 +63,7 @@ for (const [name, opts] of [
     navigator.canShare = (d) => !!d;
     navigator.share = async (d) => { window.__shared = { text: d.text, files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })) }; };
   });
-  const p = await ctx.newPage();
+  let p = await ctx.newPage();
   const uploads = [];
   p.on('request', (r) => { if (r.method() !== 'GET') uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
@@ -130,7 +130,12 @@ for (const [name, opts] of [
   }
   await p.keyboard.press('Escape'); await settle(p);
 
-  // ---- 5-page brochure ----
+  // ---- 5-page brochure (fresh tab) ----
+  await p.close();
+  p = await ctx.newPage();
+  p.on('request', (r) => { if (r.method() !== 'GET') uploads.push(r.url()); });
+  p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+  p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
   await p.waitForSelector('[data-testid=custom-card]');
   await p.setInputFiles('[data-testid=file-pdf]', FIX + 'brochure.pdf');

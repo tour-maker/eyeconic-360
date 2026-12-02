@@ -23,6 +23,9 @@ export function App() {
   const selectedId = useStore((s) => s.selectedId);
   const [assets, setAssets] = useState<RoomAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // the welcome screen needs only the room list, so it shows before the catalogue and dataset arrive
+  const [index, setIndex] = useState<{ id: string; name: string }[] | null>(null);
+  const [isHome] = useState(() => location.pathname === '/' && !location.search);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -30,7 +33,9 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
-    Promise.all([loadStudioData(), loadRoomIndex()])
+    const idx = loadRoomIndex();
+    idx.then(setIndex).catch(() => {});
+    Promise.all([loadStudioData(), idx])
       .then(async ([d, r]) => {
         const design = await decodeDesign(new URL(location.href), r, d);
         init(d, r, design.roomId, design.choices);
@@ -73,8 +78,8 @@ export function App() {
   }, []);
 
   if (error) return <div className="fatal">The studio could not open: {error}</div>;
+  if (screen === 'welcome' && (data || isHome) && (rooms.length || index)) return <><Welcome rooms={rooms.length ? rooms : index!} /><Toast /></>;
   if (!data) return <div className="app-loading" aria-busy="true" />;
-  if (screen === 'welcome') return <><Welcome rooms={rooms} /><Toast /></>;
   const ready = assets && assets.room.id === roomId;
 
   return (
@@ -126,7 +131,7 @@ function Welcome({ rooms }: { rooms: { id: string; name: string }[] }) {
       <section className="welcome-rooms" aria-label="Rooms">
         {rooms.map((r, i) => (
           <button key={r.id} className="room-card" onClick={() => start(r.id)} data-testid={`welcome-room-${r.id}`} style={{ animationDelay: `${i * 80}ms` }}>
-            <img src={`${DATA}/rooms/${r.id}/thumb.webp`} alt="" width="800" height="600" loading={i ? 'lazy' : 'eager'} />
+            <img src={`${DATA}/rooms/${r.id}/thumb.webp`} alt="" width="800" height="600" loading={i ? 'lazy' : 'eager'} {...(i ? {} : { fetchpriority: 'high' })} />
             <span className="room-card-text">
               <span className="room-card-name">{r.name}</span>
               <span className="meta">{counts[r.id] ? `${counts[r.id]} objects to change` : ' '}</span>

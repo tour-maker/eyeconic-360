@@ -30,6 +30,7 @@
         files.forEach(function (f) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.href = base + f[0]; l.as = f[1];
+          if (f[1] === 'image') l.setAttribute('fetchpriority', 'high');
           if (f[1] === 'fetch') l.crossOrigin = 'anonymous';
           document.head.appendChild(l);
         });
