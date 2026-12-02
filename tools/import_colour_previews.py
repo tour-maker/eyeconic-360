@@ -3,9 +3,9 @@
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip            # dry run: table only
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip --apply    # save
 
-- Category, Type, Variant and colour are matched by name or id, ignoring case; hyphens and underscores
-  count as spaces ("book-matched" = "Book matched", "statuario_white.jpg" = "Statuario white").
-  If no exact match, a single colour whose name starts with the file name is accepted (shown as "prefix").
+- Names are matched by tools/names.py: case, "&"/"and", "×"/"x", hyphens/underscores, spaces, plurals and
+  `aliases` are ignored; finish words before a size are dropped for variants ("Glossy-800x1600" = 800 × 1600).
+  A single colour whose name starts with the file name is also accepted (shown as "prefix").
 - Archived types are matched too (marked "archived").
 - Nothing is ever created: unmatched categories, types, variants and colours are listed and skipped.
   Add them in /admin first, then run again.
@@ -28,21 +28,8 @@ BASES = [ROOT / 'studio/catalogue', ROOT / 'web/public/studio/catalogue']
 IMAGE = re.compile(r'\.(jpe?g|png|webp)$', re.I)
 
 
-def norm(s):
-    return re.sub(r'\s+', ' ', re.sub(r'[-_]+', ' ', s)).strip().lower()
-
-
-def find(items, name, allow_prefix=False):
-    """(item, how) by name or id; how = 'exact' | 'prefix' | None."""
-    n = norm(name)
-    hits = [x for x in items if n in (norm(x['name']), norm(x['id']))]
-    if len(hits) == 1:
-        return hits[0], 'exact'
-    if allow_prefix and not hits:
-        pre = [x for x in items if norm(x['name']).startswith(n + ' ') or norm(x['id']).startswith(n + ' ')]
-        if len(pre) == 1:
-            return pre[0], 'prefix'
-    return None, ('ambiguous' if len(hits) > 1 else None)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from names import find  # noqa: E402
 
 
 def files_in(src):
@@ -98,22 +85,23 @@ def main(argv):
             rows.append((path, 'UNMATCHED', f'type "{type_n}" in {cat["name"]} (not created; add it in /admin first)'))
             continue
         arch = ' (archived type)' if t not in active else ''
-        v, how = find(t['variants'], var_n)
+        v, vhow = find(t['variants'], var_n, allow_trim=True)
         if not v:
             rows.append((path, 'UNMATCHED', f'variant "{var_n}" of {t["name"]}'))
             continue
         c, how = find(v['palette'], colour_n, allow_prefix=True)
+        how = how if vhow == 'exact' else f'{how}, variant {vhow}'
         if not c:
             rows.append((path, 'UNMATCHED', f'colour "{colour_n}" in {t["name"]} › {v["name"]} (has: {", ".join(x["name"] for x in v["palette"])})'))
             continue
         target = f'{cat["name"]} › {t["name"]} › {v["name"]} › {c["name"]}'
-        rows.append((path, 'match' if how == 'exact' else 'match (prefix)', target + arch + (' · replaces approved image' if c.get('previewApproved') else '')))
+        rows.append((path, 'match' if how == 'exact' else f'match ({how})', target + arch + (' · replaces approved image' if c.get('previewApproved') else '')))
         matched.append((read, t, v, c))
 
     w = max([len(r[0]) for r in rows] + [4])
-    print(f'{"FILE".ljust(w)}  {"RESULT".ljust(14)}  TARGET / REASON')
+    print(f'{"FILE".ljust(w)}  {"RESULT".ljust(30)}  TARGET / REASON')
     for f, r, why in rows:
-        print(f'{f.ljust(w)}  {r.ljust(14)}  {why}')
+        print(f'{f.ljust(w)}  {r.ljust(30)}  {why}')
     un = sum(1 for r in rows if r[1] != 'match' and not r[1].startswith('match'))
     print(f'\n{len(matched)} matched, {un} unmatched or skipped.')
     if not apply:

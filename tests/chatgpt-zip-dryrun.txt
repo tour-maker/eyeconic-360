@@ -1,0 +1,127 @@
+FILE                                                   RESULT                          TARGET / REASON
+Bathroom/Bathroom tiles/Wall/green-zellige.jpg         match                           Bathroom › Bathroom tiles › Wall › Green zellige
+Bathroom/Bathroom tiles/Wall/grey-large.jpg            match                           Bathroom › Bathroom tiles › Wall › Grey large
+Bathroom/Bathroom tiles/Wall/white-subway.jpg          match                           Bathroom › Bathroom tiles › Wall › White subway
+Bathroom/Shower/Rain shower/black.jpg                  match                           Bathroom › Shower › Rain shower › Black
+Bathroom/Shower/Rain shower/brass.jpg                  match                           Bathroom › Shower › Rain shower › Brushed brass
+Bathroom/Shower/Rain shower/chrome.jpg                 match                           Bathroom › Shower › Rain shower › Chrome
+Bathroom/WC/Wall-hung/matte-black.jpg                  match                           Bathroom › WC › Wall hung › Matte black
+Bathroom/WC/Wall-hung/white.jpg                        match                           Bathroom › WC › Wall hung › Gloss white
+Bathroom/Wash basin/Counter-top/black.jpg              match                           Bathroom › Wash basin › Counter top › Black
+Bathroom/Wash basin/Counter-top/white.jpg              match                           Bathroom › Wash basin › Counter top › Gloss white
+Bedroom/Bed/Upholstered/beige.jpg                      match                           Bedroom › Bed › Upholstered › Beige
+Bedroom/Bed/Upholstered/grey.jpg                       match                           Bedroom › Bed › Upholstered › Grey
+Bedroom/Bed/Upholstered/navy.jpg                       match                           Bedroom › Bed › Upholstered › Navy
+Bedroom/Bed/Wooden/natural-oak.jpg                     match                           Bedroom › Bed › Wooden › Natural oak
+Bedroom/Bed/Wooden/walnut.jpg                          match                           Bedroom › Bed › Wooden › Walnut
+Bedroom/Bedside table/Drawer/walnut.jpg                match                           Bedroom › Bedside table › Drawer › Walnut
+Bedroom/Bedside table/Drawer/white.jpg                 match                           Bedroom › Bedside table › Drawer › White
+Bedroom/TV unit/Floating/walnut.jpg                    match                           Bedroom › TV unit › Floating › Walnut
+Bedroom/TV unit/Floating/white.jpg                     match                           Bedroom › TV unit › Floating › White
+Bedroom/Wardrobe/Sliding/sage.jpg                      match                           Bedroom › Wardrobe › Sliding › Sage
+Bedroom/Wardrobe/Sliding/walnut.jpg                    match                           Bedroom › Wardrobe › Sliding › Walnut
+Bedroom/Wardrobe/Sliding/white-gloss.jpg               match                           Bedroom › Wardrobe › Sliding › White gloss
+Ceiling/False ceiling/Coffered/beige.jpg               match                           Ceiling › False ceiling › Coffered › Beige
+Ceiling/False ceiling/Coffered/white.jpg               match                           Ceiling › False ceiling › Coffered › White
+Ceiling/False ceiling/Cove-lit/warm-white.jpg          match                           Ceiling › False ceiling › Cove-lit › Warm white
+Ceiling/False ceiling/Cove-lit/white.jpg               match                           Ceiling › False ceiling › Cove-lit › White
+Ceiling/Plain/Flat/warm-white.jpg                      match                           Ceiling › Plain ceiling › Flat › Warm white
+Ceiling/Plain/Flat/white.jpg                           match                           Ceiling › Plain ceiling › Flat › White
+Ceiling/Wooden ceiling/Slats/oak.jpg                   match                           Ceiling › Wooden ceiling › Slats › Natural oak
+Ceiling/Wooden ceiling/Slats/walnut.jpg                match                           Ceiling › Wooden ceiling › Slats › Walnut
+Curtains & rugs/Blinds/Roller/beige.jpg                match                           Curtains & rugs › Blinds › Roller › Beige
+Curtains & rugs/Blinds/Roller/white.jpg                match                           Curtains & rugs › Blinds › Roller › White
+Curtains & rugs/Blinds/Roman/grey.jpg                  match                           Curtains & rugs › Blinds › Roman › Grey
+Curtains & rugs/Blinds/Roman/linen.jpg                 match                           Curtains & rugs › Blinds › Roman › Linen
+Curtains & rugs/Carpet & rugs/Rug/beige-jute.jpg       match                           Curtains & rugs › Carpet & rugs › Rug › Beige jute
+Curtains & rugs/Carpet & rugs/Rug/grey-wool.jpg        match                           Curtains & rugs › Carpet & rugs › Rug › Grey wool
+Curtains & rugs/Carpet & rugs/Rug/persian-red.jpg      match                           Curtains & rugs › Carpet & rugs › Rug › Persian red
+Curtains & rugs/Curtains/Blackout/beige.jpg            match                           Curtains & rugs › Curtains › Blackout › Beige
+Curtains & rugs/Curtains/Blackout/charcoal.jpg         match                           Curtains & rugs › Curtains › Blackout › Charcoal
+Curtains & rugs/Curtains/Blackout/emerald.jpg          match                           Curtains & rugs › Curtains › Blackout › Emerald
+Curtains & rugs/Curtains/Sheer/ivory.jpg               match                           Curtains & rugs › Curtains › Sheer › Ivory
+Curtains & rugs/Curtains/Sheer/white.jpg               match                           Curtains & rugs › Curtains › Sheer › White
+Decor/Decor/Vase/terracotta.jpg                        match                           Decor › Decor › Vases › Terracotta
+Decor/Decor/Vase/white-ceramic.jpg                     match                           Decor › Decor › Vases › White ceramic
+Decor/Indoor plant/Floor plant/fiddle-leaf.jpg         match                           Decor › Indoor plant › Floor plant › Fiddle leaf
+Decor/Indoor plant/Floor plant/monstera.jpg            match                           Decor › Indoor plant › Floor plant › Monstera
+Decor/Mandir unit/Wall-mounted/teak.jpg                match                           Decor › Mandir unit › Wall mounted › Teak
+Decor/Mandir unit/Wall-mounted/white-marble.jpg        match                           Decor › Mandir unit › Wall mounted › White marble
+Decor/Wall art/Painting/abstract-neutral.jpg           match                           Decor › Wall art › Painting › Abstract neutral
+Decor/Wall art/Painting/landscape.jpg                  match                           Decor › Wall art › Painting › Landscape
+Electric/AC/Split/black.jpg                            match                           Electric › AC › Split › Black
+Electric/AC/Split/white.jpg                            match                           Electric › AC › Split › Gloss white
+Electric/Ceiling fan/3-blade/matte-black.jpg           match                           Electric › Ceiling fan › 3 blade › Matte black
+Electric/Ceiling fan/3-blade/white.jpg                 match                           Electric › Ceiling fan › 3 blade › Gloss white
+Electric/Ceiling fan/3-blade/wood.jpg                  match                           Electric › Ceiling fan › 3 blade › Wood
+Electric/Ceiling fan/With light/brass.jpg              match                           Electric › Ceiling fan › With light › Brushed brass
+Electric/Ceiling fan/With light/white.jpg              match                           Electric › Ceiling fan › With light › Gloss white
+Electric/Chandelier/Classic/brass.jpg                  match                           Electric › Chandelier › Classic › Brass
+Electric/Chandelier/Classic/crystal.jpg                match                           Electric › Chandelier › Classic › Crystal
+Electric/Chandelier/Modern/black.jpg                   match                           Electric › Chandelier › Modern › Black
+Electric/Chandelier/Modern/gold.jpg                    match                           Electric › Chandelier › Modern › Gold
+Electric/Pendant/Cluster/black.jpg                     match                           Electric › Pendant › Cluster › Black
+Electric/Pendant/Cluster/brass.jpg                     match                           Electric › Pendant › Cluster › Brushed brass
+Floor/Granite/Leather/Kashmir-white.jpg                match                           Floor › Granite › Leather › Kashmir white
+Floor/Marble/Indian/Udaipur-green.jpg                  match                           Floor › Marble › Indian › Udaipur green
+Floor/Marble/Italian/Statuario-white.jpg               match                           Floor › Marble › Italian › Statuario white
+Floor/Vitrified tile/Glossy-800x1600/white-marble.jpg  match (exact, variant alias)    Floor › Vitrified tile › 800 x 1600 › White marble
+Floor/Vitrified tile/Matt-600x600/grey-large-tile.jpg  match (exact, variant alias)    Floor › Vitrified tile › 600 x 600 › Grey large tile
+Floor/Vitrified tile/Wood-look plank/natural-oak.jpg   match                           Floor › Vitrified tile › Wood-look plank › Natural oak
+Floor/Vitrified tile/Wood-look plank/walnut.jpg        match                           Floor › Vitrified tile › Wood-look plank › Walnut
+Floor/Wooden flooring/Engineered/oak.jpg               match                           Floor › Wooden flooring › Engineered › Natural oak
+Floor/Wooden flooring/Engineered/teak.jpg              match                           Floor › Wooden flooring › Engineered › Teak
+Floor/Wooden flooring/Engineered/walnut.jpg            match                           Floor › Wooden flooring › Engineered › Walnut
+Floor/Wooden flooring/Herringbone/natural-oak.jpg      match                           Floor › Wooden flooring › Herringbone › Natural oak
+Floor/Wooden flooring/Herringbone/walnut.jpg           match                           Floor › Wooden flooring › Herringbone › Walnut
+Floor/Wooden flooring/Laminate/light-ash.jpg           match                           Floor › Wooden flooring › Laminate › Light ash
+Floor/Wooden flooring/Laminate/natural-oak.jpg         match                           Floor › Wooden flooring › Laminate › Natural oak
+Floor/Wooden flooring/Laminate/smoked-oak.jpg          match                           Floor › Wooden flooring › Laminate › Smoked oak
+Furniture/Armchair/Lounge/oatmeal-linen.jpg            match                           Furniture › Armchair › Lounge › Oatmeal linen
+Furniture/Armchair/Lounge/rust-velvet.jpg              match                           Furniture › Armchair › Lounge › Rust velvet
+Furniture/Coffee table/Rectangular/black-granite.jpg   match                           Furniture › Coffee table › Rectangular › Black granite
+Furniture/Coffee table/Rectangular/oak.jpg             match                           Furniture › Coffee table › Rectangular › Natural oak
+Furniture/Coffee table/Round/walnut.jpg                match                           Furniture › Coffee table › Round › Walnut
+Furniture/Coffee table/Round/white-marble.jpg          match                           Furniture › Coffee table › Round › White marble
+Furniture/Dining table/6-seater/walnut.jpg             match                           Furniture › Dining table › 6 seater › Walnut
+Furniture/Dining table/6-seater/white-marble.jpg       match                           Furniture › Dining table › 6 seater › White marble
+Furniture/Sofa/3-seater/emerald-velvet.jpg             match                           Furniture › Sofa › 3 seater › Emerald velvet
+Furniture/Sofa/3-seater/grey-linen.jpg                 match                           Furniture › Sofa › 3 seater › Grey linen
+Furniture/Sofa/3-seater/ivory-boucle.jpg               match                           Furniture › Sofa › 3 seater › Ivory boucle
+Furniture/Sofa/L-shape/beige-linen.jpg                 match                           Furniture › Sofa › L-shape › Beige linen
+Furniture/Sofa/L-shape/navy-velvet.jpg                 match                           Furniture › Sofa › L-shape › Navy velvet
+Kitchen/Bar stool/Modern/black.jpg                     match                           Kitchen › Bar stool › Modern › Black
+Kitchen/Bar stool/Modern/walnut.jpg                    match                           Kitchen › Bar stool › Modern › Walnut
+Kitchen/Countertop/Granite/black-galaxy.jpg            match                           Kitchen › Countertop › Granite › Black galaxy
+Kitchen/Countertop/Granite/tan-brown.jpg               match                           Kitchen › Countertop › Granite › Tan brown granite
+Kitchen/Countertop/Quartz/black.jpg                    match                           Kitchen › Countertop › Quartz › Black
+Kitchen/Countertop/Quartz/white.jpg                    match                           Kitchen › Countertop › Quartz › White
+Kitchen/Fridge/Side-by-side/black.jpg                  match                           Kitchen › Fridge › Side by side › Black
+Kitchen/Fridge/Side-by-side/steel.jpg                  match                           Kitchen › Fridge › Side by side › Stainless steel
+Kitchen/Kitchen cabinets/Handle-less/sage.jpg          match                           Kitchen › Kitchen cabinets › Handleless › Sage
+Kitchen/Kitchen cabinets/Handle-less/walnut.jpg        match                           Kitchen › Kitchen cabinets › Handleless › Walnut
+Kitchen/Kitchen cabinets/Handle-less/white-gloss.jpg   match                           Kitchen › Kitchen cabinets › Handleless › White gloss
+Kitchen/Kitchen cabinets/Shaker/cream.jpg              match                           Kitchen › Kitchen cabinets › Shaker › Cream
+Kitchen/Kitchen cabinets/Shaker/navy.jpg               match                           Kitchen › Kitchen cabinets › Shaker › Navy
+Walls/Paint/Matt/sage.jpg                              match                           Wall › Paint › Matt › Sage
+Walls/Paint/Matt/terracotta.jpg                        match                           Wall › Paint › Matt › Terracotta
+Walls/Paint/Matt/warm-white.jpg                        match                           Wall › Paint › Matt › Warm white
+Walls/Paint/Satin/charcoal.jpg                         match                           Wall › Paint › Satin › Charcoal
+Walls/Paint/Satin/greige.jpg                           match                           Wall › Paint › Satin › Greige
+Walls/Paint/Satin/powder-blue.jpg                      match                           Wall › Paint › Satin › Powder blue
+Walls/Panelling/Fluted wood/natural-oak.jpg            match (exact, variant alias)    Wall › Panelling › Fluted › Natural oak
+Walls/Panelling/Fluted wood/natural-oak.jpg            match (exact, variant alias)    Wall › Panelling › Fluted › Natural oak
+Walls/Panelling/Fluted wood/walnut.jpg                 match (exact, variant alias)    Wall › Panelling › Fluted › Walnut
+Walls/Panelling/Moulding/beige.jpg                     match (exact, variant alias)    Wall › Panelling › Moulded › Beige
+Walls/Panelling/Moulding/white.jpg                     match (exact, variant alias)    Wall › Panelling › Moulded › White
+Walls/Panelling/Moulding/white.jpg                     match (exact, variant alias)    Wall › Panelling › Moulded › White
+Walls/Texture paint/Limewash/clay.jpg                  match                           Wall › Texture paint › Limewash › Clay
+Walls/Texture paint/Limewash/ivory.jpg                 match                           Wall › Texture paint › Limewash › Ivory
+Walls/Texture paint/Limewash/stone-grey.jpg            match                           Wall › Texture paint › Limewash › Stone grey
+Walls/Wallpaper/Botanical/beige.jpg                    match                           Wall › Wallpaper › Botanical › Beige
+Walls/Wallpaper/Botanical/green.jpg                    match                           Wall › Wallpaper › Botanical › Green
+Walls/Wallpaper/Geometric/gold.jpg                     match                           Wall › Wallpaper › Geometric › Gold
+Walls/Wallpaper/Geometric/grey.jpg                     match                           Wall › Wallpaper › Geometric › Grey
+
+123 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

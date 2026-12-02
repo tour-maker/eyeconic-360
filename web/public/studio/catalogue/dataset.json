@@ -529,7 +529,10 @@
               "libraries": [
                 "stone"
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "aliases": [
+                "Matt 600x600"
+              ]
             },
             {
               "id": "800-x-800",
@@ -806,7 +809,10 @@
               "libraries": [
                 "stone"
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "aliases": [
+                "Glossy 800x1600"
+              ]
             },
             {
               "id": "wood-look-plank",
@@ -893,6 +899,18 @@
                   "id": "terrazzo",
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
+                  "preview": ""
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53",
+                  "preview": ""
+                },
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29",
                   "preview": ""
                 }
               ],
@@ -1128,6 +1146,18 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                },
+                {
+                  "id": "wooden_flooring_light_ash",
+                  "name": "Light ash",
+                  "hex": "#D9CDBA",
+                  "preview": ""
+                },
+                {
+                  "id": "wooden_flooring_smoked_oak",
+                  "name": "Smoked oak",
+                  "hex": "#6B5743",
                   "preview": ""
                 }
               ],
@@ -2027,6 +2057,74 @@
               "libraries": [
                 "paint"
               ]
+            },
+            {
+              "id": "matt",
+              "name": "Matt",
+              "spec": "Matt · washable emulsion",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "satin",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "warm_white",
+                  "name": "Warm white",
+                  "hex": "#F1ECE2",
+                  "preview": ""
+                },
+                {
+                  "id": "sage",
+                  "name": "Sage",
+                  "hex": "#A3AD95",
+                  "preview": ""
+                },
+                {
+                  "id": "terracotta",
+                  "name": "Terracotta",
+                  "hex": "#A0624A",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "paint"
+              ]
+            },
+            {
+              "id": "satin",
+              "name": "Satin",
+              "spec": "Satin · soft sheen",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "satin",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "greige",
+                  "name": "Greige",
+                  "hex": "#B8AE9F",
+                  "preview": ""
+                },
+                {
+                  "id": "paint_powder_blue",
+                  "name": "Powder blue",
+                  "hex": "#B7CADB",
+                  "preview": ""
+                },
+                {
+                  "id": "charcoal",
+                  "name": "Charcoal",
+                  "hex": "#444647",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "paint"
+              ]
             }
           ],
           "prompt": "a {variant} paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -2575,6 +2673,39 @@
               "libraries": [
                 "paint"
               ]
+            },
+            {
+              "id": "limewash",
+              "name": "Limewash",
+              "spec": "Limewash · cloudy mineral",
+              "preview": "",
+              "finishes": [
+                "textured",
+                "matt"
+              ],
+              "palette": [
+                {
+                  "id": "ivory",
+                  "name": "Ivory",
+                  "hex": "#EDE3CF",
+                  "preview": ""
+                },
+                {
+                  "id": "texture_paint_clay",
+                  "name": "Clay",
+                  "hex": "#B47D62",
+                  "preview": ""
+                },
+                {
+                  "id": "texture_paint_stone_grey",
+                  "name": "Stone grey",
+                  "hex": "#9C9A94",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "paint"
+              ]
             }
           ],
           "prompt": "a {variant} texture paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -2992,6 +3123,18 @@
                   "id": "charcoal_wool",
                   "name": "Charcoal wool",
                   "hex": "#3E3F42",
+                  "preview": ""
+                },
+                {
+                  "id": "wallpaper_gold",
+                  "name": "Gold",
+                  "hex": "#C29E4E",
+                  "preview": ""
+                },
+                {
+                  "id": "wallpaper_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C",
                   "preview": ""
                 }
               ],
@@ -3415,6 +3558,34 @@
                 "paint",
                 "fabric"
               ]
+            },
+            {
+              "id": "botanical",
+              "name": "Botanical",
+              "spec": "Botanical · leaf print",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "textured"
+              ],
+              "palette": [
+                {
+                  "id": "wallpaper_green",
+                  "name": "Green",
+                  "hex": "#5F7F5A",
+                  "preview": ""
+                },
+                {
+                  "id": "wallpaper_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "paint",
+                "fabric"
+              ]
             }
           ],
           "prompt": "a {variant} wallpaper, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -3686,6 +3857,9 @@
                 "wood",
                 "paint",
                 "fabric"
+              ],
+              "aliases": [
+                "Fluted wood"
               ]
             },
             {
@@ -4208,12 +4382,27 @@
                   "name": "Charcoal wool",
                   "hex": "#3E3F42",
                   "preview": ""
+                },
+                {
+                  "id": "panelling_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                },
+                {
+                  "id": "panelling_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": ""
                 }
               ],
               "libraries": [
                 "wood",
                 "paint",
                 "fabric"
+              ],
+              "aliases": [
+                "Moulding"
               ]
             },
             {
@@ -5602,6 +5791,9 @@
           "prompt": "a {variant} wall tile, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "preview": ""
         }
+      ],
+      "aliases": [
+        "Walls"
       ]
     },
     {
@@ -6108,6 +6300,12 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                },
+                {
+                  "id": "armchair_oatmeal_linen",
+                  "name": "Oatmeal linen",
+                  "hex": "#CFC3AE",
                   "preview": ""
                 }
               ],
@@ -8440,6 +8638,24 @@
                   "name": "Wenge",
                   "hex": "#3A2B24",
                   "preview": ""
+                },
+                {
+                  "id": "bed_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": ""
+                },
+                {
+                  "id": "bed_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C",
+                  "preview": ""
+                },
+                {
+                  "id": "navy",
+                  "name": "Navy",
+                  "hex": "#36465A",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -8868,6 +9084,35 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "fabric",
+                "wood"
+              ]
+            },
+            {
+              "id": "wooden",
+              "name": "Wooden",
+              "spec": "Wooden · solid frame",
+              "preview": "",
+              "finishes": [
+                "natural",
+                "matt",
+                "satin"
+              ],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29",
+                  "preview": ""
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53",
                   "preview": ""
                 }
               ],
@@ -9675,6 +9920,36 @@
                 "paint",
                 "stone"
               ]
+            },
+            {
+              "id": "drawer",
+              "name": "Drawer",
+              "spec": "Drawer · 45 cm",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "satin",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29",
+                  "preview": ""
+                },
+                {
+                  "id": "bedside_table_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "wood",
+                "paint",
+                "stone"
+              ]
             }
           ],
           "prompt": "a {variant} bedside table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -10058,6 +10333,12 @@
                   "id": "olive_lacquer",
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
+                  "preview": ""
+                },
+                {
+                  "id": "wardrobe_white_gloss",
+                  "name": "White gloss",
+                  "hex": "#F5F5F2",
                   "preview": ""
                 }
               ],
@@ -10837,6 +11118,35 @@
                 "wood",
                 "paint"
               ]
+            },
+            {
+              "id": "floating",
+              "name": "Floating",
+              "spec": "Floating · wall hung",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "satin",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29",
+                  "preview": ""
+                },
+                {
+                  "id": "tv_unit_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "wood",
+                "paint"
+              ]
             }
           ],
           "prompt": "a {variant} tv unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -11055,6 +11365,12 @@
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
                   "preview": ""
+                },
+                {
+                  "id": "curtains_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -11262,6 +11578,18 @@
                   "id": "olive_lacquer",
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
+                  "preview": ""
+                },
+                {
+                  "id": "curtains_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": ""
+                },
+                {
+                  "id": "curtains_emerald",
+                  "name": "Emerald",
+                  "hex": "#1F6B52",
                   "preview": ""
                 }
               ],
@@ -11742,6 +12070,18 @@
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
                   "preview": ""
+                },
+                {
+                  "id": "blinds_linen",
+                  "name": "Linen",
+                  "hex": "#D8CFBF",
+                  "preview": ""
+                },
+                {
+                  "id": "blinds_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -12005,6 +12345,18 @@
                   "id": "olive_lacquer",
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
+                  "preview": ""
+                },
+                {
+                  "id": "blinds_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                },
+                {
+                  "id": "blinds_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
                   "preview": ""
                 }
               ],
@@ -12719,6 +13071,24 @@
                   "name": "Charcoal wool",
                   "hex": "#3E3F42",
                   "preview": ""
+                },
+                {
+                  "id": "carpet_beige_jute",
+                  "name": "Beige jute",
+                  "hex": "#C4AE86",
+                  "preview": ""
+                },
+                {
+                  "id": "carpet_grey_wool",
+                  "name": "Grey wool",
+                  "hex": "#8C8E90",
+                  "preview": ""
+                },
+                {
+                  "id": "carpet_persian_red",
+                  "name": "Persian red",
+                  "hex": "#8C2F2A",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -13260,6 +13630,62 @@
               "libraries": [
                 "metal"
               ]
+            },
+            {
+              "id": "classic",
+              "name": "Classic",
+              "spec": "Classic · arms and drops",
+              "preview": "",
+              "finishes": [
+                "brushed",
+                "polished",
+                "matt"
+              ],
+              "palette": [
+                {
+                  "id": "chandelier_brass",
+                  "name": "Brass",
+                  "hex": "#B8955A",
+                  "preview": ""
+                },
+                {
+                  "id": "chandelier_crystal",
+                  "name": "Crystal",
+                  "hex": "#E6ECEF",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "metal"
+              ]
+            },
+            {
+              "id": "modern",
+              "name": "Modern",
+              "spec": "Modern · clean lines",
+              "preview": "",
+              "finishes": [
+                "brushed",
+                "polished",
+                "matt"
+              ],
+              "palette": [
+                {
+                  "id": "chandelier_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
+                  "preview": ""
+                },
+                {
+                  "id": "chandelier_gold",
+                  "name": "Gold",
+                  "hex": "#C29E4E",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "metal"
+              ]
             }
           ],
           "prompt": "a {variant} chandelier, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -13390,6 +13816,12 @@
                   "id": "matte_black",
                   "name": "Matte black",
                   "hex": "#2A2A2B",
+                  "preview": ""
+                },
+                {
+                  "id": "pendant_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
                   "preview": ""
                 }
               ],
@@ -13622,6 +14054,12 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                },
+                {
+                  "id": "ceiling_fan_wood",
+                  "name": "Wood",
+                  "hex": "#8B5B34",
                   "preview": ""
                 }
               ],
@@ -14277,6 +14715,12 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                },
+                {
+                  "id": "ac_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
                   "preview": ""
                 }
               ],
@@ -17059,6 +17503,41 @@
                   "name": "Wenge",
                   "hex": "#3A2B24",
                   "preview": ""
+                },
+                {
+                  "id": "kitchen_cabinets_white_gloss",
+                  "name": "White gloss",
+                  "hex": "#F5F5F2",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "paint",
+                "wood"
+              ]
+            },
+            {
+              "id": "shaker",
+              "name": "Shaker",
+              "spec": "Shaker · framed doors",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "satin",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "navy",
+                  "name": "Navy",
+                  "hex": "#36465A",
+                  "preview": ""
+                },
+                {
+                  "id": "cream",
+                  "name": "Cream",
+                  "hex": "#EDE4D0",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -17156,6 +17635,18 @@
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
                   "preview": ""
+                },
+                {
+                  "id": "countertop_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                },
+                {
+                  "id": "countertop_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -17243,6 +17734,12 @@
                   "id": "terrazzo",
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
+                  "preview": ""
+                },
+                {
+                  "id": "countertop_black_galaxy",
+                  "name": "Black galaxy",
+                  "hex": "#1E1D1F",
                   "preview": ""
                 }
               ],
@@ -17601,6 +18098,12 @@
                   "id": "pastel_sage",
                   "name": "Pastel sage",
                   "hex": "#B7C2A8",
+                  "preview": ""
+                },
+                {
+                  "id": "fridge_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
                   "preview": ""
                 }
               ],
@@ -18241,6 +18744,36 @@
                   "id": "charcoal_wool",
                   "name": "Charcoal wool",
                   "hex": "#3E3F42",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "metal",
+                "wood",
+                "fabric"
+              ]
+            },
+            {
+              "id": "modern",
+              "name": "Modern",
+              "spec": "Modern · slim frame",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "brushed",
+                "natural"
+              ],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29",
+                  "preview": ""
+                },
+                {
+                  "id": "bar_stool_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
                   "preview": ""
                 }
               ],
@@ -20401,6 +20934,12 @@
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
                   "preview": ""
+                },
+                {
+                  "id": "matte_black",
+                  "name": "Matte black",
+                  "hex": "#2A2A2B",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -20895,6 +21434,12 @@
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
                   "preview": ""
+                },
+                {
+                  "id": "wash_basin_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -21358,6 +21903,12 @@
                   "name": "Matte black",
                   "hex": "#2A2A2B",
                   "preview": ""
+                },
+                {
+                  "id": "shower_black",
+                  "name": "Black",
+                  "hex": "#1F1F20",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -21766,6 +22317,24 @@
                   "id": "olive_lacquer",
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
+                  "preview": ""
+                },
+                {
+                  "id": "bathroom_tiles_white_subway",
+                  "name": "White subway",
+                  "hex": "#F2F1EC",
+                  "preview": ""
+                },
+                {
+                  "id": "bathroom_tiles_grey_large",
+                  "name": "Grey large",
+                  "hex": "#A7A6A2",
+                  "preview": ""
+                },
+                {
+                  "id": "bathroom_tiles_green_zellige",
+                  "name": "Green zellige",
+                  "hex": "#3E6B59",
                   "preview": ""
                 }
               ],
@@ -23888,6 +24457,12 @@
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
                   "preview": ""
+                },
+                {
+                  "id": "plain_ceiling_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -23896,7 +24471,10 @@
             }
           ],
           "prompt": "a {variant} plain ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": ""
+          "preview": "",
+          "aliases": [
+            "Plain"
+          ]
         },
         {
           "id": "false-ceiling",
@@ -24465,6 +25043,12 @@
                   "name": "Wenge",
                   "hex": "#3A2B24",
                   "preview": ""
+                },
+                {
+                  "id": "false_ceiling_white",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
                 }
               ],
               "libraries": [
@@ -24654,6 +25238,18 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
+                  "preview": ""
+                },
+                {
+                  "id": "false_ceiling_white_2",
+                  "name": "White",
+                  "hex": "#F3F1EC",
+                  "preview": ""
+                },
+                {
+                  "id": "false_ceiling_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
                   "preview": ""
                 }
               ],
@@ -25851,6 +26447,35 @@
                 "wood",
                 "paint"
               ]
+            },
+            {
+              "id": "painting",
+              "name": "Painting",
+              "spec": "Painting · framed canvas",
+              "preview": "",
+              "finishes": [
+                "matt",
+                "gloss"
+              ],
+              "palette": [
+                {
+                  "id": "wall_art_abstract_neutral",
+                  "name": "Abstract neutral",
+                  "hex": "#CDBFAE",
+                  "preview": ""
+                },
+                {
+                  "id": "wall_art_landscape",
+                  "name": "Landscape",
+                  "hex": "#7E8E6D",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "metal",
+                "wood",
+                "paint"
+              ]
             }
           ],
           "prompt": "a {variant} wall art, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -26367,6 +26992,12 @@
                   "id": "matte_black",
                   "name": "Matte black",
                   "hex": "#2A2A2B",
+                  "preview": ""
+                },
+                {
+                  "id": "decor_white_ceramic",
+                  "name": "White ceramic",
+                  "hex": "#F2F0EB",
                   "preview": ""
                 }
               ],
@@ -27611,6 +28242,18 @@
                   "id": "olive_lacquer",
                   "name": "Olive lacquer",
                   "hex": "#6F7254",
+                  "preview": ""
+                },
+                {
+                  "id": "indoor_plant_monstera",
+                  "name": "Monstera",
+                  "hex": "#3D6B3A",
+                  "preview": ""
+                },
+                {
+                  "id": "indoor_plant_fiddle_leaf",
+                  "name": "Fiddle leaf",
+                  "hex": "#4E7A3B",
                   "preview": ""
                 }
               ],
