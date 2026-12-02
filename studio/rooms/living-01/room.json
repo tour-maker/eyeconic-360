@@ -26,15 +26,27 @@
       "options": [
         {
           "product": "ceiling-cove-pop",
-          "patch": "patches/ceiling-1/ceiling-cove-pop.png"
+          "patch": "patches/ceiling-1/ceiling-cove-pop.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "ceiling-wood-slats",
-          "patch": "patches/ceiling-1/ceiling-wood-slats.png"
+          "patch": "patches/ceiling-1/ceiling-wood-slats.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "ceiling-plain-white",
-          "patch": "patches/ceiling-1/ceiling-plain-white.png"
+          "patch": "patches/ceiling-1/ceiling-plain-white.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -59,15 +71,27 @@
       "options": [
         {
           "product": "wall-sage-paint",
-          "patch": "patches/wall-1/wall-sage-paint.png"
+          "patch": "patches/wall-1/wall-sage-paint.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-fluted-walnut",
-          "patch": "patches/wall-1/wall-fluted-walnut.png"
+          "patch": "patches/wall-1/wall-fluted-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-limewash",
-          "patch": "patches/wall-1/wall-limewash.png"
+          "patch": "patches/wall-1/wall-limewash.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -92,15 +116,27 @@
       "options": [
         {
           "product": "floor-white-marble",
-          "patch": "patches/floor-1/floor-white-marble.png"
+          "patch": "patches/floor-1/floor-white-marble.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "floor-oak-planks",
-          "patch": "patches/floor-1/floor-oak-planks.png"
+          "patch": "patches/floor-1/floor-oak-planks.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "floor-grey-tile",
-          "patch": "patches/floor-1/floor-grey-tile.png"
+          "patch": "patches/floor-1/floor-grey-tile.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -125,15 +161,27 @@
       "options": [
         {
           "product": "curtain-sheer-white",
-          "patch": "patches/curtains-1/curtain-sheer-white.png"
+          "patch": "patches/curtains-1/curtain-sheer-white.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "curtain-green-velvet",
-          "patch": "patches/curtains-1/curtain-green-velvet.png"
+          "patch": "patches/curtains-1/curtain-green-velvet.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "curtain-beige-blackout",
-          "patch": "patches/curtains-1/curtain-beige-blackout.png"
+          "patch": "patches/curtains-1/curtain-beige-blackout.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -158,15 +206,27 @@
       "options": [
         {
           "product": "light-brass-globes",
-          "patch": "patches/chandelier-1/light-brass-globes.png"
+          "patch": "patches/chandelier-1/light-brass-globes.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "light-linear-black",
-          "patch": "patches/chandelier-1/light-linear-black.png"
+          "patch": "patches/chandelier-1/light-linear-black.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "light-crystal",
-          "patch": "patches/chandelier-1/light-crystal.png"
+          "patch": "patches/chandelier-1/light-crystal.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -191,15 +251,27 @@
       "options": [
         {
           "product": "sofa-ivory-boucle",
-          "patch": "patches/sofa-1/sofa-ivory-boucle.png"
+          "patch": "patches/sofa-1/sofa-ivory-boucle.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "sofa-emerald-velvet",
-          "patch": "patches/sofa-1/sofa-emerald-velvet.png"
+          "patch": "patches/sofa-1/sofa-emerald-velvet.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "sofa-grey-linen",
-          "patch": "patches/sofa-1/sofa-grey-linen.png"
+          "patch": "patches/sofa-1/sofa-grey-linen.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -224,15 +296,27 @@
       "options": [
         {
           "product": "chair-rust-velvet",
-          "patch": "patches/chair-1/chair-rust-velvet.png"
+          "patch": "patches/chair-1/chair-rust-velvet.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "chair-ivory-boucle",
-          "patch": "patches/chair-1/chair-ivory-boucle.png"
+          "patch": "patches/chair-1/chair-ivory-boucle.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "chair-tan-leather",
-          "patch": "patches/chair-1/chair-tan-leather.png"
+          "patch": "patches/chair-1/chair-tan-leather.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -257,15 +341,27 @@
       "options": [
         {
           "product": "table-walnut-round",
-          "patch": "patches/table-1/table-walnut-round.png"
+          "patch": "patches/table-1/table-walnut-round.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "table-marble-top",
-          "patch": "patches/table-1/table-marble-top.png"
+          "patch": "patches/table-1/table-marble-top.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "table-oak-low",
-          "patch": "patches/table-1/table-oak-low.png"
+          "patch": "patches/table-1/table-oak-low.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,

@@ -1,26 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { Panel, describe } from './components/Panel';
+import { CategoryBar } from './components/CategoryBar';
+import { Panel } from './components/Panel';
 import { Stage, layerSpecs } from './components/Stage';
+import { describe, type StudioData } from './data';
 import { decodeDesign, encodeDesign } from './link';
-import { loadCatalogue, loadRoom, loadRoomIndex, loadRoomJson, type RoomAssets } from './loader';
+import { loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, type RoomAssets } from './loader';
 import { composite } from './render/compositor';
 import { useStore } from './store';
-import type { Catalogue } from './types';
+
+export const BRAND = '360Eye';
 
 export function App() {
-  const catalogue = useStore((s) => s.catalogue);
+  const data = useStore((s) => s.data);
   const rooms = useStore((s) => s.rooms);
   const roomId = useStore((s) => s.roomId);
   const init = useStore((s) => s.init);
+  const theme = useStore((s) => s.theme);
+  const selectedId = useStore((s) => s.selectedId);
   const [assets, setAssets] = useState<RoomAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([loadCatalogue(), loadRoomIndex()])
-      .then(async ([c, r]) => {
-        const design = await decodeDesign(new URL(location.href), r, c);
-        init(c, r, design.roomId, design.choices);
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#141416' : '#F7F5F1');
+  }, [theme]);
+
+  useEffect(() => {
+    Promise.all([loadStudioData(), loadRoomIndex()])
+      .then(async ([d, r]) => {
+        const design = await decodeDesign(new URL(location.href), r, d);
+        init(d, r, design.roomId, design.choices);
       })
       .catch((e) => setError(String(e.message ?? e)));
   }, [init]);
@@ -53,19 +63,20 @@ export function App() {
   }, []);
 
   if (error) return <div className="fatal">The studio could not open: {error}</div>;
-  const ready = catalogue && assets && assets.room.id === roomId;
+  const ready = data && assets && assets.room.id === roomId;
 
   return (
-    <div className="app">
+    <div className={`app${selectedId ? ' has-selection' : ''}`}>
       <TopBar rooms={rooms} />
+      {ready ? <CategoryBar room={assets.room} data={data} /> : <nav className="categories" />}
       <main className="main">
         <section className="stage-col">
-          {ready ? <Stage assets={assets} catalogue={catalogue} /> : <div className="stage loading"><span>Opening room</span></div>}
+          {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><span>Opening room</span></div>}
           <Toolbar />
         </section>
-        {ready ? <Panel assets={assets} catalogue={catalogue} /> : <aside className="panel" />}
+        {ready ? <Panel assets={assets} data={data} /> : <aside className="panel" />}
       </main>
-      {ready && <TakeHome assets={assets} catalogue={catalogue} />}
+      {ready && <TakeHome assets={assets} data={data} />}
       <Toast />
     </div>
   );
@@ -75,10 +86,13 @@ function TopBar({ rooms }: { rooms: { id: string; name: string }[] }) {
   const roomId = useStore((s) => s.roomId);
   const setRoom = useStore((s) => s.setRoom);
   const choices = useStore((s) => s.choices);
+  const theme = useStore((s) => s.theme);
+  const setTheme = useStore((s) => s.setTheme);
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-name">Agneya</span>
+        <img src="/brand/360eye-logo.svg" alt="" width="22" height="32" />
+        <span className="brand-name">{BRAND}</span>
         <span className="brand-sub">Interior Studio</span>
       </div>
       <nav className="rooms" aria-label="Rooms">
@@ -92,7 +106,11 @@ function TopBar({ rooms }: { rooms: { id: string; name: string }[] }) {
           );
         })}
       </nav>
-      <div className="topbar-end" />
+      <div className="topbar-end">
+        <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} data-testid="theme">
+          <Icon d={theme === 'dark' ? ICONS.sun : ICONS.moon} />
+        </button>
+      </div>
     </header>
   );
 }
@@ -103,10 +121,11 @@ const ICONS = {
   undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 010 12',
   save: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14',
   new: 'M12 5v14M5 12h14',
-  share: 'M8 12h.01M4 12a8 8 0 1 0 3.3-6.5L4 4v4h4',
+  sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 100-8 4 4 0 000 8z',
+  moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',
 };
 
-function Icon({ d }: { d: string }) {
+export function Icon({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -152,7 +171,7 @@ function QrCode({ text }: { text: string }) {
   return <div className="qr" role="img" aria-label="QR code of your design link" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
 }
 
-function TakeHome({ assets, catalogue }: { assets: RoomAssets; catalogue: Catalogue }) {
+function TakeHome({ assets, data }: { assets: RoomAssets; data: StudioData }) {
   const open = useStore((s) => s.takeHome);
   const setOpen = useStore((s) => s.setTakeHome);
   const choices = useStore((s) => s.choices);
@@ -171,15 +190,15 @@ function TakeHome({ assets, catalogue }: { assets: RoomAssets; catalogue: Catalo
     let live = true;
     setImage(null);
     const c = canvasRef.current;
-    composite(c.getContext('2d')!, assets, catalogue, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn[assets.room.id] ?? [])).then(() =>
+    composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn[assets.room.id] ?? [])).then(() =>
       c.toBlob((b) => live && setImage(b), 'image/jpeg', 0.9),
     );
-    encodeDesign(assets.room.id, choices, catalogue).then((p) => live && setLink(location.origin + p));
+    encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + p));
     Promise.all(Object.keys(choices).map((r) => loadRoomJson(r))).then((rs) => {
       if (live) setLabels(Object.fromEntries(rs.flatMap((r) => r.objects.map((o) => [`${r.id}/${o.id}`, o.label]))));
     });
     return () => { live = false; };
-  }, [open, assets, catalogue, choices, drawn]);
+  }, [open, assets, data, choices, drawn]);
 
   useEffect(() => {
     if (!open) return;
@@ -189,8 +208,8 @@ function TakeHome({ assets, catalogue }: { assets: RoomAssets; catalogue: Catalo
   }, [open, setOpen]);
 
   if (!open) return null;
-  const fileName = `agneya-${assets.room.id}-design.jpg`;
-  const message = `My Agneya design: ${link}`;
+  const fileName = `360eye-${assets.room.id}-design.jpg`;
+  const message = `My ${BRAND} design: ${link}`;
 
   const saveImage = () => {
     if (!image) return;
@@ -208,9 +227,9 @@ function TakeHome({ assets, catalogue }: { assets: RoomAssets; catalogue: Catalo
       const file = image ? new File([image], fileName, { type: 'image/jpeg' }) : null;
       try {
         if (file && navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], text: message, title: 'My Agneya Interior Studio design' });
+          await navigator.share({ files: [file], text: message, title: `My ${BRAND} Interior Studio design` });
         } else {
-          await navigator.share({ text: message, title: 'My Agneya Interior Studio design' });
+          await navigator.share({ text: message, title: `My ${BRAND} Interior Studio design` });
         }
         return;
       } catch (e) {
@@ -262,13 +281,13 @@ function TakeHome({ assets, catalogue }: { assets: RoomAssets; catalogue: Catalo
                 <h3>{r.name}</h3>
                 <ul>
                   {list.map(([oid, c]) => (
-                    <li key={oid}><span>{label(r.id, oid)}</span><span className="value">{describe(c, catalogue)}</span></li>
+                    <li key={oid}><span>{label(r.id, oid)}</span><span className="value">{describe(c, data, data.typeOf(r.id, oid)?.id)}</span></li>
                   ))}
                 </ul>
               </section>
             );
           })}
-          {!hasChoices && <p className="meta">No changes yet. Tap a gold dot to start.</p>}
+          {!hasChoices && <p className="meta">No changes yet. Tap a dot on the photo to start.</p>}
         </div>
         <div className="sheet-actions">
           <button className="btn primary" onClick={share} disabled={!link} data-testid="share">Share on WhatsApp</button>

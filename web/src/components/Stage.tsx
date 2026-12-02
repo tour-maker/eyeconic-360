@@ -1,11 +1,12 @@
-// The room photo: composite canvas, gold hotspots, selection outline, compare slider, draw tool, zoom/pan.
+// The room photo: composite canvas, hotspots (filtered by category), selection outline, compare slider, draw tool, zoom/pan.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { maskFromBits, type MaskData, type RoomAssets } from '../loader';
 import { composite, pixelAudit, type LayerSpec } from '../render/compositor';
+import { changesPixels, type StudioData } from '../data';
 import { useStore } from '../store';
-import type { Catalogue, Choice } from '../types';
+import type { Choice } from '../types';
 
-interface Props { assets: RoomAssets; catalogue: Catalogue }
+interface Props { assets: RoomAssets; data: StudioData }
 
 const drawnMasks = new Map<string, MaskData>();
 
@@ -35,9 +36,10 @@ export function maskForDrawn(assets: RoomAssets, id: string, polygon: [number, n
 export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, drawn: { id: string; polygon: [number, number][] }[]): LayerSpec[] {
   const specs: LayerSpec[] = [];
   for (const [objectId, choice] of Object.entries(choices)) {
+    if (!changesPixels(choice)) continue; // a type/variant alone is recorded, not drawn
     const obj = assets.room.objects.find((o) => o.id === objectId);
     if (obj) {
-      const patch = choice.kind === 'product' ? obj.options.find((o) => o.product === choice.product)?.patch : undefined;
+      const patch = choice.product ? obj.options.find((o) => o.product === choice.product)?.patch : undefined;
       specs.push({ objectId, layer: obj.layer, mask: assets.masks.get(objectId)!, choice, patch });
       continue;
     }
@@ -48,7 +50,7 @@ export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, 
   return specs;
 }
 
-export function Stage({ assets, catalogue }: Props) {
+export function Stage({ assets, data }: Props) {
   const { room } = assets;
   const [W, H] = room.size;
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -60,6 +62,7 @@ export function Stage({ assets, catalogue }: Props) {
   const selectedId = useStore((s) => s.selectedId);
   const compare = useStore((s) => s.compare);
   const drawMode = useStore((s) => s.drawMode);
+  const category = useStore((s) => s.category);
   const select = useStore((s) => s.select);
   const addDrawn = useStore((s) => s.addDrawn);
   const [fit, setFit] = useState({ scale: 0, x: 0, y: 0 });
@@ -94,14 +97,14 @@ export function Stage({ assets, catalogue }: Props) {
     const specs = layerSpecs(assets, choices ?? {}, drawn);
     const t0 = performance.now();
     let cancelled = false;
-    composite(ctx, assets, catalogue, specs).then(() => {
+    composite(ctx, assets, data, specs).then(() => {
       if (cancelled) return;
       const dbg = ((window as any).__agneya ??= {});
       dbg.lastRenderMs = performance.now() - t0;
       dbg.audit = () => pixelAudit(ctx.getImageData(0, 0, W, H), assets, specs.map((s) => s.mask));
     });
     return () => { cancelled = true; };
-  }, [assets, catalogue, choices, drawn, W, H]);
+  }, [assets, data, choices, drawn, W, H]);
 
   const fw = W * fit.scale, fh = H * fit.scale;
   const scale = fit.scale * view.zoom;
@@ -202,7 +205,7 @@ export function Stage({ assets, catalogue }: Props) {
             />
           )}
           {!compare && !drawMode &&
-            room.objects.map((o) => (
+            room.objects.filter((o) => !category || data.categoryOf(room.id, o.id)?.id === category).map((o) => (
               <button
                 key={o.id}
                 className={`hotspot${o.hotspot[0] > W * 0.78 ? ' flip' : ''}${selectedId === o.id ? ' active' : ''}${choices?.[o.id] ? ' changed' : ''}`}

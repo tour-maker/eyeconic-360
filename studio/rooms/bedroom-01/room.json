@@ -26,15 +26,27 @@
       "options": [
         {
           "product": "wall-sage-paint",
-          "patch": "patches/wall-1/wall-sage-paint.png"
+          "patch": "patches/wall-1/wall-sage-paint.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-fluted-walnut",
-          "patch": "patches/wall-1/wall-fluted-walnut.png"
+          "patch": "patches/wall-1/wall-fluted-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-limewash",
-          "patch": "patches/wall-1/wall-limewash.png"
+          "patch": "patches/wall-1/wall-limewash.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -59,15 +71,27 @@
       "options": [
         {
           "product": "ac-slim-white",
-          "patch": "patches/ac-1/ac-slim-white.png"
+          "patch": "patches/ac-1/ac-slim-white.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "ac-matte-black",
-          "patch": "patches/ac-1/ac-matte-black.png"
+          "patch": "patches/ac-1/ac-matte-black.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "ac-fluted-cover",
-          "patch": "patches/ac-1/ac-fluted-cover.png"
+          "patch": "patches/ac-1/ac-fluted-cover.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -92,15 +116,27 @@
       "options": [
         {
           "product": "light-brass-globes",
-          "patch": "patches/pendant-1/light-brass-globes.png"
+          "patch": "patches/pendant-1/light-brass-globes.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "light-linear-black",
-          "patch": "patches/pendant-1/light-linear-black.png"
+          "patch": "patches/pendant-1/light-linear-black.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "light-crystal",
-          "patch": "patches/pendant-1/light-crystal.png"
+          "patch": "patches/pendant-1/light-crystal.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -125,15 +161,27 @@
       "options": [
         {
           "product": "curtain-sheer-white",
-          "patch": "patches/curtains-1/curtain-sheer-white.png"
+          "patch": "patches/curtains-1/curtain-sheer-white.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "curtain-green-velvet",
-          "patch": "patches/curtains-1/curtain-green-velvet.png"
+          "patch": "patches/curtains-1/curtain-green-velvet.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "curtain-beige-blackout",
-          "patch": "patches/curtains-1/curtain-beige-blackout.png"
+          "patch": "patches/curtains-1/curtain-beige-blackout.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -158,15 +206,27 @@
       "options": [
         {
           "product": "art-black-frame",
-          "patch": "patches/art-1/art-black-frame.png"
+          "patch": "patches/art-1/art-black-frame.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "art-brass-frame",
-          "patch": "patches/art-1/art-brass-frame.png"
+          "patch": "patches/art-1/art-brass-frame.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "art-oak-frame",
-          "patch": "patches/art-1/art-oak-frame.png"
+          "patch": "patches/art-1/art-oak-frame.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -191,15 +251,27 @@
       "options": [
         {
           "product": "bed-beige-upholstered",
-          "patch": "patches/bed-1/bed-beige-upholstered.png"
+          "patch": "patches/bed-1/bed-beige-upholstered.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "bed-walnut-platform",
-          "patch": "patches/bed-1/bed-walnut-platform.png"
+          "patch": "patches/bed-1/bed-walnut-platform.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "bed-cane-headboard",
-          "patch": "patches/bed-1/bed-cane-headboard.png"
+          "patch": "patches/bed-1/bed-cane-headboard.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -224,15 +296,27 @@
       "options": [
         {
           "product": "cushion-mustard",
-          "patch": "patches/cushions-1/cushion-mustard.png"
+          "patch": "patches/cushions-1/cushion-mustard.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cushion-emerald",
-          "patch": "patches/cushions-1/cushion-emerald.png"
+          "patch": "patches/cushions-1/cushion-emerald.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cushion-ivory",
-          "patch": "patches/cushions-1/cushion-ivory.png"
+          "patch": "patches/cushions-1/cushion-ivory.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -257,15 +341,27 @@
       "options": [
         {
           "product": "side-walnut",
-          "patch": "patches/bedside-1/side-walnut.png"
+          "patch": "patches/bedside-1/side-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "side-white-lacquer",
-          "patch": "patches/bedside-1/side-white-lacquer.png"
+          "patch": "patches/bedside-1/side-white-lacquer.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "side-marble",
-          "patch": "patches/bedside-1/side-marble.png"
+          "patch": "patches/bedside-1/side-marble.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,

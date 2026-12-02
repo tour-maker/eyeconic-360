@@ -1,8 +1,14 @@
 // Store (Zustand): the single source of truth for rooms, selection, choices, history and the session.
 import { create } from 'zustand';
-import type { Catalogue, Choice, Session } from './types';
+import type { StudioData } from './data';
+import type { Choice } from './types';
 
-export type Tab = 'options' | 'finish' | 'custom';
+export type Theme = 'light' | 'dark';
+const initialTheme = (): Theme => {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'light' || saved === 'dark') return saved;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
 
 /** A shape the visitor drew around something without a gold dot. */
 export interface DrawnArea { id: string; label: string; polygon: [number, number][] }
@@ -10,11 +16,13 @@ export interface DrawnArea { id: string; label: string; polygon: [number, number
 interface Step { roomId: string; objectId: string; before: Choice | undefined; after: Choice | undefined; label: string }
 
 interface State {
-  catalogue: Catalogue | null;
+  data: StudioData | null;
   rooms: { id: string; name: string }[];
   roomId: string;
   selectedId: string | null;
-  tab: Tab;
+  /** category filter for the hotspots (null = all) */
+  category: string | null;
+  theme: Theme;
   /** roomId -> objectId -> choice */
   choices: Record<string, Record<string, Choice>>;
   drawn: Record<string, DrawnArea[]>;
@@ -30,10 +38,11 @@ interface State {
   /** true once a design link in the URL has been read */
   ready: boolean;
 
-  init(catalogue: Catalogue, rooms: { id: string; name: string }[], roomId: string | null, choices: Record<string, Record<string, Choice>>): void;
+  init(data: StudioData, rooms: { id: string; name: string }[], roomId: string | null, choices: Record<string, Record<string, Choice>>): void;
   setRoom(id: string): void;
-  select(id: string | null, tab?: Tab): void;
-  setTab(tab: Tab): void;
+  select(id: string | null): void;
+  setCategory(id: string | null): void;
+  setTheme(t: Theme): void;
   setChoice(objectId: string, choice: Choice | undefined, label: string): void;
   undoStep(): void;
   redoStep(): void;
@@ -50,11 +59,12 @@ const newId = () => `s_${new Date().toISOString().slice(0, 10).replace(/-/g, '')
 let toastTimer: number | undefined;
 
 export const useStore = create<State>((set, get) => ({
-  catalogue: null,
+  data: null,
   rooms: [],
   roomId: '',
   selectedId: null,
-  tab: 'options',
+  category: null,
+  theme: initialTheme(),
   choices: {},
   drawn: {},
   undo: [],
@@ -68,15 +78,19 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   ready: false,
 
-  init: (catalogue, rooms, roomId, choices) => set({ catalogue, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true }),
+  init: (data, rooms, roomId, choices) => set({ data, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true }),
   setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
-  select: (id, tab) => set({ selectedId: id, tab: tab ?? 'options', drawMode: false }),
-  setTab: (tab) => set({ tab }),
+  select: (id) => set({ selectedId: id, drawMode: false }),
+  setCategory: (id) => set({ category: id, selectedId: null }),
+  setTheme: (theme) => {
+    localStorage.setItem('theme', theme);
+    set({ theme });
+  },
   setChoice: (objectId, choice, label) => {
     const { roomId, choices, undo, log } = get();
     const room = { ...(choices[roomId] ?? {}) };
     const before = room[objectId];
-    if (choice) room[objectId] = choice;
+    if (choice && (choice.product || choice.variant || choice.surface || choice.colour)) room[objectId] = choice;
     else delete room[objectId];
     set({
       choices: { ...choices, [roomId]: room },
@@ -105,7 +119,7 @@ export const useStore = create<State>((set, get) => ({
   },
   addDrawn: (area) => {
     const { roomId, drawn } = get();
-    set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, tab: 'finish', drawMode: false });
+    set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false });
   },
   setCompare: (on) => set({ compare: on, drawMode: false }),
   setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
@@ -119,7 +133,7 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
-      tab: 'options',
+      category: null,
       choices: {},
       drawn: {},
       undo: [],
@@ -133,28 +147,15 @@ export const useStore = create<State>((set, get) => ({
     })),
 }));
 
-/** Session file for one room, in the plan's structure (sessions/<sessionId>.json). */
-export function sessionFor(roomId: string): Session {
-  const s = useStore.getState();
-  return {
-    sessionId: `${s.visitorId}_${roomId}`,
-    roomId,
-    startedAt: s.startedAt,
-    choices: s.choices[roomId] ?? {},
-    history: s.log[roomId] ?? [],
-    contact: null,
-  };
-}
-
 // The address bar always holds the current design, so the link can be copied or shared at any time.
 let linkTimer: number | undefined;
 useStore.subscribe((s, prev) => {
-  if (!s.catalogue || !s.roomId || !s.ready) return;
+  if (!s.data || !s.roomId || !s.ready) return;
   if (s.choices === prev.choices && s.roomId === prev.roomId && s.ready === prev.ready) return;
   window.clearTimeout(linkTimer);
   linkTimer = window.setTimeout(async () => {
     const { encodeDesign } = await import('./link');
-    const path = await encodeDesign(s.roomId, s.choices, s.catalogue!);
+    const path = await encodeDesign(s.roomId, s.choices, s.data!);
     if (path !== location.pathname + location.search) history.replaceState(null, '', path);
   }, 150);
 });

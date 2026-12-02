@@ -26,15 +26,27 @@
       "options": [
         {
           "product": "floor-white-marble",
-          "patch": "patches/floor-1/floor-white-marble.png"
+          "patch": "patches/floor-1/floor-white-marble.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "floor-oak-planks",
-          "patch": "patches/floor-1/floor-oak-planks.png"
+          "patch": "patches/floor-1/floor-oak-planks.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "floor-grey-tile",
-          "patch": "patches/floor-1/floor-grey-tile.png"
+          "patch": "patches/floor-1/floor-grey-tile.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -59,15 +71,27 @@
       "options": [
         {
           "product": "wall-sage-paint",
-          "patch": "patches/wall-1/wall-sage-paint.png"
+          "patch": "patches/wall-1/wall-sage-paint.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-fluted-walnut",
-          "patch": "patches/wall-1/wall-fluted-walnut.png"
+          "patch": "patches/wall-1/wall-fluted-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "wall-limewash",
-          "patch": "patches/wall-1/wall-limewash.png"
+          "patch": "patches/wall-1/wall-limewash.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -92,15 +116,27 @@
       "options": [
         {
           "product": "fridge-steel",
-          "patch": "patches/fridge-1/fridge-steel.png"
+          "patch": "patches/fridge-1/fridge-steel.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "fridge-black",
-          "patch": "patches/fridge-1/fridge-black.png"
+          "patch": "patches/fridge-1/fridge-black.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "fridge-sage",
-          "patch": "patches/fridge-1/fridge-sage.png"
+          "patch": "patches/fridge-1/fridge-sage.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -125,15 +161,27 @@
       "options": [
         {
           "product": "cab-sage-handleless",
-          "patch": "patches/cabinets-1/cab-sage-handleless.png"
+          "patch": "patches/cabinets-1/cab-sage-handleless.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cab-white-gloss",
-          "patch": "patches/cabinets-1/cab-white-gloss.png"
+          "patch": "patches/cabinets-1/cab-white-gloss.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cab-walnut",
-          "patch": "patches/cabinets-1/cab-walnut.png"
+          "patch": "patches/cabinets-1/cab-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -158,15 +206,27 @@
       "options": [
         {
           "product": "cab-sage-handleless",
-          "patch": "patches/upper-1/cab-sage-handleless.png"
+          "patch": "patches/upper-1/cab-sage-handleless.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cab-white-gloss",
-          "patch": "patches/upper-1/cab-white-gloss.png"
+          "patch": "patches/upper-1/cab-white-gloss.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "cab-walnut",
-          "patch": "patches/upper-1/cab-walnut.png"
+          "patch": "patches/upper-1/cab-walnut.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -191,15 +251,27 @@
       "options": [
         {
           "product": "counter-white-quartz",
-          "patch": "patches/counter-1/counter-white-quartz.png"
+          "patch": "patches/counter-1/counter-white-quartz.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "counter-black-granite",
-          "patch": "patches/counter-1/counter-black-granite.png"
+          "patch": "patches/counter-1/counter-black-granite.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "counter-marble",
-          "patch": "patches/counter-1/counter-marble.png"
+          "patch": "patches/counter-1/counter-marble.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -224,15 +296,27 @@
       "options": [
         {
           "product": "stool-black-metal",
-          "patch": "patches/stool-1/stool-black-metal.png"
+          "patch": "patches/stool-1/stool-black-metal.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "stool-brass-leather",
-          "patch": "patches/stool-1/stool-brass-leather.png"
+          "patch": "patches/stool-1/stool-brass-leather.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "stool-oak",
-          "patch": "patches/stool-1/stool-oak.png"
+          "patch": "patches/stool-1/stool-oak.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,
@@ -257,15 +341,27 @@
       "options": [
         {
           "product": "rug-beige-jute",
-          "patch": "patches/rug-1/rug-beige-jute.png"
+          "patch": "patches/rug-1/rug-beige-jute.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "rug-terracotta",
-          "patch": "patches/rug-1/rug-terracotta.png"
+          "patch": "patches/rug-1/rug-terracotta.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         },
         {
           "product": "rug-charcoal",
-          "patch": "patches/rug-1/rug-charcoal.png"
+          "patch": "patches/rug-1/rug-charcoal.png",
+          "model": "Placeholder recolour",
+          "costUsd": 0,
+          "status": "ready",
+          "approved": true
         }
       ],
       "allowFinishes": true,

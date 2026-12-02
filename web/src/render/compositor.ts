@@ -1,8 +1,9 @@
 // Renderer: original photo at the bottom + one layer per changed object, in layer order.
 // Every layer's alpha is 0 outside its object's mask, so pixels outside a selection never change.
 import { loadPatch, type MaskData, type RoomAssets } from '../loader';
-import type { Catalogue, Choice } from '../types';
-import { recolour } from './recolour';
+import type { StudioData } from '../data';
+import type { Choice } from '../types';
+import { recolour, resurface } from './recolour';
 
 export interface LayerSpec {
   objectId: string;
@@ -11,15 +12,13 @@ export interface LayerSpec {
   choice: Choice;
   /** option patch path for product choices */
   patch?: string;
-  /** custom/AI patch url */
-  customUrl?: string;
 }
 
 const layerCache = new WeakMap<RoomAssets, Map<string, Promise<HTMLCanvasElement>>>();
 
 function choiceKey(spec: LayerSpec): string {
   const c = spec.choice;
-  return `${spec.objectId}|${c.kind}|${'product' in c ? c.product : ''}|${'finish' in c ? c.finish ?? '' : ''}|${'generation' in c ? c.generation : ''}`;
+  return `${spec.objectId}|${c.product ?? ''}|${c.colour ?? ''}|${c.surface ?? ''}`;
 }
 
 function toCanvas(img: ImageData): HTMLCanvasElement {
@@ -62,32 +61,31 @@ function blendOver(base: ImageData, top: ImageData): ImageData {
   return out;
 }
 
-async function buildLayer(assets: RoomAssets, catalogue: Catalogue, spec: LayerSpec): Promise<HTMLCanvasElement> {
+async function buildLayer(assets: RoomAssets, data: StudioData, spec: LayerSpec): Promise<HTMLCanvasElement> {
   const m = spec.mask;
   const c = spec.choice;
-  const finishHex = (id?: string) => catalogue.finishes.find((f) => f.id === id)?.hex;
-  if (c.kind === 'product') {
+  const hex = c.colour ? data.colours.get(c.colour)?.hex : undefined;
+  const sheen = c.surface ? data.surfaces.get(c.surface) : undefined;
+  if (c.colour && !hex) throw new Error(`Unknown colour ${c.colour}`);
+  let base = photoCrop(assets, m);
+  if (c.product) {
     if (!spec.patch) throw new Error('This option has no approved patch');
     const patch = clampedPatch(await loadPatch(assets, spec.patch), m);
-    const hex = finishHex(c.finish);
-    if (!hex) return toCanvas(patch);
-    return toCanvas(recolour(blendOver(photoCrop(assets, m), patch), m.bits, m.alpha, hex));
+    if (!hex && !sheen) return toCanvas(patch);
+    base = blendOver(base, patch);
   }
-  if (c.kind === 'finish') {
-    const hex = finishHex(c.finish);
-    if (!hex) throw new Error(`Unknown finish ${c.finish}`);
-    return toCanvas(recolour(photoCrop(assets, m), m.bits, m.alpha, hex));
-  }
-  throw new Error('Custom results are not available yet');
+  if (hex) return toCanvas(recolour(base, m.bits, m.alpha, hex, sheen));
+  if (sheen) return toCanvas(resurface(base, m.bits, m.alpha, sheen));
+  throw new Error('Nothing to draw');
 }
 
-export function getLayer(assets: RoomAssets, catalogue: Catalogue, spec: LayerSpec): Promise<HTMLCanvasElement> {
+export function getLayer(assets: RoomAssets, data: StudioData, spec: LayerSpec): Promise<HTMLCanvasElement> {
   let cache = layerCache.get(assets);
   if (!cache) layerCache.set(assets, (cache = new Map()));
   const key = choiceKey(spec);
   let p = cache.get(key);
   if (!p) {
-    p = buildLayer(assets, catalogue, spec);
+    p = buildLayer(assets, data, spec);
     cache.set(key, p);
     p.catch(() => cache!.delete(key));
   }
@@ -97,11 +95,11 @@ export function getLayer(assets: RoomAssets, catalogue: Catalogue, spec: LayerSp
 export async function composite(
   ctx: CanvasRenderingContext2D,
   assets: RoomAssets,
-  catalogue: Catalogue,
+  data: StudioData,
   specs: LayerSpec[],
 ): Promise<void> {
   const ordered = [...specs].sort((a, b) => a.layer - b.layer);
-  const layers = await Promise.all(ordered.map((s) => getLayer(assets, catalogue, s).catch(() => null)));
+  const layers = await Promise.all(ordered.map((s) => getLayer(assets, data, s).catch(() => null)));
   const [w, h] = assets.room.size;
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;

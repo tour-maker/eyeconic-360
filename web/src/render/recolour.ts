@@ -41,11 +41,12 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number) {
   }
 }
 
-/**
- * Recolour `base` (RGBA, bbox-sized) inside `bits`. Returns a new RGBA image whose alpha is `alpha`
- * (0 outside the mask), so drawing it over the photo can never touch pixels outside the object.
- */
-export function recolour(base: ImageData, bits: Uint8Array, alpha: Uint8ClampedArray, hex: string): ImageData {
+export interface Sheen { contrast: number; detail: number }
+const PLAIN: Sheen = { contrast: 1, detail: 1 };
+
+interface Shading { lum: Float32Array; smooth: Float32Array; ref: number; k: number }
+
+function analyse(base: ImageData, bits: Uint8Array): Shading {
   const { width: w, height: h, data } = base;
   const n = w * h;
   const lum = new Float32Array(n);
@@ -101,19 +102,46 @@ export function recolour(base: ImageData, bits: Uint8Array, alpha: Uint8ClampedA
   }
   const spread = cnt ? Math.sqrt(Math.max(0, sum2 / cnt - (sum / cnt) ** 2)) : 0;
   const k = spread > 0.18 ? 0.15 : 0.7;
+  return { lum, smooth, ref, k };
+}
 
+const ratio = (s: Shading, i: number) => Math.min(1.6, Math.max(0.5, (s.lum[i] + 0.004) / (s.smooth[i] + 0.004)));
+const shadeOf = (s: Shading, i: number) => Math.min(1.35, Math.max(0.05, s.smooth[i] / s.ref));
+
+/**
+ * Recolour `base` (RGBA, bbox-sized) inside `bits`. Returns a new RGBA image whose alpha is `alpha`
+ * (0 outside the mask), so drawing it over the photo can never touch pixels outside the object.
+ * `sheen` is the surface finish: contrast > 1 reads glossier, < 1 flatter; detail > 1 adds texture.
+ */
+export function recolour(base: ImageData, bits: Uint8Array, alpha: Uint8ClampedArray, hex: string, sheen: Sheen = PLAIN): ImageData {
+  const s = analyse(base, bits);
   const [r, g, b] = hexToRgb(hex).map((c) => TO_LIN[c]);
-  const out = new ImageData(w, h);
+  const out = new ImageData(base.width, base.height);
   const o = out.data;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < bits.length; i++) {
     if (!bits[i]) continue;
-    const shade = Math.min(1.35, Math.max(0.05, smooth[i] / ref));
-    const detail = Math.min(1.6, Math.max(0.5, (lum[i] + 0.004) / (smooth[i] + 0.004))) ** k;
-    const f = shade * detail;
+    const f = shadeOf(s, i) ** sheen.contrast * ratio(s, i) ** (s.k * sheen.detail);
     const p = i * 4;
     o[p] = srgb(r * f);
     o[p + 1] = srgb(g * f);
     o[p + 2] = srgb(b * f);
+    o[p + 3] = alpha[i];
+  }
+  return out;
+}
+
+/** Change only the surface finish, keeping the object's own colours. */
+export function resurface(base: ImageData, bits: Uint8Array, alpha: Uint8ClampedArray, sheen: Sheen): ImageData {
+  const s = analyse(base, bits);
+  const out = new ImageData(base.width, base.height);
+  const o = out.data, d = base.data;
+  for (let i = 0; i < bits.length; i++) {
+    if (!bits[i]) continue;
+    const f = shadeOf(s, i) ** (sheen.contrast - 1) * ratio(s, i) ** (s.k * (sheen.detail - 1));
+    const p = i * 4;
+    o[p] = srgb(TO_LIN[d[p]] * f);
+    o[p + 1] = srgb(TO_LIN[d[p + 1]] * f);
+    o[p + 2] = srgb(TO_LIN[d[p + 2]] * f);
     o[p + 3] = alpha[i];
   }
   return out;

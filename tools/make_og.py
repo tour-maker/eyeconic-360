@@ -1,4 +1,4 @@
-"""Link-preview image (1200x630) for WhatsApp and other apps: a designed living room with the Agneya name."""
+"""Link-preview image (1200x630) for WhatsApp and other apps: a designed living room with the 360Eye logo and name."""
 from pathlib import Path
 
 import numpy as np
@@ -25,13 +25,19 @@ for obj, prod in [("sofa-1", "sofa-emerald-velvet"), ("curtains-1", "curtain-gre
 W, H, BAND = 1200, 630, 132
 crop_h = int(1600 * (H - BAND) / W)
 top = 330
-img = Image.new("RGB", (W, H), "#17120e")
+img = Image.new("RGB", (W, H), "#F7F5F1")
 img.paste(design.crop((0, top, 1600, top + crop_h)).resize((W, H - BAND), Image.LANCZOS), (0, 0))
 d = ImageDraw.Draw(img)
+logo = Image.open(ROOT / "brand" / "360eye-logo.png").convert("RGBA")
+logo = logo.crop(logo.getbbox())
+lh = 84
+logo = logo.resize((round(logo.width * lh / logo.height), lh), Image.LANCZOS)
+img.paste(logo, (56, H - BAND + (BAND - lh) // 2), logo)
 serif = "/System/Library/Fonts/Supplemental/Georgia.ttf"
-d.text((56, H - BAND + 30), "Agneya", font=ImageFont.truetype(serif, 52), fill="#f3ead9")
-d.text((262, H - BAND + 52), "Interior Studio", font=ImageFont.truetype("/System/Library/Fonts/Supplemental/Georgia Italic.ttf", 30), fill="#c49a56")
-d.text((W - 56, H - BAND + 58), "Tap any object to change it", font=ImageFont.truetype(serif, 26), fill="#bdb3a3", anchor="ra")
+x = 56 + logo.width + 20
+d.text((x, H - BAND + 30), "360Eye", font=ImageFont.truetype(serif, 52), fill="#1C1C1E")
+d.text((x + 196, H - BAND + 52), "Interior Studio", font=ImageFont.truetype(serif, 28), fill="#66666B")
+d.text((W - 56, H - BAND + 58), "Tap any object to change it", font=ImageFont.truetype(serif, 26), fill="#E84933", anchor="ra")
 out = ROOT / "web" / "public" / "og.jpg"
 img.save(out, quality=86, optimize=True, progressive=True)
 print(out, out.stat().st_size // 1024, "KB")

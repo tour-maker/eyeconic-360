@@ -1,5 +1,6 @@
 // Loader: reads catalogue + room files once and caches decoded pixels for the renderer.
-import type { Catalogue, Room, RoomObject } from './types';
+import { buildData, type StudioData } from './data';
+import type { Catalogue, Dataset, Room, RoomObject } from './types';
 
 export const DATA = '/studio';
 
@@ -12,7 +13,7 @@ export interface MaskData {
   h: number;
   x: number;
   y: number;
-  /** Gold outline image for the selection, same size as the bbox plus a margin. */
+  /** Red outline image for the selection, same size as the bbox plus a margin. */
   outline: HTMLCanvasElement;
 }
 
@@ -71,6 +72,12 @@ export function loadCatalogue(): Promise<Catalogue> {
   return catalogueCache;
 }
 
+/** Products + dataset in one object. */
+export async function loadStudioData(): Promise<StudioData> {
+  const [c, d] = await Promise.all([loadCatalogue(), json<Dataset>(`${DATA}/catalogue/dataset.json`)]);
+  return buildData(c, d);
+}
+
 export function loadRoomIndex(): Promise<{ id: string; name: string }[]> {
   return json(`${DATA}/rooms/index.json`);
 }
@@ -119,13 +126,13 @@ export function makeOutline(bits: Uint8Array, w: number, h: number): HTMLCanvasE
       if (!bits[i]) continue;
       const border = x === 0 || y === 0 || x === w - 1 || y === h - 1 || !bits[i - 1] || !bits[i + 1] || !bits[i - w] || !bits[i + w];
       if (!border) continue;
-      img.data.set([226, 186, 104, 255], i * 4);
+      img.data.set([232, 73, 51, 255], i * 4);
     }
   ectx.putImageData(img, 0, 0);
   const ctx = c.getContext('2d')!;
-  ctx.shadowColor = 'rgba(20, 14, 8, 0.9)';
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
   ctx.shadowBlur = 4;
-  // thicken to ~3 px with a dark halo so it reads on light and dark rooms
+  // thicken to ~3 px with a light halo so it reads on light and dark rooms
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(edge, pad + dx, pad + dy);
   ctx.shadowBlur = 0;
   ctx.drawImage(edge, pad, pad);

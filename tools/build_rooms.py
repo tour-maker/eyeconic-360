@@ -122,7 +122,8 @@ def build_room(room, predictor, catalogue):
             patch = np.dstack([rgb, alpha])
             rel = f"patches/{o['id']}/{prod['id']}.png"
             Image.fromarray(patch, "RGBA").save(out / rel, optimize=True)
-            options.append({"product": prod["id"], "patch": rel})
+            options.append({"product": prod["id"], "patch": rel, "model": "Placeholder recolour", "costUsd": 0,
+                            "status": "ready", "approved": True})
         room_objects.append({
             "id": o["id"], "type": o["type"], "label": o["label"], "mask": f"masks/{o['id']}.png",
             "bbox": [x0, y0, x1 - x0, y1 - y0], "hotspot": o.get("hotspot") or hotspot(mask), "layer": o["layer"],

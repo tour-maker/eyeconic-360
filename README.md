@@ -1,29 +1,43 @@
-# Agneya Interior Studio (tap-and-change)
+# 360Eye Interior Studio (tap-and-change)
 
-A fast static website: tap a gold dot on a real room photo, pick one of 3 options or a colour/finish, compare before/after, and share the design on WhatsApp. No server.
+A fast static website: tap a dot on a real room photo, pick one of 3 ready options, then a type, a finish and a colour, compare before/after, and share the design on WhatsApp. Plus an admin panel at `/admin` for the dataset and option approvals.
 
 ## Run locally
 ```sh
-cd web && npm install && npm run build && npx vite preview   # http://localhost:4173
+cd web && npm install && npm run dev          # http://localhost:5173 (studio) and /admin
+cd web && npm run build && npx vite preview   # production build, studio only
 ```
+`web/.env` holds `ADMIN_PASSWORD` for the admin panel (git ignores this file).
 
 ## Deploy (Vercel)
-The Vercel project's root is `web/` (`web/vercel.json`: build `npm run build`, output `dist`, all paths fall back to `index.html` so design links work).
-```sh
-cd web && npx vercel --prod
-```
-Set `VITE_SITE_URL` in `web/.env.production` to the live domain; it is used for the WhatsApp link-preview image.
+The Vercel project's root directory is `web/`. Every push to `main` on GitHub deploys automatically; `cd web && npx vercel --prod` also works.
+Vercel environment variables:
+- `ADMIN_PASSWORD`: admin panel password.
+- `GITHUB_TOKEN` (optional): a GitHub fine-grained token with Contents read/write on this repo only. With it, admin saves become commits to `main` and the site redeploys in about a minute. Without it the live admin is read only (it can still download `dataset.json`).
+- `AI_IMAGE_KEY` (later): turns on Redo / AI generation.
+
+## Brand
+`brand/360eye-logo.png` (source), traced with potrace by `python tools/trace_logo.py` into `brand/360eye-logo.svg` (red #E84933, green #86BA3A) and `brand/360eye-logo-mono.svg` (currentColor). The script also copies them to `web/public/brand/` and the favicon.
+
+## Dataset
+`studio/catalogue/dataset.json`: category > type (> group for Electric) > variants, finishes, palette, AI prompt, thumbnail; global finishes (gloss, matt ...) and named-colour palettes (paint, wood, stone, fabric, metal, appliance); `objectMap` maps every room object to a type. Defaults come from `python3 tools/make_dataset.py` (which resets it); after that, edit it in `/admin`.
+
+## Admin panel (/admin)
+Password login (signed HttpOnly cookie; the password never reaches the browser and no admin code ships to visitors).
+- Dataset view: Category -> Type -> Finish/Palette nodes. Click a node to edit; add or delete; Save writes `dataset.json` (both `studio/` and the website copy).
+- Room pipeline view: one row per object: Photo + mask -> Product -> Generated option (model, cost, status) -> Approved. The star approves an option for visitors (`approved` in room.json); Redo asks for a new image (needs `AI_IMAGE_KEY`).
+API: `web/api/admin/[action].ts` (a Vercel function; `npm run dev` runs the same code).
 
 ## Design links
-Every choice lives in the URL, e.g. `/living?sofa=emerald-velvet&wall=sage&curtains=green-velvet.blush&bedroom.ac=matte-black`.
-Path = room on screen; keys = objects (other rooms prefixed `bedroom.`); values = product short name, finish id, or `product.finish`. Opening the link restores the exact design. Drawn shapes are not included in links.
+Every choice lives in the URL, e.g. `/living?sofa=emerald-velvet~matt~l-shape&wall=sage~satin&bedroom.ac=matte-black`.
+Path = room on screen; keys = objects (other rooms prefixed `bedroom.`); value = `option[.colour]` or `colour`, then `~finish`, then `~type`. Older links keep working. Drawn shapes are not included in links.
 
 ## Room data
-- Source data: `studio/` (catalogue, room.json, photo.jpg, 8-bit PNG masks, PNG patches).
+- Source data: `studio/` (catalogue, dataset, room.json, photo.jpg, 8-bit PNG masks, PNG patches).
 - Rebuild masks and placeholder patches: `~/.cache/agneya/sam2-venv/bin/python tools/build_rooms.py` (boxes in `tools/rooms_config.py`).
 - Copy to the website, compressed (WebP photos and patches, PNG masks): `../.venv-ai/bin/python tools/export_web.py`.
 - Link-preview image: `../.venv-ai/bin/python tools/make_og.py`.
 - Rooms shown are listed in `studio/rooms/index.json` (a kitchen pack exists but is hidden).
 
 ## Tests
-With the site running: `node tests/site.mjs [url]` (desktop 1440, iPad 1024, phone 390: taps, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR; screenshots in `screenshots/`) and `node tests/speed4g.mjs [url]`.
+With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 and 768, phone 390: category filter, options/type/finish/colour, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR, 44 px targets; screenshots in `screenshots/`) and `node tests/speed4g.mjs [url]`.

@@ -1,0 +1,2215 @@
+{
+  "version": 1,
+  "finishes": [
+    {
+      "id": "gloss",
+      "name": "Gloss",
+      "contrast": 1.18,
+      "detail": 0.9
+    },
+    {
+      "id": "satin",
+      "name": "Satin",
+      "contrast": 1.07,
+      "detail": 1.0
+    },
+    {
+      "id": "matt",
+      "name": "Matt",
+      "contrast": 0.86,
+      "detail": 0.9
+    },
+    {
+      "id": "polished",
+      "name": "Polished",
+      "contrast": 1.22,
+      "detail": 0.85
+    },
+    {
+      "id": "honed",
+      "name": "Honed",
+      "contrast": 0.92,
+      "detail": 1.0
+    },
+    {
+      "id": "natural",
+      "name": "Natural",
+      "contrast": 1.0,
+      "detail": 1.15
+    },
+    {
+      "id": "textured",
+      "name": "Textured",
+      "contrast": 1.0,
+      "detail": 1.8
+    },
+    {
+      "id": "brushed",
+      "name": "Brushed",
+      "contrast": 1.05,
+      "detail": 1.25
+    }
+  ],
+  "palettes": [
+    {
+      "id": "paint",
+      "name": "Paint",
+      "colours": [
+        {
+          "id": "warm_white",
+          "name": "Warm white",
+          "hex": "#F1ECE2"
+        },
+        {
+          "id": "ivory",
+          "name": "Ivory",
+          "hex": "#EDE3CF"
+        },
+        {
+          "id": "limewash",
+          "name": "Warm limewash",
+          "hex": "#E3D8C6"
+        },
+        {
+          "id": "linen_white",
+          "name": "Linen white",
+          "hex": "#EAE2D3"
+        },
+        {
+          "id": "greige",
+          "name": "Greige",
+          "hex": "#B8AE9F"
+        },
+        {
+          "id": "taupe",
+          "name": "Taupe",
+          "hex": "#8E7F71"
+        },
+        {
+          "id": "sage",
+          "name": "Sage",
+          "hex": "#A3AD95"
+        },
+        {
+          "id": "olive",
+          "name": "Olive",
+          "hex": "#7B7C5D"
+        },
+        {
+          "id": "duck_egg",
+          "name": "Duck egg blue",
+          "hex": "#B9CBC6"
+        },
+        {
+          "id": "dusty_blue",
+          "name": "Dusty blue",
+          "hex": "#8FA3AC"
+        },
+        {
+          "id": "navy",
+          "name": "Navy",
+          "hex": "#36465A"
+        },
+        {
+          "id": "teal",
+          "name": "Deep teal",
+          "hex": "#3E6668"
+        },
+        {
+          "id": "terracotta",
+          "name": "Terracotta",
+          "hex": "#A0624A"
+        },
+        {
+          "id": "blush",
+          "name": "Blush",
+          "hex": "#D4B3A8"
+        },
+        {
+          "id": "mustard",
+          "name": "Mustard",
+          "hex": "#C39A45"
+        },
+        {
+          "id": "charcoal",
+          "name": "Charcoal",
+          "hex": "#444647"
+        },
+        {
+          "id": "white_lacquer",
+          "name": "White lacquer",
+          "hex": "#F2F0EA"
+        },
+        {
+          "id": "sage_lacquer",
+          "name": "Sage lacquer",
+          "hex": "#97A28B"
+        },
+        {
+          "id": "navy_lacquer",
+          "name": "Navy lacquer",
+          "hex": "#33425A"
+        },
+        {
+          "id": "olive_lacquer",
+          "name": "Olive lacquer",
+          "hex": "#6F7254"
+        }
+      ]
+    },
+    {
+      "id": "wood",
+      "name": "Wood",
+      "colours": [
+        {
+          "id": "ash_white",
+          "name": "White ash",
+          "hex": "#D9CDBA"
+        },
+        {
+          "id": "maple",
+          "name": "Maple",
+          "hex": "#C9A77C"
+        },
+        {
+          "id": "oak",
+          "name": "Natural oak",
+          "hex": "#A87E53"
+        },
+        {
+          "id": "teak",
+          "name": "Teak",
+          "hex": "#8B5B34"
+        },
+        {
+          "id": "sheesham",
+          "name": "Sheesham",
+          "hex": "#7A4B2E"
+        },
+        {
+          "id": "cherry",
+          "name": "Cherry",
+          "hex": "#7E3F2A"
+        },
+        {
+          "id": "walnut",
+          "name": "Walnut",
+          "hex": "#5C3D29"
+        },
+        {
+          "id": "rosewood",
+          "name": "Rosewood",
+          "hex": "#4A2A22"
+        },
+        {
+          "id": "wenge",
+          "name": "Wenge",
+          "hex": "#3A2B24"
+        }
+      ]
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "colours": [
+        {
+          "id": "white_marble",
+          "name": "White marble",
+          "hex": "#E7E3DB"
+        },
+        {
+          "id": "statuario",
+          "name": "Statuario marble",
+          "hex": "#EDEBE6"
+        },
+        {
+          "id": "beige_marble",
+          "name": "Beige marble",
+          "hex": "#D9C8AE"
+        },
+        {
+          "id": "emperador",
+          "name": "Emperador brown",
+          "hex": "#6B5142"
+        },
+        {
+          "id": "white_quartz",
+          "name": "White quartz",
+          "hex": "#EEECE7"
+        },
+        {
+          "id": "kashmir_white",
+          "name": "Kashmir white granite",
+          "hex": "#D8D2C8"
+        },
+        {
+          "id": "tan_brown",
+          "name": "Tan brown granite",
+          "hex": "#5A3F33"
+        },
+        {
+          "id": "black_granite",
+          "name": "Black granite",
+          "hex": "#2C2C2D"
+        },
+        {
+          "id": "kota",
+          "name": "Kota blue",
+          "hex": "#6E7B7A"
+        },
+        {
+          "id": "jaisalmer",
+          "name": "Jaisalmer yellow",
+          "hex": "#CFAE72"
+        },
+        {
+          "id": "grey_tile",
+          "name": "Grey large tile",
+          "hex": "#A7A6A2"
+        },
+        {
+          "id": "terrazzo",
+          "name": "Ivory terrazzo",
+          "hex": "#E2DACB"
+        }
+      ]
+    },
+    {
+      "id": "fabric",
+      "name": "Fabric",
+      "colours": [
+        {
+          "id": "ivory_boucle",
+          "name": "Ivory boucle",
+          "hex": "#E6DDCC"
+        },
+        {
+          "id": "beige_linen",
+          "name": "Beige linen",
+          "hex": "#CFC1A8"
+        },
+        {
+          "id": "grey_linen",
+          "name": "Grey linen",
+          "hex": "#9C9993"
+        },
+        {
+          "id": "blush_velvet",
+          "name": "Blush velvet",
+          "hex": "#C9A196"
+        },
+        {
+          "id": "mustard_velvet",
+          "name": "Mustard velvet",
+          "hex": "#B88A2E"
+        },
+        {
+          "id": "rust_velvet",
+          "name": "Rust velvet",
+          "hex": "#9A4C30"
+        },
+        {
+          "id": "emerald_velvet",
+          "name": "Emerald velvet",
+          "hex": "#1F5A45"
+        },
+        {
+          "id": "forest_velvet",
+          "name": "Forest velvet",
+          "hex": "#2F4B3B"
+        },
+        {
+          "id": "navy_velvet",
+          "name": "Navy velvet",
+          "hex": "#2E3B54"
+        },
+        {
+          "id": "tan_leather",
+          "name": "Tan leather",
+          "hex": "#93613B"
+        },
+        {
+          "id": "cognac_leather",
+          "name": "Cognac leather",
+          "hex": "#7A4426"
+        },
+        {
+          "id": "charcoal_wool",
+          "name": "Charcoal wool",
+          "hex": "#3E3F42"
+        }
+      ]
+    },
+    {
+      "id": "metal",
+      "name": "Metal",
+      "colours": [
+        {
+          "id": "brass",
+          "name": "Brushed brass",
+          "hex": "#B08D57"
+        },
+        {
+          "id": "antique_brass",
+          "name": "Antique brass",
+          "hex": "#8A6E43"
+        },
+        {
+          "id": "copper",
+          "name": "Copper",
+          "hex": "#B06C49"
+        },
+        {
+          "id": "rose_gold",
+          "name": "Rose gold",
+          "hex": "#C59A86"
+        },
+        {
+          "id": "chrome",
+          "name": "Chrome",
+          "hex": "#C8CBCE"
+        },
+        {
+          "id": "brushed_nickel",
+          "name": "Brushed nickel",
+          "hex": "#A9A79F"
+        },
+        {
+          "id": "gunmetal",
+          "name": "Gunmetal",
+          "hex": "#53565B"
+        },
+        {
+          "id": "matte_black",
+          "name": "Matte black",
+          "hex": "#2A2A2B"
+        }
+      ]
+    },
+    {
+      "id": "appliance",
+      "name": "Appliance",
+      "colours": [
+        {
+          "id": "white",
+          "name": "Gloss white",
+          "hex": "#F2F2EF"
+        },
+        {
+          "id": "steel",
+          "name": "Stainless steel",
+          "hex": "#A8ABAD"
+        },
+        {
+          "id": "silver",
+          "name": "Silver",
+          "hex": "#BFC2C4"
+        },
+        {
+          "id": "graphite",
+          "name": "Graphite",
+          "hex": "#4A4C50"
+        },
+        {
+          "id": "appliance_black",
+          "name": "Black glass",
+          "hex": "#1E1F21"
+        },
+        {
+          "id": "cream",
+          "name": "Cream",
+          "hex": "#EDE4D0"
+        },
+        {
+          "id": "pastel_sage",
+          "name": "Pastel sage",
+          "hex": "#B7C2A8"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "floor",
+      "name": "Floor",
+      "icon": "floor",
+      "types": [
+        {
+          "id": "vitrified-tile",
+          "name": "Vitrified tile",
+          "variants": [
+            {
+              "id": "600-x-600",
+              "name": "600 x 600"
+            },
+            {
+              "id": "800-x-800",
+              "name": "800 x 800"
+            },
+            {
+              "id": "600-x-1200",
+              "name": "600 x 1200"
+            },
+            {
+              "id": "800-x-1600",
+              "name": "800 x 1600"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt",
+            "satin",
+            "polished",
+            "honed",
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "stone"
+          ],
+          "prompt": "a {variant} vitrified tile, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "marble",
+          "name": "Marble",
+          "variants": [
+            {
+              "id": "italian",
+              "name": "Italian"
+            },
+            {
+              "id": "indian",
+              "name": "Indian"
+            },
+            {
+              "id": "book-matched",
+              "name": "Book-matched"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "honed",
+            "matt"
+          ],
+          "palette": [
+            "stone"
+          ],
+          "prompt": "a {variant} marble, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "granite",
+          "name": "Granite",
+          "variants": [
+            {
+              "id": "slab",
+              "name": "Slab"
+            },
+            {
+              "id": "tile",
+              "name": "Tile"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "honed",
+            "natural"
+          ],
+          "palette": [
+            "stone"
+          ],
+          "prompt": "a {variant} granite, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wooden-flooring",
+          "name": "Wooden flooring",
+          "variants": [
+            {
+              "id": "laminate",
+              "name": "Laminate"
+            },
+            {
+              "id": "engineered",
+              "name": "Engineered"
+            },
+            {
+              "id": "solid-wood",
+              "name": "Solid wood"
+            },
+            {
+              "id": "herringbone",
+              "name": "Herringbone"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "wood"
+          ],
+          "prompt": "a {variant} wooden flooring, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "carpet",
+          "name": "Carpet",
+          "variants": [
+            {
+              "id": "wall-to-wall",
+              "name": "Wall to wall"
+            },
+            {
+              "id": "rug",
+              "name": "Rug"
+            },
+            {
+              "id": "runner",
+              "name": "Runner"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "fabric"
+          ],
+          "prompt": "a {variant} carpet, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "Wall",
+      "icon": "wall",
+      "types": [
+        {
+          "id": "paint",
+          "name": "Paint",
+          "variants": [
+            {
+              "id": "emulsion",
+              "name": "Emulsion"
+            },
+            {
+              "id": "lustre",
+              "name": "Lustre"
+            },
+            {
+              "id": "limewash",
+              "name": "Limewash"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "paint"
+          ],
+          "prompt": "a {variant} paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "texture-paint",
+          "name": "Texture paint",
+          "variants": [
+            {
+              "id": "sand",
+              "name": "Sand"
+            },
+            {
+              "id": "stucco",
+              "name": "Stucco"
+            },
+            {
+              "id": "concrete",
+              "name": "Concrete"
+            },
+            {
+              "id": "metallic",
+              "name": "Metallic"
+            }
+          ],
+          "finishes": [
+            "textured",
+            "matt"
+          ],
+          "palette": [
+            "paint"
+          ],
+          "prompt": "a {variant} texture paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wallpaper",
+          "name": "Wallpaper",
+          "variants": [
+            {
+              "id": "plain",
+              "name": "Plain"
+            },
+            {
+              "id": "geometric",
+              "name": "Geometric"
+            },
+            {
+              "id": "floral",
+              "name": "Floral"
+            },
+            {
+              "id": "stripe",
+              "name": "Stripe"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "textured"
+          ],
+          "palette": [
+            "paint",
+            "fabric"
+          ],
+          "prompt": "a {variant} wallpaper, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "panelling",
+          "name": "Panelling",
+          "variants": [
+            {
+              "id": "fluted",
+              "name": "Fluted"
+            },
+            {
+              "id": "slatted",
+              "name": "Slatted"
+            },
+            {
+              "id": "moulded",
+              "name": "Moulded"
+            },
+            {
+              "id": "upholstered",
+              "name": "Upholstered"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "natural"
+          ],
+          "palette": [
+            "wood",
+            "paint",
+            "fabric"
+          ],
+          "prompt": "a {variant} panelling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "stone-cladding",
+          "name": "Stone cladding",
+          "variants": [
+            {
+              "id": "ledge-stone",
+              "name": "Ledge stone"
+            },
+            {
+              "id": "slate",
+              "name": "Slate"
+            },
+            {
+              "id": "brick",
+              "name": "Brick"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured",
+            "honed"
+          ],
+          "palette": [
+            "stone"
+          ],
+          "prompt": "a {variant} stone cladding, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wall-tile",
+          "name": "Wall tile",
+          "variants": [
+            {
+              "id": "subway",
+              "name": "Subway"
+            },
+            {
+              "id": "large-format",
+              "name": "Large format"
+            },
+            {
+              "id": "mosaic",
+              "name": "Mosaic"
+            },
+            {
+              "id": "moroccan",
+              "name": "Moroccan"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt",
+            "satin"
+          ],
+          "palette": [
+            "stone",
+            "paint"
+          ],
+          "prompt": "a {variant} wall tile, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture",
+      "icon": "furniture",
+      "types": [
+        {
+          "id": "sofa",
+          "name": "Sofa",
+          "variants": [
+            {
+              "id": "2-seater",
+              "name": "2 seater"
+            },
+            {
+              "id": "3-seater",
+              "name": "3 seater"
+            },
+            {
+              "id": "l-shape",
+              "name": "L-shape"
+            },
+            {
+              "id": "chesterfield",
+              "name": "Chesterfield"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured",
+            "matt"
+          ],
+          "palette": [
+            "fabric"
+          ],
+          "prompt": "a {variant} sofa, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "armchair",
+          "name": "Armchair",
+          "variants": [
+            {
+              "id": "lounge",
+              "name": "Lounge"
+            },
+            {
+              "id": "wingback",
+              "name": "Wingback"
+            },
+            {
+              "id": "accent",
+              "name": "Accent"
+            },
+            {
+              "id": "cane",
+              "name": "Cane"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured",
+            "matt"
+          ],
+          "palette": [
+            "fabric",
+            "wood"
+          ],
+          "prompt": "a {variant} armchair, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "bed",
+          "name": "Bed",
+          "variants": [
+            {
+              "id": "upholstered",
+              "name": "Upholstered"
+            },
+            {
+              "id": "platform",
+              "name": "Platform"
+            },
+            {
+              "id": "panel-headboard",
+              "name": "Panel headboard"
+            },
+            {
+              "id": "storage",
+              "name": "Storage"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "matt",
+            "satin"
+          ],
+          "palette": [
+            "fabric",
+            "wood"
+          ],
+          "prompt": "a {variant} bed, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "bedside-table",
+          "name": "Bedside table",
+          "variants": [
+            {
+              "id": "single-drawer",
+              "name": "Single drawer"
+            },
+            {
+              "id": "two-drawer",
+              "name": "Two drawer"
+            },
+            {
+              "id": "floating",
+              "name": "Floating"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "wood",
+            "paint",
+            "stone"
+          ],
+          "prompt": "a {variant} bedside table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "dining-table",
+          "name": "Dining table",
+          "variants": [
+            {
+              "id": "4-seater",
+              "name": "4 seater"
+            },
+            {
+              "id": "6-seater",
+              "name": "6 seater"
+            },
+            {
+              "id": "8-seater",
+              "name": "8 seater"
+            },
+            {
+              "id": "round",
+              "name": "Round"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "polished"
+          ],
+          "palette": [
+            "wood",
+            "stone"
+          ],
+          "prompt": "a {variant} dining table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "coffee-table",
+          "name": "Coffee table",
+          "variants": [
+            {
+              "id": "round",
+              "name": "Round"
+            },
+            {
+              "id": "rectangular",
+              "name": "Rectangular"
+            },
+            {
+              "id": "nesting",
+              "name": "Nesting"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "polished"
+          ],
+          "palette": [
+            "wood",
+            "stone",
+            "metal"
+          ],
+          "prompt": "a {variant} coffee table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "tv-unit",
+          "name": "TV unit",
+          "variants": [
+            {
+              "id": "floor-standing",
+              "name": "Floor standing"
+            },
+            {
+              "id": "wall-mounted",
+              "name": "Wall mounted"
+            },
+            {
+              "id": "full-wall",
+              "name": "Full wall"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "wood",
+            "paint"
+          ],
+          "prompt": "a {variant} tv unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wardrobe",
+          "name": "Wardrobe",
+          "variants": [
+            {
+              "id": "hinged",
+              "name": "Hinged"
+            },
+            {
+              "id": "sliding",
+              "name": "Sliding"
+            },
+            {
+              "id": "walk-in",
+              "name": "Walk-in"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "wood",
+            "paint"
+          ],
+          "prompt": "a {variant} wardrobe, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "study-table",
+          "name": "Study table",
+          "variants": [
+            {
+              "id": "writing-desk",
+              "name": "Writing desk"
+            },
+            {
+              "id": "wall-mounted",
+              "name": "Wall mounted"
+            },
+            {
+              "id": "l-shape",
+              "name": "L-shape"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin"
+          ],
+          "palette": [
+            "wood",
+            "paint"
+          ],
+          "prompt": "a {variant} study table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "bar-stool",
+          "name": "Bar stool",
+          "variants": [
+            {
+              "id": "backless",
+              "name": "Backless"
+            },
+            {
+              "id": "low-back",
+              "name": "Low back"
+            },
+            {
+              "id": "swivel",
+              "name": "Swivel"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "brushed",
+            "natural"
+          ],
+          "palette": [
+            "metal",
+            "wood",
+            "fabric"
+          ],
+          "prompt": "a {variant} bar stool, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "curtain",
+      "name": "Curtain",
+      "icon": "curtain",
+      "types": [
+        {
+          "id": "curtains",
+          "name": "Curtains",
+          "variants": [
+            {
+              "id": "sheer",
+              "name": "Sheer"
+            },
+            {
+              "id": "blackout",
+              "name": "Blackout"
+            },
+            {
+              "id": "double",
+              "name": "Double"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "fabric",
+            "paint"
+          ],
+          "prompt": "a {variant} curtains, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "blinds",
+          "name": "Blinds",
+          "variants": [
+            {
+              "id": "roman",
+              "name": "Roman"
+            },
+            {
+              "id": "roller",
+              "name": "Roller"
+            },
+            {
+              "id": "venetian",
+              "name": "Venetian"
+            },
+            {
+              "id": "zebra",
+              "name": "Zebra"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "fabric",
+            "wood",
+            "paint"
+          ],
+          "prompt": "a {variant} blinds, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "electric",
+      "name": "Electric",
+      "icon": "electric",
+      "groups": [
+        {
+          "id": "light",
+          "name": "Light",
+          "types": [
+            {
+              "id": "chandelier",
+              "name": "Chandelier",
+              "variants": [
+                {
+                  "id": "crystal",
+                  "name": "Crystal"
+                },
+                {
+                  "id": "globe-cluster",
+                  "name": "Globe cluster"
+                },
+                {
+                  "id": "linear",
+                  "name": "Linear"
+                },
+                {
+                  "id": "tiered",
+                  "name": "Tiered"
+                }
+              ],
+              "finishes": [
+                "brushed",
+                "polished",
+                "matt"
+              ],
+              "palette": [
+                "metal"
+              ],
+              "prompt": "a {variant} chandelier, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "pendant",
+              "name": "Pendant",
+              "variants": [
+                {
+                  "id": "single",
+                  "name": "Single"
+                },
+                {
+                  "id": "cluster",
+                  "name": "Cluster"
+                },
+                {
+                  "id": "dome",
+                  "name": "Dome"
+                }
+              ],
+              "finishes": [
+                "brushed",
+                "polished",
+                "matt"
+              ],
+              "palette": [
+                "metal"
+              ],
+              "prompt": "a {variant} pendant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "ceiling-light",
+              "name": "Ceiling light",
+              "variants": [
+                {
+                  "id": "surface-panel",
+                  "name": "Surface panel"
+                },
+                {
+                  "id": "recessed-spot",
+                  "name": "Recessed spot"
+                },
+                {
+                  "id": "track",
+                  "name": "Track"
+                }
+              ],
+              "finishes": [
+                "matt",
+                "gloss"
+              ],
+              "palette": [
+                "metal",
+                "appliance"
+              ],
+              "prompt": "a {variant} ceiling light, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "wall-light",
+              "name": "Wall light",
+              "variants": [
+                {
+                  "id": "sconce",
+                  "name": "Sconce"
+                },
+                {
+                  "id": "up-down",
+                  "name": "Up-down"
+                },
+                {
+                  "id": "picture-light",
+                  "name": "Picture light"
+                }
+              ],
+              "finishes": [
+                "brushed",
+                "matt"
+              ],
+              "palette": [
+                "metal"
+              ],
+              "prompt": "a {variant} wall light, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "cove-light",
+              "name": "Cove light",
+              "variants": [
+                {
+                  "id": "warm-white",
+                  "name": "Warm white"
+                },
+                {
+                  "id": "cool-white",
+                  "name": "Cool white"
+                },
+                {
+                  "id": "rgb",
+                  "name": "RGB"
+                }
+              ],
+              "finishes": [
+                "matt"
+              ],
+              "palette": [
+                "paint"
+              ],
+              "prompt": "a {variant} cove light, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            }
+          ]
+        },
+        {
+          "id": "switch",
+          "name": "Switch",
+          "types": [
+            {
+              "id": "switch-board",
+              "name": "Switch board",
+              "variants": [
+                {
+                  "id": "modular",
+                  "name": "Modular"
+                },
+                {
+                  "id": "touch",
+                  "name": "Touch"
+                },
+                {
+                  "id": "smart",
+                  "name": "Smart"
+                }
+              ],
+              "finishes": [
+                "matt",
+                "gloss",
+                "brushed"
+              ],
+              "palette": [
+                "appliance",
+                "metal"
+              ],
+              "prompt": "a {variant} switch board, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            }
+          ]
+        },
+        {
+          "id": "appliance",
+          "name": "Appliance",
+          "types": [
+            {
+              "id": "tv",
+              "name": "TV",
+              "variants": [
+                {
+                  "id": "43-inch",
+                  "name": "43 inch"
+                },
+                {
+                  "id": "55-inch",
+                  "name": "55 inch"
+                },
+                {
+                  "id": "65-inch",
+                  "name": "65 inch"
+                },
+                {
+                  "id": "75-inch",
+                  "name": "75 inch"
+                }
+              ],
+              "finishes": [
+                "matt",
+                "gloss"
+              ],
+              "palette": [
+                "appliance"
+              ],
+              "prompt": "a {variant} tv, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "fridge",
+              "name": "Fridge",
+              "variants": [
+                {
+                  "id": "single-door",
+                  "name": "Single door"
+                },
+                {
+                  "id": "double-door",
+                  "name": "Double door"
+                },
+                {
+                  "id": "side-by-side",
+                  "name": "Side by side"
+                },
+                {
+                  "id": "french-door",
+                  "name": "French door"
+                }
+              ],
+              "finishes": [
+                "gloss",
+                "brushed",
+                "matt"
+              ],
+              "palette": [
+                "appliance"
+              ],
+              "prompt": "a {variant} fridge, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "ceiling-fan",
+              "name": "Ceiling fan",
+              "variants": [
+                {
+                  "id": "3-blade",
+                  "name": "3 blade"
+                },
+                {
+                  "id": "4-blade",
+                  "name": "4 blade"
+                },
+                {
+                  "id": "bldc",
+                  "name": "BLDC"
+                },
+                {
+                  "id": "with-light",
+                  "name": "With light"
+                }
+              ],
+              "finishes": [
+                "matt",
+                "gloss",
+                "brushed"
+              ],
+              "palette": [
+                "appliance",
+                "metal",
+                "wood"
+              ],
+              "prompt": "a {variant} ceiling fan, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "ac",
+              "name": "AC",
+              "variants": [
+                {
+                  "id": "split",
+                  "name": "Split"
+                },
+                {
+                  "id": "cassette",
+                  "name": "Cassette"
+                },
+                {
+                  "id": "ducted",
+                  "name": "Ducted"
+                }
+              ],
+              "finishes": [
+                "matt",
+                "gloss"
+              ],
+              "palette": [
+                "appliance",
+                "metal",
+                "wood"
+              ],
+              "prompt": "a {variant} ac, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            },
+            {
+              "id": "washing-machine",
+              "name": "Washing machine",
+              "variants": [
+                {
+                  "id": "front-load",
+                  "name": "Front load"
+                },
+                {
+                  "id": "top-load",
+                  "name": "Top load"
+                },
+                {
+                  "id": "washer-dryer",
+                  "name": "Washer dryer"
+                }
+              ],
+              "finishes": [
+                "gloss",
+                "matt"
+              ],
+              "palette": [
+                "appliance"
+              ],
+              "prompt": "a {variant} washing machine, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+              "thumb": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom sanitary",
+      "icon": "bathroom",
+      "types": [
+        {
+          "id": "wc",
+          "name": "WC",
+          "variants": [
+            {
+              "id": "wall-hung",
+              "name": "Wall hung"
+            },
+            {
+              "id": "floor-mounted",
+              "name": "Floor mounted"
+            },
+            {
+              "id": "smart",
+              "name": "Smart"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt"
+          ],
+          "palette": [
+            "appliance",
+            "paint"
+          ],
+          "prompt": "a {variant} wc, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wash-basin",
+          "name": "Wash basin",
+          "variants": [
+            {
+              "id": "counter-top",
+              "name": "Counter top"
+            },
+            {
+              "id": "under-counter",
+              "name": "Under counter"
+            },
+            {
+              "id": "pedestal",
+              "name": "Pedestal"
+            },
+            {
+              "id": "wall-hung",
+              "name": "Wall hung"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt"
+          ],
+          "palette": [
+            "appliance",
+            "stone"
+          ],
+          "prompt": "a {variant} wash basin, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "vanity",
+          "name": "Vanity",
+          "variants": [
+            {
+              "id": "floating",
+              "name": "Floating"
+            },
+            {
+              "id": "floor-standing",
+              "name": "Floor standing"
+            },
+            {
+              "id": "double-sink",
+              "name": "Double sink"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "wood",
+            "paint",
+            "stone"
+          ],
+          "prompt": "a {variant} vanity, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "tap-mixer",
+          "name": "Tap / mixer",
+          "variants": [
+            {
+              "id": "pillar-tap",
+              "name": "Pillar tap"
+            },
+            {
+              "id": "basin-mixer",
+              "name": "Basin mixer"
+            },
+            {
+              "id": "wall-mixer",
+              "name": "Wall mixer"
+            },
+            {
+              "id": "sensor",
+              "name": "Sensor"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "brushed",
+            "matt"
+          ],
+          "palette": [
+            "metal"
+          ],
+          "prompt": "a {variant} tap / mixer, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "shower",
+          "name": "Shower",
+          "variants": [
+            {
+              "id": "rain-shower",
+              "name": "Rain shower"
+            },
+            {
+              "id": "hand-shower",
+              "name": "Hand shower"
+            },
+            {
+              "id": "shower-panel",
+              "name": "Shower panel"
+            },
+            {
+              "id": "glass-enclosure",
+              "name": "Glass enclosure"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "brushed",
+            "matt"
+          ],
+          "palette": [
+            "metal"
+          ],
+          "prompt": "a {variant} shower, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "mirror",
+          "name": "Mirror",
+          "variants": [
+            {
+              "id": "round",
+              "name": "Round"
+            },
+            {
+              "id": "rectangular",
+              "name": "Rectangular"
+            },
+            {
+              "id": "backlit",
+              "name": "Backlit"
+            },
+            {
+              "id": "arched",
+              "name": "Arched"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "brushed",
+            "matt"
+          ],
+          "palette": [
+            "metal",
+            "wood"
+          ],
+          "prompt": "a {variant} mirror, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "bathroom-tiles",
+          "name": "Bathroom tiles",
+          "variants": [
+            {
+              "id": "wall",
+              "name": "Wall"
+            },
+            {
+              "id": "floor",
+              "name": "Floor"
+            },
+            {
+              "id": "feature",
+              "name": "Feature"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt",
+            "satin",
+            "textured"
+          ],
+          "palette": [
+            "stone",
+            "paint"
+          ],
+          "prompt": "a {variant} bathroom tiles, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "icon": "kitchen",
+      "types": [
+        {
+          "id": "kitchen-cabinets",
+          "name": "Kitchen cabinets",
+          "variants": [
+            {
+              "id": "base",
+              "name": "Base"
+            },
+            {
+              "id": "wall",
+              "name": "Wall"
+            },
+            {
+              "id": "tall-unit",
+              "name": "Tall unit"
+            },
+            {
+              "id": "handleless",
+              "name": "Handleless"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "gloss"
+          ],
+          "palette": [
+            "paint",
+            "wood"
+          ],
+          "prompt": "a {variant} kitchen cabinets, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "countertop",
+          "name": "Countertop",
+          "variants": [
+            {
+              "id": "quartz",
+              "name": "Quartz"
+            },
+            {
+              "id": "granite",
+              "name": "Granite"
+            },
+            {
+              "id": "marble",
+              "name": "Marble"
+            },
+            {
+              "id": "solid-surface",
+              "name": "Solid surface"
+            }
+          ],
+          "finishes": [
+            "polished",
+            "honed",
+            "matt"
+          ],
+          "palette": [
+            "stone"
+          ],
+          "prompt": "a {variant} countertop, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "backsplash",
+          "name": "Backsplash",
+          "variants": [
+            {
+              "id": "subway-tile",
+              "name": "Subway tile"
+            },
+            {
+              "id": "full-slab",
+              "name": "Full slab"
+            },
+            {
+              "id": "glass",
+              "name": "Glass"
+            },
+            {
+              "id": "mosaic",
+              "name": "Mosaic"
+            }
+          ],
+          "finishes": [
+            "gloss",
+            "matt",
+            "polished"
+          ],
+          "palette": [
+            "stone",
+            "paint"
+          ],
+          "prompt": "a {variant} backsplash, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "sink",
+          "name": "Sink",
+          "variants": [
+            {
+              "id": "single-bowl",
+              "name": "Single bowl"
+            },
+            {
+              "id": "double-bowl",
+              "name": "Double bowl"
+            },
+            {
+              "id": "quartz-sink",
+              "name": "Quartz sink"
+            }
+          ],
+          "finishes": [
+            "brushed",
+            "polished",
+            "matt"
+          ],
+          "palette": [
+            "metal",
+            "stone"
+          ],
+          "prompt": "a {variant} sink, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "chimney-hob",
+          "name": "Chimney / hob",
+          "variants": [
+            {
+              "id": "wall-chimney",
+              "name": "Wall chimney"
+            },
+            {
+              "id": "island-chimney",
+              "name": "Island chimney"
+            },
+            {
+              "id": "built-in-hob",
+              "name": "Built-in hob"
+            },
+            {
+              "id": "cooktop",
+              "name": "Cooktop"
+            }
+          ],
+          "finishes": [
+            "brushed",
+            "gloss",
+            "matt"
+          ],
+          "palette": [
+            "appliance",
+            "metal"
+          ],
+          "prompt": "a {variant} chimney / hob, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "handles",
+          "name": "Handles",
+          "variants": [
+            {
+              "id": "bar",
+              "name": "Bar"
+            },
+            {
+              "id": "knob",
+              "name": "Knob"
+            },
+            {
+              "id": "profile",
+              "name": "Profile"
+            },
+            {
+              "id": "recessed",
+              "name": "Recessed"
+            }
+          ],
+          "finishes": [
+            "brushed",
+            "polished",
+            "matt"
+          ],
+          "palette": [
+            "metal"
+          ],
+          "prompt": "a {variant} handles, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "ceiling",
+      "name": "Ceiling",
+      "icon": "ceiling",
+      "types": [
+        {
+          "id": "plain-ceiling",
+          "name": "Plain ceiling",
+          "variants": [
+            {
+              "id": "flat",
+              "name": "Flat"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin"
+          ],
+          "palette": [
+            "paint"
+          ],
+          "prompt": "a {variant} plain ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "false-ceiling",
+          "name": "False ceiling",
+          "variants": [
+            {
+              "id": "gypsum",
+              "name": "Gypsum"
+            },
+            {
+              "id": "pop",
+              "name": "POP"
+            },
+            {
+              "id": "cove-lit",
+              "name": "Cove-lit"
+            },
+            {
+              "id": "coffered",
+              "name": "Coffered"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin"
+          ],
+          "palette": [
+            "paint",
+            "wood"
+          ],
+          "prompt": "a {variant} false ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "wooden-ceiling",
+          "name": "Wooden ceiling",
+          "variants": [
+            {
+              "id": "slats",
+              "name": "Slats"
+            },
+            {
+              "id": "planks",
+              "name": "Planks"
+            },
+            {
+              "id": "beams",
+              "name": "Beams"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "natural",
+            "satin"
+          ],
+          "palette": [
+            "wood"
+          ],
+          "prompt": "a {variant} wooden ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    },
+    {
+      "id": "artifacts",
+      "name": "Artifacts and landscape",
+      "icon": "artifacts",
+      "types": [
+        {
+          "id": "wall-art",
+          "name": "Wall art",
+          "variants": [
+            {
+              "id": "framed-print",
+              "name": "Framed print"
+            },
+            {
+              "id": "canvas",
+              "name": "Canvas"
+            },
+            {
+              "id": "mirror-art",
+              "name": "Mirror art"
+            },
+            {
+              "id": "metal-art",
+              "name": "Metal art"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "gloss"
+          ],
+          "palette": [
+            "metal",
+            "wood",
+            "paint"
+          ],
+          "prompt": "a {variant} wall art, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "decor",
+          "name": "Decor",
+          "variants": [
+            {
+              "id": "cushions",
+              "name": "Cushions"
+            },
+            {
+              "id": "vases",
+              "name": "Vases"
+            },
+            {
+              "id": "sculpture",
+              "name": "Sculpture"
+            },
+            {
+              "id": "throw",
+              "name": "Throw"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured",
+            "matt"
+          ],
+          "palette": [
+            "fabric",
+            "paint",
+            "metal"
+          ],
+          "prompt": "a {variant} decor, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "mandir-unit",
+          "name": "Mandir unit",
+          "variants": [
+            {
+              "id": "wall-mounted",
+              "name": "Wall mounted"
+            },
+            {
+              "id": "floor-standing",
+              "name": "Floor standing"
+            },
+            {
+              "id": "jaali-door",
+              "name": "Jaali door"
+            }
+          ],
+          "finishes": [
+            "matt",
+            "satin",
+            "polished"
+          ],
+          "palette": [
+            "wood",
+            "stone",
+            "metal"
+          ],
+          "prompt": "a {variant} mandir unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "indoor-plant",
+          "name": "Indoor plant",
+          "variants": [
+            {
+              "id": "floor-plant",
+              "name": "Floor plant"
+            },
+            {
+              "id": "table-plant",
+              "name": "Table plant"
+            },
+            {
+              "id": "hanging",
+              "name": "Hanging"
+            }
+          ],
+          "finishes": [
+            "natural"
+          ],
+          "palette": [
+            "paint"
+          ],
+          "prompt": "a {variant} indoor plant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        },
+        {
+          "id": "balcony-landscape",
+          "name": "Balcony landscape",
+          "variants": [
+            {
+              "id": "grass",
+              "name": "Grass"
+            },
+            {
+              "id": "pebbles",
+              "name": "Pebbles"
+            },
+            {
+              "id": "vertical-garden",
+              "name": "Vertical garden"
+            },
+            {
+              "id": "planters",
+              "name": "Planters"
+            }
+          ],
+          "finishes": [
+            "natural",
+            "textured"
+          ],
+          "palette": [
+            "stone",
+            "paint"
+          ],
+          "prompt": "a {variant} balcony landscape, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
+          "thumb": ""
+        }
+      ]
+    }
+  ],
+  "objectMap": {
+    "living-01": {
+      "ceiling-1": "false-ceiling",
+      "wall-1": "paint",
+      "floor-1": "carpet",
+      "curtains-1": "curtains",
+      "chandelier-1": "chandelier",
+      "sofa-1": "sofa",
+      "chair-1": "armchair",
+      "table-1": "coffee-table"
+    },
+    "bedroom-01": {
+      "wall-1": "paint",
+      "ac-1": "ac",
+      "pendant-1": "pendant",
+      "curtains-1": "curtains",
+      "art-1": "wall-art",
+      "bed-1": "bed",
+      "cushions-1": "decor",
+      "bedside-1": "bedside-table"
+    },
+    "kitchen-01": {
+      "floor-1": "vitrified-tile",
+      "wall-1": "paint",
+      "fridge-1": "fridge",
+      "cabinets-1": "kitchen-cabinets",
+      "upper-1": "kitchen-cabinets",
+      "counter-1": "countertop",
+      "stool-1": "bar-stool",
+      "rug-1": "carpet"
+    }
+  }
+}

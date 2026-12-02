@@ -27,7 +27,8 @@ def main():
     if DST.exists():
         shutil.rmtree(DST)
     (DST / "catalogue").mkdir(parents=True)
-    shutil.copy2(SRC / "catalogue" / "catalogue.json", DST / "catalogue" / "catalogue.json")
+    for name in ("catalogue.json", "dataset.json"):
+        shutil.copy2(SRC / "catalogue" / name, DST / "catalogue" / name)
     (DST / "rooms").mkdir()
     shutil.copy2(SRC / "rooms" / "index.json", DST / "rooms" / "index.json")
     listed = {r["id"] for r in json.loads((SRC / "rooms" / "index.json").read_text())}

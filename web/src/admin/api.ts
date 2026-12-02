@@ -1,0 +1,31 @@
+// Calls to the admin API. The session lives in an HttpOnly cookie set by the server.
+import type { Dataset, Product, Room } from '../types';
+
+export type Storage = 'local' | 'github' | 'readonly';
+
+async function call<T>(action: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await fetch(`/api/admin/${action}`, {
+    method,
+    credentials: 'same-origin',
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
+  return data as T;
+}
+
+export const api = {
+  session: () => call<{ ok: boolean; storage?: Storage; repo?: string | null }>('session'),
+  login: (password: string) => call<{ ok: true; storage: Storage }>('login', 'POST', { password }),
+  logout: () => call('logout', 'POST', {}),
+  dataset: () => call<Dataset>('dataset'),
+  saveDataset: (dataset: Dataset) => call<{ ok: true; storage: Storage }>('dataset', 'PUT', { dataset }),
+  rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
+  approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
+    call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),
+  generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
+};
+
+export const savedMessage = (s: Storage) =>
+  s === 'github' ? 'Saved to GitHub. The live site updates in about a minute.' : 'Saved on this computer.';

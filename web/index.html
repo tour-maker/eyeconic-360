@@ -3,12 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>My Agneya Interior Studio design</title>
+    <title>My 360Eye Interior Studio design</title>
     <meta name="description" content="Tap any object in a real room photo and change it: options, colours and finishes, instantly." />
-    <meta name="theme-color" content="#17120e" />
+    <meta name="theme-color" content="#F7F5F1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/studio/catalogue/catalogue.json" as="fetch" crossorigin />
+    <link rel="preload" href="/studio/catalogue/dataset.json" as="fetch" crossorigin />
     <link rel="preload" href="/studio/rooms/index.json" as="fetch" crossorigin />
+    <script>
+      // colour theme before first paint: saved choice, else the device setting
+      (function () {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <script>
       // start the first room's data and photo before the app script arrives (saves several round trips on mobile)
       (function () {
@@ -24,8 +33,8 @@
       })();
     </script>
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Agneya Interior Studio" />
-    <meta property="og:title" content="My Agneya Interior Studio design" />
+    <meta property="og:site_name" content="360Eye Interior Studio" />
+    <meta property="og:title" content="My 360Eye Interior Studio design" />
     <meta property="og:description" content="See my room design. Tap any object to change it." />
     <meta property="og:image" content="%VITE_SITE_URL%/og.jpg" />
     <meta property="og:image:width" content="1200" />

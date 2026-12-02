@@ -1,0 +1,95 @@
+// 360Eye Studio admin: login, then two node canvases (Dataset, Room pipeline).
+import '@xyflow/react/dist/style.css';
+import './admin.css';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Dataset } from '../types';
+import { api, type Storage } from './api';
+import { DatasetView } from './DatasetView';
+import { PipelineView } from './PipelineView';
+
+const STORAGE_TEXT: Record<Storage, string> = {
+  local: 'Saving to this computer',
+  github: 'Saving to GitHub main',
+  readonly: 'Read only',
+};
+
+function Login({ onDone }: { onDone(s: Storage): void }) {
+  const [pw, setPw] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="login">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError('');
+          try {
+            onDone((await api.login(pw)).storage);
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <img src="/brand/360eye-logo.svg" alt="" width="40" height="58" />
+        <h1>360Eye Studio admin</h1>
+        <label>Password<input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="abtn primary" disabled={!pw || busy} data-testid="login">{busy ? 'Checking' : 'Log in'}</button>
+      </form>
+    </div>
+  );
+}
+
+function Admin() {
+  const [storage, setStorage] = useState<Storage | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [view, setView] = useState<'dataset' | 'pipeline'>('dataset');
+  const [dataset, setDataset] = useState<Dataset | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const notify = useCallback((text: string, ok = false) => {
+    setToast({ text, ok });
+    window.clearTimeout((notify as unknown as { t?: number }).t);
+    (notify as unknown as { t?: number }).t = window.setTimeout(() => setToast(null), 5000);
+  }, []);
+
+  useEffect(() => {
+    api.session().then((s) => s.ok && s.storage && setStorage(s.storage)).catch(() => {}).finally(() => setChecked(true));
+  }, []);
+  useEffect(() => {
+    if (storage) api.dataset().then(setDataset).catch((e) => notify(e.message));
+  }, [storage, notify]);
+
+  if (!checked) return null;
+  if (!storage) return <Login onDone={setStorage} />;
+  return (
+    <div className="admin">
+      <header className="admin-top">
+        <div className="admin-brand"><img src="/brand/360eye-logo.svg" alt="" width="18" height="26" /><span>360Eye Studio admin</span></div>
+        <nav className="admin-tabs" role="tablist">
+          <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">Dataset</button>
+          <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>
+        </nav>
+        <div className="admin-end">
+          <span className={`store-badge ${storage}`}>{STORAGE_TEXT[storage]}</span>
+          <button className="abtn" onClick={async () => { if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); }}>Log out</button>
+        </div>
+      </header>
+      {!dataset ? <div className="view center">Loading</div> : view === 'dataset'
+        ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} storage={storage} notify={notify} />
+        : <PipelineView dataset={dataset} notify={notify} />}
+      {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Admin />
+  </StrictMode>,
+);

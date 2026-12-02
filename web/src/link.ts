@@ -1,9 +1,12 @@
 // Design links: every choice lives in the URL, so a link restores the exact design with no server.
-//   /living?sofa=emerald-velvet&wall=sage&curtains=green-velvet.brass&bedroom.bed=walnut-platform
+//   /living?sofa=emerald-velvet&wall=sage~matt&chair=~~wingback&bedroom.ac=matte-black
 // Path = room being viewed. Keys = object ids without the "-1" suffix; other rooms are prefixed "room.".
-// Values: a product (short name, its first word dropped), a finish id, or "product.finish".
+// Value = main[~finish[~type]], where main is a ready option (short name, first word dropped),
+// a colour id, or "option.colour". Empty trailing parts are left out. Links from before still work.
+import type { StudioData } from './data';
+import { isEmpty, readyOptions } from './data';
 import { loadRoomJson } from './loader';
-import type { Catalogue, Choice, Room } from './types';
+import type { Choice, Room } from './types';
 
 export const roomSlug = (roomId: string) => roomId.replace(/-\d+$/, '');
 const objectKey = (room: Room, id: string) => {
@@ -12,33 +15,41 @@ const objectKey = (room: Room, id: string) => {
 };
 const productShort = (id: string) => id.split('-').slice(1).join('-') || id;
 
-function encodeValue(room: Room, objectId: string, c: Choice, catalogue: Catalogue): string | null {
-  if (c.kind === 'finish') return c.finish;
-  if (c.kind !== 'product') return null; // custom AI results are not part of links
+function encodeValue(room: Room, objectId: string, c: Choice, data: StudioData): string | null {
+  if (isEmpty(c)) return null;
   const obj = room.objects.find((o) => o.id === objectId);
-  const short = productShort(c.product);
-  const clash =
-    catalogue.finishes.some((f) => f.id === short) ||
-    (obj?.options.filter((o) => productShort(o.product) === short).length ?? 0) > 1;
-  const p = clash ? c.product : short;
-  return c.finish ? `${p}.${c.finish}` : p;
+  let main = '';
+  if (c.product) {
+    const short = productShort(c.product);
+    const clash = data.colours.has(short) || (obj?.options.filter((o) => productShort(o.product) === short).length ?? 0) > 1;
+    main = clash ? c.product : short;
+    if (c.colour) main += `.${c.colour}`;
+  } else if (c.colour) main = c.colour;
+  return [main, c.surface ?? '', c.variant ?? ''].join('~').replace(/~+$/, '');
 }
 
-function decodeValue(room: Room, objectId: string, value: string, catalogue: Catalogue): Choice | null {
+function decodeValue(room: Room, objectId: string, value: string, data: StudioData): Choice | null {
   const obj = room.objects.find((o) => o.id === objectId);
   if (!obj) return null;
-  const [head, finish] = value.split('.');
-  const isFinish = (id?: string) => !!id && catalogue.finishes.some((f) => f.id === id);
-  const opt = obj.options.find((o) => o.product === head) ?? obj.options.find((o) => productShort(o.product) === head);
-  if (opt) return isFinish(finish) ? { kind: 'product', product: opt.product, finish } : { kind: 'product', product: opt.product };
-  if (!finish && isFinish(head)) return { kind: 'finish', finish: head };
-  return null;
+  const [main = '', surface, variant] = value.split('~');
+  const [head, colour] = main.split('.');
+  const choice: Choice = {};
+  const opts = readyOptions(obj);
+  const opt = head && (opts.find((o) => o.product === head) ?? opts.find((o) => productShort(o.product) === head));
+  if (opt) {
+    choice.product = opt.product;
+    if (colour && data.colours.has(colour)) choice.colour = colour;
+  } else if (head && !colour && data.colours.has(head)) choice.colour = head;
+  if (surface && data.surfaces.has(surface)) choice.surface = surface;
+  const type = data.typeOf(room.id, objectId);
+  if (variant && type?.variants.some((v) => v.id === variant)) choice.variant = variant;
+  return isEmpty(choice) ? null : choice;
 }
 
 export async function encodeDesign(
   currentRoomId: string,
   choices: Record<string, Record<string, Choice>>,
-  catalogue: Catalogue,
+  data: StudioData,
 ): Promise<string> {
   const parts: string[] = [];
   const roomIds = [currentRoomId, ...Object.keys(choices).filter((r) => r !== currentRoomId)];
@@ -48,7 +59,7 @@ export async function encodeDesign(
     const room = await loadRoomJson(roomId);
     for (const [objectId, c] of entries) {
       if (!room.objects.some((o) => o.id === objectId)) continue; // drawn areas are not in links
-      const v = encodeValue(room, objectId, c, catalogue);
+      const v = encodeValue(room, objectId, c, data);
       if (!v) continue;
       const key = objectKey(room, objectId);
       parts.push(`${roomId === currentRoomId ? '' : roomSlug(roomId) + '.'}${key}=${encodeURIComponent(v)}`);
@@ -60,7 +71,7 @@ export async function encodeDesign(
 export async function decodeDesign(
   url: URL,
   rooms: { id: string }[],
-  catalogue: Catalogue,
+  data: StudioData,
 ): Promise<{ roomId: string | null; choices: Record<string, Record<string, Choice>> }> {
   const bySlug = new Map(rooms.map((r) => [roomSlug(r.id), r.id]));
   const roomId = bySlug.get(url.pathname.replace(/^\/+|\/+$/g, '')) ?? null;
@@ -73,7 +84,7 @@ export async function decodeDesign(
     if (!target) continue;
     const room = await loadRoomJson(target).catch(() => null);
     const obj = room?.objects.find((o) => o.id === key || o.id === `${key}-1`);
-    const c = room && obj && decodeValue(room, obj.id, value, catalogue);
+    const c = room && obj && decodeValue(room, obj.id, value, data);
     if (c) (choices[target] ??= {})[obj!.id] = c;
   }
   return { roomId, choices };
