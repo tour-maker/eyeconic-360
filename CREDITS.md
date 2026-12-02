@@ -7,6 +7,8 @@
 | Zustand | MIT | App state |
 | Vite, @vitejs/plugin-react, TypeScript | MIT / Apache 2.0 | Build |
 | qrcode-generator | MIT | QR code on the take-home screen |
+| Cormorant Garamond (@fontsource/cormorant-garamond) | SIL Open Font License 1.1 | Heading font, bundled with the site |
+| Manrope (@fontsource/manrope) | SIL Open Font License 1.1 | UI font, bundled with the site |
 | React Flow (@xyflow/react, @xyflow/system) | MIT | Admin node canvas |
 | d3-zoom, d3-drag, d3-selection and related d3 modules | ISC | Used inside React Flow (admin only) |
 | dagre (@dagrejs/dagre, @dagrejs/graphlib) | MIT | Admin auto-layout |

@@ -43,6 +43,9 @@ def main():
         before += (room_dir / room["photo"]).stat().st_size
         after += (out / "photo.webp").stat().st_size
         room["photo"] = "photo.webp"
+        thumb = Image.open(room_dir / "photo.jpg").convert("RGB")
+        thumb.thumbnail((800, 800), Image.LANCZOS)
+        thumb.save(out / "thumb.webp", "WEBP", quality=74, method=6)  # welcome-screen card
         for obj in room["objects"]:
             shutil.copy2(room_dir / obj["mask"], out / obj["mask"])
             for opt in obj["options"]:

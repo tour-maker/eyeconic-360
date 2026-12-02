@@ -11,9 +11,20 @@ for (const [name, down, rtt] of [['slow 4G', 1.6, 150], ['regular 4G', 9, 85]]) 
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: rtt, downloadThroughput: (down * 1e6) / 8, uploadThroughput: 750e3 / 8 });
   let bytes = 0;
   page.on('response', async (r) => { try { bytes += (await r.body()).length; } catch {} });
-  const t0 = Date.now();
+  let t0 = Date.now();
   await page.goto(BASE + '/');
-  await page.waitForFunction(() => window.__agneya?.audit && document.querySelector('[data-testid^=hotspot-]'));
+  await page.waitForFunction(() => [...document.querySelectorAll('.room-card img')].some((i) => i.complete && i.naturalWidth));
+  console.log(`${name}: welcome screen ready in ${((Date.now() - t0) / 1000).toFixed(2)} s, ${(bytes / 1024).toFixed(0)} KB`);
+  // a design link opens straight into its room (cold cache, new page)
+  const room = await ctx.newPage();
+  const cdp2 = await ctx.newCDPSession(room);
+  await cdp2.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp2.send('Network.emulateNetworkConditions', { offline: false, latency: rtt, downloadThroughput: (down * 1e6) / 8, uploadThroughput: 750e3 / 8 });
+  bytes = 0;
+  room.on('response', async (r) => { try { bytes += (await r.body()).length; } catch {} });
+  t0 = Date.now();
+  await room.goto(BASE + '/living');
+  await room.waitForFunction(() => window.__agneya?.audit && document.querySelector('[data-testid^=hotspot-]'));
   const ms = Date.now() - t0;
   console.log(`${name}: first room ready in ${(ms / 1000).toFixed(2)} s, ${(bytes / 1024).toFixed(0)} KB loaded so far`);
   await ctx.close();

@@ -1,6 +1,6 @@
 # 360Eye Interior Studio (tap-and-change)
 
-A fast static website: tap a dot on a real room photo, pick one of 3 ready options, then a type, a finish and a colour, compare before/after, and share the design on WhatsApp. Plus an admin panel at `/admin` for the dataset and option approvals.
+A fast static website with a calm, editorial look: a welcome screen with the rooms, then tap a pin on a real room photo, pick one of 3 ready options, then a type, a finish and a colour, compare before/after, and share the design on WhatsApp. Plus an admin panel at `/admin` for the dataset and option approvals.
 
 ## Run locally
 ```sh
@@ -15,6 +15,12 @@ Vercel environment variables:
 - `ADMIN_PASSWORD`: admin panel password.
 - `GITHUB_TOKEN` (optional): a GitHub fine-grained token with Contents read/write on this repo only. With it, admin saves become commits to `main` and the site redeploys in about a minute. Without it the live admin is read only (it can still download `dataset.json`).
 - `AI_IMAGE_KEY` (later): turns on Redo / AI generation.
+
+## Visitor UI
+- Welcome screen at `/`; a design link opens straight into its room.
+- Pins (style C): 12 px red pin; on hover (desktop) or tap, a 1 px red line rises 44 px and a label card shows the object and its current choice. One label at a time on touch screens; labels flip at photo edges and never overlap. Changed objects get a green tick; the category filter fades other pins to 20%. Tab/Enter work on pins.
+- Fonts are bundled (no font service): Cormorant Garamond for headings, Manrope for UI.
+- Desktop: rail + photo + 400 px panel. Tablet landscape: right drawer. Tablet portrait and phone: bottom sheet (peek / half / full).
 
 ## Brand
 `brand/360eye-logo.png` (source), traced with potrace by `python tools/trace_logo.py` into `brand/360eye-logo.svg` (red #E84933, green #86BA3A) and `brand/360eye-logo-mono.svg` (currentColor). The script also copies them to `web/public/brand/` and the favicon.

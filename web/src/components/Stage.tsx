@@ -1,8 +1,9 @@
-// The room photo: composite canvas, hotspots (filtered by category), selection outline, compare slider, draw tool, zoom/pan.
+// The room photo: composite canvas with a 300 ms crossfade, pins (style C), selection outline, compare slider, draw tool, zoom/pan.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { maskFromBits, type MaskData, type RoomAssets } from '../loader';
 import { composite, pixelAudit, type LayerSpec } from '../render/compositor';
-import { changesPixels, type StudioData } from '../data';
+import { changesPixels, describe, type StudioData } from '../data';
+import { LineIcon } from './CategoryBar';
 import { useStore } from '../store';
 import type { Choice } from '../types';
 
@@ -62,13 +63,15 @@ export function Stage({ assets, data }: Props) {
   const selectedId = useStore((s) => s.selectedId);
   const compare = useStore((s) => s.compare);
   const drawMode = useStore((s) => s.drawMode);
-  const category = useStore((s) => s.category);
   const select = useStore((s) => s.select);
   const addDrawn = useStore((s) => s.addDrawn);
   const [fit, setFit] = useState({ scale: 0, x: 0, y: 0 });
   const [view, setView] = useState({ zoom: 1, px: 0, py: 0 });
   const [slider, setSlider] = useState(0.5);
   const [points, setPoints] = useState<[number, number][]>([]);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const fadeRef = useRef<HTMLCanvasElement>(null);
+  const drawnFor = useRef<RoomAssets | null>(null);
 
   // fit the photo inside the stage
   useLayoutEffect(() => {
@@ -97,8 +100,22 @@ export function Stage({ assets, data }: Props) {
     const specs = layerSpecs(assets, choices ?? {}, drawn);
     const t0 = performance.now();
     let cancelled = false;
+    // crossfade: keep the previous frame on top and fade it out once the new one is drawn (300 ms)
+    const fade = fadeRef.current;
+    const crossfade = drawnFor.current === assets && !!fade && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (crossfade && fade) {
+      fade.getContext('2d')!.drawImage(canvasRef.current!, 0, 0);
+      fade.style.transition = 'none';
+      fade.style.opacity = '1';
+    }
     composite(ctx, assets, data, specs).then(() => {
       if (cancelled) return;
+      drawnFor.current = assets;
+      if (crossfade && fade) {
+        void fade.offsetWidth;
+        fade.style.transition = 'opacity 300ms ease-out';
+        fade.style.opacity = '0';
+      }
       const dbg = ((window as any).__agneya ??= {});
       dbg.lastRenderMs = performance.now() - t0;
       dbg.audit = () => pixelAudit(ctx.getImageData(0, 0, W, H), assets, specs.map((s) => s.mask));
@@ -186,9 +203,12 @@ export function Stage({ assets, data }: Props) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onWheel={onWheel}
+        // keyboard focus on a pin at the edge must never scroll the photo inside its frame
+        onScroll={(e) => { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; }}
       >
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="photo" data-testid="composite" aria-label={`${room.name} photo`} />
+          <canvas ref={fadeRef} width={W} height={H} className="photo fade-old" aria-hidden="true" />
           {compare && (
             <img src={assets.photo.src} className="photo before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - slider) * 100}% 0 0)` }} draggable={false} />
           )}
@@ -204,22 +224,6 @@ export function Stage({ assets, data }: Props) {
               }}
             />
           )}
-          {!compare && !drawMode &&
-            room.objects.filter((o) => !category || data.categoryOf(room.id, o.id)?.id === category).map((o) => (
-              <button
-                key={o.id}
-                className={`hotspot${o.hotspot[0] > W * 0.78 ? ' flip' : ''}${selectedId === o.id ? ' active' : ''}${choices?.[o.id] ? ' changed' : ''}`}
-                style={{ left: o.hotspot[0], top: o.hotspot[1], transform: `translate(-50%, -50%) scale(${1 / scale})` }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
-                onClick={() => select(o.id)}
-                aria-label={o.label}
-                data-testid={`hotspot-${o.id}`}
-              >
-                <span className="dot" />
-                <span className="tag">{o.label}</span>
-              </button>
-            ))}
           {drawMode && points.length > 0 && (
             <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
               <polygon points={points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: 2 / scale }} />
@@ -229,6 +233,19 @@ export function Stage({ assets, data }: Props) {
             </svg>
           )}
         </div>
+        {!compare && !drawMode && (
+          <Pins
+            assets={assets}
+            data={data}
+            scale={scale}
+            px={view.px}
+            py={view.py}
+            fw={fw}
+            fh={fh}
+            hoverId={hoverId}
+            setHoverId={setHoverId}
+          />
+        )}
         {compare && (
           <div className="compare-ui">
             <div className="compare-line" style={{ left: `${slider * 100}%` }}><span className="compare-knob" /></div>
@@ -254,6 +271,99 @@ export function Stage({ assets, data }: Props) {
           <button className="pill primary" onClick={finishPolygon} disabled={points.length < 3}>Done</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------- Pins (style C): small red pin; a hairline rises and a label card fades in ----------
+const CARD_W = 208, CARD_H = 56, LINE = 44, EDGE = 8;
+type Rect = { x: number; y: number; w: number; h: number };
+const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Where a label goes: up by default, down near the top edge or to avoid another open label; shifted sideways at the edges. */
+function placeLabel(x: number, y: number, fw: number, fh: number, taken: Rect[]) {
+  let left = x - CARD_W / 2;
+  if (left < EDGE) left = Math.max(EDGE, x - 20);
+  if (left + CARD_W > fw - EDGE) left = Math.min(fw - EDGE - CARD_W, x + 20 - CARD_W);
+  left = Math.max(EDGE, left);
+  const up: Rect = { x: left, y: y - LINE - CARD_H, w: CARD_W, h: CARD_H };
+  const down: Rect = { x: left, y: y + LINE, w: CARD_W, h: CARD_H };
+  const fitsUp = up.y >= EDGE, fitsDown = down.y + down.h <= fh - EDGE;
+  const freeUp = !taken.some((t) => hits(t, up)), freeDown = !taken.some((t) => hits(t, down));
+  const dir: 'up' | 'down' = fitsUp && freeUp ? 'up' : fitsDown && freeDown ? 'down' : fitsUp ? 'up' : 'down';
+  return { dir, rect: dir === 'up' ? up : down };
+}
+
+function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
+  assets: RoomAssets; data: StudioData; scale: number; px: number; py: number; fw: number; fh: number;
+  hoverId: string | null; setHoverId(id: string | null): void;
+}) {
+  const { room } = assets;
+  const choices = useStore((s) => s.choices[room.id]);
+  const selectedId = useStore((s) => s.selectedId);
+  const category = useStore((s) => s.category);
+  const select = useStore((s) => s.select);
+  const fine = typeof matchMedia !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // phones and tablets: only the selected label; desktop: the selected one plus the one under the mouse or keyboard focus
+  const open = [selectedId, fine ? hoverId : null].filter((v, i, a): v is string => !!v && a.indexOf(v) === i);
+  const taken: Rect[] = [];
+  const labels = open.flatMap((id) => {
+    const o = room.objects.find((x) => x.id === id);
+    if (!o) return [];
+    const x = o.hotspot[0] * scale + px, y = o.hotspot[1] * scale + py;
+    if (x < 0 || y < 0 || x > fw || y > fh) return [];
+    const p = placeLabel(x, y, fw, fh, taken);
+    taken.push(p.rect);
+    return [{ o, x, y, ...p }];
+  });
+
+  return (
+    <div className="pins" key={room.id}>
+      {room.objects.map((o, i) => {
+        const x = o.hotspot[0] * scale + px, y = o.hotspot[1] * scale + py;
+        const cat = data.categoryOf(room.id, o.id);
+        const dim = !!category && cat?.id !== category;
+        return (
+          <button
+            key={o.id}
+            className={`pin${selectedId === o.id ? ' active' : ''}${choices?.[o.id] ? ' changed' : ''}${dim ? ' dim' : ''}`}
+            style={{ left: x, top: y, animationDelay: `${i * 40}ms` }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverId(o.id)}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && setHoverId(null)}
+            onFocus={() => setHoverId(o.id)}
+            onBlur={() => setHoverId(null)}
+            onClick={() => select(o.id)}
+            aria-label={`${o.label}: ${describe(choices?.[o.id], data, data.typeOf(room.id, o.id)?.id)}`}
+            aria-pressed={selectedId === o.id}
+            data-testid={`hotspot-${o.id}`}
+          >
+            <span className="pin-dot">
+              {choices?.[o.id] && (
+                <span className="pin-tick" aria-hidden="true">
+                  <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+      {labels.map(({ o, x, y, dir, rect }) => {
+        const cat = data.categoryOf(room.id, o.id);
+        return (
+          <div key={o.id} className={`pin-label ${dir}`} aria-hidden="true" data-testid={`label-${o.id}`}>
+            <span className="pin-line" style={{ left: x, top: dir === 'up' ? y - LINE : y, height: LINE }} />
+            <span className="pin-card" style={{ left: rect.x, top: rect.y, width: CARD_W }}>
+              <span className="pin-icon"><LineIcon name={cat?.icon ?? 'all'} size={14} /></span>
+              <span className="pin-text">
+                <span className="pin-name">{o.label}</span>
+                <span className="pin-choice">{describe(choices?.[o.id], data, data.typeOf(room.id, o.id)?.id)}</span>
+              </span>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

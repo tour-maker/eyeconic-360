@@ -43,30 +43,33 @@ function OptionThumb({ assets, obj, patch }: { assets: RoomAssets; obj: RoomObje
   return <canvas ref={ref} width={640} height={400} className={`thumb${ready ? ' ready' : ''}`} />;
 }
 
-/** Drag handle for the bottom sheet: drag up to expand, down to dock or close. A tap toggles.
+export type Snap = 'peek' | 'half' | 'full';
+const ORDER: Snap[] = ['peek', 'half', 'full'];
+
+/** Drag handle for the bottom sheet (peek / half / full). Drag up or down to move one step; a tap steps up, then back.
  *  Taps are handled on click (which lands on the handle itself), so the sheet moving can't pass the tap on to a card. */
-function SheetHandle({ expanded, onExpand, onDock, onClose }: { expanded: boolean; onExpand(): void; onDock(): void; onClose(): void }) {
+function SheetHandle({ snap, setSnap, onClose }: { snap: Snap; setSnap(s: Snap): void; onClose(): void }) {
   const start = useRef<number | null>(null);
   const dragged = useRef(false);
+  const i = ORDER.indexOf(snap);
   return (
     <button
       className="sheet-handle"
-      aria-label={expanded ? 'Make the panel smaller' : 'Make the panel bigger'}
-      aria-expanded={expanded}
+      aria-label={snap === 'full' ? 'Make the panel smaller' : 'Make the panel bigger'}
+      data-testid="sheet-handle"
       onPointerDown={(e) => { start.current = e.clientY; dragged.current = false; }}
       onPointerMove={(e) => { if (start.current !== null && Math.abs(e.clientY - start.current) > 12) dragged.current = true; }}
       onPointerUp={(e) => {
-        const s = start.current;
+        const s0 = start.current;
         start.current = null;
-        if (s === null || !dragged.current) return;
-        const dy = e.clientY - s;
-        if (dy < -40) onExpand();
-        else if (dy > 40) (expanded ? onDock() : onClose());
+        if (s0 === null || !dragged.current) return;
+        const dy = e.clientY - s0;
+        if (dy < -32) setSnap(ORDER[Math.min(2, i + 1)]);
+        else if (dy > 32) (i === 0 ? onClose() : setSnap(ORDER[i - 1]));
       }}
       onClick={() => {
         if (dragged.current) { dragged.current = false; return; }
-        if (expanded) onDock();
-        else onExpand();
+        setSnap(snap === 'full' ? 'half' : ORDER[i + 1]);
       }}
     >
       <span />
@@ -84,37 +87,41 @@ export function Panel({ assets, data }: Props) {
   const category = useStore((s) => s.category);
   const choices = roomChoices ?? {};
   const drawn = drawnAll ?? [];
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => { if (!selectedId) setExpanded(false); }, [selectedId]);
+  const [snap, setSnap] = useState<Snap>('half');
+  useEffect(() => { setSnap('half'); }, [selectedId]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [selectedId]);
 
   const obj = room.objects.find((o) => o.id === selectedId);
   const area = drawn.find((d) => d.id === selectedId);
   const current: Choice = (selectedId && choices[selectedId]) || {};
-  const handle = (
-    <SheetHandle expanded={expanded} onExpand={() => setExpanded(true)} onDock={() => setExpanded(false)} onClose={() => select(null)} />
-  );
+  const handle = <SheetHandle snap={snap} setSnap={setSnap} onClose={() => select(null)} />;
 
   if (!obj && !area) {
-    const visible = room.objects.filter((o) => !category || data.categoryOf(room.id, o.id)?.id === category);
+    const n = room.objects.length;
     return (
-      <aside className="panel" data-testid="panel" data-state="empty">
+      <aside className="panel" data-testid="panel" data-state="empty" data-snap={snap}>
         {handle}
         <div className="panel-head fade" key="empty">
+          <p className="eyebrow">{n} objects to change</p>
           <h2>{room.name}</h2>
-          <p className="meta">Tap a dot on the photo to start.</p>
+          <p className="meta">Tap a pin on the photo to start.</p>
         </div>
-        <div className="panel-body">
+        <div className="panel-body" ref={bodyRef}>
           <ul className="object-list">
-            {visible.map((o) => (
-              <li key={o.id}>
-                <button onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''}>
-                  <span className="dot-mini" />
-                  <span className="name">{o.label}</span>
-                  <span className="meta">{describe(choices[o.id], data, data.typeOf(room.id, o.id)?.id)}</span>
-                </button>
-              </li>
-            ))}
-            {!category && drawn.map((d) => (
+            {room.objects.map((o) => {
+              const dim = !!category && data.categoryOf(room.id, o.id)?.id !== category;
+              return (
+                <li key={o.id} className={dim ? 'dim' : ''}>
+                  <button onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''}>
+                    <span className="dot-mini" />
+                    <span className="name">{o.label}</span>
+                    <span className="meta">{describe(choices[o.id], data, data.typeOf(room.id, o.id)?.id)}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {drawn.map((d) => (
               <li key={d.id}>
                 <button onClick={() => select(d.id)} className={choices[d.id] ? 'changed' : ''}>
                   <span className="dot-mini" />
@@ -144,20 +151,20 @@ export function Panel({ assets, data }: Props) {
     update({ ...current, [key]: current[key] === value ? undefined : value }, value);
 
   return (
-    <aside className={`panel${expanded ? ' expanded' : ''}`} data-testid="panel" data-state="object">
+    <aside className="panel" data-testid="panel" data-state="object" data-snap={snap}>
       {handle}
       <div className="panel-head fade" key={id}>
         <button className="icon-btn close" onClick={() => select(null)} aria-label="Close">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
-        <p className="meta kicker">{type ? `${cat?.name} · ${type.name}` : 'Drawn area'}</p>
+        <p className="eyebrow">{type ? `${cat?.name} · ${type.name}` : 'Drawn area'}</p>
         <h2>{label}</h2>
-        <p className="meta" data-testid="current-choice">Now: {describe(current, data, type?.id)}</p>
+        <p className="meta now" data-testid="current-choice">{describe(current, data, type?.id)}</p>
       </div>
-      <div className="panel-body fade" key={`${id}-body`}>
+      <div className="panel-body fade" key={`${id}-body`} ref={bodyRef}>
         {obj && (
           <section className="block">
-            <h3>Ready options</h3>
+            <h3 className="eyebrow">Ready options</h3>
             {options.length ? (
               <div className="cards">
                 {options.map((opt) => {
@@ -174,7 +181,7 @@ export function Panel({ assets, data }: Props) {
                     >
                       <OptionThumb assets={assets} obj={obj} patch={opt.patch} />
                       <span className="card-text">
-                        <span className="name">{p.name}</span>
+                        <span className="card-name">{p.name}</span>
                         <span className="meta">{p.size} · {data.colours.get(p.finish)?.name}</span>
                       </span>
                     </button>
@@ -188,7 +195,7 @@ export function Panel({ assets, data }: Props) {
         )}
         {type && type.variants.length > 0 && (
           <section className="block">
-            <h3>Type</h3>
+            <h3 className="eyebrow">Type</h3>
             <div className="chips" role="group" aria-label="Type">
               {type.variants.map((v) => (
                 <button key={v.id} className={`chip-btn${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
@@ -200,7 +207,7 @@ export function Panel({ assets, data }: Props) {
         )}
         {surfaces.length > 0 && (
           <section className="block">
-            <h3>Finish</h3>
+            <h3 className="eyebrow">Finish</h3>
             <div className="chips" role="group" aria-label="Finish">
               {surfaces.map((f) => (
                 <button key={f!.id} className={`chip-btn${current.surface === f!.id ? ' active' : ''}`} aria-pressed={current.surface === f!.id} onClick={() => toggle('surface', f!.id)} data-testid={`surface-${f!.id}`}>
@@ -211,7 +218,7 @@ export function Panel({ assets, data }: Props) {
           </section>
         )}
         <section className="block">
-          <h3>Colour</h3>
+          <h3 className="eyebrow">Colour</h3>
           {current.product && <p className="meta note">Colours apply to your chosen option.</p>}
           {palettes.map((p) => (
             <div key={p.id} className="palette">
@@ -227,13 +234,15 @@ export function Panel({ assets, data }: Props) {
             </div>
           ))}
         </section>
-        <div className="row-actions">
-          {choices[id] ? <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Show original</button> : <span />}
-        </div>
-        <div className="coming-soon" data-testid="custom-soon">
-          <h3>Custom: coming soon at the expo</h3>
-          <p className="meta">Describe anything, or show us a photo, and see it in this room. Visit the 360Eye stand to try it.</p>
-        </div>
+        <section className="block coming-soon" data-testid="custom-soon">
+          <h3 className="eyebrow">Custom (coming soon)</h3>
+          <p className="meta">Describe anything, or show us a photo, and see it in this room. Visit the 360Eye stand at the expo to try it.</p>
+        </section>
+        {choices[id] && (
+          <div className="row-actions">
+            <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Show original</button>
+          </div>
+        )}
       </div>
     </aside>
   );

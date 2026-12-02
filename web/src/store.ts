@@ -23,6 +23,8 @@ interface State {
   /** category filter for the hotspots (null = all) */
   category: string | null;
   theme: Theme;
+  /** welcome screen first; a design link opens straight into its room */
+  screen: 'welcome' | 'room';
   /** roomId -> objectId -> choice */
   choices: Record<string, Record<string, Choice>>;
   drawn: Record<string, DrawnArea[]>;
@@ -39,6 +41,7 @@ interface State {
   ready: boolean;
 
   init(data: StudioData, rooms: { id: string; name: string }[], roomId: string | null, choices: Record<string, Record<string, Choice>>): void;
+  start(roomId: string): void;
   setRoom(id: string): void;
   select(id: string | null): void;
   setCategory(id: string | null): void;
@@ -65,6 +68,7 @@ export const useStore = create<State>((set, get) => ({
   selectedId: null,
   category: null,
   theme: initialTheme(),
+  screen: 'welcome',
   choices: {},
   drawn: {},
   undo: [],
@@ -78,7 +82,9 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   ready: false,
 
-  init: (data, rooms, roomId, choices) => set({ data, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true }),
+  init: (data, rooms, roomId, choices) =>
+    set({ data, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true, screen: roomId ? 'room' : 'welcome' }),
+  start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null }),
   setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
   select: (id) => set({ selectedId: id, drawMode: false }),
   setCategory: (id) => set({ category: id, selectedId: null }),
@@ -144,6 +150,7 @@ export const useStore = create<State>((set, get) => ({
       compare: false,
       drawMode: false,
       takeHome: false,
+      screen: 'welcome',
     })),
 }));
 
@@ -151,9 +158,13 @@ export const useStore = create<State>((set, get) => ({
 let linkTimer: number | undefined;
 useStore.subscribe((s, prev) => {
   if (!s.data || !s.roomId || !s.ready) return;
-  if (s.choices === prev.choices && s.roomId === prev.roomId && s.ready === prev.ready) return;
+  if (s.choices === prev.choices && s.roomId === prev.roomId && s.ready === prev.ready && s.screen === prev.screen) return;
   window.clearTimeout(linkTimer);
   linkTimer = window.setTimeout(async () => {
+    if (useStore.getState().screen === 'welcome') {
+      if (location.pathname !== '/' || location.search) history.replaceState(null, '', '/');
+      return;
+    }
     const { encodeDesign } = await import('./link');
     const path = await encodeDesign(s.roomId, s.choices, s.data!);
     if (path !== location.pathname + location.search) history.replaceState(null, '', path);

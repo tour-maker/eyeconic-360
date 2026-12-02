@@ -21,10 +21,13 @@
     <script>
       // start the first room's data and photo before the app script arrives (saves several round trips on mobile)
       (function () {
-        var slug = location.pathname.replace(/^\/+|\/+$/g, '') || 'living';
+        var slug = location.pathname.replace(/^\/+|\/+$/g, '');
+        // welcome screen: just the first room card's thumbnail; a design link: that room's data and photo
+        var files = slug ? [['room.json', 'fetch'], ['photo.webp', 'image']] : [['thumb.webp', 'image']];
+        slug = slug || 'living';
         if (!/^[a-z]+$/.test(slug)) return;
         var base = '/studio/rooms/' + slug + '-01/';
-        [['room.json', 'fetch'], ['photo.webp', 'image']].forEach(function (f) {
+        files.forEach(function (f) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.href = base + f[0]; l.as = f[1];
           if (f[1] === 'fetch') l.crossOrigin = 'anonymous';
