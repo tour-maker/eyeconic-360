@@ -993,6 +993,46 @@
               "previewApproved": true
             },
             {
+              "id": "european",
+              "name": "European",
+              "spec": "European · Carrara look",
+              "preview": "",
+              "finishes": [
+                "polished",
+                "honed",
+                "matt"
+              ],
+              "palette": [
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB",
+                  "preview": ""
+                },
+                {
+                  "id": "statuario",
+                  "name": "Statuario marble",
+                  "hex": "#EDEBE6",
+                  "preview": ""
+                },
+                {
+                  "id": "beige_marble",
+                  "name": "Beige marble",
+                  "hex": "#D9C8AE",
+                  "preview": ""
+                },
+                {
+                  "id": "emperador",
+                  "name": "Emperador brown",
+                  "hex": "#6B5142",
+                  "preview": ""
+                }
+              ],
+              "libraries": [
+                "stone"
+              ]
+            },
+            {
               "id": "book-matched",
               "name": "Book-matched",
               "spec": "Book-matched · mirrored veins",

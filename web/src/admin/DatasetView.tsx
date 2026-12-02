@@ -14,7 +14,7 @@ import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPrev
 
 export const MAX_TYPES = 4;
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
-const H = { cat: 176, type: 282, var: 282, fin: 96, col: 88 } as const;
+const H = { cat: 176, type: 282, var: 318, col: 88 } as const;
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
 const unique = (base: string, taken: Set<string>) => {
@@ -111,7 +111,8 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const [saving, setSaving] = useState(false);
   const [sel, setSel] = useState<Sel>(null);
   const [closedCats, setClosedCats] = useState<Set<string>>(new Set());
-  const [openTypes, setOpenTypes] = useState<Set<string>>(new Set());
+  /** types are expanded by default; this holds the collapsed ones */
+  const [closedTypes, setClosedTypes] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState<{ key: number; ids: string[] }>();
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState<{ done: number; total: number; failed: number; label: string; phase: 'making' | 'saving' } | null>(null);
@@ -229,9 +230,9 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     if (open && c) setFocus({ key: Date.now(), ids: [`cat:${id}`, ...activeTypes(c).map((t) => `type:${t.id}`)] });
   };
   const toggleType = (t: DataType, force?: boolean) => {
-    const open = force ?? !openTypes.has(t.id);
-    setOpenTypes((s) => { const n = new Set(s); if (open) n.add(t.id); else n.delete(t.id); return n; });
-    if (open) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `fin:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
+    const open = force ?? closedTypes.has(t.id);
+    setClosedTypes((s) => { const n = new Set(s); if (open) n.delete(t.id); else n.add(t.id); return n; });
+    if (open && !force) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
   };
 
   const actions = (tg: Target) => {
@@ -266,7 +267,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
       if (!catOpen) continue;
       for (const t of types) {
         const tid = `type:${t.id}`;
-        const tOpen = openTypes.has(t.id);
+        const tOpen = !closedTypes.has(t.id);
         const tp = typePreview(t, libraryOf, 256);
         nodes.push({
           id: tid, type: 'card', position: { x: 0, y: 0 },
@@ -289,26 +290,22 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             data: {
               kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
               thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : statusTag(v),
-              body: actions({ kind: 'variant', t: t.id, v: v.id }),
+              body: (
+                <>
+                  <div className="finish-chips" data-testid="variant-finishes">
+                    {v.finishes.length ? v.finishes.slice(0, 3).map((f) => <span key={f}>{d.finishes.find((x) => x.id === f)?.name ?? f}</span>) : <em>No finishes</em>}
+                    {v.finishes.length > 3 && <span className="more" title={v.finishes.slice(3).map((f) => d.finishes.find((x) => x.id === f)?.name ?? f).join(', ')}>+{v.finishes.length - 3}</span>}
+                  </div>
+                  {actions({ kind: 'variant', t: t.id, v: v.id })}
+                </>
+              ),
             },
           });
           edges.push({ id: `${t.id}->${v.id}`, source: tid, target: `var:${key}` });
           nodes.push({
-            id: `fin:${key}`, type: 'card', position: { x: 0, y: 0 },
-            data: {
-              kind: 'finish', strip: STRIP.finish, badge: 'FINISH', title: '', height: H.fin,
-              body: (
-                <div className="finish-chips">
-                  {v.finishes.length ? v.finishes.map((f) => <span key={f}>{d.finishes.find((x) => x.id === f)?.name ?? f}</span>) : <em>No finishes</em>}
-                </div>
-              ),
-            },
-          });
-          edges.push({ id: `${key}->fin`, source: `var:${key}`, target: `fin:${key}` });
-          nodes.push({
             id: `col:${key}`, type: 'card', position: { x: 0, y: 0 },
             data: {
-              kind: 'colours', strip: STRIP.colours, badge: 'COLOURS', title: '', height: H.col, outputs: false,
+              kind: 'colours', strip: STRIP.colours, badge: 'COLOURS', title: '', height: H.col, outputs: false, key,
               body: (
                 <div className="colours-sum">
                   <span className="stack" aria-hidden="true">
@@ -319,7 +316,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
               ),
             },
           });
-          edges.push({ id: `${key}->col`, source: `fin:${key}`, target: `col:${key}` });
+          edges.push({ id: `${key}->col`, source: `var:${key}`, target: `col:${key}` });
         }
       }
     }
@@ -327,10 +324,14 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     return {
       nodes: packBlocks(blocks, (n) => ({ w: NODE_W, h: h(n) }), 1, { node: 24, rank: 72, block: 72 }),
       edges: blocks.flatMap((b) => b.edges),
-      first: (blocks[0]?.nodes ?? []).map((n) => ({ id: n.id })),
+      // open on the first category and its first type with that type's variants and colours
+      first: (blocks[0]?.nodes ?? []).filter((n, _, all) => {
+        const t1 = all.find((x) => x.id.startsWith('type:'))?.id.slice(5);
+        return n.id === `type:${t1}` || n.id.startsWith(`var:${t1}/`) || n.id.startsWith(`col:${t1}/`);
+      }).map((n) => ({ id: n.id })),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, closedCats, openTypes, busy, libraryOf, localPreviews]);
+  }, [d, closedCats, closedTypes, busy, libraryOf, localPreviews]);
 
   const onNode = (id: string) => {
     const i = id.indexOf(':');
@@ -339,7 +340,6 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     if (kind === 'cat') setSel({ kind: 'category', cat: rest });
     else if (kind === 'type') setSel({ kind: 'type', t });
     else if (kind === 'var') setSel({ kind: 'variant', t, v });
-    else if (kind === 'fin') setSel({ kind: 'finish', t, v });
     else if (kind === 'col') setSel({ kind: 'colours', t, v });
   };
 
@@ -397,7 +397,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
         <aside className="drawer" data-testid="drawer">
           <button className="drawer-close" onClick={() => setSel(null)} aria-label="Close">×</button>
           {sel.kind === 'category' && <CategoryForm {...formProps} catId={sel.cat} onDeleted={() => setSel(null)} onOpenType={(id) => setSel({ kind: 'type', t: id })} />}
-          {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
+          {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t && closedTypes.has(t.id)) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })} onOpen={(k) => setSel({ kind: k, t: sel.t, v: sel.v })} />}
           {sel.kind === 'finish' && <FinishForm {...formProps} typeId={sel.t} variantId={sel.v} />}
           {sel.kind === 'colours' && <ColoursForm {...formProps} typeId={sel.t} variantId={sel.v} />}

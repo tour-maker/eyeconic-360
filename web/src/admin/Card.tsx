@@ -20,6 +20,8 @@ export interface CardData extends Record<string, unknown> {
   /** small tag over the thumbnail, e.g. "Placeholder" */
   tag?: string;
   kind?: string;
+  /** type/variant key, for tests and links */
+  key?: string;
 }
 export type CardNode = Node<CardData, 'card'>;
 
@@ -27,7 +29,7 @@ export const NODE_W = 240;
 
 export function Card({ data, selected }: NodeProps<CardNode>) {
   return (
-    <div className={`node${selected ? ' selected' : ''}${data.dim ? ' dim' : ''}${data.kind ? ` k-${data.kind}` : ''}`} style={{ ['--strip' as string]: data.strip, height: data.height }} data-testid={`node-${data.kind ?? 'card'}`} data-title={data.title}>
+    <div className={`node${selected ? ' selected' : ''}${data.dim ? ' dim' : ''}${data.kind ? ` k-${data.kind}` : ''}`} style={{ ['--strip' as string]: data.strip, height: data.height }} data-testid={`node-${data.kind ?? 'card'}`} data-title={data.title} data-key={data.key}>
       {data.inputs !== false && <Handle type="target" position={Position.Left} />}
       <div className="node-strip" />
       <div className="node-badges">

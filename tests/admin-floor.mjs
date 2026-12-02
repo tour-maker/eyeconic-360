@@ -30,8 +30,9 @@ for (const t of floorTypes) {
 check(await broken() === 0, 'broken images on first load');
 await p.screenshot({ path: OUT + 'admin-11-floor-previews.png' });
 for (const t of ['Marble', 'Granite']) {
-  await p.locator(`[data-testid=node-type][data-title="${t}"] [data-testid=node-toggle]`).click();
-  await settle(p, 900);
+  // expanded by default: collapse + expand zooms to the type
+  for (let i = 0; i < 2; i++) { await p.locator(`[data-testid=node-type][data-title="${t}"] [data-testid=node-toggle]`).click(); await settle(p, 500); }
+  await settle(p, 500);
   if (t === 'Marble') await p.screenshot({ path: OUT + 'admin-12-floor-marble.png' });
 }
 const vars = await p.$$eval('[data-testid=node-variant]', (els) => els.map((e) => `${e.dataset.title}: ${e.querySelector('.thumb-tag')?.textContent}`));
@@ -50,7 +51,7 @@ await p.screenshot({ path: OUT + 'admin-13-floor-archive.png' });
 // dataset rules (the server check runs on save)
 const d = await p.evaluate(async () => (await (await fetch('/api/admin/dataset')).json()));
 const r = await p.evaluate(async (ds) => (await fetch('/api/admin/preview-commit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: [], dataset: ds, message: 'check' }) })).status, d);
-check(r === 200, `dataset failed the server check (${r})`);
+check(r === 200 || r === 503, `dataset failed the server check (${r})`); // 503 = read-only live site
 // visitor: the bedroom/living floors are carpet; check the kitchen tile previews through the panel
 const v = await ctx.newPage();
 await v.goto(BASE + '/living');

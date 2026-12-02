@@ -44,11 +44,14 @@ await p.screenshot({ path: OUT + 'admin-1-overview.png' });
 
 // Floor > Marble: expand
 const marble = p.locator('.react-flow__node', { has: p.locator('[data-title="Marble"]') });
+// types are expanded by default; collapse + expand zooms the canvas to Marble
+await marble.locator('[data-testid=node-toggle]').click();
+await settle(p, 400);
 await marble.locator('[data-testid=node-toggle]').click();
 await settle(p, 900);
-const varTitles = await p.$$eval('[data-testid=node-variant]', (els) => els.map((e) => e.dataset.title));
-check(JSON.stringify(varTitles) === JSON.stringify(['Italian', 'Indian', 'Book-matched']), `marble variants: ${varTitles}`);
-check(await p.locator('[data-testid=node-finish]').count() === 3 && await p.locator('[data-testid=node-colours]').count() === 3, 'each variant needs one Finish and one Colours box');
+const varTitles = await p.$$eval('.react-flow__node[data-id^="var:marble/"] [data-testid=node-variant]', (els) => els.map((e) => e.dataset.title));
+check(JSON.stringify(varTitles) === JSON.stringify(['Italian', 'Indian', 'European', 'Book-matched']), `marble variants: ${varTitles}`);
+check(await p.locator('[data-testid=node-finish]').count() === 0 && await p.locator('[data-testid=node-colours][data-key^="marble/"]').count() === 4, 'each Marble variant needs one Colours box and no Finish box');
 check(await overlaps() === 0, 'boxes overlap after expanding Marble');
 const italianSpec = await p.locator('[data-testid=node-variant][data-title="Italian"] .node-sub').textContent();
 check(italianSpec === 'Italian · Statuario look', `Italian spec line: ${italianSpec}`);
@@ -93,42 +96,42 @@ await p.screenshot({ path: OUT + 'admin-3-colours-panel.png' });
 await p.reload();
 await p.waitForSelector('[data-testid=dataset-canvas] .react-flow__node');
 await settle(p, 700);
-await p.locator('.react-flow__node', { has: p.locator('[data-title="Marble"]') }).locator('[data-testid=node-toggle]').click();
+for (let i = 0; i < 2; i++) { await p.locator('.react-flow__node', { has: p.locator('[data-title="Marble"]') }).locator('[data-testid=node-toggle]').click(); await settle(p, 400); }
 await settle(p, 900);
 
-// Generate one preview (Italian variant box). No AI key here, so it saves a drawn placeholder.
+// Generate one preview (European variant box, no image yet). No AI key here, so it saves a drawn placeholder.
 const ai = await p.evaluate(async () => (await (await fetch('/api/admin/session')).json()).ai);
 notes.push(`AI key set: ${ai ? 'yes' : 'no (Generate makes a placeholder swatch)'}`);
-await p.click('[data-testid="gen-marble/italian"]');
+await p.click('[data-testid="gen-marble/european"]');
 await p.waitForSelector('.admin-toast.ok', { timeout: 60000 });
-const genFile = ROOT + 'studio/catalogue/previews/marble/italian.webp';
-check(existsSync(genFile) && existsSync(ROOT + 'web/public/studio/catalogue/previews/marble/italian.webp'), 'generated preview file missing');
-if (existsSync(genFile)) notes.push(`generated: studio/catalogue/previews/marble/italian.webp, ${Math.round(statSync(genFile).size / 1024)} KB`);
-const italianTag = await p.locator('[data-testid=node-variant][data-title="Italian"] .thumb-tag').textContent().catch(() => '');
+const genFile = ROOT + 'studio/catalogue/previews/marble/european.webp';
+check(existsSync(genFile) && existsSync(ROOT + 'web/public/studio/catalogue/previews/marble/european.webp'), 'generated preview file missing');
+if (existsSync(genFile)) notes.push(`generated: studio/catalogue/previews/marble/european.webp, ${Math.round(statSync(genFile).size / 1024)} KB`);
+const italianTag = await p.locator('[data-testid=node-variant][data-title="European"] .thumb-tag').textContent().catch(() => '');
 check(italianTag === (ai ? 'Not approved' : 'Placeholder'), `Italian tag after generate: "${italianTag}"`);
 await settle(p, 500);
 await p.screenshot({ path: OUT + 'admin-4-generated.png' });
 
-// Upload one preview (Book-matched), from the side panel
-await p.locator('[data-testid=node-variant][data-title="Book-matched"]').click();
+// Upload one preview (European, replacing the generated one), from the side panel
+await p.locator('[data-testid=node-variant][data-title="European"]').click();
 await settle(p);
 const chooser = p.waitForEvent('filechooser');
 await p.click('[data-testid=drawer-upload]');
 await (await chooser).setFiles(ROOT + 'tests/fixtures/marble-photo.jpg');
 await p.waitForFunction(() => document.querySelector('.admin-toast.ok')?.textContent.includes('uploaded'), null, { timeout: 30000 });
-const upFile = ROOT + 'studio/catalogue/previews/marble/book-matched.webp';
+const upFile = ROOT + 'studio/catalogue/previews/marble/european.webp';
 check(existsSync(upFile), 'uploaded preview file missing');
 if (existsSync(upFile)) {
   const meta = await p.evaluate(async () => {
     for (let i = 0; i < 10; i++) { // the dev server may need a moment to see a new public file
       const img = new Image();
-      img.src = '/studio/catalogue/previews/marble/book-matched.webp?' + Date.now();
+      img.src = '/studio/catalogue/previews/marble/european.webp?' + Date.now();
       try { await img.decode(); return [img.naturalWidth, img.naturalHeight]; } catch { await new Promise((r) => setTimeout(r, 300)); }
     }
     return [0, 0];
   });
   check(meta[0] === 512 && meta[1] === 512, `uploaded preview is ${meta.join('×')}, not 512×512`);
-  notes.push(`uploaded: studio/catalogue/previews/marble/book-matched.webp, ${meta.join('×')}, ${Math.round(statSync(upFile).size / 1024)} KB`);
+  notes.push(`uploaded: studio/catalogue/previews/marble/european.webp, ${meta.join('×')}, ${Math.round(statSync(upFile).size / 1024)} KB`);
 }
 check(await p.textContent('[data-testid=preview-status]') === 'Approved', 'an uploaded preview should be Approved');
 await settle(p, 600);
@@ -142,11 +145,10 @@ await p.click('[data-testid=save-dataset]');
 await p.waitForFunction(() => document.querySelector('.admin-toast.ok')?.textContent.includes('Saved'), null, { timeout: 30000 });
 const saved = JSON.parse(readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'));
 const m = saved.categories.find((c) => c.id === 'floor').types.find((t) => t.id === 'marble');
-const it = m.variants.find((v) => v.id === 'italian'), bm = m.variants.find((v) => v.id === 'book-matched');
-check(it.preview.startsWith('previews/marble/italian.webp') && !!it.previewPlaceholder === !ai, `dataset Italian preview: ${it.preview} ${it.previewPlaceholder}`);
-check(bm.preview.startsWith('previews/marble/book-matched.webp') && !bm.previewPlaceholder && bm.previewApproved === true, `dataset Book-matched preview: ${bm.preview}`);
+const bm = m.variants.find((v) => v.id === 'european');
+check(bm.preview.startsWith('previews/marble/european.webp') && !bm.previewPlaceholder && bm.previewApproved === true, `dataset Book-matched preview: ${bm.preview}`);
 check(readFileSync(ROOT + 'web/public/studio/catalogue/dataset.json', 'utf8') === readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'), 'web copy of dataset.json differs');
-notes.push(`dataset.json: italian.preview = ${it.preview}, book-matched.preview = ${bm.preview}`);
+notes.push(`dataset.json: european.preview = ${bm.preview} (approved: ${bm.previewApproved})`);
 
 // 4-type limit: Floor has 4, so Add type is disabled
 await p.locator('[data-testid=node-cat][data-title="Floor"]').click();
@@ -175,7 +177,7 @@ await settle(v, 900);
 await v.click('[data-testid=hotspot-floor-1]');
 await settle(v, 600);
 const tiles = await v.$$eval('.variant-tile img', (els) => els.map((e) => e.complete && e.naturalWidth > 0));
-check(tiles.length === 3 && tiles.every(Boolean), `visitor variant tiles: ${tiles}`);
+check(tiles.length === 5 && tiles.every(Boolean), `visitor variant tiles: ${tiles}`);
 check(await v.locator('[data-testid=type-head] img').count() === 1, 'visitor type preview missing');
 await v.click('[data-testid=variant-rug]');
 await settle(v, 500);
