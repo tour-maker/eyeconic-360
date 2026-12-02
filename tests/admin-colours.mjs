@@ -51,7 +51,8 @@ await p.$eval('[data-testid=node-colours][data-key="marble/italian"]', (e) => e.
 await settle(p, 700);
 const thumbs = await p.$$eval('[data-testid=colour-item] .colour-thumb', (els) => els.map((e) => ({ src: e.querySelector('img').getAttribute('src'), ok: e.querySelector('img').naturalWidth > 0, dot: e.querySelector('.thumb-dot')?.title })));
 check(thumbs[0].src.includes('statuario_white.webp') && thumbs[0].ok && thumbs[0].dot === 'Approved', `Statuario white thumb: ${JSON.stringify(thumbs[0])}`);
-check(thumbs.slice(1).every((t) => t.dot === 'Placeholder'), 'other Italian colours should be placeholders');
+const italian = m.variants.find((x) => x.id === 'italian').palette;
+check(thumbs.every((t, i) => t.dot === (italian[i].previewApproved ? 'Approved' : 'Placeholder')), `Italian colour tags: ${thumbs.map((t) => t.dot)}`);
 await p.screenshot({ path: OUT + 'admin-19-colour-previews.png' });
 
 // visitor swatches use the colour's preview (served dataset patched so the living-room carpet has it)

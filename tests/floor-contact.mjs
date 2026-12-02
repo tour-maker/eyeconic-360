@@ -1,0 +1,91 @@
+// Floor contact sheets (dev server: npm run dev). Changes no data.
+//  - admin: the Colours side panel of every Floor variant that has imported colour previews
+//  - visitor: the colour swatches of each Floor variant. The demo rooms have no marble / tile / wood / granite
+//    floor, so the served objectMap is patched in the browser only: the living-room floor uses each Floor type in turn.
+// Element screenshots go to screenshots/floor-contact/, then tools/contact_sheet.py joins them.
+import { mkdirSync, readFileSync } from 'node:fs';
+import { chromium } from '../web/node_modules/playwright/index.mjs';
+const BASE = process.argv[2] ?? 'http://localhost:5173';
+const ROOT = new URL('../', import.meta.url).pathname;
+const OUT = ROOT + 'screenshots/floor-contact/';
+mkdirSync(OUT + 'admin', { recursive: true });
+mkdirSync(OUT + 'visitor', { recursive: true });
+const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
+const problems = [];
+const notes = [];
+const check = (ok, msg) => { if (!ok) problems.push(msg); };
+const settle = (p, ms = 500) => p.waitForTimeout(ms);
+const d = JSON.parse(readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'));
+const floor = d.categories.find((c) => c.id === 'floor');
+const withImages = floor.types.flatMap((t) => t.variants.filter((v) => v.palette.some((c) => c.previewApproved)).map((v) => ({ t, v })));
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+
+// ---- admin
+const p = await ctx.newPage();
+p.on('pageerror', (e) => problems.push(`admin: ${e.message}`));
+await p.goto(BASE + '/admin');
+await p.fill('[data-testid=password]', PASSWORD);
+await p.click('[data-testid=login]');
+await p.waitForSelector('[data-testid=node-variant]');
+await settle(p, 1200);
+let n = 0;
+for (const { t, v } of withImages) {
+  await p.$eval(`[data-testid=node-colours][data-key="${t.id}/${v.id}"]`, (e) => e.click());
+  await settle(p, 700);
+  const thumbs = await p.$$eval('[data-testid=colour-item] .colour-thumb', (els) => els.map((e) => ({ src: e.querySelector('img').getAttribute('src'), ok: e.querySelector('img').naturalWidth > 0, tag: e.querySelector('.thumb-dot')?.title })));
+  const approved = v.palette.filter((c) => c.previewApproved);
+  for (const c of approved) {
+    const i = v.palette.indexOf(c);
+    check(thumbs[i]?.ok && thumbs[i].src.includes(`${c.id}.webp`) && thumbs[i].tag === 'Approved', `admin ${t.name} › ${v.name} › ${c.name}: ${JSON.stringify(thumbs[i])}`);
+  }
+  // only the rows with images (scrolled into view), so the sheet stays readable
+  const rows = await p.locator('[data-testid=colour-item]').all();
+  const i0 = v.palette.indexOf(approved[0]), i1 = v.palette.indexOf(approved[approved.length - 1]);
+  await rows[i0].evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await settle(p, 300);
+  const a0 = await rows[i0].boundingBox(), a1 = await rows[i1].boundingBox();
+  await p.screenshot({ path: `${OUT}admin/${String(++n).padStart(2, '0')}-${t.id}--${v.id}.png`, clip: { x: a0.x - 8, y: a0.y - 8, width: a0.width + 16, height: a1.y + a1.height - a0.y + 16 } });
+}
+notes.push(`admin: ${n} Colours panels`);
+
+// ---- visitor
+let m = 0;
+for (const t of floor.types) {
+  const vs = t.variants.filter((v) => v.palette.some((c) => c.previewApproved));
+  if (!vs.length) continue;
+  const v1 = await ctx.newPage();
+  v1.on('pageerror', (e) => problems.push(`visitor: ${e.message}`));
+  await v1.route('**/studio/catalogue/dataset.json*', async (route) => {
+    const res = await route.fetch();
+    const ds = await res.json();
+    ds.objectMap['living-01']['floor-1'] = t.id;
+    await route.fulfill({ response: res, json: ds });
+  });
+  await v1.goto(BASE + '/living');
+  await v1.waitForSelector('[data-testid=composite]');
+  await settle(v1, 900);
+  await v1.click('[data-testid=hotspot-floor-1]');
+  await settle(v1, 600);
+  for (const v of vs) {
+    await v1.click(`[data-testid=variant-${v.id}]`);
+    await settle(v1, 600);
+    const chips = await v1.$$eval('.swatches .swatch', (els) => els.map((e) => ({ name: e.querySelector('.meta').textContent, style: e.querySelector('.chip').getAttribute('style') })));
+    for (const c of v.palette.filter((x) => x.previewApproved)) {
+      const chip = chips.find((x) => x.name === c.name);
+      check(chip && chip.style.includes(`${c.id}.webp`), `visitor ${t.name} › ${v.name} › ${c.name}: ${chip?.style}`);
+    }
+    const block = v1.locator('.block', { has: v1.locator('.swatches') });
+    await block.scrollIntoViewIfNeeded();
+    await settle(v1, 300);
+    await block.screenshot({ path: `${OUT}visitor/${String(++m).padStart(2, '0')}-${t.id}--${v.id}.png` });
+    await v1.click(`[data-testid=variant-${v.id}]`); // back to no variant
+    await settle(v1, 300);
+  }
+  await v1.close();
+}
+notes.push(`visitor: ${m} swatch sections`);
+await browser.close();
+for (const x of notes) console.log('·', x);
+if (problems.length) { console.log('Problems:\n- ' + problems.join('\n- ')); process.exitCode = 1; } else console.log('All Floor contact checks passed');
