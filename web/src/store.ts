@@ -27,8 +27,10 @@ interface State {
   drawMode: boolean;
   takeHome: boolean;
   toast: string | null;
+  /** true once a design link in the URL has been read */
+  ready: boolean;
 
-  init(catalogue: Catalogue, rooms: { id: string; name: string }[]): void;
+  init(catalogue: Catalogue, rooms: { id: string; name: string }[], roomId: string | null, choices: Record<string, Record<string, Choice>>): void;
   setRoom(id: string): void;
   select(id: string | null, tab?: Tab): void;
   setTab(tab: Tab): void;
@@ -64,8 +66,9 @@ export const useStore = create<State>((set, get) => ({
   drawMode: false,
   takeHome: false,
   toast: null,
+  ready: false,
 
-  init: (catalogue, rooms) => set({ catalogue, rooms, roomId: rooms[0]?.id ?? '' }),
+  init: (catalogue, rooms, roomId, choices) => set({ catalogue, rooms, roomId: roomId ?? rooms[0]?.id ?? '', choices, ready: true }),
   setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
   select: (id, tab) => set({ selectedId: id, tab: tab ?? 'options', drawMode: false }),
   setTab: (tab) => set({ tab }),
@@ -143,29 +146,15 @@ export function sessionFor(roomId: string): Session {
   };
 }
 
-// Session autosave: to the local server when it is running, otherwise to this browser.
-let saveTimer: number | undefined;
-// the FastAPI server (later phase) accepts session saves; the demo static server does not
-let serverSaves = false;
-fetch('./api/health').then((r) => { serverSaves = r.ok; }).catch(() => {});
+// The address bar always holds the current design, so the link can be copied or shared at any time.
+let linkTimer: number | undefined;
 useStore.subscribe((s, prev) => {
-  if (s.choices === prev.choices) return;
-  window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(async () => {
-    const roomIds = Object.keys(s.choices);
-    for (const roomId of roomIds) {
-      const session = sessionFor(roomId);
-      try {
-        if (!serverSaves) throw new Error('no session server');
-        const res = await fetch(`./api/sessions/${session.sessionId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(session),
-        });
-        if (!res.ok) throw new Error(String(res.status));
-      } catch {
-        localStorage.setItem(`agneya-session-${session.sessionId}`, JSON.stringify(session));
-      }
-    }
-  }, 600);
+  if (!s.catalogue || !s.roomId || !s.ready) return;
+  if (s.choices === prev.choices && s.roomId === prev.roomId && s.ready === prev.ready) return;
+  window.clearTimeout(linkTimer);
+  linkTimer = window.setTimeout(async () => {
+    const { encodeDesign } = await import('./link');
+    const path = await encodeDesign(s.roomId, s.choices, s.catalogue!);
+    if (path !== location.pathname + location.search) history.replaceState(null, '', path);
+  }, 150);
 });

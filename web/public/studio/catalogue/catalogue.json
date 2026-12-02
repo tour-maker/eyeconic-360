@@ -1,0 +1,1484 @@
+{
+  "categories": [
+    {
+      "id": "surfaces",
+      "name": "Surfaces",
+      "types": [
+        "wall",
+        "floor",
+        "ceiling"
+      ]
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture",
+      "types": [
+        "sofa",
+        "armchair",
+        "bed",
+        "tv_unit",
+        "coffee_table",
+        "side_table",
+        "bar_stool"
+      ]
+    },
+    {
+      "id": "electrical",
+      "name": "Electrical appliances",
+      "types": [
+        "ceiling_fan",
+        "split_ac",
+        "refrigerator",
+        "tv"
+      ]
+    },
+    {
+      "id": "lighting",
+      "name": "Lighting",
+      "types": [
+        "chandelier"
+      ]
+    },
+    {
+      "id": "soft",
+      "name": "Soft furnishings",
+      "types": [
+        "curtains",
+        "cushions",
+        "rug"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "types": [
+        "kitchen_cabinets",
+        "countertop"
+      ]
+    },
+    {
+      "id": "decor",
+      "name": "Decor",
+      "types": [
+        "wall_art"
+      ]
+    }
+  ],
+  "objectTypes": {
+    "wall": {
+      "name": "Wall",
+      "category": "surfaces",
+      "finishes": [
+        "warm_white",
+        "ivory",
+        "greige",
+        "sage",
+        "olive",
+        "dusty_blue",
+        "navy",
+        "terracotta",
+        "blush",
+        "mustard",
+        "teal",
+        "charcoal",
+        "limewash",
+        "walnut",
+        "white_marble"
+      ],
+      "promptTemplate": "a {style} wall, {finish}, photorealistic, same lighting"
+    },
+    "floor": {
+      "name": "Floor",
+      "category": "surfaces",
+      "finishes": [
+        "white_marble",
+        "beige_marble",
+        "grey_tile",
+        "terrazzo",
+        "oak",
+        "walnut",
+        "beige_linen",
+        "grey_linen"
+      ],
+      "promptTemplate": "a {style} floor, {finish}, photorealistic, same lighting and perspective"
+    },
+    "ceiling": {
+      "name": "Ceiling",
+      "category": "surfaces",
+      "finishes": [
+        "warm_white",
+        "ivory",
+        "limewash",
+        "oak",
+        "walnut"
+      ],
+      "promptTemplate": "a {style} ceiling, {finish}, photorealistic, same lighting"
+    },
+    "sofa": {
+      "name": "Sofa",
+      "category": "furniture",
+      "finishes": [
+        "ivory_boucle",
+        "beige_linen",
+        "grey_linen",
+        "emerald_velvet",
+        "rust_velvet",
+        "navy_velvet",
+        "forest_velvet",
+        "tan_leather"
+      ],
+      "promptTemplate": "a {style} sofa, {finish}, photorealistic, same lighting"
+    },
+    "armchair": {
+      "name": "Armchair",
+      "category": "furniture",
+      "finishes": [
+        "ivory_boucle",
+        "beige_linen",
+        "grey_linen",
+        "emerald_velvet",
+        "rust_velvet",
+        "navy_velvet",
+        "forest_velvet",
+        "tan_leather"
+      ],
+      "promptTemplate": "a {style} armchair, {finish}, photorealistic, same lighting"
+    },
+    "bed": {
+      "name": "Bed",
+      "category": "furniture",
+      "finishes": [
+        "ivory_boucle",
+        "beige_linen",
+        "grey_linen",
+        "emerald_velvet",
+        "navy_velvet",
+        "walnut",
+        "oak",
+        "teak",
+        "ash_white"
+      ],
+      "promptTemplate": "a {style} bed, {finish}, photorealistic, same lighting"
+    },
+    "tv_unit": {
+      "name": "TV unit",
+      "category": "furniture",
+      "finishes": [
+        "walnut",
+        "oak",
+        "teak",
+        "ash_white",
+        "white_lacquer",
+        "white_marble"
+      ],
+      "promptTemplate": "a {style} TV unit, {finish}, photorealistic, same lighting"
+    },
+    "coffee_table": {
+      "name": "Coffee table",
+      "category": "furniture",
+      "finishes": [
+        "walnut",
+        "oak",
+        "teak",
+        "ash_white",
+        "white_marble",
+        "black_granite",
+        "white_lacquer"
+      ],
+      "promptTemplate": "a {style} coffee table, {finish}, photorealistic"
+    },
+    "side_table": {
+      "name": "Side table",
+      "category": "furniture",
+      "finishes": [
+        "walnut",
+        "oak",
+        "teak",
+        "ash_white",
+        "white_lacquer",
+        "white_marble"
+      ],
+      "promptTemplate": "a {style} bedside table, {finish}, photorealistic"
+    },
+    "bar_stool": {
+      "name": "Bar stool",
+      "category": "furniture",
+      "finishes": [
+        "matte_black",
+        "brass",
+        "walnut",
+        "oak",
+        "tan_leather"
+      ],
+      "promptTemplate": "a {style} bar stool, {finish}, photorealistic"
+    },
+    "ceiling_fan": {
+      "name": "Ceiling fan",
+      "category": "electrical",
+      "finishes": [
+        "matte_black",
+        "white",
+        "brass",
+        "walnut"
+      ],
+      "promptTemplate": "a {style} ceiling fan, {finish}, photorealistic, same lighting"
+    },
+    "split_ac": {
+      "name": "Split AC",
+      "category": "electrical",
+      "finishes": [
+        "white",
+        "matte_black",
+        "walnut",
+        "oak"
+      ],
+      "promptTemplate": "a {style} split AC indoor unit, {finish}, photorealistic"
+    },
+    "refrigerator": {
+      "name": "Refrigerator",
+      "category": "electrical",
+      "finishes": [
+        "steel",
+        "matte_black",
+        "white",
+        "sage_lacquer"
+      ],
+      "promptTemplate": "a {style} refrigerator, {finish}, photorealistic"
+    },
+    "tv": {
+      "name": "TV",
+      "category": "electrical",
+      "finishes": [
+        "matte_black",
+        "steel"
+      ],
+      "promptTemplate": "a {style} television, photorealistic"
+    },
+    "chandelier": {
+      "name": "Chandelier / pendant",
+      "category": "lighting",
+      "finishes": [
+        "brass",
+        "matte_black",
+        "chrome",
+        "white"
+      ],
+      "promptTemplate": "a {style} ceiling light, {finish}, photorealistic, same lighting"
+    },
+    "curtains": {
+      "name": "Curtains",
+      "category": "soft",
+      "finishes": [
+        "ivory",
+        "beige_linen",
+        "grey_linen",
+        "forest_velvet",
+        "emerald_velvet",
+        "rust_velvet",
+        "navy_velvet",
+        "blush"
+      ],
+      "promptTemplate": "{style} curtains, {finish}, photorealistic, same lighting"
+    },
+    "cushions": {
+      "name": "Cushions",
+      "category": "soft",
+      "finishes": [
+        "ivory_boucle",
+        "mustard",
+        "emerald_velvet",
+        "rust_velvet",
+        "navy_velvet",
+        "blush",
+        "sage"
+      ],
+      "promptTemplate": "{style} cushions, {finish}, photorealistic"
+    },
+    "rug": {
+      "name": "Rug",
+      "category": "soft",
+      "finishes": [
+        "beige_linen",
+        "grey_linen",
+        "terracotta",
+        "navy",
+        "sage",
+        "charcoal"
+      ],
+      "promptTemplate": "a {style} rug, {finish}, photorealistic, same perspective"
+    },
+    "kitchen_cabinets": {
+      "name": "Kitchen cabinets",
+      "category": "kitchen",
+      "finishes": [
+        "sage_lacquer",
+        "white_lacquer",
+        "navy_lacquer",
+        "olive_lacquer",
+        "walnut",
+        "oak",
+        "teak",
+        "ash_white"
+      ],
+      "promptTemplate": "{style} kitchen cabinets, {finish}, photorealistic, same lighting"
+    },
+    "countertop": {
+      "name": "Countertop",
+      "category": "kitchen",
+      "finishes": [
+        "white_quartz",
+        "black_granite",
+        "white_marble",
+        "beige_marble",
+        "terrazzo",
+        "oak"
+      ],
+      "promptTemplate": "a {style} kitchen countertop, {finish}, photorealistic"
+    },
+    "wall_art": {
+      "name": "Wall art",
+      "category": "decor",
+      "finishes": [
+        "matte_black",
+        "brass",
+        "oak",
+        "walnut",
+        "white"
+      ],
+      "promptTemplate": "{style} framed wall art, photorealistic"
+    }
+  },
+  "products": [
+    {
+      "id": "wall-sage-paint",
+      "type": "wall",
+      "name": "Sage paint wall",
+      "brand": "Agneya Select",
+      "finish": "sage",
+      "size": "Full wall",
+      "price": null,
+      "tags": [
+        "calm",
+        "modern"
+      ],
+      "thumb": "thumbs/wall-sage-paint.jpg",
+      "prompt": "smooth matte sage green painted wall"
+    },
+    {
+      "id": "wall-fluted-walnut",
+      "type": "wall",
+      "name": "Fluted walnut panel",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "Full wall",
+      "price": null,
+      "tags": [
+        "luxury",
+        "modern"
+      ],
+      "thumb": "thumbs/wall-fluted-walnut.jpg",
+      "prompt": "fluted wood panel feature wall, walnut"
+    },
+    {
+      "id": "wall-limewash",
+      "type": "wall",
+      "name": "Textured limewash",
+      "brand": "Agneya Select",
+      "finish": "limewash",
+      "size": "Full wall",
+      "price": null,
+      "tags": [
+        "warm",
+        "minimal"
+      ],
+      "thumb": "thumbs/wall-limewash.jpg",
+      "prompt": "textured warm-white limewash wall"
+    },
+    {
+      "id": "wall-teal-paint",
+      "type": "wall",
+      "name": "Deep teal accent",
+      "brand": "Agneya Select",
+      "finish": "teal",
+      "size": "Full wall",
+      "price": null,
+      "tags": [
+        "bold"
+      ],
+      "thumb": "thumbs/wall-teal-paint.jpg",
+      "prompt": "matte deep teal painted accent wall"
+    },
+    {
+      "id": "floor-white-marble",
+      "type": "floor",
+      "name": "White marble",
+      "brand": "Agneya Select",
+      "finish": "white_marble",
+      "size": "800 x 1600 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/floor-white-marble.jpg",
+      "prompt": "white marble floor with grey veins"
+    },
+    {
+      "id": "floor-oak-planks",
+      "type": "floor",
+      "name": "Wide oak planks",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "200 mm planks",
+      "price": null,
+      "tags": [
+        "warm",
+        "modern"
+      ],
+      "thumb": "thumbs/floor-oak-planks.jpg",
+      "prompt": "wide oak plank floor"
+    },
+    {
+      "id": "floor-grey-tile",
+      "type": "floor",
+      "name": "Grey large-format tile",
+      "brand": "Agneya Select",
+      "finish": "grey_tile",
+      "size": "1200 x 600 mm",
+      "price": null,
+      "tags": [
+        "modern",
+        "minimal"
+      ],
+      "thumb": "thumbs/floor-grey-tile.jpg",
+      "prompt": "grey large-format porcelain floor tile"
+    },
+    {
+      "id": "floor-terrazzo",
+      "type": "floor",
+      "name": "Ivory terrazzo",
+      "brand": "Agneya Select",
+      "finish": "terrazzo",
+      "size": "600 x 600 mm",
+      "price": null,
+      "tags": [
+        "classic"
+      ],
+      "thumb": "thumbs/floor-terrazzo.jpg",
+      "prompt": "ivory terrazzo floor"
+    },
+    {
+      "id": "ceiling-cove-pop",
+      "type": "ceiling",
+      "name": "Cove-lit POP",
+      "brand": "Agneya Select",
+      "finish": "warm_white",
+      "size": "Full ceiling",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/ceiling-cove-pop.jpg",
+      "prompt": "white POP false ceiling with warm cove lighting"
+    },
+    {
+      "id": "ceiling-wood-slats",
+      "type": "ceiling",
+      "name": "Wooden slats",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "Full ceiling",
+      "price": null,
+      "tags": [
+        "warm",
+        "luxury"
+      ],
+      "thumb": "thumbs/ceiling-wood-slats.jpg",
+      "prompt": "oak wooden slat false ceiling"
+    },
+    {
+      "id": "ceiling-plain-white",
+      "type": "ceiling",
+      "name": "Plain white",
+      "brand": "Agneya Select",
+      "finish": "ivory",
+      "size": "Full ceiling",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/ceiling-plain-white.jpg",
+      "prompt": "plain smooth white ceiling"
+    },
+    {
+      "id": "sofa-ivory-boucle",
+      "type": "sofa",
+      "name": "Ivory boucle 3-seater",
+      "brand": "Agneya Select",
+      "finish": "ivory_boucle",
+      "size": "3-seater",
+      "price": null,
+      "tags": [
+        "modern",
+        "minimal"
+      ],
+      "thumb": "thumbs/sofa-ivory-boucle.jpg",
+      "prompt": "3-seater boucle sofa, ivory, rounded"
+    },
+    {
+      "id": "sofa-emerald-velvet",
+      "type": "sofa",
+      "name": "Emerald velvet",
+      "brand": "Agneya Select",
+      "finish": "emerald_velvet",
+      "size": "3-seater",
+      "price": null,
+      "tags": [
+        "luxury",
+        "bold"
+      ],
+      "thumb": "thumbs/sofa-emerald-velvet.jpg",
+      "prompt": "emerald velvet sofa, gold legs"
+    },
+    {
+      "id": "sofa-grey-linen",
+      "type": "sofa",
+      "name": "Grey linen L-shape",
+      "brand": "Agneya Select",
+      "finish": "grey_linen",
+      "size": "L-shape",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/sofa-grey-linen.jpg",
+      "prompt": "grey linen L-shaped sofa"
+    },
+    {
+      "id": "chair-rust-velvet",
+      "type": "armchair",
+      "name": "Rust velvet tub chair",
+      "brand": "Agneya Select",
+      "finish": "rust_velvet",
+      "size": "Single",
+      "price": null,
+      "tags": [
+        "bold"
+      ],
+      "thumb": "thumbs/chair-rust-velvet.jpg",
+      "prompt": "rust velvet tub armchair"
+    },
+    {
+      "id": "chair-ivory-boucle",
+      "type": "armchair",
+      "name": "Ivory boucle armchair",
+      "brand": "Agneya Select",
+      "finish": "ivory_boucle",
+      "size": "Single",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/chair-ivory-boucle.jpg",
+      "prompt": "ivory boucle armchair"
+    },
+    {
+      "id": "chair-tan-leather",
+      "type": "armchair",
+      "name": "Tan leather lounge chair",
+      "brand": "Agneya Select",
+      "finish": "tan_leather",
+      "size": "Single",
+      "price": null,
+      "tags": [
+        "classic"
+      ],
+      "thumb": "thumbs/chair-tan-leather.jpg",
+      "prompt": "tan leather lounge armchair"
+    },
+    {
+      "id": "bed-beige-upholstered",
+      "type": "bed",
+      "name": "Upholstered beige",
+      "brand": "Agneya Select",
+      "finish": "beige_linen",
+      "size": "King",
+      "price": null,
+      "tags": [
+        "modern",
+        "calm"
+      ],
+      "thumb": "thumbs/bed-beige-upholstered.jpg",
+      "prompt": "upholstered headboard bed, beige"
+    },
+    {
+      "id": "bed-walnut-platform",
+      "type": "bed",
+      "name": "Walnut platform",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "King",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/bed-walnut-platform.jpg",
+      "prompt": "solid walnut low platform bed"
+    },
+    {
+      "id": "bed-cane-headboard",
+      "type": "bed",
+      "name": "Cane headboard",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "King",
+      "price": null,
+      "tags": [
+        "classic",
+        "warm"
+      ],
+      "thumb": "thumbs/bed-cane-headboard.jpg",
+      "prompt": "cane headboard bed, natural wood"
+    },
+    {
+      "id": "tv-floating-walnut",
+      "type": "tv_unit",
+      "name": "Floating walnut",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "1800 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/tv-floating-walnut.jpg",
+      "prompt": "floating walnut TV unit"
+    },
+    {
+      "id": "tv-fluted-white",
+      "type": "tv_unit",
+      "name": "Fluted white",
+      "brand": "Agneya Select",
+      "finish": "white_lacquer",
+      "size": "1800 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/tv-fluted-white.jpg",
+      "prompt": "white lacquer TV unit, fluted doors"
+    },
+    {
+      "id": "tv-marble-console",
+      "type": "tv_unit",
+      "name": "Marble console",
+      "brand": "Agneya Select",
+      "finish": "white_marble",
+      "size": "1600 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/tv-marble-console.jpg",
+      "prompt": "marble-top console, brass handles"
+    },
+    {
+      "id": "table-walnut-round",
+      "type": "coffee_table",
+      "name": "Walnut round table",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "900 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/table-walnut-round.jpg",
+      "prompt": "round walnut coffee table"
+    },
+    {
+      "id": "table-marble-top",
+      "type": "coffee_table",
+      "name": "Marble-top table",
+      "brand": "Agneya Select",
+      "finish": "white_marble",
+      "size": "1100 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/table-marble-top.jpg",
+      "prompt": "white marble top coffee table, brass base"
+    },
+    {
+      "id": "table-oak-low",
+      "type": "coffee_table",
+      "name": "Low oak table",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "1200 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/table-oak-low.jpg",
+      "prompt": "low natural oak coffee table"
+    },
+    {
+      "id": "side-walnut",
+      "type": "side_table",
+      "name": "Walnut bedside",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "500 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/side-walnut.jpg",
+      "prompt": "walnut bedside table with drawer"
+    },
+    {
+      "id": "side-white-lacquer",
+      "type": "side_table",
+      "name": "White lacquer bedside",
+      "brand": "Agneya Select",
+      "finish": "white_lacquer",
+      "size": "500 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/side-white-lacquer.jpg",
+      "prompt": "white lacquer bedside table"
+    },
+    {
+      "id": "side-marble",
+      "type": "side_table",
+      "name": "Marble-top bedside",
+      "brand": "Agneya Select",
+      "finish": "white_marble",
+      "size": "450 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/side-marble.jpg",
+      "prompt": "marble top bedside table"
+    },
+    {
+      "id": "stool-black-metal",
+      "type": "bar_stool",
+      "name": "Black metal stool",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "750 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/stool-black-metal.jpg",
+      "prompt": "matte black metal bar stool"
+    },
+    {
+      "id": "stool-brass-leather",
+      "type": "bar_stool",
+      "name": "Brass and leather stool",
+      "brand": "Agneya Select",
+      "finish": "brass",
+      "size": "750 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/stool-brass-leather.jpg",
+      "prompt": "brass bar stool with tan leather seat"
+    },
+    {
+      "id": "stool-oak",
+      "type": "bar_stool",
+      "name": "Oak counter stool",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "650 mm",
+      "price": null,
+      "tags": [
+        "warm"
+      ],
+      "thumb": "thumbs/stool-oak.jpg",
+      "prompt": "natural oak counter stool"
+    },
+    {
+      "id": "fan-aero-black",
+      "type": "ceiling_fan",
+      "name": "Aero 3-blade",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "1200 mm",
+      "price": null,
+      "tags": [
+        "modern",
+        "minimal"
+      ],
+      "thumb": "thumbs/fan-aero-black.jpg",
+      "prompt": "modern matte black 3-blade ceiling fan"
+    },
+    {
+      "id": "fan-luna-white",
+      "type": "ceiling_fan",
+      "name": "Luna 3-blade + LED",
+      "brand": "Agneya Select",
+      "finish": "white",
+      "size": "1200 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/fan-luna-white.jpg",
+      "prompt": "white minimal ceiling fan with LED light"
+    },
+    {
+      "id": "fan-teak-wood",
+      "type": "ceiling_fan",
+      "name": "Teak 3-blade",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "1200 mm",
+      "price": null,
+      "tags": [
+        "warm",
+        "luxury"
+      ],
+      "thumb": "thumbs/fan-teak-wood.jpg",
+      "prompt": "wooden blade ceiling fan, brass motor"
+    },
+    {
+      "id": "ac-slim-white",
+      "type": "split_ac",
+      "name": "Slim white",
+      "brand": "Agneya Select",
+      "finish": "white",
+      "size": "1.5 ton",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/ac-slim-white.jpg",
+      "prompt": "slim white split AC indoor unit"
+    },
+    {
+      "id": "ac-matte-black",
+      "type": "split_ac",
+      "name": "Matte black designer",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "1.5 ton",
+      "price": null,
+      "tags": [
+        "modern",
+        "bold"
+      ],
+      "thumb": "thumbs/ac-matte-black.jpg",
+      "prompt": "matte black designer split AC"
+    },
+    {
+      "id": "ac-fluted-cover",
+      "type": "split_ac",
+      "name": "Fluted panel cover",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "1.5 ton",
+      "price": null,
+      "tags": [
+        "warm",
+        "luxury"
+      ],
+      "thumb": "thumbs/ac-fluted-cover.jpg",
+      "prompt": "AC hidden in a wooden fluted panel"
+    },
+    {
+      "id": "fridge-steel",
+      "type": "refrigerator",
+      "name": "Steel double door",
+      "brand": "Agneya Select",
+      "finish": "steel",
+      "size": "600 L",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/fridge-steel.jpg",
+      "prompt": "stainless steel double door refrigerator"
+    },
+    {
+      "id": "fridge-black",
+      "type": "refrigerator",
+      "name": "Black glass",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "600 L",
+      "price": null,
+      "tags": [
+        "bold"
+      ],
+      "thumb": "thumbs/fridge-black.jpg",
+      "prompt": "black glass door refrigerator"
+    },
+    {
+      "id": "fridge-sage",
+      "type": "refrigerator",
+      "name": "Retro sage",
+      "brand": "Agneya Select",
+      "finish": "sage_lacquer",
+      "size": "450 L",
+      "price": null,
+      "tags": [
+        "warm"
+      ],
+      "thumb": "thumbs/fridge-sage.jpg",
+      "prompt": "retro sage green refrigerator"
+    },
+    {
+      "id": "light-brass-globes",
+      "type": "chandelier",
+      "name": "Brass globes",
+      "brand": "Agneya Select",
+      "finish": "brass",
+      "size": "6 lights",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/light-brass-globes.jpg",
+      "prompt": "brass chandelier, 6 glass globes"
+    },
+    {
+      "id": "light-linear-black",
+      "type": "chandelier",
+      "name": "Linear black",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "1200 mm",
+      "price": null,
+      "tags": [
+        "modern",
+        "minimal"
+      ],
+      "thumb": "thumbs/light-linear-black.jpg",
+      "prompt": "minimal black linear pendant"
+    },
+    {
+      "id": "light-crystal",
+      "type": "chandelier",
+      "name": "Classic crystal",
+      "brand": "Agneya Select",
+      "finish": "chrome",
+      "size": "8 lights",
+      "price": null,
+      "tags": [
+        "classic",
+        "luxury"
+      ],
+      "thumb": "thumbs/light-crystal.jpg",
+      "prompt": "classic crystal chandelier"
+    },
+    {
+      "id": "curtain-sheer-white",
+      "type": "curtains",
+      "name": "Sheer white linen",
+      "brand": "Agneya Select",
+      "finish": "ivory",
+      "size": "Floor length",
+      "price": null,
+      "tags": [
+        "minimal",
+        "calm"
+      ],
+      "thumb": "thumbs/curtain-sheer-white.jpg",
+      "prompt": "sheer white linen curtains"
+    },
+    {
+      "id": "curtain-green-velvet",
+      "type": "curtains",
+      "name": "Deep green velvet",
+      "brand": "Agneya Select",
+      "finish": "forest_velvet",
+      "size": "Floor length",
+      "price": null,
+      "tags": [
+        "luxury",
+        "bold"
+      ],
+      "thumb": "thumbs/curtain-green-velvet.jpg",
+      "prompt": "deep green velvet curtains"
+    },
+    {
+      "id": "curtain-beige-blackout",
+      "type": "curtains",
+      "name": "Beige blackout",
+      "brand": "Agneya Select",
+      "finish": "beige_linen",
+      "size": "Floor length",
+      "price": null,
+      "tags": [
+        "classic"
+      ],
+      "thumb": "thumbs/curtain-beige-blackout.jpg",
+      "prompt": "beige pleated blackout curtains"
+    },
+    {
+      "id": "cushion-mustard",
+      "type": "cushions",
+      "name": "Mustard velvet pair",
+      "brand": "Agneya Select",
+      "finish": "mustard",
+      "size": "450 mm",
+      "price": null,
+      "tags": [
+        "bold",
+        "warm"
+      ],
+      "thumb": "thumbs/cushion-mustard.jpg",
+      "prompt": "mustard velvet cushions"
+    },
+    {
+      "id": "cushion-emerald",
+      "type": "cushions",
+      "name": "Emerald velvet pair",
+      "brand": "Agneya Select",
+      "finish": "emerald_velvet",
+      "size": "450 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/cushion-emerald.jpg",
+      "prompt": "emerald velvet cushions"
+    },
+    {
+      "id": "cushion-ivory",
+      "type": "cushions",
+      "name": "Ivory boucle pair",
+      "brand": "Agneya Select",
+      "finish": "ivory_boucle",
+      "size": "450 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/cushion-ivory.jpg",
+      "prompt": "ivory boucle cushions"
+    },
+    {
+      "id": "rug-beige-jute",
+      "type": "rug",
+      "name": "Beige jute",
+      "brand": "Agneya Select",
+      "finish": "beige_linen",
+      "size": "1600 x 2300 mm",
+      "price": null,
+      "tags": [
+        "warm"
+      ],
+      "thumb": "thumbs/rug-beige-jute.jpg",
+      "prompt": "beige jute rug"
+    },
+    {
+      "id": "rug-terracotta",
+      "type": "rug",
+      "name": "Terracotta flatweave",
+      "brand": "Agneya Select",
+      "finish": "terracotta",
+      "size": "1600 x 2300 mm",
+      "price": null,
+      "tags": [
+        "bold"
+      ],
+      "thumb": "thumbs/rug-terracotta.jpg",
+      "prompt": "terracotta flatweave rug"
+    },
+    {
+      "id": "rug-charcoal",
+      "type": "rug",
+      "name": "Charcoal wool",
+      "brand": "Agneya Select",
+      "finish": "charcoal",
+      "size": "1600 x 2300 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/rug-charcoal.jpg",
+      "prompt": "charcoal wool rug"
+    },
+    {
+      "id": "cab-sage-handleless",
+      "type": "kitchen_cabinets",
+      "name": "Sage handle-less",
+      "brand": "Agneya Select",
+      "finish": "sage_lacquer",
+      "size": "Per metre",
+      "price": null,
+      "tags": [
+        "modern",
+        "calm"
+      ],
+      "thumb": "thumbs/cab-sage-handleless.jpg",
+      "prompt": "sage green handle-less kitchen cabinets"
+    },
+    {
+      "id": "cab-white-gloss",
+      "type": "kitchen_cabinets",
+      "name": "White gloss",
+      "brand": "Agneya Select",
+      "finish": "white_lacquer",
+      "size": "Per metre",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/cab-white-gloss.jpg",
+      "prompt": "white gloss kitchen cabinets"
+    },
+    {
+      "id": "cab-walnut",
+      "type": "kitchen_cabinets",
+      "name": "Walnut veneer",
+      "brand": "Agneya Select",
+      "finish": "walnut",
+      "size": "Per metre",
+      "price": null,
+      "tags": [
+        "luxury",
+        "warm"
+      ],
+      "thumb": "thumbs/cab-walnut.jpg",
+      "prompt": "walnut veneer kitchen cabinets"
+    },
+    {
+      "id": "counter-white-quartz",
+      "type": "countertop",
+      "name": "White quartz",
+      "brand": "Agneya Select",
+      "finish": "white_quartz",
+      "size": "20 mm",
+      "price": null,
+      "tags": [
+        "minimal"
+      ],
+      "thumb": "thumbs/counter-white-quartz.jpg",
+      "prompt": "white quartz kitchen countertop"
+    },
+    {
+      "id": "counter-black-granite",
+      "type": "countertop",
+      "name": "Black granite",
+      "brand": "Agneya Select",
+      "finish": "black_granite",
+      "size": "20 mm",
+      "price": null,
+      "tags": [
+        "classic"
+      ],
+      "thumb": "thumbs/counter-black-granite.jpg",
+      "prompt": "black granite kitchen countertop"
+    },
+    {
+      "id": "counter-marble",
+      "type": "countertop",
+      "name": "Statuario marble",
+      "brand": "Agneya Select",
+      "finish": "white_marble",
+      "size": "20 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/counter-marble.jpg",
+      "prompt": "white marble kitchen countertop"
+    },
+    {
+      "id": "art-black-frame",
+      "type": "wall_art",
+      "name": "Black frame set",
+      "brand": "Agneya Select",
+      "finish": "matte_black",
+      "size": "3 x 400 mm",
+      "price": null,
+      "tags": [
+        "modern"
+      ],
+      "thumb": "thumbs/art-black-frame.jpg",
+      "prompt": "set of three black framed prints"
+    },
+    {
+      "id": "art-brass-frame",
+      "type": "wall_art",
+      "name": "Brass frame set",
+      "brand": "Agneya Select",
+      "finish": "brass",
+      "size": "3 x 400 mm",
+      "price": null,
+      "tags": [
+        "luxury"
+      ],
+      "thumb": "thumbs/art-brass-frame.jpg",
+      "prompt": "set of three brass framed prints"
+    },
+    {
+      "id": "art-oak-frame",
+      "type": "wall_art",
+      "name": "Oak frame set",
+      "brand": "Agneya Select",
+      "finish": "oak",
+      "size": "3 x 400 mm",
+      "price": null,
+      "tags": [
+        "warm"
+      ],
+      "thumb": "thumbs/art-oak-frame.jpg",
+      "prompt": "set of three oak framed prints"
+    }
+  ],
+  "finishes": [
+    {
+      "id": "warm_white",
+      "name": "Warm white",
+      "group": "paint",
+      "hex": "#F1ECE2"
+    },
+    {
+      "id": "ivory",
+      "name": "Ivory",
+      "group": "paint",
+      "hex": "#EDE3CF"
+    },
+    {
+      "id": "greige",
+      "name": "Greige",
+      "group": "paint",
+      "hex": "#B8AE9F"
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "group": "paint",
+      "hex": "#A3AD95"
+    },
+    {
+      "id": "olive",
+      "name": "Olive",
+      "group": "paint",
+      "hex": "#7B7C5D"
+    },
+    {
+      "id": "dusty_blue",
+      "name": "Dusty blue",
+      "group": "paint",
+      "hex": "#8FA3AC"
+    },
+    {
+      "id": "navy",
+      "name": "Navy",
+      "group": "paint",
+      "hex": "#36465A"
+    },
+    {
+      "id": "terracotta",
+      "name": "Terracotta",
+      "group": "paint",
+      "hex": "#A0624A"
+    },
+    {
+      "id": "blush",
+      "name": "Blush",
+      "group": "paint",
+      "hex": "#D4B3A8"
+    },
+    {
+      "id": "mustard",
+      "name": "Mustard",
+      "group": "paint",
+      "hex": "#C39A45"
+    },
+    {
+      "id": "teal",
+      "name": "Deep teal",
+      "group": "paint",
+      "hex": "#3E6668"
+    },
+    {
+      "id": "charcoal",
+      "name": "Charcoal",
+      "group": "paint",
+      "hex": "#444647"
+    },
+    {
+      "id": "limewash",
+      "name": "Warm limewash",
+      "group": "paint",
+      "hex": "#E3D8C6"
+    },
+    {
+      "id": "walnut",
+      "name": "Walnut",
+      "group": "wood",
+      "hex": "#5C3D29"
+    },
+    {
+      "id": "oak",
+      "name": "Natural oak",
+      "group": "wood",
+      "hex": "#A87E53"
+    },
+    {
+      "id": "teak",
+      "name": "Teak",
+      "group": "wood",
+      "hex": "#8B5B34"
+    },
+    {
+      "id": "ash_white",
+      "name": "White ash",
+      "group": "wood",
+      "hex": "#D9CDBA"
+    },
+    {
+      "id": "white_marble",
+      "name": "White marble",
+      "group": "stone",
+      "hex": "#E7E3DB"
+    },
+    {
+      "id": "beige_marble",
+      "name": "Beige marble",
+      "group": "stone",
+      "hex": "#D9C8AE"
+    },
+    {
+      "id": "black_granite",
+      "name": "Black granite",
+      "group": "stone",
+      "hex": "#2C2C2D"
+    },
+    {
+      "id": "grey_tile",
+      "name": "Grey large tile",
+      "group": "stone",
+      "hex": "#A7A6A2"
+    },
+    {
+      "id": "terrazzo",
+      "name": "Ivory terrazzo",
+      "group": "stone",
+      "hex": "#E2DACB"
+    },
+    {
+      "id": "white_quartz",
+      "name": "White quartz",
+      "group": "stone",
+      "hex": "#EEECE7"
+    },
+    {
+      "id": "ivory_boucle",
+      "name": "Ivory boucle",
+      "group": "fabric",
+      "hex": "#E6DDCC"
+    },
+    {
+      "id": "emerald_velvet",
+      "name": "Emerald velvet",
+      "group": "fabric",
+      "hex": "#1F5A45"
+    },
+    {
+      "id": "grey_linen",
+      "name": "Grey linen",
+      "group": "fabric",
+      "hex": "#9C9993"
+    },
+    {
+      "id": "beige_linen",
+      "name": "Beige linen",
+      "group": "fabric",
+      "hex": "#CFC1A8"
+    },
+    {
+      "id": "rust_velvet",
+      "name": "Rust velvet",
+      "group": "fabric",
+      "hex": "#9A4C30"
+    },
+    {
+      "id": "navy_velvet",
+      "name": "Navy velvet",
+      "group": "fabric",
+      "hex": "#2E3B54"
+    },
+    {
+      "id": "forest_velvet",
+      "name": "Forest velvet",
+      "group": "fabric",
+      "hex": "#2F4B3B"
+    },
+    {
+      "id": "tan_leather",
+      "name": "Tan leather",
+      "group": "fabric",
+      "hex": "#93613B"
+    },
+    {
+      "id": "matte_black",
+      "name": "Matte black",
+      "group": "metal",
+      "hex": "#2A2A2B"
+    },
+    {
+      "id": "brass",
+      "name": "Brushed brass",
+      "group": "metal",
+      "hex": "#B08D57"
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "group": "metal",
+      "hex": "#C8CBCE"
+    },
+    {
+      "id": "steel",
+      "name": "Stainless steel",
+      "group": "metal",
+      "hex": "#A8ABAD"
+    },
+    {
+      "id": "white",
+      "name": "Gloss white",
+      "group": "metal",
+      "hex": "#F2F2EF"
+    },
+    {
+      "id": "white_lacquer",
+      "name": "White lacquer",
+      "group": "lacquer",
+      "hex": "#F2F0EA"
+    },
+    {
+      "id": "sage_lacquer",
+      "name": "Sage lacquer",
+      "group": "lacquer",
+      "hex": "#97A28B"
+    },
+    {
+      "id": "navy_lacquer",
+      "name": "Navy lacquer",
+      "group": "lacquer",
+      "hex": "#33425A"
+    },
+    {
+      "id": "olive_lacquer",
+      "name": "Olive lacquer",
+      "group": "lacquer",
+      "hex": "#6F7254"
+    }
+  ]
+}

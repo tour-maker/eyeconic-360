@@ -1,7 +1,7 @@
 // Loader: reads catalogue + room files once and caches decoded pixels for the renderer.
 import type { Catalogue, Room, RoomObject } from './types';
 
-export const DATA = './studio';
+export const DATA = '/studio';
 
 export interface MaskData {
   /** 1 inside the object, 0 outside, cropped to the object's bbox. */
@@ -28,9 +28,21 @@ export interface RoomAssets {
 
 let catalogueCache: Promise<Catalogue> | null = null;
 const roomCache = new Map<string, Promise<RoomAssets>>();
+const roomJsonCache = new Map<string, Promise<Room>>();
+
+/** Just the room description (small), used for design links without loading photos. */
+export function loadRoomJson(roomId: string): Promise<Room> {
+  let p = roomJsonCache.get(roomId);
+  if (!p) {
+    p = json<Room>(`${DATA}/rooms/${roomId}/room.json`);
+    roomJsonCache.set(roomId, p);
+    p.catch(() => roomJsonCache.delete(roomId));
+  }
+  return p;
+}
 
 async function json<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: 'no-cache' });
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
   return res.json() as Promise<T>;
 }
@@ -151,7 +163,7 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
   if (!p) {
     p = (async () => {
       const base = `${DATA}/rooms/${roomId}`;
-      const room = await json<Room>(`${base}/room.json`);
+      const room = await loadRoomJson(roomId);
       const photo = await loadImage(`${base}/${room.photo}`);
       const [w, h] = room.size;
       const photoPixels = pixelsOf(photo, w, h);
@@ -162,8 +174,10 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
       baseCanvas.height = h;
       baseCanvas.getContext('2d')!.putImageData(photoPixels, 0, 0);
       const assets: RoomAssets = { room, photo, photoPixels, base: baseCanvas, masks, patches: new Map() };
-      // warm the patch cache in the background so the first tap is instant
-      setTimeout(() => room.objects.forEach((o) => o.options.forEach((opt) => loadPatch(assets, opt.patch).catch(() => {}))), 50);
+      // warm this room's option patches once the page is idle, so the first tap is instant
+      const warm = () => room.objects.forEach((o) => o.options.forEach((opt) => loadPatch(assets, opt.patch).catch(() => {})));
+      const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => void) | undefined;
+      setTimeout(() => (idle ? idle(warm, { timeout: 3000 }) : warm()), 1200);
       return assets;
     })();
     roomCache.set(roomId, p);

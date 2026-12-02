@@ -125,7 +125,7 @@ def build_room(room, predictor, catalogue):
             options.append({"product": prod["id"], "patch": rel})
         room_objects.append({
             "id": o["id"], "type": o["type"], "label": o["label"], "mask": f"masks/{o['id']}.png",
-            "bbox": [x0, y0, x1 - x0, y1 - y0], "hotspot": hotspot(mask), "layer": o["layer"],
+            "bbox": [x0, y0, x1 - x0, y1 - y0], "hotspot": o.get("hotspot") or hotspot(mask), "layer": o["layer"],
             "options": options, "allowFinishes": True, "allowCustom": True,
         })
         colour = rng.integers(60, 255, 3)

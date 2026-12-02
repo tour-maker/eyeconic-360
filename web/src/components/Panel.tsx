@@ -1,20 +1,27 @@
-// Object panel: header + Options / Finish / Custom tabs (right side on desktop, bottom sheet on tablets).
+// Object panel: name, current choice, tabs (Options / Finish / Custom), content.
+// Right column on desktop, bottom sheet on tablets in portrait and phones.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore } from '../store';
 import type { Catalogue, Choice, Finish, Product, RoomObject } from '../types';
-import { maskForDrawn } from './Stage';
 
 interface Props { assets: RoomAssets; catalogue: Catalogue }
 
-const GROUP_NAMES: Record<string, string> = { paint: 'Paint', wood: 'Wood', stone: 'Stone and tile', fabric: 'Fabric', metal: 'Metal', lacquer: 'Lacquer' };
+// five visitor-facing groups; lacquer reads as a painted finish
+const GROUPS: [string, string[]][] = [
+  ['Paint', ['paint', 'lacquer']],
+  ['Wood', ['wood']],
+  ['Stone', ['stone']],
+  ['Fabric', ['fabric']],
+  ['Metal', ['metal']],
+];
 
 export function describe(choice: Choice | undefined, catalogue: Catalogue): string {
   if (!choice) return 'Original';
   const fin = (id?: string) => catalogue.finishes.find((f) => f.id === id)?.name;
   if (choice.kind === 'product') {
     const p = catalogue.products.find((x) => x.id === choice.product);
-    return [p?.name ?? choice.product, choice.finish ? fin(choice.finish) : fin(p?.finish)].filter(Boolean).join(', ');
+    return [p?.name ?? choice.product, choice.finish ? fin(choice.finish) : null].filter(Boolean).join(' in ');
   }
   if (choice.kind === 'finish') return fin(choice.finish) ?? choice.finish;
   return 'AI preview';
@@ -23,39 +30,35 @@ export function describe(choice: Choice | undefined, catalogue: Catalogue): stri
 /** Crop of the room with this option in place (real patch thumbnail). */
 function OptionThumb({ assets, obj, patch }: { assets: RoomAssets; obj: RoomObject; patch: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
     loadPatch(assets, patch).then((img) => {
-      if (!live || !ref.current) return;
-      const [x, y, w, h] = obj.bbox;
-      const pad = Math.max(w, h) * 0.12;
-      const sx = Math.max(0, x - pad), sy = Math.max(0, y - pad);
-      const sw = Math.min(assets.room.size[0] - sx, w + pad * 2), sh = Math.min(assets.room.size[1] - sy, h + pad * 2);
       const c = ref.current;
-      const k = Math.min(c.width / sw, c.height / sh);
-      const ctx = c.getContext('2d')!;
+      if (!live || !c) return;
+      const [x, y, w, h] = obj.bbox;
+      // crop to the card's 16:10 shape around the object, with some room around it
+      const aspect = c.width / c.height;
+      let cw = Math.max(w * 1.25, (h * 1.25) * aspect), ch = cw / aspect;
+      const [RW, RH] = assets.room.size;
+      if (cw > RW) { cw = RW; ch = cw / aspect; }
+      if (ch > RH) { ch = RH; cw = ch * aspect; }
+      const sx = Math.min(RW - cw, Math.max(0, x + w / 2 - cw / 2));
+      const sy = Math.min(RH - ch, Math.max(0, y + h / 2 - ch / 2));
+      const k = c.width / cw;
       const tmp = document.createElement('canvas');
       tmp.width = img.width;
       tmp.height = img.height;
       tmp.getContext('2d')!.putImageData(img, 0, 0);
-      ctx.fillStyle = '#1d1712';
-      ctx.fillRect(0, 0, c.width, c.height);
-      const ox = (c.width - sw * k) / 2, oy = (c.height - sh * k) / 2;
-      ctx.drawImage(assets.photo, sx, sy, sw, sh, ox, oy, sw * k, sh * k);
-      ctx.drawImage(tmp, ox + (x - sx) * k, oy + (y - sy) * k, w * k, h * k);
+      const ctx = c.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(assets.base, sx, sy, cw, ch, 0, 0, c.width, c.height);
+      ctx.drawImage(tmp, (x - sx) * k, (y - sy) * k, w * k, h * k);
+      setReady(true);
     });
     return () => { live = false; };
   }, [assets, obj, patch]);
-  return <canvas ref={ref} width={192} height={144} className="thumb" />;
-}
-
-function Swatch({ finish, active, onClick }: { finish: Finish; active: boolean; onClick: () => void }) {
-  return (
-    <button className={`swatch${active ? ' active' : ''}`} onClick={onClick} title={finish.name} data-testid={`finish-${finish.id}`}>
-      <span className="chip" style={{ background: finish.hex }} />
-      <span className="name">{finish.name}</span>
-    </button>
-  );
+  return <canvas ref={ref} width={640} height={400} className={`thumb${ready ? ' ready' : ''}`} />;
 }
 
 export function Panel({ assets, catalogue }: Props) {
@@ -65,9 +68,10 @@ export function Panel({ assets, catalogue }: Props) {
   const setTab = useStore((s) => s.setTab);
   const select = useStore((s) => s.select);
   const setChoice = useStore((s) => s.setChoice);
-  const choices = useStore((s) => s.choices[room.id]) ?? {};
-  const drawn = useStore((s) => s.drawn[room.id]) ?? [];
-  const setDrawMode = useStore((s) => s.setDrawMode);
+  const roomChoices = useStore((s) => s.choices[room.id]);
+  const drawnAll = useStore((s) => s.drawn[room.id]);
+  const choices = roomChoices ?? {};
+  const drawn = drawnAll ?? [];
   const [more, setMore] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
   useEffect(() => { setMore(false); setTag(null); }, [selectedId]);
@@ -75,41 +79,42 @@ export function Panel({ assets, catalogue }: Props) {
   const obj = room.objects.find((o) => o.id === selectedId);
   const area = drawn.find((d) => d.id === selectedId);
   const type = obj ? catalogue.objectTypes[obj.type] : undefined;
-  const category = catalogue.categories.find((c) => c.id === type?.category);
   const current = selectedId ? choices[selectedId] : undefined;
 
-  const finishes = useMemo(() => {
-    const ids = type ? type.finishes : catalogue.finishes.map((f) => f.id);
-    return ids.map((id) => catalogue.finishes.find((f) => f.id === id)).filter(Boolean) as Finish[];
-  }, [type, catalogue]);
   const groups = useMemo(() => {
-    const g = new Map<string, Finish[]>();
-    finishes.forEach((f) => g.set(f.group, [...(g.get(f.group) ?? []), f]));
-    return [...g.entries()];
-  }, [finishes]);
+    const ids = type ? type.finishes : catalogue.finishes.map((f) => f.id);
+    const list = ids.map((id) => catalogue.finishes.find((f) => f.id === id)).filter(Boolean) as Finish[];
+    return GROUPS.map(([name, keys]) => [name, list.filter((f) => keys.includes(f.group))] as const).filter(([, l]) => l.length);
+  }, [type, catalogue]);
 
   if (!obj && !area) {
     return (
       <aside className="panel" data-testid="panel">
-        <div className="panel-head">
-          <div className="eyebrow">{room.name}</div>
-          <h2>Choose something to change</h2>
-          <p className="muted">Tap a gold dot on the photo, or draw around anything.</p>
+        <div className="panel-head fade" key="empty">
+          <h2>{room.name}</h2>
+          <p className="meta">Tap a gold dot to start.</p>
         </div>
-        <div className="object-list">
-          {room.objects.map((o) => (
-            <button key={o.id} onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''}>
-              <span>{o.label}</span>
-              <small>{describe(choices[o.id], catalogue)}</small>
-            </button>
-          ))}
-          {drawn.map((d) => (
-            <button key={d.id} onClick={() => select(d.id, 'finish')} className={choices[d.id] ? 'changed' : ''}>
-              <span>{d.label}</span>
-              <small>{describe(choices[d.id], catalogue)}</small>
-            </button>
-          ))}
-          <button className="ghost" onClick={() => setDrawMode(true)}>+ Draw around something else</button>
+        <div className="panel-body">
+          <ul className="object-list">
+            {room.objects.map((o) => (
+              <li key={o.id}>
+                <button onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''}>
+                  <span className="dot-mini" />
+                  <span className="name">{o.label}</span>
+                  <span className="meta">{describe(choices[o.id], catalogue)}</span>
+                </button>
+              </li>
+            ))}
+            {drawn.map((d) => (
+              <li key={d.id}>
+                <button onClick={() => select(d.id, 'finish')} className={choices[d.id] ? 'changed' : ''}>
+                  <span className="dot-mini" />
+                  <span className="name">{d.label}</span>
+                  <span className="meta">{describe(choices[d.id], catalogue)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </aside>
     );
@@ -119,10 +124,8 @@ export function Panel({ assets, catalogue }: Props) {
   const label = obj?.label ?? area!.label;
   const products: Product[] = obj ? catalogue.products.filter((p) => p.type === obj.type) : [];
   const roomOptions = obj?.options ?? [];
-  const optionFor = (pid: string) => roomOptions.find((o) => o.product === pid);
   const allTags = [...new Set(products.flatMap((p) => p.tags))];
   const activeFinish = current && 'finish' in current ? current.finish : undefined;
-  const mask = obj ? assets.masks.get(obj.id) : area ? maskForDrawn(assets, area.id, area.polygon) : null;
 
   const pickProduct = (p: Product) => setChoice(id, { kind: 'product', product: p.id }, `${id}:${p.id}`);
   const pickFinish = (f: Finish) =>
@@ -137,11 +140,12 @@ export function Panel({ assets, catalogue }: Props) {
 
   return (
     <aside className="panel" data-testid="panel">
-      <div className="panel-head">
-        <button className="close" onClick={() => select(null)} aria-label="Close">×</button>
-        <div className="eyebrow">{category?.name ?? 'Your selection'}</div>
+      <div className="panel-head fade" key={id}>
+        <button className="icon-btn close" onClick={() => select(null)} aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        </button>
         <h2>{label}</h2>
-        <p className="muted" data-testid="current-choice">Now: {describe(current, catalogue)}</p>
+        <p className="meta" data-testid="current-choice">Now: {describe(current, catalogue)}</p>
       </div>
       <div className="tabs" role="tablist">
         {tabs.map(([t, name]) => (
@@ -150,10 +154,9 @@ export function Panel({ assets, catalogue }: Props) {
           </button>
         ))}
       </div>
-      <div className="panel-body">
+      <div className="panel-body fade" key={`${id}-${tab}`}>
         {tab === 'options' && obj && (
           <>
-            <div className="section-title">Options for this room</div>
             <div className="cards">
               {roomOptions.map((opt) => {
                 const p = catalogue.products.find((x) => x.id === opt.product);
@@ -161,38 +164,40 @@ export function Panel({ assets, catalogue }: Props) {
                 const active = current?.kind === 'product' && current.product === p.id;
                 const fin = catalogue.finishes.find((f) => f.id === p.finish);
                 return (
-                  <button key={p.id} className={`card${active ? ' active' : ''}`} onClick={() => pickProduct(p)} data-testid={`option-${p.id}`}>
+                  <button key={p.id} className={`card${active ? ' active' : ''}`} onClick={() => pickProduct(p)} data-testid={`option-${p.id}`} aria-pressed={active}>
                     <OptionThumb assets={assets} obj={obj} patch={opt.patch} />
                     <span className="card-text">
-                      <strong>{p.name}</strong>
-                      <small>{p.size} · {fin?.name}</small>
+                      <span className="name">{p.name}</span>
+                      <span className="meta">{p.size} · {fin?.name}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
             <div className="row-actions">
-              <button className="link" onClick={() => setMore((m) => !m)}>{more ? 'Hide catalogue' : 'More from catalogue ›'}</button>
-              {current && <button className="link" onClick={() => setChoice(id, undefined, `${id}:original`)}>Show original</button>}
+              <button className="text-btn" onClick={() => setMore((m) => !m)} aria-expanded={more}>{more ? 'Hide catalogue' : 'More from catalogue'}</button>
+              {current && <button className="text-btn" onClick={() => setChoice(id, undefined, `${id}:original`)}>Show original</button>}
             </div>
             {more && (
               <div className="more">
                 <div className="filters">
                   <button className={!tag ? 'active' : ''} onClick={() => setTag(null)}>All</button>
                   {allTags.map((t) => (
-                    <button key={t} className={tag === t ? 'active' : ''} onClick={() => setTag(t)}>{t}</button>
+                    <button key={t} className={tag === t ? 'active' : ''} onClick={() => setTag(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
                   ))}
                 </div>
-                {products.filter((p) => !tag || p.tags.includes(tag)).map((p) => {
-                  const ready = !!optionFor(p.id);
-                  return (
-                    <div key={p.id} className="more-row">
-                      <span className="chip" style={{ background: catalogue.finishes.find((f) => f.id === p.finish)?.hex }} />
-                      <span className="more-text"><strong>{p.name}</strong><small>{p.size} · {p.tags.join(', ')}</small></span>
-                      {ready ? <button onClick={() => pickProduct(p)}>Show</button> : <span className="ask">Ask our team</span>}
-                    </div>
-                  );
-                })}
+                <ul className="more-list">
+                  {products.filter((p) => !tag || p.tags.includes(tag)).map((p) => {
+                    const ready = roomOptions.some((o) => o.product === p.id);
+                    return (
+                      <li key={p.id}>
+                        <span className="chip" style={{ background: catalogue.finishes.find((f) => f.id === p.finish)?.hex }} />
+                        <span className="more-text"><span className="name">{p.name}</span><span className="meta">{p.size}</span></span>
+                        {ready ? <button className="pill" onClick={() => pickProduct(p)}>Show</button> : <span className="meta">Ask our team</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </>
@@ -200,69 +205,38 @@ export function Panel({ assets, catalogue }: Props) {
         {tab === 'finish' && (
           <>
             {current?.kind === 'product' && (
-              <p className="muted small">The finish is applied to your chosen {describe({ kind: 'product', product: current.product }, catalogue).split(',')[0]}.</p>
+              <p className="meta note">Colours apply to your chosen {catalogue.products.find((p) => p.id === current.product)?.name}.</p>
             )}
             {groups.map(([g, list]) => (
-              <div key={g} className="finish-group">
-                <div className="section-title">{GROUP_NAMES[g] ?? g}</div>
+              <section key={g} className="finish-group">
+                <h3>{g}</h3>
                 <div className="swatches">
-                  {list.map((f) => <Swatch key={f.id} finish={f} active={activeFinish === f.id} onClick={() => pickFinish(f)} />)}
+                  {list.map((f) => (
+                    <button key={f.id} className={`swatch${activeFinish === f.id ? ' active' : ''}`} onClick={() => pickFinish(f)} data-testid={`finish-${f.id}`} aria-pressed={activeFinish === f.id}>
+                      <span className="chip" style={{ background: f.hex }} />
+                      <span className="meta">{f.name}</span>
+                    </button>
+                  ))}
                 </div>
-              </div>
+              </section>
             ))}
             {activeFinish && (
               <button
-                className="link"
-                onClick={() =>
-                  setChoice(id, current?.kind === 'product' ? { kind: 'product', product: current.product } : undefined, `${id}:no-finish`)
-                }
+                className="text-btn"
+                onClick={() => setChoice(id, current?.kind === 'product' ? { kind: 'product', product: current.product } : undefined, `${id}:no-finish`)}
               >
                 Remove colour
               </button>
             )}
           </>
         )}
-        {tab === 'custom' && <CustomBox roomId={room.id} objectId={id} label={label} hasMask={!!mask} />}
+        {tab === 'custom' && (
+          <div className="coming-soon" data-testid="custom-soon">
+            <h3>Coming soon at the expo</h3>
+            <p className="meta">Describe anything, or show us a photo, and see it in this room. Visit the Agneya stand to try it.</p>
+          </div>
+        )}
       </div>
     </aside>
-  );
-}
-
-function CustomBox({ roomId, objectId, label }: { roomId: string; objectId: string; label: string; hasMask: boolean }) {
-  const [prompt, setPrompt] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const generate = async () => {
-    setBusy(true);
-    setStatus(null);
-    try {
-      const res = await fetch('./api/custom', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, target: { objectId }, input: { prompt, refImage: file ? file.name : null } }),
-      });
-      const body = await res.json().catch(() => ({}));
-      setStatus(res.ok ? 'Your AI preview is being made…' : body.detail ?? 'Custom needs internet. Everything else keeps working.');
-    } catch {
-      setStatus('Custom needs internet. Everything else keeps working.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="custom">
-      <div className="section-title">Describe your {label.toLowerCase()}</div>
-      <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. a wooden ceiling fan with a warm light" rows={3} />
-      <label className="upload">
-        <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        {file ? `Photo: ${file.name}` : 'Or upload a photo of what you like'}
-      </label>
-      <button className="primary wide" disabled={busy || (!prompt.trim() && !file)} onClick={generate} data-testid="generate">
-        {busy ? 'Sending…' : 'Generate (needs internet)'}
-      </button>
-      {status && <p className="notice" data-testid="custom-status">{status}</p>}
-      <p className="muted small">Results are labelled “AI preview”. Our team can confirm the real product.</p>
-    </div>
   );
 }

@@ -11,7 +11,7 @@ ROOMS = [
     {
         "id": "living-01", "name": "Living room", "source": "lythwood_lounge", "yaw": 75, "pitch": -4,
         "objects": [
-            {"id": "ceiling-1", "type": "ceiling", "label": "Ceiling", "layer": 1,
+            {"id": "ceiling-1", "type": "ceiling", "label": "Ceiling", "layer": 1, "hotspot": [330, 150],
              "boxes": [[0, 0, 1600, 420]], "pos": [[800, 120], [300, 200], [1300, 120]], "neg": [[640, 350]]},
             {"id": "wall-1", "type": "wall", "label": "Feature wall", "layer": 1,
              "boxes": [[955, 180, 1600, 790]], "pos": [[1400, 480], [1100, 420], [1050, 650], [1350, 650]],
