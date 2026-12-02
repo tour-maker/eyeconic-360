@@ -1,0 +1,9 @@
+studio/
+screenshots/
+qa/
+tools/
+tests/
+brand/360eye-logo.png
+web/node_modules/
+web/dist/
+web/.env

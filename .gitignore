@@ -4,3 +4,5 @@ qa/
 __pycache__/
 .DS_Store
 .env
+.vercel
+.env*
