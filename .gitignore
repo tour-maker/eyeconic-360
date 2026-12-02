@@ -1,0 +1,6 @@
+node_modules/
+web/dist/
+qa/
+__pycache__/
+.DS_Store
+.env

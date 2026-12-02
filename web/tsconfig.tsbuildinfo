@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/loader.ts","./src/main.tsx","./src/store.ts","./src/types.ts","./src/components/panel.tsx","./src/components/stage.tsx","./src/render/compositor.ts","./src/render/recolour.ts"],"version":"5.9.3"}

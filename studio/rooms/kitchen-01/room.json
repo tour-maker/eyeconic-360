@@ -1,0 +1,275 @@
+{
+  "id": "kitchen-01",
+  "name": "Kitchen",
+  "photo": "photo.jpg",
+  "size": [
+    1600,
+    1200
+  ],
+  "objects": [
+    {
+      "id": "floor-1",
+      "type": "floor",
+      "label": "Floor tiles",
+      "mask": "masks/floor-1.png",
+      "bbox": [
+        26,
+        652,
+        1574,
+        548
+      ],
+      "hotspot": [
+        932,
+        862
+      ],
+      "layer": 1,
+      "options": [
+        {
+          "product": "floor-white-marble",
+          "patch": "patches/floor-1/floor-white-marble.png"
+        },
+        {
+          "product": "floor-oak-planks",
+          "patch": "patches/floor-1/floor-oak-planks.png"
+        },
+        {
+          "product": "floor-grey-tile",
+          "patch": "patches/floor-1/floor-grey-tile.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "wall-1",
+      "type": "wall",
+      "label": "Wall",
+      "mask": "masks/wall-1.png",
+      "bbox": [
+        1358,
+        0,
+        242,
+        424
+      ],
+      "hotspot": [
+        1599,
+        0
+      ],
+      "layer": 1,
+      "options": [
+        {
+          "product": "wall-sage-paint",
+          "patch": "patches/wall-1/wall-sage-paint.png"
+        },
+        {
+          "product": "wall-fluted-walnut",
+          "patch": "patches/wall-1/wall-fluted-walnut.png"
+        },
+        {
+          "product": "wall-limewash",
+          "patch": "patches/wall-1/wall-limewash.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "fridge-1",
+      "type": "refrigerator",
+      "label": "Refrigerator",
+      "mask": "masks/fridge-1.png",
+      "bbox": [
+        240,
+        0,
+        346,
+        1169
+      ],
+      "hotspot": [
+        411,
+        880
+      ],
+      "layer": 3,
+      "options": [
+        {
+          "product": "fridge-steel",
+          "patch": "patches/fridge-1/fridge-steel.png"
+        },
+        {
+          "product": "fridge-black",
+          "patch": "patches/fridge-1/fridge-black.png"
+        },
+        {
+          "product": "fridge-sage",
+          "patch": "patches/fridge-1/fridge-sage.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "cabinets-1",
+      "type": "kitchen_cabinets",
+      "label": "Base cabinets",
+      "mask": "masks/cabinets-1.png",
+      "bbox": [
+        651,
+        493,
+        420,
+        256
+      ],
+      "hotspot": [
+        761,
+        606
+      ],
+      "layer": 3,
+      "options": [
+        {
+          "product": "cab-sage-handleless",
+          "patch": "patches/cabinets-1/cab-sage-handleless.png"
+        },
+        {
+          "product": "cab-white-gloss",
+          "patch": "patches/cabinets-1/cab-white-gloss.png"
+        },
+        {
+          "product": "cab-walnut",
+          "patch": "patches/cabinets-1/cab-walnut.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "upper-1",
+      "type": "kitchen_cabinets",
+      "label": "Wall cabinets",
+      "mask": "masks/upper-1.png",
+      "bbox": [
+        1068,
+        0,
+        289,
+        472
+      ],
+      "hotspot": [
+        1242,
+        0
+      ],
+      "layer": 3,
+      "options": [
+        {
+          "product": "cab-sage-handleless",
+          "patch": "patches/upper-1/cab-sage-handleless.png"
+        },
+        {
+          "product": "cab-white-gloss",
+          "patch": "patches/upper-1/cab-white-gloss.png"
+        },
+        {
+          "product": "cab-walnut",
+          "patch": "patches/upper-1/cab-walnut.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "counter-1",
+      "type": "countertop",
+      "label": "Countertop",
+      "mask": "masks/counter-1.png",
+      "bbox": [
+        1063,
+        438,
+        537,
+        55
+      ],
+      "hotspot": [
+        1598,
+        452
+      ],
+      "layer": 4,
+      "options": [
+        {
+          "product": "counter-white-quartz",
+          "patch": "patches/counter-1/counter-white-quartz.png"
+        },
+        {
+          "product": "counter-black-granite",
+          "patch": "patches/counter-1/counter-black-granite.png"
+        },
+        {
+          "product": "counter-marble",
+          "patch": "patches/counter-1/counter-marble.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "stool-1",
+      "type": "bar_stool",
+      "label": "Bar stool",
+      "mask": "masks/stool-1.png",
+      "bbox": [
+        1183,
+        406,
+        417,
+        740
+      ],
+      "hotspot": [
+        1331,
+        665
+      ],
+      "layer": 5,
+      "options": [
+        {
+          "product": "stool-black-metal",
+          "patch": "patches/stool-1/stool-black-metal.png"
+        },
+        {
+          "product": "stool-brass-leather",
+          "patch": "patches/stool-1/stool-brass-leather.png"
+        },
+        {
+          "product": "stool-oak",
+          "patch": "patches/stool-1/stool-oak.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    },
+    {
+      "id": "rug-1",
+      "type": "rug",
+      "label": "Rug",
+      "mask": "masks/rug-1.png",
+      "bbox": [
+        293,
+        1026,
+        881,
+        174
+      ],
+      "hotspot": [
+        938,
+        1199
+      ],
+      "layer": 2,
+      "options": [
+        {
+          "product": "rug-beige-jute",
+          "patch": "patches/rug-1/rug-beige-jute.png"
+        },
+        {
+          "product": "rug-terracotta",
+          "patch": "patches/rug-1/rug-terracotta.png"
+        },
+        {
+          "product": "rug-charcoal",
+          "patch": "patches/rug-1/rug-charcoal.png"
+        }
+      ],
+      "allowFinishes": true,
+      "allowCustom": true
+    }
+  ]
+}
