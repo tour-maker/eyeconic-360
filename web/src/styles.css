@@ -243,6 +243,25 @@ ul { list-style: none; margin: 0; padding: 0; }
 .note { margin-bottom: var(--s2); }
 .palette + .palette { margin-top: var(--s3); }
 .palette-name { margin-bottom: var(--s1); }
+/* type and variant previews (stored image, or a drawn placeholder marked with a small dot) */
+.preview { position: relative; display: block; aspect-ratio: 1; border-radius: var(--r-sm, 8px); overflow: hidden; background: var(--hover); }
+.preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.preview.placeholder::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.75); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.type-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+.type-head .preview { width: 56px; flex: 0 0 56px; }
+.type-head > span:last-child { display: grid; gap: 2px; }
+.type-head .card-name { font-size: 18px; }
+.variant-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: var(--s2); }
+.variant-tile { display: grid; gap: 4px; align-content: start; text-align: left; padding: 6px; border-radius: 12px; border: 1px solid var(--line); transition: border-color var(--ease), box-shadow var(--ease), background var(--ease); }
+.variant-tile:hover { background: var(--hover); }
+.variant-tile.active { border-color: var(--red); box-shadow: inset 0 0 0 0.5px var(--red); }
+.variant-tile .card-name { font-size: 16px; margin-top: 4px; }
+.variant-tile .meta { font-size: 12px; line-height: 1.35; }
+@media (max-width: 760px) {
+  .variant-tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 112px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+  .variant-tiles::-webkit-scrollbar { display: none; }
+  .variant-tile .card-name { font-size: 15px; }
+}
 .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2) var(--s1); }
 .swatch { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding: 4px 2px; }
 .swatch .chip { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.14), inset 0 3px 6px rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06); transition: box-shadow var(--ease), transform var(--ease); }

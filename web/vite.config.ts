@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 // Two pages: the visitor studio (index.html) and the admin panel (admin.html, served at /admin).
 // They are built separately, so no admin code or library ships to visitors.
@@ -14,6 +16,18 @@ function devApi(env: Record<string, string>): Plugin {
         if (url === '/admin' || url.startsWith('/admin?') || url === '/admin/') {
           req.url = '/admin.html';
           return next();
+        }
+        // previews saved by the admin while the server runs (Vite only knows public files present at start)
+        const pv = /^\/studio\/catalogue\/(previews\/[a-z0-9_/-]+\.webp)(\?.*)?$/.exec(url);
+        if (pv) {
+          try {
+            const body = await readFile(join(process.cwd(), 'public/studio/catalogue', pv[1]));
+            res.setHeader('Content-Type', 'image/webp');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.end(body);
+          } catch {
+            return next();
+          }
         }
         if (!url.startsWith('/api/admin/')) return next();
         try {

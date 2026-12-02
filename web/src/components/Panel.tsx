@@ -2,7 +2,7 @@
 // Right column on desktop, right drawer on tablets in landscape, bottom sheet with a drag handle on
 // tablets in portrait and phones.
 import { useEffect, useRef, useState } from 'react';
-import { describe, readyOptions, type StudioData } from '../data';
+import { describe, optionsFor, previewSrc, readyOptions, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore } from '../store';
 import type { Choice, Palette, RoomObject } from '../types';
@@ -148,10 +148,11 @@ export function Panel({ assets, data }: Props) {
   const type = obj ? data.typeOf(room.id, obj.id) : undefined;
   const cat = obj ? data.categoryOf(room.id, obj.id) : undefined;
   const options = obj ? readyOptions(obj) : [];
-  const surfaces = (type?.finishes ?? data.dataset.finishes.map((f) => f.id)).map((f) => data.surfaces.get(f)).filter(Boolean);
-  const palettes = (type?.palette ?? ['paint', 'wood', 'stone', 'fabric', 'metal'])
-    .map((p) => data.dataset.palettes.find((x) => x.id === p))
-    .filter(Boolean) as Palette[];
+  const offered = type ? optionsFor(type, current.variant) : null;
+  const surfaces = (offered?.finishes ?? data.dataset.finishes.map((f) => f.id)).map((f) => data.surfaces.get(f)).filter(Boolean);
+  const palettes: Palette[] = offered
+    ? [{ id: type!.id, name: type!.name, colours: offered.colours }]
+    : (['paint', 'wood', 'stone', 'fabric', 'metal'].map((p) => data.dataset.palettes.find((x) => x.id === p)).filter(Boolean) as Palette[]);
 
   const update = (next: Choice, what: string) => setChoice(id, next, `${id}:${what}`);
   const toggle = <K extends keyof Choice>(key: K, value: string) =>
@@ -203,10 +204,19 @@ export function Panel({ assets, data }: Props) {
         {type && type.variants.length > 0 && (
           <section className="block">
             <h3 className="eyebrow">Type</h3>
-            <div className="chips" role="group" aria-label="Type">
+            <div className="type-head" data-testid="type-head">
+              <Preview {...typePreview(type, data.libraryOf, 160)} />
+              <span>
+                <span className="card-name">{type.name}</span>
+                <span className="meta">{type.variants.length} {type.variants.length === 1 ? 'variant' : 'variants'}</span>
+              </span>
+            </div>
+            <div className="variant-tiles" role="group" aria-label="Variant">
               {type.variants.map((v) => (
-                <button key={v.id} className={`chip-btn${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
-                  {v.name}
+                <button key={v.id} className={`variant-tile${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
+                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} />
+                  <span className="card-name">{v.name}</span>
+                  <span className="meta">{v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec}</span>
                 </button>
               ))}
             </div>
@@ -233,7 +243,7 @@ export function Panel({ assets, data }: Props) {
               <div className="swatches">
                 {p.colours.map((c) => (
                   <button key={c.id} className={`swatch${current.colour === c.id ? ' active' : ''}`} onClick={() => toggle('colour', c.id)} data-testid={`colour-${c.id}`} aria-pressed={current.colour === c.id}>
-                    <span className="chip" style={{ background: c.hex }} />
+                    <span className="chip" style={c.preview ? { background: `${c.hex} url(${previewSrc(c.preview)}) center / cover` } : { background: c.hex }} />
                     <span className="meta">{c.name}</span>
                   </button>
                 ))}
@@ -252,5 +262,14 @@ export function Panel({ assets, data }: Props) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Square preview image; drawn placeholders carry a small mark. */
+function Preview({ src, placeholder }: { src: string; placeholder: boolean }) {
+  return (
+    <span className={`preview${placeholder ? ' placeholder' : ''}`}>
+      <img src={src} alt="" />
+    </span>
   );
 }

@@ -1,4 +1,4 @@
-// Data shapes: catalogue.json (products), dataset.json (category > type > variants, finishes, palette), room.json.
+// Data shapes: catalogue.json (products), dataset.json v2 (category > type > variant > finishes, colours), room.json.
 
 export interface Product {
   id: string; type: string; name: string; brand: string; finish: string; size: string;
@@ -10,19 +10,33 @@ export interface Catalogue {
   finishes: CatalogueFinish[];
 }
 
-export interface Variant { id: string; name: string }
+/** A colour of one variant. preview = square image path under /studio/catalogue/ (empty: a placeholder is drawn). */
+export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean }
+export interface Variant {
+  id: string; name: string;
+  /** short spec line, e.g. "Italian · Statuario look" */
+  spec: string;
+  preview: string;
+  /** true when the stored preview is a drawn placeholder, not a photo */
+  previewPlaceholder?: boolean;
+  /** surface finish ids (polished, honed, matt ...) */
+  finishes: string[];
+  /** this variant's colours, in order */
+  palette: Colour[];
+  /** library palettes the colours came from (paint, wood ...), used for "add from library" */
+  libraries?: string[];
+}
 export interface DataType {
   id: string; name: string; variants: Variant[];
-  /** surface finish ids (gloss, matt ...) */
-  finishes: string[];
-  /** palette ids (paint, wood ...) */
-  palette: string[];
-  prompt: string; thumb: string;
+  prompt: string; preview: string; previewPlaceholder?: boolean;
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
-export interface DataCategory { id: string; name: string; icon: string; types?: DataType[]; groups?: DataGroup[] }
+export interface DataCategory {
+  id: string; name: string; icon: string; types?: DataType[]; groups?: DataGroup[];
+  /** hidden types (over the limit of 4), kept so they can be restored */
+  archived?: DataType[];
+}
 export interface SurfaceFinish { id: string; name: string; contrast: number; detail: number }
-export interface Colour { id: string; name: string; hex: string }
 export interface Palette { id: string; name: string; colours: Colour[] }
 export interface Dataset {
   version: number;

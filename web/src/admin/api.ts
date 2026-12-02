@@ -16,14 +16,17 @@ async function call<T>(action: string, method = 'GET', body?: unknown): Promise<
 }
 
 export const api = {
-  session: () => call<{ ok: boolean; storage?: Storage; repo?: string | null }>('session'),
-  login: (password: string) => call<{ ok: true; storage: Storage }>('login', 'POST', { password }),
+  session: () => call<{ ok: boolean; storage?: Storage; repo?: string | null; ai?: boolean }>('session'),
+  login: (password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { password }),
   logout: () => call('logout', 'POST', {}),
   dataset: () => call<Dataset>('dataset'),
   saveDataset: (dataset: Dataset) => call<{ ok: true; storage: Storage }>('dataset', 'PUT', { dataset }),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
     call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),
+  /** save a square WebP preview; returns the stored path (with a version tag) */
+  savePreview: (path: string, image: string) => call<{ ok: true; storage: Storage; path: string }>('preview', 'POST', { path, image }),
+  aiPreview: (prompt: string) => call<{ ok: true; image: string }>('ai-preview', 'POST', { prompt }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
 };
 

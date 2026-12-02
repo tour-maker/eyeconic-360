@@ -1,5 +1,5 @@
 // Shared node canvas: dark dotted grid, pan/zoom, minimap, controls. Opens zoomed on the first block.
-import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, useNodesState, type Edge } from '@xyflow/react';
+import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Edge } from '@xyflow/react';
 import { useEffect, type ReactNode } from 'react';
 import { nodeTypes, type CardNode } from './Card';
 
@@ -11,9 +11,26 @@ interface Props {
   onPaneClick?(): void;
   testId: string;
   children?: ReactNode;
+  /** zoom to these nodes whenever key changes (e.g. after expanding a type) */
+  focus?: { key: number; ids: string[] };
 }
 
-export function Canvas({ nodes, edges, first, onNodeClick, onPaneClick, testId, children }: Props) {
+export function Canvas(props: Props) {
+  return (
+    <ReactFlowProvider>
+      <Flow {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+function Flow({ nodes, edges, first, onNodeClick, onPaneClick, testId, children, focus }: Props) {
+  const rf = useReactFlow();
+  useEffect(() => {
+    if (!focus?.ids.length) return;
+    const t = window.setTimeout(() => rf.fitView({ nodes: focus.ids.map((id) => ({ id })), padding: 0.12, maxZoom: 0.95, duration: 350 }), 60);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.key]);
   // keep React Flow's own node state so it can measure cards (needed by the minimap)
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<CardNode>(nodes);
   useEffect(() => setRfNodes(nodes), [nodes, setRfNodes]);

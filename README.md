@@ -14,7 +14,7 @@ The Vercel project's root directory is `web/`. Live at https://eyeconic360.verce
 Vercel environment variables:
 - `ADMIN_PASSWORD`: admin panel password.
 - `GITHUB_TOKEN` (optional): a GitHub fine-grained token with Contents read/write on this repo only. With it, admin saves become commits to `main` and the site redeploys in about a minute. Without it the live admin is read only (it can still download `dataset.json`).
-- `AI_IMAGE_KEY` (later): turns on Redo / AI generation.
+- `AI_IMAGE_KEY` (later): an OpenAI API key. Turns on AI preview images in the admin (model `gpt-image-1`, change with `AI_IMAGE_MODEL`) and, later, Redo for room options. The key stays on the server.
 
 ## Visitor UI
 - Welcome screen at `/`; a design link opens straight into its room.
@@ -27,11 +27,16 @@ Vercel environment variables:
 `brand/360eye-logo.png` (source), traced with potrace by `python tools/trace_logo.py` into `brand/360eye-logo.svg` (red #E84933, green #86BA3A) and `brand/360eye-logo-mono.svg` (currentColor). The script also copies them to `web/public/brand/` and the favicon.
 
 ## Dataset
-`studio/catalogue/dataset.json`: category > type (> group for Electric) > variants, finishes, palette, AI prompt, thumbnail; global finishes (gloss, matt ...) and named-colour palettes (paint, wood, stone, fabric, metal, appliance); `objectMap` maps every room object to a type. Defaults come from `python3 tools/make_dataset.py` (which resets it); after that, edit it in `/admin`.
+`studio/catalogue/dataset.json` (version 2): category > type > variant. At most 4 types per category; extra types sit in `category.archived` (hidden from visitors, kept, restorable in the admin).
+- Type: `{id, name, preview, prompt, variants}`.
+- Variant: `{id, name, spec, preview, finishes: [...], palette: [{id, name, hex, preview}], libraries}`. `spec` is the short line under the name ("Italian · Statuario look"); `finishes` are ids from the global finish list; `palette` is this variant's own colour list, in visitor order.
+- `preview`: a square 512 px WebP in `studio/catalogue/previews/<type>.webp`, `<type>/<variant>.webp` or `<type>/<variant>/<colour>.webp` (path relative to `studio/catalogue/`). Empty means the browser draws a material swatch (marble, wood, fabric, paint ...) marked "placeholder"; `previewPlaceholder: true` marks a saved drawn swatch.
+- Global: `finishes` (gloss, matt ...), the colour library `palettes` (paint, wood, stone, fabric, metal, appliance), and `objectMap` (room object -> type).
+v1 files are upgraded once with `python3 tools/migrate_dataset_v2.py` (nothing is deleted). `tools/make_dataset.py` refuses to overwrite a v2 file.
 
 ## Admin panel (/admin)
 Password login (signed HttpOnly cookie; the password never reaches the browser and no admin code ships to visitors).
-- Dataset view: Category -> Type -> Finish/Palette nodes. Click a node to edit; add or delete; Save writes `dataset.json` (both `studio/` and the website copy).
+- Dataset view: Category -> Type -> Variant -> Finish -> Colours, one box per level, auto-laid out left to right; arrows on Category and Type boxes collapse/expand. Click a box to edit it in the side panel; the Colours box opens the full colour list (swatch, name, hex, preview, add/remove/reorder, add from library). "Add type" is disabled once a category has 4 types; archive one first. Each Type, Variant and Colour has Generate preview (AI when `AI_IMAGE_KEY` is set, otherwise a new drawn placeholder) and Upload (centre-cropped to 512 px WebP); "Generate all missing" runs AI for every empty preview. Save writes `dataset.json` (both `studio/` and the website copy); preview images are written straight away.
 - Room pipeline view: one row per object: Photo + mask -> Product -> Generated option (model, cost, status) -> Approved. The star approves an option for visitors (`approved` in room.json); Redo asks for a new image (needs `AI_IMAGE_KEY`).
 API: `web/api/admin/[action].ts` (a Vercel function; `npm run dev` runs the same code).
 
@@ -47,4 +52,4 @@ Path = room on screen; keys = objects (other rooms prefixed `bedroom.`); value =
 - Rooms shown are listed in `studio/rooms/index.json` (a kitchen pack exists but is hidden).
 
 ## Tests
-With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 and 768, phone 390: category filter, options/type/finish/colour, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR, 44 px targets; screenshots in `screenshots/`) and `node tests/speed4g.mjs [url]`.
+With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 and 768, phone 390: category filter, options/type/finish/colour, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR, 44 px targets; screenshots in `screenshots/`) and `node tests/speed4g.mjs [url]`. Admin: `node tests/admin.mjs` with `npm run dev` running (1440 px: Floor > Marble > Italian, Colours panel, generate and upload a preview, Save, 4-type limit, visitor previews; it writes real files, so reset `dataset.json` and `studio/catalogue/previews/` afterwards).

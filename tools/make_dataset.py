@@ -7,6 +7,7 @@ script resets it to these defaults. Colour ids match catalogue.json finishes, so
 design links keep working.
 """
 import json
+import sys
 import re
 from pathlib import Path
 
@@ -208,6 +209,8 @@ def main():
         "categories": CATEGORIES,
         "objectMap": OBJECT_MAP,
     }
+    if OUT.exists() and json.loads(OUT.read_text()).get("version", 1) >= 2 and "--force" not in sys.argv:
+        sys.exit("dataset.json is v2 (edited in /admin). Not overwriting it. Use --force to start again from v1.")
     OUT.write_text(json.dumps(data, indent=2) + "\n")
     print(f"{OUT.relative_to(ROOT)}: {len(CATEGORIES)} categories, {len(ids)} types, {len(colour_ids)} colours")
 

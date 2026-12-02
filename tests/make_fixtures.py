@@ -49,3 +49,24 @@ d.line((140, 800, 600, 800), fill="#1C1C1E", width=4)
 p1.save(OUT / "brochure.pdf", save_all=True, append_images=[p2, p3, p4, p5], resolution=150)
 for f in OUT.iterdir():
     print(f.name, f.stat().st_size // 1024, "KB")
+
+# marble-photo.jpg: a 1600 x 1200 white marble close-up (for the admin "Upload preview" test)
+import numpy as np
+
+rng = np.random.default_rng(7)
+H, W = 1200, 1600
+def noise(scale, seed):
+    g = np.random.default_rng(seed).random((H // scale + 2, W // scale + 2))
+    img = Image.fromarray((g * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)
+    return np.asarray(img, dtype=np.float32) / 255
+turb = sum(noise(s, i) / (k + 1) for k, (s, i) in enumerate([(300, 1), (120, 2), (50, 3), (20, 4)]))
+yy, xx = np.mgrid[0:H, 0:W]
+v = np.abs(np.sin((xx * 0.5 + yy) / 90 + turb * 7))
+vein = np.clip((1 - v) ** 16 * 0.9 + (1 - v) ** 4 * 0.12, 0, 1)[..., None]
+base = np.array([236, 233, 227], np.float32)
+grey = np.array([120, 118, 120], np.float32)
+img = base * (1 - vein) + grey * vein
+img *= (0.96 + 0.05 * noise(40, 9))[..., None]
+img *= np.linspace(1.04, 0.94, W)[None, :, None]
+Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT / "marble-photo.jpg", quality=90)
+print("wrote marble-photo.jpg")

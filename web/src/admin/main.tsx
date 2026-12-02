@@ -14,7 +14,7 @@ const STORAGE_TEXT: Record<Storage, string> = {
   readonly: 'Read only',
 };
 
-function Login({ onDone }: { onDone(s: Storage): void }) {
+function Login({ onDone }: { onDone(s: Storage, ai: boolean): void }) {
   const [pw, setPw] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,8 @@ function Login({ onDone }: { onDone(s: Storage): void }) {
           setBusy(true);
           setError('');
           try {
-            onDone((await api.login(pw)).storage);
+            const r = await api.login(pw);
+            onDone(r.storage, !!r.ai);
           } catch (err) {
             setError((err as Error).message);
           } finally {
@@ -46,6 +47,7 @@ function Login({ onDone }: { onDone(s: Storage): void }) {
 
 function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
+  const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
   const [view, setView] = useState<'dataset' | 'pipeline'>('dataset');
   const [dataset, setDataset] = useState<Dataset | null>(null);
@@ -59,14 +61,14 @@ function Admin() {
   }, []);
 
   useEffect(() => {
-    api.session().then((s) => s.ok && s.storage && setStorage(s.storage)).catch(() => {}).finally(() => setChecked(true));
+    api.session().then((s) => { if (s.ok && s.storage) { setStorage(s.storage); setAi(!!s.ai); } }).catch(() => {}).finally(() => setChecked(true));
   }, []);
   useEffect(() => {
     if (storage) api.dataset().then(setDataset).catch((e) => notify(e.message));
   }, [storage, notify]);
 
   if (!checked) return null;
-  if (!storage) return <Login onDone={setStorage} />;
+  if (!storage) return <Login onDone={(s, a) => { setStorage(s); setAi(a); }} />;
   return (
     <div className="admin">
       <header className="admin-top">
@@ -81,7 +83,7 @@ function Admin() {
         </div>
       </header>
       {!dataset ? <div className="view center">Loading</div> : view === 'dataset'
-        ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} storage={storage} notify={notify} />
+        ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} storage={storage} ai={ai} notify={notify} />
         : <PipelineView dataset={dataset} notify={notify} />}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
     </div>
