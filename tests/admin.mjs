@@ -27,7 +27,7 @@ await p.waitForSelector('[data-testid=dataset-canvas] .react-flow__node');
 await settle(p, 900);
 
 // no two boxes overlap
-const overlaps = async () => p.$$eval('.react-flow__node', (els) => {
+const overlaps = async () => p.$$eval('.react-flow__node:not(.react-flow__node-column)', (els) => {
   const r = els.map((e) => e.getBoundingClientRect());
   let n = 0;
   for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right - 1 && r[j].left < r[i].right - 1 && r[i].top < r[j].bottom - 1 && r[j].top < r[i].bottom - 1) n++;
@@ -64,14 +64,8 @@ await settle(p);
 check((await p.textContent('[data-testid=drawer] h2')) === 'Italian', 'Italian panel did not open');
 
 // Colours box for Italian -> side panel with the full list
-const italianRow = await p.locator('[data-testid=node-variant][data-title="Italian"]').boundingBox();
-const colourBoxes = p.locator('[data-testid=node-colours]');
-let colourBox = null;
-for (let i = 0; i < await colourBoxes.count(); i++) {
-  const b = await colourBoxes.nth(i).boundingBox();
-  if (Math.abs(b.y + b.height / 2 - (italianRow.y + italianRow.height / 2)) < 60) colourBox = colourBoxes.nth(i);
-}
-check(!!colourBox, 'no Colours box in line with Italian');
+const colourBox = p.locator('[data-testid=node-colours][data-key="marble/italian"]');
+check(await colourBox.count() === 1, 'no Colours box for Italian');
 const countText = await colourBox.locator('[data-testid=colours-count]').textContent();
 await colourBox.click();
 await settle(p);
@@ -102,8 +96,8 @@ await settle(p, 900);
 // Generate one preview (European variant box, no image yet). No AI key here, so it saves a drawn placeholder.
 const ai = await p.evaluate(async () => (await (await fetch('/api/admin/session')).json()).ai);
 notes.push(`AI key set: ${ai ? 'yes' : 'no (Generate makes a placeholder swatch)'}`);
-await p.click('[data-testid="gen-marble/european"]');
-await p.waitForSelector('.admin-toast.ok', { timeout: 60000 });
+await p.$eval('[data-testid="gen-marble/european"]', (e) => e.click()); // may sit under the minimap
+await p.waitForSelector('.admin-toast', { timeout: 60000 }); await p.waitForSelector('.admin-toast.ok', { timeout: 60000 });
 const genFile = ROOT + 'studio/catalogue/previews/marble/european.webp';
 check(existsSync(genFile) && existsSync(ROOT + 'web/public/studio/catalogue/previews/marble/european.webp'), 'generated preview file missing');
 if (existsSync(genFile)) notes.push(`generated: studio/catalogue/previews/marble/european.webp, ${Math.round(statSync(genFile).size / 1024)} KB`);
@@ -113,7 +107,7 @@ await settle(p, 500);
 await p.screenshot({ path: OUT + 'admin-4-generated.png' });
 
 // Upload one preview (European, replacing the generated one), from the side panel
-await p.locator('[data-testid=node-variant][data-title="European"]').click();
+await p.$eval('[data-testid=node-variant][data-title="European"]', (e) => e.click());
 await settle(p);
 const chooser = p.waitForEvent('filechooser');
 await p.click('[data-testid=drawer-upload]');
@@ -151,18 +145,19 @@ check(readFileSync(ROOT + 'web/public/studio/catalogue/dataset.json', 'utf8') ==
 notes.push(`dataset.json: european.preview = ${bm.preview} (approved: ${bm.previewApproved})`);
 
 // 4-type limit: Floor has 4, so Add type is disabled
-await p.locator('[data-testid=node-cat][data-title="Floor"]').click();
+await p.$eval('[data-testid=node-cat][data-title="Floor"]', (e) => e.click());
 await settle(p);
 check(await p.locator('[data-testid=add-type]').isDisabled(), 'Add type is enabled on a full category');
 check(await p.locator('[data-testid=add-type-hint]').count() === 1, 'no hint for the 4-type limit');
 // Wall has archived types to restore, also disabled while full
-await p.locator('[data-testid=node-cat][data-title="Wall"]').click();
+await p.$eval('[data-testid=node-cat][data-title="Wall"]', (e) => e.click());
 await settle(p);
 check(await p.locator('[data-testid=archived] button:has-text("Restore")').first().isDisabled(), 'Restore enabled on a full category');
 await p.screenshot({ path: OUT + 'admin-6-type-limit.png' });
 
 // collapse Floor: its boxes go, nothing overlaps
-await p.locator('[data-testid=node-cat][data-title="Floor"] [data-testid=node-toggle]').click();
+await p.$eval('[data-testid=node-cat][data-title="Floor"] [data-testid=node-toggle]', (e) => e.click());
+await settle(p, 600);
 check(await p.locator('[data-testid=node-type][data-title="Marble"]').count() === 0, 'Floor did not collapse');
 await settle(p, 600);
 check(await overlaps() === 0, 'boxes overlap after collapsing');

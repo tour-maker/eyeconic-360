@@ -7,14 +7,22 @@ import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
 import { typePreview, variantPreview } from '../data';
 import type { Colour, DataCategory, DataType, Dataset, Variant } from '../types';
 import { api, savedMessage, type Storage } from './api';
-import { Canvas } from './Canvas';
-import { NODE_W, type CardNode } from './Card';
-import { packBlocks } from './layout';
+import { Canvas, type Rect } from './Canvas';
+import { NODE_W, type CardNode, type ColumnNode } from './Card';
+import { ColumnChips, ColumnHeaders, type Col } from './Columns';
 import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPreview, type Target } from './previews';
 
 export const MAX_TYPES = 4;
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
 const H = { cat: 176, type: 282, var: 318, col: 88 } as const;
+/** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
+const topOf = (x: number, width: number): Rect => {
+  const el = document.querySelector('.canvas');
+  const ratio = el ? el.clientHeight / el.clientWidth : 0.6;
+  return { x, y: -width * 0.1, width, height: width * ratio };
+};
+/** moodboard layout: one column per category, each flowing top to bottom */
+const G = { column: 168, pad: 24, indent: 64, catToType: 56, typeToVar: 56, varToCol: 36, varX: 24, section: 72 } as const;
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
 const unique = (base: string, taken: Set<string>) => {
@@ -113,7 +121,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const [closedCats, setClosedCats] = useState<Set<string>>(new Set());
   /** types are expanded by default; this holds the collapsed ones */
   const [closedTypes, setClosedTypes] = useState<Set<string>>(new Set());
-  const [focus, setFocus] = useState<{ key: number; ids: string[] }>();
+  const [focus, setFocus] = useState<{ key: number; ids?: string[]; rect?: Rect }>();
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState<{ done: number; total: number; failed: number; label: string; phase: 'making' | 'saving' } | null>(null);
   const [dialog, setDialog] = useState(false);
@@ -227,12 +235,15 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     const open = closedCats.has(id);
     setClosedCats((s) => { const n = new Set(s); if (open) n.delete(id); else n.add(id); return n; });
     const c = d.categories.find((x) => x.id === id);
-    if (open && c) setFocus({ key: Date.now(), ids: [`cat:${id}`, ...activeTypes(c).map((t) => `type:${t.id}`)] });
+    // jump to the top of that column (its new width is known after the next layout)
+    const col = cols.find((x) => x.id === id);
+    if (c && col) setFocus({ key: Date.now(), rect: topOf(col.x - G.pad, 1400) });
   };
   const toggleType = (t: DataType, force?: boolean) => {
     const open = force ?? closedTypes.has(t.id);
     setClosedTypes((s) => { const n = new Set(s); if (open) n.delete(t.id); else n.add(t.id); return n; });
     if (open && !force) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
+    if (!open) setFocus({ key: Date.now(), ids: [`type:${t.id}`] });
   };
 
   const actions = (tg: Target) => {
@@ -246,90 +257,108 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     );
   };
 
-  const { nodes, edges, first } = useMemo(() => {
-    const blocks: { nodes: CardNode[]; edges: Edge[] }[] = [];
+  const { nodes, edges, cols, firstRect } = useMemo(() => {
+    const nodes: (CardNode | ColumnNode)[] = [];
+    const edges: Edge[] = [];
+    const cols: Col[] = [];
+    let x0 = 0;
     for (const c of d.categories) {
-      const nodes: CardNode[] = [];
-      const edges: Edge[] = [];
-      blocks.push({ nodes, edges });
       const types = activeTypes(c);
       const catOpen = !closedCats.has(c.id);
+      const first = nodes.length;
+      // the category box is the column title; types hang off a line on its left (gutter), so edges never cross boxes
       nodes.push({
-        id: `cat:${c.id}`, type: 'card', position: { x: 0, y: 0 },
+        id: `cat:${c.id}`, type: 'card', position: { x: x0, y: 0 },
         data: {
           kind: 'cat', strip: STRIP.category, badge: 'CATEGORY', title: c.name, inputs: false, height: H.cat,
           subtitle: `${types.length} of ${MAX_TYPES} types${c.archived?.length ? ` · ${c.archived.length} archived` : ''}`,
           thumb: <div className="icon-tile"><LineIcon name={c.icon} size={28} /></div>,
           toggle: { open: catOpen, onClick: () => toggleCat(c.id), label: `${catOpen ? 'Collapse' : 'Expand'} ${c.name}` },
-          outputs: types.length > 0,
+          outputs: catOpen && types.length > 0, outPos: 'bottom', outLeft: G.indent / 2,
         },
       });
-      if (!catOpen) continue;
-      for (const t of types) {
-        const tid = `type:${t.id}`;
-        const tOpen = !closedTypes.has(t.id);
-        const tp = typePreview(t, libraryOf, 256);
-        nodes.push({
-          id: tid, type: 'card', position: { x: 0, y: 0 },
-          data: {
-            kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
-            subtitle: plural(t.variants.length, 'variant'),
-            thumb: <img src={localPreviews[t.id] ?? tp.src} alt="" />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
-            body: actions({ kind: 'type', t: t.id }),
-            toggle: t.variants.length ? { open: tOpen, onClick: () => toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
-            outputs: tOpen && t.variants.length > 0,
-          },
-        });
-        edges.push({ id: `${c.id}->${t.id}`, source: `cat:${c.id}`, target: tid });
-        if (!tOpen) continue;
-        for (const v of t.variants) {
-          const key = `${t.id}/${v.id}`;
-          const vp = variantPreview(t, v, libraryOf, undefined, 256);
+      let width = NODE_W;
+      let y = H.cat + G.catToType;
+      if (catOpen)
+        for (const t of types) {
+          const tid = `type:${t.id}`;
+          const tOpen = !closedTypes.has(t.id);
+          const tp = typePreview(t, libraryOf, 256);
           nodes.push({
-            id: `var:${key}`, type: 'card', position: { x: 0, y: 0 },
+            id: tid, type: 'card', position: { x: x0 + G.indent, y },
             data: {
-              kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
-              thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
-              body: (
-                <>
-                  <div className="finish-chips" data-testid="variant-finishes">
-                    {v.finishes.length ? v.finishes.slice(0, 3).map((f) => <span key={f}>{d.finishes.find((x) => x.id === f)?.name ?? f}</span>) : <em>No finishes</em>}
-                    {v.finishes.length > 3 && <span className="more" title={v.finishes.slice(3).map((f) => d.finishes.find((x) => x.id === f)?.name ?? f).join(', ')}>+{v.finishes.length - 3}</span>}
-                  </div>
-                  {actions({ kind: 'variant', t: t.id, v: v.id })}
-                </>
-              ),
+              kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
+              subtitle: plural(t.variants.length, 'variant'),
+              thumb: <img src={localPreviews[t.id] ?? tp.src} alt="" />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
+              body: actions({ kind: 'type', t: t.id }),
+              toggle: t.variants.length ? { open: tOpen, onClick: () => toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
+              outputs: tOpen && t.variants.length > 0, outPos: 'bottom',
             },
           });
-          edges.push({ id: `${t.id}->${v.id}`, source: tid, target: `var:${key}` });
-          nodes.push({
-            id: `col:${key}`, type: 'card', position: { x: 0, y: 0 },
-            data: {
-              kind: 'colours', strip: STRIP.colours, badge: 'COLOURS', title: '', height: H.col, outputs: false, key,
-              body: (
-                <div className="colours-sum">
-                  <span className="stack" aria-hidden="true">
-                    {v.palette.slice(0, 3).reverse().map((k, i) => <span key={k.id} style={{ background: k.hex, ['--i' as string]: 2 - i }} />)}
-                  </span>
-                  <span className="colours-count" data-testid="colours-count">Colours · {v.palette.length}</span>
-                </div>
-              ),
-            },
-          });
-          edges.push({ id: `${key}->col`, source: `var:${key}`, target: `col:${key}` });
+          edges.push({ id: `${c.id}->${t.id}`, source: `cat:${c.id}`, target: tid, type: 'smoothstep' });
+          width = Math.max(width, G.indent + NODE_W);
+          y += H.type;
+          if (tOpen && t.variants.length) {
+            y += G.typeToVar;
+            t.variants.forEach((v, i) => {
+              const key = `${t.id}/${v.id}`;
+              const vx = x0 + G.indent + i * (NODE_W + G.varX);
+              const vp = variantPreview(t, v, libraryOf, undefined, 256);
+              nodes.push({
+                id: `var:${key}`, type: 'card', position: { x: vx, y },
+                data: {
+                  kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
+                  inPos: 'top', outPos: 'bottom',
+                  thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
+                  body: (
+                    <>
+                      <div className="finish-chips" data-testid="variant-finishes">
+                        {v.finishes.length ? v.finishes.slice(0, 3).map((f) => <span key={f}>{d.finishes.find((x) => x.id === f)?.name ?? f}</span>) : <em>No finishes</em>}
+                        {v.finishes.length > 3 && <span className="more" title={v.finishes.slice(3).map((f) => d.finishes.find((x) => x.id === f)?.name ?? f).join(', ')}>+{v.finishes.length - 3}</span>}
+                      </div>
+                      {actions({ kind: 'variant', t: t.id, v: v.id })}
+                    </>
+                  ),
+                },
+              });
+              edges.push({ id: `${t.id}->${v.id}`, source: tid, target: `var:${key}`, type: 'smoothstep' });
+              nodes.push({
+                id: `col:${key}`, type: 'card', position: { x: vx, y: y + H.var + G.varToCol },
+                data: {
+                  kind: 'colours', strip: STRIP.colours, badge: 'COLOURS', title: '', height: H.col, outputs: false, key, inPos: 'top',
+                  body: (
+                    <div className="colours-sum">
+                      <span className="stack" aria-hidden="true">
+                        {v.palette.slice(0, 3).reverse().map((k, j) => <span key={k.id} style={{ background: k.hex, ['--i' as string]: 2 - j }} />)}
+                      </span>
+                      <span className="colours-count" data-testid="colours-count">Colours · {v.palette.length}</span>
+                    </div>
+                  ),
+                },
+              });
+              edges.push({ id: `${key}->col`, source: `var:${key}`, target: `col:${key}` });
+            });
+            width = Math.max(width, G.indent + t.variants.length * (NODE_W + G.varX) - G.varX);
+            y += H.var + G.varToCol + H.col;
+          }
+          y += G.section;
         }
-      }
+      const height = catOpen && types.length ? y - G.section : H.cat;
+      // faint column background, behind the boxes
+      nodes.splice(first, 0, {
+        id: `colbg:${c.id}`, type: 'column', position: { x: x0 - G.pad, y: -G.pad },
+        data: { strip: '#1a1c22', name: c.name, width: width + 2 * G.pad, height: height + 2 * G.pad },
+        width: width + 2 * G.pad, height: height + 2 * G.pad,
+        selectable: false, focusable: false, draggable: false, zIndex: -1, style: { pointerEvents: 'none' },
+      });
+      cols.push({ id: c.id, name: c.name, x: x0, width, height, open: catOpen });
+      x0 += width + G.column;
     }
-    const h = (n: CardNode) => n.data.height ?? 160;
-    return {
-      nodes: packBlocks(blocks, (n) => ({ w: NODE_W, h: h(n) }), 1, { node: 24, rank: 72, block: 72 }),
-      edges: blocks.flatMap((b) => b.edges),
-      // open on the first category and its first type with that type's variants and colours
-      first: (blocks[0]?.nodes ?? []).filter((n, _, all) => {
-        const t1 = all.find((x) => x.id.startsWith('type:'))?.id.slice(5);
-        return n.id === `type:${t1}` || n.id.startsWith(`var:${t1}/`) || n.id.startsWith(`col:${t1}/`);
-      }).map((n) => ({ id: n.id })),
-    };
+    // open on Floor and Walls side by side (the first two columns), from the top
+    const two = cols.slice(0, 2);
+    const right = two.length ? two[two.length - 1].x + two[two.length - 1].width : NODE_W;
+    const firstRect = topOf(-G.pad, right + 2 * G.pad);
+    return { nodes, edges, cols, firstRect };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, closedCats, closedTypes, busy, libraryOf, localPreviews]);
 
@@ -371,7 +400,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
 
   return (
     <div className="view">
-      <Canvas nodes={nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n))} edges={edges} first={first} focus={focus} testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
+      <Canvas nodes={nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n))} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
         <div className="canvas-bar">
           <button className="abtn" onClick={addCategory} data-testid="add-category">Add category</button>
           {!bulk && (
@@ -381,6 +410,8 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           <button className="abtn" onClick={download}>Download JSON</button>
           <button className="abtn primary" onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving' : 'Save'}</button>
         </div>
+        <ColumnChips cols={cols} onPick={(col) => setFocus({ key: Date.now(), rect: topOf(col.x - G.pad, Math.max(col.width + 2 * G.pad, 1400)) })} />
+        <ColumnHeaders cols={cols} />
         {bulk && (
           <div className="bulk" role="status" data-testid="bulk-progress">
             <div className="bulk-text">

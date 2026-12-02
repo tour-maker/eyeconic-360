@@ -1,18 +1,25 @@
 // Shared node canvas: dark dotted grid, pan/zoom, minimap, controls. Opens zoomed on the first block.
 import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Edge } from '@xyflow/react';
 import { useEffect, type ReactNode } from 'react';
-import { nodeTypes, type CardNode } from './Card';
+import { nodeTypes, type CardNode, type ColumnNode } from './Card';
+
+export type Rect = { x: number; y: number; width: number; height: number };
+type AnyNode = CardNode | ColumnNode;
 
 interface Props {
-  nodes: CardNode[];
+  nodes: AnyNode[];
   edges: Edge[];
   first: { id: string }[];
+  /** open on this area instead of the first nodes */
+  firstRect?: Rect;
+  /** mouse wheel scrolls the board (pinch or Ctrl + wheel zooms) */
+  panOnScroll?: boolean;
   onNodeClick?(id: string): void;
   onPaneClick?(): void;
   testId: string;
   children?: ReactNode;
   /** zoom to these nodes whenever key changes (e.g. after expanding a type) */
-  focus?: { key: number; ids: string[] };
+  focus?: { key: number; ids?: string[]; rect?: Rect };
 }
 
 export function Canvas(props: Props) {
@@ -23,16 +30,19 @@ export function Canvas(props: Props) {
   );
 }
 
-function Flow({ nodes, edges, first, onNodeClick, onPaneClick, testId, children, focus }: Props) {
+function Flow({ nodes, edges, first, firstRect, panOnScroll, onNodeClick, onPaneClick, testId, children, focus }: Props) {
   const rf = useReactFlow();
   useEffect(() => {
-    if (!focus?.ids.length) return;
-    const t = window.setTimeout(() => rf.fitView({ nodes: focus.ids.map((id) => ({ id })), padding: 0.12, maxZoom: 0.95, duration: 350 }), 60);
+    if (!focus?.ids?.length && !focus?.rect) return;
+    const t = window.setTimeout(() => {
+      if (focus.rect) rf.fitBounds(focus.rect, { padding: 0.04, duration: 350 });
+      else rf.fitView({ nodes: focus.ids!.map((id) => ({ id })), padding: 0.12, maxZoom: 0.95, duration: 350 });
+    }, 60);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.key]);
   // keep React Flow's own node state so it can measure cards (needed by the minimap)
-  const [rfNodes, setRfNodes, onNodesChange] = useNodesState<CardNode>(nodes);
+  const [rfNodes, setRfNodes, onNodesChange] = useNodesState<AnyNode>(nodes);
   // keep each box's measured size across updates, so React Flow never hides boxes while it re-measures
   useEffect(
     () =>
@@ -53,8 +63,11 @@ function Flow({ nodes, edges, first, onNodeClick, onPaneClick, testId, children,
         onPaneClick={onPaneClick}
         nodesDraggable={false}
         nodesConnectable={false}
-        fitView
+        panOnScroll={panOnScroll}
+        zoomOnPinch
+        fitView={!firstRect}
         fitViewOptions={{ nodes: first, padding: 0.1, maxZoom: 0.9 }}
+        onInit={(inst) => { if (firstRect) inst.fitBounds(firstRect, { padding: 0.03 }); }}
         minZoom={0.1}
         defaultEdgeOptions={{ style: { stroke: '#4A4E58', strokeWidth: 1.5 } }}
         colorMode="dark"

@@ -22,15 +22,26 @@ export interface CardData extends Record<string, unknown> {
   kind?: string;
   /** type/variant key, for tests and links */
   key?: string;
+  /** where edges enter and leave (default left / right); outLeft puts the outgoing dot at this x */
+  inPos?: 'left' | 'top';
+  outPos?: 'right' | 'bottom';
+  outLeft?: number;
 }
 export type CardNode = Node<CardData, 'card'>;
+
+/** Faint background behind one category column (not clickable). */
+export interface ColumnData extends Record<string, unknown> { strip: string; name: string; width: number; height: number }
+export type ColumnNode = Node<ColumnData, 'column'>;
+export function Column({ data }: NodeProps<ColumnNode>) {
+  return <div className="column-bg" style={{ width: data.width, height: data.height }} data-testid="column-bg" data-title={data.name} />;
+}
 
 export const NODE_W = 240;
 
 export function Card({ data, selected }: NodeProps<CardNode>) {
   return (
     <div className={`node${selected ? ' selected' : ''}${data.dim ? ' dim' : ''}${data.kind ? ` k-${data.kind}` : ''}`} style={{ ['--strip' as string]: data.strip, height: data.height }} data-testid={`node-${data.kind ?? 'card'}`} data-title={data.title} data-key={data.key}>
-      {data.inputs !== false && <Handle type="target" position={Position.Left} />}
+      {data.inputs !== false && <Handle type="target" position={data.inPos === 'top' ? Position.Top : Position.Left} />}
       <div className="node-strip" />
       <div className="node-badges">
         <span className="badge">{data.badge}</span>
@@ -51,12 +62,14 @@ export function Card({ data, selected }: NodeProps<CardNode>) {
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       )}
-      {data.outputs !== false && <Handle type="source" position={Position.Right} />}
+      {data.outputs !== false && (
+        <Handle type="source" position={data.outPos === 'bottom' ? Position.Bottom : Position.Right} style={data.outLeft !== undefined ? { left: data.outLeft } : undefined} />
+      )}
     </div>
   );
 }
 
-export const nodeTypes = { card: Card };
+export const nodeTypes = { card: Card, column: Column };
 
 /** Row of colour swatches used as a thumbnail. */
 export function SwatchStrip({ hexes }: { hexes: string[] }) {
