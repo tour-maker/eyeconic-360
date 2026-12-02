@@ -63,20 +63,20 @@ const saved1 = START - missingIn(m1);
 check(saved1 > 0 && saved1 < START, `stopped run saved ${saved1} of ${START}`);
 check(calls.filter((c) => c === 'preview-commit').length === 1, `run 1 saved with ${calls.filter((c) => c === 'preview-commit').length} commits`);
 check(calls.filter((c) => c === 'preview').length === 0, 'a bulk run saved images one by one');
-check(m1.variants.filter((v) => v.id === 'slab' || v.id === 'tile').every((x) => !x.previewApproved), 'AI images must wait for approval');
+check(m1.variants.filter((v) => v.id === 'flamed' || v.id === 'tile').every((x) => !x.previewApproved), 'AI images must wait for approval');
 notes.push(`run 1: progress bar at ${barW} when stopped; ${saved1} previews saved in 1 save; toast "${toast1}"`);
 
-// approve the Slab variant preview (run 1 makes variants before colours)
+// approve the Flamed variant preview (run 1 makes variants before colours)
 for (let i = 0; i < 2; i++) { await p.locator('[data-testid=node-type][data-title="Granite"] [data-testid=node-toggle]').click(); await settle(p, 500); }
-await p.locator('[data-testid=node-variant][data-title="Slab"]').click();
+await p.locator('[data-testid=node-variant][data-title="Flamed"]').click();
 await settle(p);
-check(await p.textContent('[data-testid=preview-status]') === 'Not approved', 'Slab should be "Not approved" before approving');
+check(await p.textContent('[data-testid=preview-status]') === 'Not approved', 'Flamed should be "Not approved" before approving');
 await p.click('[data-testid=drawer-approve]');
 check(await p.textContent('[data-testid=preview-status]') === 'Approved', 'Approve did not mark it Approved');
 await p.click('[data-testid=save-dataset]');
 await p.waitForFunction(() => document.querySelector('.admin-toast.ok')?.textContent.includes('Saved'), null, { timeout: 30000 });
-check(marbleOf(dataset()).variants.find((v) => v.id === 'slab').previewApproved === true, 'approval not saved');
-const italianFile = ROOT + 'studio/catalogue/previews/granite/slab.webp';
+check(marbleOf(dataset()).variants.find((v) => v.id === 'flamed').previewApproved === true, 'approval not saved');
+const italianFile = ROOT + 'studio/catalogue/previews/granite/flamed.webp';
 const italianTime = statSync(italianFile).mtimeMs;
 await p.screenshot({ path: OUT + 'admin-10-approved.png' });
 
@@ -92,10 +92,10 @@ await settle(p, 500);
 const m2 = marbleOf(dataset());
 const all2 = [m2, ...m2.variants, ...m2.variants.flatMap((v) => v.palette)];
 check(missingIn(m2) === 0, 'run 2 left previews missing');
-check(statSync(italianFile).mtimeMs === italianTime, 'the approved Slab preview was regenerated');
-check(m2.variants.find((v) => v.id === 'slab').previewApproved === true, 'approval lost in run 2');
+check(statSync(italianFile).mtimeMs === italianTime, 'the approved Flamed preview was regenerated');
+check(m2.variants.find((v) => v.id === 'flamed').previewApproved === true, 'approval lost in run 2');
 check(calls.filter((c) => c === 'preview-commit').length === 1 && calls.filter((c) => c === 'ai-preview').length === count2, `run 2 calls: ${calls.join(',')}`);
-notes.push(`run 2: ${count2} made, 1 save, approved Slab untouched`);
+notes.push(`run 2: ${count2} made, 1 save, approved Flamed untouched`);
 
 // nothing left: the dialog says so and cannot start
 await p.click('[data-testid=generate-all]');

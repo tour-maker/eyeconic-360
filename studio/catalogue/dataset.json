@@ -922,27 +922,21 @@
               ],
               "palette": [
                 {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
-                  "preview": ""
-                },
-                {
-                  "id": "statuario",
-                  "name": "Statuario marble",
+                  "id": "statuario_white",
+                  "name": "Statuario white",
                   "hex": "#EDEBE6",
                   "preview": ""
                 },
                 {
-                  "id": "beige_marble",
-                  "name": "Beige marble",
-                  "hex": "#D9C8AE",
+                  "id": "carrara_grey",
+                  "name": "Carrara grey",
+                  "hex": "#D6D7D4",
                   "preview": ""
                 },
                 {
-                  "id": "emperador",
-                  "name": "Emperador brown",
-                  "hex": "#6B5142",
+                  "id": "calacatta_gold",
+                  "name": "Calacatta gold",
+                  "hex": "#EEE7D8",
                   "preview": ""
                 }
               ],
@@ -963,27 +957,27 @@
               ],
               "palette": [
                 {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
+                  "id": "makrana_white",
+                  "name": "Makrana white",
+                  "hex": "#EDE9E1",
                   "preview": ""
                 },
                 {
-                  "id": "beige_marble",
-                  "name": "Beige marble",
-                  "hex": "#D9C8AE",
+                  "id": "ambaji_white",
+                  "name": "Ambaji white",
+                  "hex": "#E7E4DD",
                   "preview": ""
                 },
                 {
-                  "id": "jaisalmer",
-                  "name": "Jaisalmer yellow",
-                  "hex": "#CFAE72",
+                  "id": "katni_beige",
+                  "name": "Katni beige",
+                  "hex": "#D9C6A5",
                   "preview": ""
                 },
                 {
-                  "id": "kota",
-                  "name": "Kota blue",
-                  "hex": "#6E7B7A",
+                  "id": "udaipur_green",
+                  "name": "Udaipur green",
+                  "hex": "#5E6E55",
                   "preview": ""
                 }
               ],
@@ -1004,25 +998,19 @@
               ],
               "palette": [
                 {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
+                  "id": "carrara_white",
+                  "name": "Carrara white",
+                  "hex": "#E9E8E4",
                   "preview": ""
                 },
                 {
-                  "id": "statuario",
-                  "name": "Statuario marble",
-                  "hex": "#EDEBE6",
+                  "id": "botticino_beige",
+                  "name": "Botticino beige",
+                  "hex": "#DCCDB4",
                   "preview": ""
                 },
                 {
-                  "id": "beige_marble",
-                  "name": "Beige marble",
-                  "hex": "#D9C8AE",
-                  "preview": ""
-                },
-                {
-                  "id": "emperador",
+                  "id": "emperador_brown",
                   "name": "Emperador brown",
                   "hex": "#6B5142",
                   "preview": ""
@@ -1044,27 +1032,21 @@
               ],
               "palette": [
                 {
-                  "id": "statuario",
-                  "name": "Statuario marble",
+                  "id": "calacatta_gold",
+                  "name": "Calacatta gold",
+                  "hex": "#EEE7D8",
+                  "preview": ""
+                },
+                {
+                  "id": "statuario_white",
+                  "name": "Statuario white",
                   "hex": "#EDEBE6",
                   "preview": ""
                 },
                 {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
-                  "preview": ""
-                },
-                {
-                  "id": "emperador",
-                  "name": "Emperador brown",
-                  "hex": "#6B5142",
-                  "preview": ""
-                },
-                {
-                  "id": "beige_marble",
-                  "name": "Beige marble",
-                  "hex": "#D9C8AE",
+                  "id": "nero_black",
+                  "name": "Nero black",
+                  "hex": "#1F1F21",
                   "preview": ""
                 }
               ],
@@ -1379,32 +1361,39 @@
           "name": "Granite",
           "variants": [
             {
-              "id": "slab",
-              "name": "Slab",
-              "spec": "Full slab · 18 mm",
+              "id": "polished",
+              "name": "Polished",
+              "spec": "Polished · mirror shine",
               "preview": "",
               "finishes": [
-                "polished",
-                "honed",
-                "natural"
+                "polished"
               ],
               "palette": [
                 {
-                  "id": "kashmir_white",
-                  "name": "Kashmir white granite",
-                  "hex": "#D8D2C8",
-                  "preview": ""
+                  "id": "black_galaxy",
+                  "name": "Black galaxy",
+                  "hex": "#1E1D1F",
+                  "preview": "previews/granite/polished/black_galaxy.webp?v=m1",
+                  "previewApproved": true
                 },
                 {
                   "id": "tan_brown",
-                  "name": "Tan brown granite",
+                  "name": "Tan brown",
                   "hex": "#5A3F33",
-                  "preview": ""
+                  "preview": "previews/granite/polished/tan_brown.webp?v=m1",
+                  "previewApproved": true
                 },
                 {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
+                  "id": "steel_grey",
+                  "name": "Steel grey",
+                  "hex": "#6B6D70",
+                  "preview": "previews/granite/polished/steel_grey.webp?v=m1",
+                  "previewApproved": true
+                },
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white",
+                  "hex": "#D8D2C8",
                   "preview": ""
                 }
               ],
@@ -1413,32 +1402,37 @@
               ]
             },
             {
-              "id": "tile",
-              "name": "Tile",
-              "spec": "Tile · 600 × 600 mm",
+              "id": "flamed",
+              "name": "Flamed",
+              "spec": "Flamed · rough, anti-skid",
               "preview": "",
               "finishes": [
-                "polished",
-                "honed",
-                "natural"
+                "natural",
+                "textured"
               ],
               "palette": [
                 {
-                  "id": "kashmir_white",
-                  "name": "Kashmir white granite",
-                  "hex": "#D8D2C8",
+                  "id": "black_galaxy",
+                  "name": "Black galaxy",
+                  "hex": "#1E1D1F",
                   "preview": ""
                 },
                 {
                   "id": "tan_brown",
-                  "name": "Tan brown granite",
+                  "name": "Tan brown",
                   "hex": "#5A3F33",
                   "preview": ""
                 },
                 {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
+                  "id": "steel_grey",
+                  "name": "Steel grey",
+                  "hex": "#6B6D70",
+                  "preview": ""
+                },
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white",
+                  "hex": "#D8D2C8",
                   "preview": ""
                 }
               ],
@@ -1447,113 +1441,47 @@
               ]
             },
             {
-              "id": "black-galaxy",
-              "name": "Black galaxy",
-              "spec": "Black Galaxy · gold speckles",
-              "preview": "previews/granite/black-galaxy.webp?v=6b106735",
+              "id": "leather",
+              "name": "Leather",
+              "spec": "Leather · soft satin texture",
+              "preview": "",
               "finishes": [
-                "polished",
                 "honed",
-                "natural"
+                "textured"
               ],
               "palette": [
                 {
-                  "id": "kashmir_white",
-                  "name": "Kashmir white granite",
-                  "hex": "#D8D2C8",
+                  "id": "black_galaxy",
+                  "name": "Black galaxy",
+                  "hex": "#1E1D1F",
                   "preview": ""
                 },
                 {
                   "id": "tan_brown",
-                  "name": "Tan brown granite",
+                  "name": "Tan brown",
                   "hex": "#5A3F33",
                   "preview": ""
                 },
                 {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
+                  "id": "steel_grey",
+                  "name": "Steel grey",
+                  "hex": "#6B6D70",
+                  "preview": ""
+                },
+                {
+                  "id": "kashmir_white",
+                  "name": "Kashmir white",
+                  "hex": "#D8D2C8",
                   "preview": ""
                 }
               ],
               "libraries": [
                 "stone"
-              ],
-              "previewApproved": true
-            },
-            {
-              "id": "steel-grey",
-              "name": "Steel grey",
-              "spec": "Steel Grey · black and white speckles",
-              "preview": "previews/granite/steel-grey.webp?v=6b106735",
-              "finishes": [
-                "polished",
-                "honed",
-                "natural"
-              ],
-              "palette": [
-                {
-                  "id": "kashmir_white",
-                  "name": "Kashmir white granite",
-                  "hex": "#D8D2C8",
-                  "preview": ""
-                },
-                {
-                  "id": "tan_brown",
-                  "name": "Tan brown granite",
-                  "hex": "#5A3F33",
-                  "preview": ""
-                },
-                {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
-                  "preview": ""
-                }
-              ],
-              "libraries": [
-                "stone"
-              ],
-              "previewApproved": true
-            },
-            {
-              "id": "tan-brown",
-              "name": "Tan brown",
-              "spec": "Tan Brown · deep brown, black speckles",
-              "preview": "previews/granite/tan-brown.webp?v=6b106735",
-              "finishes": [
-                "polished",
-                "honed",
-                "natural"
-              ],
-              "palette": [
-                {
-                  "id": "kashmir_white",
-                  "name": "Kashmir white granite",
-                  "hex": "#D8D2C8",
-                  "preview": ""
-                },
-                {
-                  "id": "tan_brown",
-                  "name": "Tan brown granite",
-                  "hex": "#5A3F33",
-                  "preview": ""
-                },
-                {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
-                  "preview": ""
-                }
-              ],
-              "libraries": [
-                "stone"
-              ],
-              "previewApproved": true
+              ]
             }
           ],
           "prompt": "a {variant} granite, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
-          "preview": "previews/granite/black-galaxy.webp?v=6b106735",
+          "preview": "previews/granite/polished/black_galaxy.webp?v=m1",
           "previewApproved": true
         }
       ],

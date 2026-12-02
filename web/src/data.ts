@@ -95,6 +95,9 @@ export const previewSrc = (p: string | undefined) => (!p ? '' : /^(https?:|data:
 export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string, string>, colour?: Colour, size = 256): { src: string; placeholder: boolean } {
   const stored = colour ? colour.preview : v.preview;
   if (stored) return { src: previewSrc(stored), placeholder: !!(colour ? colour.previewPlaceholder : v.previewPlaceholder) };
+  // a variant without its own image shows its first colour that has a real one
+  const byColour = colour ? undefined : v.palette.find((c) => c.preview && !c.previewPlaceholder);
+  if (byColour) return { src: previewSrc(byColour.preview), placeholder: false };
   const c = colour ?? v.palette[0];
   const { material, tiles } = materialFor(type.id, v.id, c, c && (libraryOf.get(c.id) ?? v.libraries?.[0]));
   return { src: swatchUrl({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${type.id}/${v.id}/${c?.id ?? ''}`, finish: v.finishes[0], size }), placeholder: true };

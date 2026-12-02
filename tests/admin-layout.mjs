@@ -84,8 +84,8 @@ await settle(p);
 const title = await p.textContent('[data-testid=colours-title]');
 const items = await p.locator('[data-testid=colour-item]').count();
 const badge = await p.textContent('[data-testid=drawer] .badge');
-check(title === `Colours · ${items}` && items === 4 && /EUROPEAN/.test(badge), `colour panel: ${badge} / ${title} / ${items} rows`);
-check(await p.locator('[data-testid=colour-item] input[type=color]').count() === 4 && await p.locator('[data-testid=add-colour]').count() === 1 && await p.locator('[data-testid=remove-colour]').count() === 4, 'panel needs swatch, add and remove');
+check(title === `Colours · ${items}` && items === marble.variants.find((v) => v.id === 'european').palette.length && /EUROPEAN/.test(badge), `colour panel: ${badge} / ${title} / ${items} rows`);
+check(await p.locator('[data-testid=colour-item] input[type=color]').count() === items && await p.locator('[data-testid=add-colour]').count() === 1 && await p.locator('[data-testid=remove-colour]').count() === items, 'panel needs swatch, add and remove');
 await p.screenshot({ path: OUT + 'admin-17-colours-panel.png' });
 
 await browser.close();

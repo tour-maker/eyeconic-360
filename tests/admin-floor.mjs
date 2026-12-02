@@ -37,7 +37,8 @@ for (const t of ['Marble', 'Granite']) {
 }
 const vars = await p.$$eval('[data-testid=node-variant]', (els) => els.map((e) => `${e.dataset.title}: ${e.querySelector('.thumb-tag')?.textContent}`));
 console.log('variants:', vars.join(' | '));
-for (const v of ['Italian', 'Indian', 'Book-matched', 'Tan brown', 'Black galaxy', 'Steel grey'])
+check(vars.includes('Polished: Colour image'), 'Granite Polished should show its colour image');
+for (const v of ['Italian', 'Indian', 'Book-matched'])
   check(vars.includes(`${v}: Approved`), `${v} not Approved`);
 check(await broken() === 0, 'broken images after expanding');
 await p.screenshot({ path: OUT + 'admin-12b-floor-granite.png' });

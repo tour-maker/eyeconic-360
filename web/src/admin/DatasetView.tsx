@@ -289,7 +289,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             id: `var:${key}`, type: 'card', position: { x: 0, y: 0 },
             data: {
               kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
-              thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : statusTag(v),
+              thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
               body: (
                 <>
                   <div className="finish-chips" data-testid="variant-finishes">
