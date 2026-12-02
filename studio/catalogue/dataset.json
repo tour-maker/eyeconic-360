@@ -524,6 +524,27 @@
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
                   "preview": ""
+                },
+                {
+                  "id": "vitrified_tile_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C",
+                  "preview": "previews/vitrified-tile/600-x-600/vitrified_tile_grey.webp?v=6b107213",
+                  "previewApproved": true
+                },
+                {
+                  "id": "vitrified_tile_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": "previews/vitrified-tile/600-x-600/vitrified_tile_beige.webp?v=6b107213",
+                  "previewApproved": true
+                },
+                {
+                  "id": "charcoal",
+                  "name": "Charcoal",
+                  "hex": "#444647",
+                  "preview": "previews/vitrified-tile/600-x-600/charcoal.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -804,6 +825,27 @@
                   "name": "Ivory terrazzo",
                   "hex": "#E2DACB",
                   "preview": ""
+                },
+                {
+                  "id": "vitrified_tile_glossy_white",
+                  "name": "Glossy white",
+                  "hex": "#F4F3EF",
+                  "preview": "previews/vitrified-tile/800-x-1600/vitrified_tile_glossy_white.webp?v=6b107213",
+                  "previewApproved": true
+                },
+                {
+                  "id": "vitrified_tile_ivory_beige",
+                  "name": "Ivory beige",
+                  "hex": "#E4D9C4",
+                  "preview": "previews/vitrified-tile/800-x-1600/vitrified_tile_ivory_beige.webp?v=6b107213",
+                  "previewApproved": true
+                },
+                {
+                  "id": "vitrified_tile_light_grey",
+                  "name": "Light grey",
+                  "hex": "#C9C9C6",
+                  "preview": "previews/vitrified-tile/800-x-1600/vitrified_tile_light_grey.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -905,13 +947,15 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/vitrified-tile/wood-look-plank/oak.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/vitrified-tile/wood-look-plank/walnut.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -943,19 +987,22 @@
                   "id": "statuario_white",
                   "name": "Statuario white",
                   "hex": "#EDEBE6",
-                  "preview": ""
+                  "preview": "previews/marble/italian/statuario_white.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "carrara_grey",
                   "name": "Carrara grey",
                   "hex": "#D6D7D4",
-                  "preview": ""
+                  "preview": "previews/marble/italian/carrara_grey.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "calacatta_gold",
                   "name": "Calacatta gold",
                   "hex": "#EEE7D8",
-                  "preview": ""
+                  "preview": "previews/marble/italian/calacatta_gold.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -978,25 +1025,29 @@
                   "id": "makrana_white",
                   "name": "Makrana white",
                   "hex": "#EDE9E1",
-                  "preview": ""
+                  "preview": "previews/marble/indian/makrana_white.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "ambaji_white",
                   "name": "Ambaji white",
                   "hex": "#E7E4DD",
-                  "preview": ""
+                  "preview": "previews/marble/indian/ambaji_white.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "katni_beige",
                   "name": "Katni beige",
                   "hex": "#D9C6A5",
-                  "preview": ""
+                  "preview": "previews/marble/indian/katni_beige.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "udaipur_green",
                   "name": "Udaipur green",
                   "hex": "#5E6E55",
-                  "preview": ""
+                  "preview": "previews/marble/indian/udaipur_green.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -1019,19 +1070,22 @@
                   "id": "carrara_white",
                   "name": "Carrara white",
                   "hex": "#E9E8E4",
-                  "preview": ""
+                  "preview": "previews/marble/european/carrara_white.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "botticino_beige",
                   "name": "Botticino beige",
                   "hex": "#DCCDB4",
-                  "preview": ""
+                  "preview": "previews/marble/european/botticino_beige.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "emperador_brown",
                   "name": "Emperador brown",
                   "hex": "#6B5142",
-                  "preview": ""
+                  "preview": "previews/marble/european/emperador_brown.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -1053,19 +1107,22 @@
                   "id": "calacatta_gold",
                   "name": "Calacatta gold",
                   "hex": "#EEE7D8",
-                  "preview": ""
+                  "preview": "previews/marble/book-matched/calacatta_gold.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "statuario_white",
                   "name": "Statuario white",
                   "hex": "#EDEBE6",
-                  "preview": ""
+                  "preview": "previews/marble/book-matched/statuario_white.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "nero_black",
                   "name": "Nero black",
                   "hex": "#1F1F21",
-                  "preview": ""
+                  "preview": "previews/marble/book-matched/nero_black.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -1110,7 +1167,8 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/laminate/oak.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "teak",
@@ -1152,13 +1210,15 @@
                   "id": "wooden_flooring_light_ash",
                   "name": "Light ash",
                   "hex": "#D9CDBA",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/laminate/wooden_flooring_light_ash.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "wooden_flooring_smoked_oak",
                   "name": "Smoked oak",
                   "hex": "#6B5743",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/laminate/wooden_flooring_smoked_oak.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -1194,13 +1254,15 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/engineered/oak.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "teak",
                   "name": "Teak",
                   "hex": "#8B5B34",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/engineered/teak.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "sheesham",
@@ -1218,7 +1280,8 @@
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/engineered/walnut.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "rosewood",
@@ -1337,7 +1400,8 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/herringbone/oak.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "teak",
@@ -1361,7 +1425,8 @@
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/wooden-flooring/herringbone/walnut.webp?v=6b107213",
+                  "previewApproved": true
                 },
                 {
                   "id": "rosewood",
@@ -1403,28 +1468,29 @@
                   "id": "black_galaxy",
                   "name": "Black galaxy",
                   "hex": "#1E1D1F",
-                  "preview": "previews/granite/polished/black_galaxy.webp?v=m1",
+                  "preview": "previews/granite/polished/black_galaxy.webp?v=6b107213",
                   "previewApproved": true
                 },
                 {
                   "id": "tan_brown",
                   "name": "Tan brown",
                   "hex": "#5A3F33",
-                  "preview": "previews/granite/polished/tan_brown.webp?v=m1",
+                  "preview": "previews/granite/polished/tan_brown.webp?v=6b107213",
                   "previewApproved": true
                 },
                 {
                   "id": "steel_grey",
                   "name": "Steel grey",
                   "hex": "#6B6D70",
-                  "preview": "previews/granite/polished/steel_grey.webp?v=m1",
+                  "preview": "previews/granite/polished/steel_grey.webp?v=6b107213",
                   "previewApproved": true
                 },
                 {
                   "id": "kashmir_white",
                   "name": "Kashmir white",
                   "hex": "#D8D2C8",
-                  "preview": ""
+                  "preview": "previews/granite/polished/kashmir_white.webp?v=6b107213",
+                  "previewApproved": true
                 }
               ],
               "libraries": [

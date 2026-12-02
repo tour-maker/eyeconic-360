@@ -1,0 +1,37 @@
+FILE                                                   RESULT                          TARGET / REASON
+Floor/Granite/Polished/black-galaxy.jpg                match                           Floor › Granite › Polished › Black galaxy · replaces approved image
+Floor/Granite/Polished/kashmir-white.jpg               match                           Floor › Granite › Polished › Kashmir white
+Floor/Granite/Polished/steel-grey.jpg                  match                           Floor › Granite › Polished › Steel grey · replaces approved image
+Floor/Granite/Polished/tan-brown.jpg                   match                           Floor › Granite › Polished › Tan brown · replaces approved image
+Floor/Marble/Book-matched/calacatta-gold.jpg           match                           Floor › Marble › Book-matched › Calacatta gold
+Floor/Marble/Book-matched/nero-black.jpg               match                           Floor › Marble › Book-matched › Nero black
+Floor/Marble/Book-matched/statuario-white.jpg          match                           Floor › Marble › Book-matched › Statuario white
+Floor/Marble/European/botticino-beige.jpg              match                           Floor › Marble › European › Botticino beige
+Floor/Marble/European/carrara-white.jpg                match                           Floor › Marble › European › Carrara white
+Floor/Marble/European/emperador-brown.jpg              match                           Floor › Marble › European › Emperador brown
+Floor/Marble/Indian/ambaji-white.jpg                   match                           Floor › Marble › Indian › Ambaji white
+Floor/Marble/Indian/katni-beige.jpg                    match                           Floor › Marble › Indian › Katni beige
+Floor/Marble/Indian/makrana-white.jpg                  match                           Floor › Marble › Indian › Makrana white
+Floor/Marble/Indian/udaipur-green.jpg                  match                           Floor › Marble › Indian › Udaipur green
+Floor/Marble/Italian/calacatta-gold.jpg                match                           Floor › Marble › Italian › Calacatta gold
+Floor/Marble/Italian/carrara-grey.jpg                  match                           Floor › Marble › Italian › Carrara grey
+Floor/Marble/Italian/statuario-white.jpg               match                           Floor › Marble › Italian › Statuario white
+Floor/Vitrified-tile/Glossy-800x1600/glossy-white.jpg  match (exact, variant alias)    Floor › Vitrified tile › 800 x 1600 › Glossy white
+Floor/Vitrified-tile/Glossy-800x1600/ivory-beige.jpg   match (exact, variant alias)    Floor › Vitrified tile › 800 x 1600 › Ivory beige
+Floor/Vitrified-tile/Glossy-800x1600/light-grey.jpg    match (exact, variant alias)    Floor › Vitrified tile › 800 x 1600 › Light grey
+Floor/Vitrified-tile/Matt-600x600/beige.jpg            match (exact, variant alias)    Floor › Vitrified tile › 600 x 600 › Beige
+Floor/Vitrified-tile/Matt-600x600/charcoal.jpg         match (exact, variant alias)    Floor › Vitrified tile › 600 x 600 › Charcoal
+Floor/Vitrified-tile/Matt-600x600/grey.jpg             match (exact, variant alias)    Floor › Vitrified tile › 600 x 600 › Grey
+Floor/Vitrified-tile/Wood-look-plank/natural-oak.jpg   match                           Floor › Vitrified tile › Wood-look plank › Natural oak
+Floor/Vitrified-tile/Wood-look-plank/walnut.jpg        match                           Floor › Vitrified tile › Wood-look plank › Walnut
+Floor/Wooden-flooring/Engineered/oak.jpg               match                           Floor › Wooden flooring › Engineered › Natural oak
+Floor/Wooden-flooring/Engineered/teak.jpg              match                           Floor › Wooden flooring › Engineered › Teak
+Floor/Wooden-flooring/Engineered/walnut.jpg            match                           Floor › Wooden flooring › Engineered › Walnut
+Floor/Wooden-flooring/Herringbone/natural-oak.jpg      match                           Floor › Wooden flooring › Herringbone › Natural oak
+Floor/Wooden-flooring/Herringbone/walnut.jpg           match                           Floor › Wooden flooring › Herringbone › Walnut
+Floor/Wooden-flooring/Laminate/light-ash.jpg           match                           Floor › Wooden flooring › Laminate › Light ash
+Floor/Wooden-flooring/Laminate/natural-oak.jpg         match                           Floor › Wooden flooring › Laminate › Natural oak
+Floor/Wooden-flooring/Laminate/smoked-oak.jpg          match                           Floor › Wooden flooring › Laminate › Smoked oak
+
+33 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

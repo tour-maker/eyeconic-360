@@ -1,6 +1,7 @@
 """Add types > variants > colours for the ChatGPT preview zips (2026-12-03). Never deletes. Safe to re-run.
 
-    python3 tools/add_catalogue_2026_12_03.py
+    python3 tools/add_catalogue_2026_12_03.py            # the main list
+    python3 tools/add_catalogue_2026_12_03.py --tiles    # 6 vitrified tile colours for the Floor zip
 
 - Existing variants are found with tools/names.py (e.g. "Vase" = Vases, "Handle-less" = Handleless);
   colours are added to them if missing. Missing variants are created with the listed colours only.
@@ -47,7 +48,12 @@ HEX = {
     'white subway': '#F2F1EC', 'grey large': '#A7A6A2', 'green zellige': '#3E6B59', 'abstract neutral': '#CDBFAE',
     'landscape': '#7E8E6D', 'white ceramic': '#F2F0EB', 'teak': '#8B5B34', 'monstera': '#3D6B3A', 'fiddle leaf': '#4E7A3B',
     'light ash': '#D9CDBA', 'smoked oak': '#6B5743',
+    'glossy white': '#F4F3EF', 'ivory beige': '#E4D9C4', 'light grey': '#C9C9C6',
 }
+# 2026-12-03, for RoomStudio_Floor_Images.zip
+TILE_PLAN = """
+Floor: Vitrified tile > 800×1600 (glossy white, ivory beige, light grey), 600×600 (grey, beige, charcoal)
+"""
 SPEC = {
     ('paint', 'Matt'): 'Matt · washable emulsion', ('paint', 'Satin'): 'Satin · soft sheen',
     ('texture-paint', 'Limewash'): 'Limewash · cloudy mineral', ('wallpaper', 'Botanical'): 'Botanical · leaf print',
@@ -87,7 +93,7 @@ def add_alias(item, alias):
     return False
 
 
-def main():
+def main(plan=PLAN):
     d = json.loads(DATA[0].read_text())
     library = {key(c['name']): (c, p['id']) for p in d['palettes'] for c in p['colours']}
     used_ids = {c['id'] for p in d['palettes'] for c in p['colours']}
@@ -105,7 +111,7 @@ def main():
         if add_alias(item, alias):
             report.append(f'alias  "{alias}" -> {item["name"]}')
 
-    for cat_n, type_n, var_n, colours in parse(PLAN):
+    for cat_n, type_n, var_n, colours in parse(plan):
         cat, _ = find(d['categories'], cat_n)
         assert cat, cat_n
         t, how = find(cat.get('types', []) + cat.get('archived', []), type_n)
@@ -163,4 +169,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(TILE_PLAN if '--tiles' in sys.argv else PLAN)
