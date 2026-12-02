@@ -5,6 +5,7 @@ import type { Edge } from '@xyflow/react';
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
 import { typePreview, variantPreview } from '../data';
+import { cropImgStyle } from '../crop';
 import type { Colour, DataCategory, DataType, Dataset, Variant } from '../types';
 import { api, savedMessage, type Storage } from './api';
 import { Canvas, type Rect } from './Canvas';
@@ -289,7 +290,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             data: {
               kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
               subtitle: plural(t.variants.length, 'variant'),
-              thumb: <img src={localPreviews[t.id] ?? tp.src} alt="" />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
+              thumb: <Thumb src={localPreviews[t.id] ?? tp.src} crop={!tp.placeholder || !!localPreviews[t.id]} category={c.id} />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
               body: actions({ kind: 'type', t: t.id }),
               toggle: t.variants.length ? { open: tOpen, onClick: () => toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
               outputs: tOpen && t.variants.length > 0, outPos: 'bottom',
@@ -309,7 +310,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
                 data: {
                   kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: v.name, subtitle: v.spec || 'No spec line yet', height: H.var,
                   inPos: 'top', outPos: 'bottom',
-                  thumb: <img src={localPreviews[key] ?? vp.src} alt="" />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
+                  thumb: <Thumb src={localPreviews[key] ?? vp.src} crop={!vp.placeholder || !!localPreviews[key]} category={c.id} />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
                   body: (
                     <>
                       <div className="finish-chips" data-testid="variant-finishes">
@@ -771,7 +772,7 @@ function ColoursForm({ d, mutate, libraryOf, busy, onPreview, typeId, variantId 
           return (
             <li key={`${c.id}-${i}`} className="colour-item" data-testid="colour-item">
               <span className="colour-thumb">
-                <img src={pv.src} alt="" />
+                <img src={pv.src} alt="" style={pv.placeholder ? undefined : cropImgStyle(findType(d, typeId)?.c.id, 1)} />
                 <span className={`thumb-dot${statusTag(c) === 'Approved' ? ' ok' : statusTag(c) === 'Placeholder' ? '' : ' ai'}`} title={statusTag(c)} />
               </span>
               <div className="colour-fields">
@@ -815,3 +816,12 @@ function ColoursForm({ d, mutate, libraryOf, busy, onPreview, typeId, variantId 
   );
 }
 
+
+/** 16:10 box thumbnail; real images show the part that matters for the category (full image in the side panel). */
+function Thumb({ src, crop, category }: { src: string; crop: boolean; category: string }) {
+  return (
+    <span className="thumb-crop">
+      <img src={src} alt="" style={crop ? cropImgStyle(category, 16 / 10) : undefined} />
+    </span>
+  );
+}

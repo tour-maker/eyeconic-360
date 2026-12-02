@@ -6,6 +6,7 @@ import { describe, optionsFor, previewSrc, readyOptions, typePreview, variantPre
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore } from '../store';
 import type { Choice, Palette, RoomObject } from '../types';
+import { cropBackground, cropImgStyle } from '../crop';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -205,7 +206,7 @@ export function Panel({ assets, data }: Props) {
           <section className="block">
             <h3 className="eyebrow">Type</h3>
             <div className="type-head" data-testid="type-head">
-              <Preview {...typePreview(type, data.libraryOf, 160)} />
+              <Preview {...typePreview(type, data.libraryOf, 160)} category={cat?.id} />
               <span>
                 <span className="card-name">{type.name}</span>
                 <span className="meta">{type.variants.length} {type.variants.length === 1 ? 'variant' : 'variants'}</span>
@@ -214,7 +215,7 @@ export function Panel({ assets, data }: Props) {
             <div className="variant-tiles" role="group" aria-label="Variant">
               {type.variants.map((v) => (
                 <button key={v.id} className={`variant-tile${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
-                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} />
+                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} category={cat?.id} />
                   <span className="card-name">{v.name}</span>
                   <span className="meta">{v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec}</span>
                 </button>
@@ -243,7 +244,7 @@ export function Panel({ assets, data }: Props) {
               <div className="swatches">
                 {p.colours.map((c) => (
                   <button key={c.id} className={`swatch${current.colour === c.id ? ' active' : ''}`} onClick={() => toggle('colour', c.id)} data-testid={`colour-${c.id}`} aria-pressed={current.colour === c.id}>
-                    <span className="chip" style={c.preview ? { background: `${c.hex} url(${previewSrc(c.preview)}) center / cover` } : { background: c.hex }} />
+                    <span className="chip" style={c.preview && !c.previewPlaceholder ? cropBackground(previewSrc(c.preview), cat?.id, 1, c.hex) : { background: c.hex }} />
                     <span className="meta">{c.name}</span>
                   </button>
                 ))}
@@ -266,10 +267,11 @@ export function Panel({ assets, data }: Props) {
 }
 
 /** Square preview image; drawn placeholders carry a small mark. */
-function Preview({ src, placeholder }: { src: string; placeholder: boolean }) {
+/** Square preview; real images show the part that matters for the category, drawn placeholders carry a small mark. */
+function Preview({ src, placeholder, category }: { src: string; placeholder: boolean; category?: string }) {
   return (
     <span className={`preview${placeholder ? ' placeholder' : ''}`}>
-      <img src={src} alt="" />
+      <img src={src} alt="" style={placeholder ? undefined : cropImgStyle(category, 1)} />
     </span>
   );
 }
