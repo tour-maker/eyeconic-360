@@ -11195,7 +11195,8 @@
                   "id": "ivory",
                   "name": "Ivory",
                   "hex": "#EDE3CF",
-                  "preview": ""
+                  "preview": "previews/curtains/sheer/ivory.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "limewash",
@@ -11309,7 +11310,8 @@
                   "id": "curtains_white",
                   "name": "White",
                   "hex": "#F3F1EC",
-                  "preview": ""
+                  "preview": "previews/curtains/sheer/curtains_white.webp?v=6b1101b9",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -11493,7 +11495,8 @@
                   "id": "charcoal",
                   "name": "Charcoal",
                   "hex": "#444647",
-                  "preview": ""
+                  "preview": "previews/curtains/blackout/charcoal.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "white_lacquer",
@@ -11523,13 +11526,15 @@
                   "id": "curtains_beige",
                   "name": "Beige",
                   "hex": "#D8C8AE",
-                  "preview": ""
+                  "preview": "previews/curtains/blackout/curtains_beige.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "curtains_emerald",
                   "name": "Emerald",
                   "hex": "#1F6B52",
-                  "preview": ""
+                  "preview": "previews/curtains/blackout/curtains_emerald.webp?v=6b1101b9",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -12014,13 +12019,15 @@
                   "id": "blinds_linen",
                   "name": "Linen",
                   "hex": "#D8CFBF",
-                  "preview": ""
+                  "preview": "previews/blinds/roman/blinds_linen.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "blinds_grey",
                   "name": "Grey",
                   "hex": "#9B9C9C",
-                  "preview": ""
+                  "preview": "previews/blinds/roman/blinds_grey.webp?v=6b1101b9",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -12290,13 +12297,15 @@
                   "id": "blinds_white",
                   "name": "White",
                   "hex": "#F3F1EC",
-                  "preview": ""
+                  "preview": "previews/blinds/roller/blinds_white.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "blinds_beige",
                   "name": "Beige",
                   "hex": "#D8C8AE",
-                  "preview": ""
+                  "preview": "previews/blinds/roller/blinds_beige.webp?v=6b1101b9",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -13015,19 +13024,22 @@
                   "id": "carpet_beige_jute",
                   "name": "Beige jute",
                   "hex": "#C4AE86",
-                  "preview": ""
+                  "preview": "previews/carpet/rug/carpet_beige_jute.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "carpet_grey_wool",
                   "name": "Grey wool",
                   "hex": "#8C8E90",
-                  "preview": ""
+                  "preview": "previews/carpet/rug/carpet_grey_wool.webp?v=6b1101b9",
+                  "previewApproved": true
                 },
                 {
                   "id": "carpet_persian_red",
                   "name": "Persian red",
                   "hex": "#8C2F2A",
-                  "preview": ""
+                  "preview": "previews/carpet/rug/carpet_persian_red.webp?v=6b1101b9",
+                  "previewApproved": true
                 }
               ],
               "libraries": [

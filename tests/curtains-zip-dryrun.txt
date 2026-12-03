@@ -1,0 +1,16 @@
+FILE                                                   RESULT                          TARGET / REASON
+Curtains-and-rugs/Blinds/Roller/beige.jpg              match                           Curtains & rugs › Blinds › Roller › Beige
+Curtains-and-rugs/Blinds/Roller/white.jpg              match                           Curtains & rugs › Blinds › Roller › White
+Curtains-and-rugs/Blinds/Roman/grey.jpg                match                           Curtains & rugs › Blinds › Roman › Grey
+Curtains-and-rugs/Blinds/Roman/linen.jpg               match                           Curtains & rugs › Blinds › Roman › Linen
+Curtains-and-rugs/Carpet-and-rugs/Rug/beige-jute.jpg   match                           Curtains & rugs › Carpet & rugs › Rug › Beige jute
+Curtains-and-rugs/Carpet-and-rugs/Rug/grey-wool.jpg    match                           Curtains & rugs › Carpet & rugs › Rug › Grey wool
+Curtains-and-rugs/Carpet-and-rugs/Rug/persian-red.jpg  match                           Curtains & rugs › Carpet & rugs › Rug › Persian red
+Curtains-and-rugs/Curtains/Blackout/beige.jpg          match                           Curtains & rugs › Curtains › Blackout › Beige
+Curtains-and-rugs/Curtains/Blackout/charcoal.jpg       match                           Curtains & rugs › Curtains › Blackout › Charcoal
+Curtains-and-rugs/Curtains/Blackout/emerald.jpg        match                           Curtains & rugs › Curtains › Blackout › Emerald
+Curtains-and-rugs/Curtains/Sheer/ivory.jpg             match                           Curtains & rugs › Curtains › Sheer › Ivory
+Curtains-and-rugs/Curtains/Sheer/white.jpg             match                           Curtains & rugs › Curtains › Sheer › White
+
+12 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
