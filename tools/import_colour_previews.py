@@ -5,6 +5,7 @@
 
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip            # dry run: table only
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip --apply    # save
+    ... --apply --not-approved    # save, but leave them for review in the admin
 
 - Names are matched by tools/names.py: case, "&"/"and", "×"/"x", hyphens/underscores, spaces, plurals and
   `aliases` are ignored; finish words before a size are dropped for variants ("Glossy-800x1600" = 800 × 1600).
@@ -67,6 +68,7 @@ def main(argv):
         sys.exit(__doc__)
     src = pathlib.Path(argv[0]).expanduser()
     apply = '--apply' in argv
+    approve = '--not-approved' not in argv  # --not-approved: shown on the site, marked for review in the admin
     d = json.loads(DATA[0].read_text())
     rows, matched = [], []
     files = files_in(src)
@@ -133,12 +135,12 @@ def main(argv):
                         v['palette'].append(c)
         save_webp(read(), rel)
         c['preview'] = f'{rel}?v={stamp}'
-        c['previewApproved'] = True
+        c['previewApproved'] = approve
         c.pop('previewPlaceholder', None)
     text = json.dumps(d, indent=2, ensure_ascii=False) + '\n'
     for p in DATA:
         p.write_text(text)
-    print(f'Saved {len(matched)} previews (Approved) and dataset.json.')
+    print(f"Saved {len(matched)} previews ({'Approved' if approve else 'not approved: review them in the admin'}) and dataset.json.")
     import missing_images  # keep missing/*.md and PROGRESS.md up to date
     missing_images.main()
 

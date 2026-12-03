@@ -1,0 +1,26 @@
+FILE                                       RESULT                          TARGET / REASON
+Walls/Paint/Emulsion/_variant.jpg          match                           Wall › Paint › Emulsion (variant image)
+Walls/Paint/Limewash/_variant.jpg          match                           Wall › Paint › Limewash (variant image)
+Walls/Paint/Lustre/_variant.jpg            match                           Wall › Paint › Lustre (variant image)
+Walls/Paint/Matt/_variant.jpg              match                           Wall › Paint › Matt (variant image)
+Walls/Paint/Satin/_variant.jpg             match                           Wall › Paint › Satin (variant image)
+Walls/Paint/_type.jpg                      match                           Wall › Paint (type image)
+Walls/Panelling/Fluted/_variant.jpg        match                           Wall › Panelling › Fluted (variant image)
+Walls/Panelling/Moulded/_variant.jpg       match                           Wall › Panelling › Moulded (variant image)
+Walls/Panelling/Slatted/_variant.jpg       match                           Wall › Panelling › Slatted (variant image)
+Walls/Panelling/Upholstered/_variant.jpg   match                           Wall › Panelling › Upholstered (variant image)
+Walls/Panelling/_type.jpg                  match                           Wall › Panelling (type image)
+Walls/Texture-paint/Limewash/_variant.jpg  match                           Wall › Texture paint › Limewash (variant image)
+Walls/Texture-paint/Metallic/_variant.jpg  match                           Wall › Texture paint › Metallic (variant image)
+Walls/Texture-paint/Sand/_variant.jpg      match                           Wall › Texture paint › Sand (variant image)
+Walls/Texture-paint/Stucco/_variant.jpg    match                           Wall › Texture paint › Stucco (variant image)
+Walls/Texture-paint/_type.jpg              match                           Wall › Texture paint (type image)
+Walls/Wallpaper/Botanical/_variant.jpg     match                           Wall › Wallpaper › Botanical (variant image)
+Walls/Wallpaper/Floral/_variant.jpg        match                           Wall › Wallpaper › Floral (variant image)
+Walls/Wallpaper/Geometric/_variant.jpg     match                           Wall › Wallpaper › Geometric (variant image)
+Walls/Wallpaper/Plain/_variant.jpg         match                           Wall › Wallpaper › Plain (variant image)
+Walls/Wallpaper/Stripe/_variant.jpg        match                           Wall › Wallpaper › Stripe (variant image)
+Walls/Wallpaper/_type.jpg                  match                           Wall › Wallpaper (type image)
+
+22 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
