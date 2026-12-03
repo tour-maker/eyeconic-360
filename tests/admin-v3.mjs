@@ -34,8 +34,8 @@ check(await p.locator('.node button:text-is("Generate preview"), .node button:te
 const variants = d0.categories.flatMap((c) => c.types).flatMap((t) => t.variants);
 check(await p.locator('.node-edit').count() === variants.length + d0.categories.flatMap((c) => c.types).length, 'one Edit icon per image');
 const box = (k) => p.textContent(`[data-testid=node-colours][data-key="${k}"] [data-testid=colours-count]`);
-check(await box('marble/italian') === 'Finish · 3 · Colours · 3', `marble box ${await box('marble/italian')}`);
-check(/^Fabric · 4 · Colours · 3 · \d+ hidden$/.test(await box('sofa/3-seater')), `sofa box ${await box('sofa/3-seater')}`);
+check(await box('marble/italian') === 'Colours · 3', `marble box ${await box('marble/italian')}`);
+check(/^Colours · 3 · \d+ hidden$/.test(await box('sofa/3-seater')), `sofa box ${await box('sofa/3-seater')}`);
 check(/^Colours · 2( · \d+ hidden)?$/.test(await box('indoor-plant/floor-plant')), `plant box ${await box('indoor-plant/floor-plant')}`);
 await p.screenshot({ path: OUT + 'admin-30-boxes.png' });
 // Material & colour: two sections; add, reorder, remove an option
@@ -98,8 +98,10 @@ await p.screenshot({ path: OUT + 'admin-34-prompt-inheritance.png' });
 await p.locator('[data-testid=prompt-variant] [data-testid=prompt-inherit]').click(); check(await src() === 'Inherited from Type', 'Use inherited');
 // option group switch keeps the list
 await click('[data-testid="edit-wardrobe"]'); await s(300);
-await p.selectOption('[data-testid=option-group]', 'material'); await s(500); check(/^Material · 0/.test(await box('wardrobe/hinged')), await box('wardrobe/hinged'));
-await p.selectOption('[data-testid=option-group]', 'finish'); await s(500); check(/^Finish · 3/.test(await box('wardrobe/hinged')), await box('wardrobe/hinged'));
+const fin = (k) => p.$eval(`[data-testid=node-finish][data-key="${k}"]`, (e) => e.textContent);
+await p.selectOption('[data-testid=option-group]', 'material'); await s(500); check(/MATERIALNone yet/.test(await fin('wardrobe/hinged')), await fin('wardrobe/hinged'));
+await p.selectOption('[data-testid=option-group]', 'none'); await s(500); check(await p.locator('[data-testid=node-finish][data-key^="wardrobe/"]').count() === 0, 'no group: no box');
+await p.selectOption('[data-testid=option-group]', 'finish'); await s(500); check(/FINISHMattSatinGloss/.test(await fin('wardrobe/hinged')), await fin('wardrobe/hinged'));
 await save();
 const d = data(); const it = T(d, 'marble').variants.find((v) => v.id === 'italian');
 check(it.fields.size.L === 1200 && it.fields.size.W === 600 && it.fields.thickness === 18 && it.fields.brand === 'Test brand' && it.fields.origin === 'Carrara' && it.extraFields[0].id === 'origin', `saved fields ${JSON.stringify(it.fields)}`);

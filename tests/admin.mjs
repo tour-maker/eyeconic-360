@@ -51,7 +51,7 @@ await marble.locator('[data-testid=node-toggle]').click();
 await settle(p, 900);
 const varTitles = await p.$$eval('.react-flow__node[data-id^="var:marble/"] [data-testid=node-variant]', (els) => els.map((e) => e.dataset.title));
 check(JSON.stringify(varTitles) === JSON.stringify(['Italian', 'Indian', 'European', 'Book-matched']), `marble variants: ${varTitles}`);
-check(await p.locator('[data-testid=node-finish]').count() === 0 && await p.locator('[data-testid=node-colours][data-key^="marble/"]').count() === 4, 'each Marble variant needs one Colours box and no Finish box');
+check(await p.locator('[data-testid=node-finish][data-key^="marble/"]').count() === 4 && await p.locator('[data-testid=node-colours][data-key^="marble/"]').count() === 4, 'each Marble variant needs one Finish and one Colours box');
 check(await overlaps() === 0, 'boxes overlap after expanding Marble');
 const italianSpec = await p.locator('[data-testid=node-variant][data-title="Italian"] .node-sub').textContent();
 check(italianSpec === 'Italian · Statuario look', `Italian spec line: ${italianSpec}`);
@@ -70,7 +70,7 @@ const countText = await colourBox.locator('[data-testid=colours-count]').textCon
 await colourBox.click();
 await settle(p);
 const items = await p.locator('[data-testid=colour-item]').count();
-check(countText === `Finish · ${await p.locator('[data-testid=option-item]').count()} · Colours · ${items}`, `Colours box says "${countText}" but the panel lists ${items}`);
+check(countText === `Colours · ${items}`, `Colours box says "${countText}" but the panel lists ${items}`);
 const names = await p.$$eval('[data-testid=colour-item] input[aria-label="Colour name"]', (els) => els.map((e) => e.value));
 notes.push(`Italian colours (${items}): ${names.join(', ')}`);
 // reorder, add, remove (then undo by reloading later without saving these)

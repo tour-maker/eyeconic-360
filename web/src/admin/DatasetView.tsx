@@ -16,7 +16,7 @@ import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPrev
 
 export const MAX_TYPES = 4;
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
-const H = { cat: 176, type: 236, var: 270, col: 88 } as const;
+const H = { cat: 176, type: 236, var: 236, fin: 88, col: 88 } as const;
 /** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
 const topOf = (x: number, width: number): Rect => {
   const el = document.querySelector('.canvas');
@@ -24,7 +24,7 @@ const topOf = (x: number, width: number): Rect => {
   return { x, y: -width * 0.1, width, height: width * ratio };
 };
 /** moodboard layout: one column per category, each flowing top to bottom */
-const G = { column: 168, pad: 24, indent: 64, catToType: 56, typeToVar: 56, varToCol: 36, varX: 24, section: 72 } as const;
+const G = { column: 168, pad: 24, indent: 64, catToType: 56, typeToVar: 56, varToFin: 36, varToCol: 36, varX: 24, section: 72 } as const;
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
 export const unique = (base: string, taken: Set<string>) => {
@@ -43,11 +43,12 @@ type Sel =
   | { kind: 'type'; t: string }
   | { kind: 'variant'; t: string; v: string }
   | { kind: 'studio' }
+  | { kind: 'finish'; t: string; v: string }
   | { kind: 'colours'; t: string; v: string }
   | null;
 
 const selId = (s: Sel) =>
-  !s || s.kind === 'studio' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : 'col'}:${s.t}/${s.v}`;
+  !s || s.kind === 'studio' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
 
 interface ViewProps {
   d: Dataset;
@@ -246,7 +247,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const toggleType = (t: DataType, force?: boolean) => {
     const open = force ?? closedTypes.has(t.id);
     setClosedTypes((s) => { const n = new Set(s); if (open) n.delete(t.id); else n.add(t.id); return n; });
-    if (open && !force) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
+    if (open && !force) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `fin:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
     if (!open) setFocus({ key: Date.now(), ids: [`type:${t.id}`] });
   };
 
@@ -293,6 +294,8 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           y += H.type;
           if (tOpen && t.variants.length) {
             y += G.typeToVar;
+            const hasGroup = t.optionGroup !== 'none';
+            const colY = y + H.var + (hasGroup ? G.varToFin + H.fin : 0) + G.varToCol;
             t.variants.forEach((v, i) => {
               const key = `${t.id}/${v.id}`;
               const vx = x0 + G.indent + i * (NODE_W + G.varX);
@@ -300,38 +303,48 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
               nodes.push({
                 id: `var:${key}`, type: 'card', position: { x: vx, y },
                 data: {
-                  kind: 'variant', strip: STRIP.variant, badge: 'VARIANT', title: `${t.name} · ${v.name}`, subtitle: v.spec || 'No spec line yet', height: H.var,
+                  kind: 'variant', strip: STRIP.variant, badge: `VARIANT · ${t.name.toUpperCase()}`, title: `${t.name} · ${v.name}`, subtitle: v.spec || 'No spec line yet', height: H.var,
                   inPos: 'top', outPos: 'bottom',
                   thumb: <Thumb src={localPreviews[key] ?? vp.src} crop={!vp.placeholder || !!localPreviews[key]} category={c.id} />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
                   onEdit: () => setSel({ kind: 'variant', t: t.id, v: v.id }), key, name: v.name,
-                  body: t.optionGroup === 'none' ? undefined : (
-                    <div className="finish-chips" data-testid="variant-finishes">
-                      {groupOptions(t, v).slice(0, 3).map((o) => <span key={o.id}>{o.name}</span>)}
-                      {groupOptions(t, v).length > 3 && <span className="more" title={groupOptions(t, v).slice(3).map((o) => o.name).join(', ')}>+{groupOptions(t, v).length - 3}</span>}
-                      {!groupOptions(t, v).length && <em>None yet</em>}
-                    </div>
-                  ),
                 },
               });
               edges.push({ id: `${t.id}->${v.id}`, source: tid, target: `var:${key}`, type: 'smoothstep' });
+              const opts = groupOptions(t, v);
+              if (hasGroup) {
+                nodes.push({
+                  id: `fin:${key}`, type: 'card', position: { x: vx, y: y + H.var + G.varToFin },
+                  data: {
+                    kind: 'finish', strip: STRIP.finish, badge: groupName(d, t.optionGroup).toUpperCase(), title: '', height: H.fin, key, inPos: 'top', outPos: 'bottom',
+                    body: (
+                      <div className="finish-chips" data-testid="finish-chips">
+                        {opts.slice(0, 3).map((o) => <span key={o.id}>{o.name}</span>)}
+                        {opts.length > 3 && <span className="more" title={opts.slice(3).map((o) => o.name).join(', ')}>+{opts.length - 3}</span>}
+                        {!opts.length && <em>None yet</em>}
+                      </div>
+                    ),
+                  },
+                });
+                edges.push({ id: `${key}->fin`, source: `var:${key}`, target: `fin:${key}` });
+              }
               nodes.push({
-                id: `col:${key}`, type: 'card', position: { x: vx, y: y + H.var + G.varToCol },
+                id: `col:${key}`, type: 'card', position: { x: vx, y: colY },
                 data: {
-                  kind: 'colours', strip: STRIP.colours, badge: 'MATERIAL & COLOUR', title: '', height: H.col, outputs: false, key, inPos: 'top',
+                  kind: 'colours', strip: STRIP.colours, badge: `COLOURS · ${v.name.toUpperCase()}`, title: '', height: H.col, outputs: false, key, inPos: 'top',
                   body: (
                     <div className="colours-sum">
                       <span className="stack" aria-hidden="true">
                         {v.palette.slice(0, 3).reverse().map((k, j) => <span key={k.id} style={{ background: k.hex, ['--i' as string]: 2 - j }} />)}
                       </span>
-                      <span className="colours-count" data-testid="colours-count">{t.optionGroup !== 'none' && `${groupName(d, t.optionGroup)} · ${groupOptions(t, v).length} · `}Colours · {v.palette.length}{v.archivedColours?.length ? <small> · {v.archivedColours.length} hidden</small> : null}</span>
+                      <span className="colours-count" data-testid="colours-count">Colours · {v.palette.length}{v.archivedColours?.length ? <small> · {v.archivedColours.length} hidden</small> : null}</span>
                     </div>
                   ),
                 },
               });
-              edges.push({ id: `${key}->col`, source: `var:${key}`, target: `col:${key}` });
+              edges.push({ id: `${key}->col`, source: hasGroup ? `fin:${key}` : `var:${key}`, target: `col:${key}` });
             });
             width = Math.max(width, G.indent + t.variants.length * (NODE_W + G.varX) - G.varX);
-            y += H.var + G.varToCol + H.col;
+            y = colY + H.col;
           }
           y += G.section;
         }
@@ -361,6 +374,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     if (kind === 'cat') setSel({ kind: 'category', cat: rest });
     else if (kind === 'type') setSel({ kind: 'type', t });
     else if (kind === 'var') setSel({ kind: 'variant', t, v });
+    else if (kind === 'fin') setSel({ kind: 'finish', t, v });
     else if (kind === 'col') setSel({ kind: 'colours', t, v });
   };
 
@@ -424,7 +438,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t && closedTypes.has(t.id)) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })}  />}
           {sel.kind === 'studio' && <StudioForm d={d} mutate={mutate} />}
-          {sel.kind === 'colours' && <MaterialForm {...formProps} typeId={sel.t} variantId={sel.v} />}
+          {(sel.kind === 'colours' || sel.kind === 'finish') && <MaterialForm {...formProps} at={sel.kind} typeId={sel.t} variantId={sel.v} />}
         </aside>
       )}
     </div>

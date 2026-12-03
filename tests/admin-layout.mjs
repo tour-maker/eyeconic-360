@@ -59,7 +59,7 @@ async function checkLayout(label) {
   check(new Set(bgs.map((b) => Math.round(b.y))).size === 1, `${label}: a column starts lower than another`);
   for (const c of cats) {
     const bg = bgs.find((b) => b.id === `colbg:${c.id}`);
-    const ids = new Set([`cat:${c.id}`, ...c.types.flatMap((t) => [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])])]);
+    const ids = new Set([`cat:${c.id}`, ...c.types.flatMap((t) => [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `fin:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])])]);
     const mine = cards.filter((n) => ids.has(n.id));
     check(mine.every((n) => inside(n, bg)), `${label}: a ${c.name} box is outside its column`);
   }
@@ -74,6 +74,8 @@ async function checkLayout(label) {
     check(vs.every((v, i) => i === 0 || v.x > vs[i - 1].x), `${label}: ${t.name} variants not left to right`);
     for (const v of t.variants) {
       const vb = at[`var:${t.id}/${v.id}`], cb = at[`col:${t.id}/${v.id}`];
+      const fb = at[`fin:${t.id}/${v.id}`];
+      if (vb) check(t.optionGroup === 'none' ? !fb : fb && Math.round(fb.x) === Math.round(vb.x) && fb.y > vb.y + vb.h && cb && cb.y > fb.y + fb.h, `${label}: Finish box of ${t.name} › ${v.name} not between variant and colours`);
       if (vb) check(cb && Math.round(cb.x) === Math.round(vb.x) && cb.y > vb.y + vb.h, `${label}: Colours box of ${t.name} › ${v.name} not under it`);
     }
   }
@@ -95,7 +97,7 @@ const nv = types.reduce((a, t) => a + t.variants.length, 0);
 notes.push(`${cats.length} columns, ${types.length} types, ${nv} variants: ${g0.cards.filter((n) => n.id.startsWith('var:')).length} variant boxes, ${g0.cards.filter((n) => n.id.startsWith('col:')).length} Colours boxes, column gaps ${g0.bgs.slice(1).map((b, i) => Math.round(b.x - g0.bgs[i].x - g0.bgs[i].w))}`);
 check(g0.cards.filter((n) => n.id.startsWith('col:')).length === nv, 'one Colours box per variant');
 const edgeIds = await p.$$eval('.react-flow__edge', (els) => els.map((e) => e.dataset.testid?.replace('rf__edge-', '')));
-const missing = cats.flatMap((c) => c.types.flatMap((t) => [`${c.id}->${t.id}`, ...t.variants.flatMap((v) => [`${t.id}->${v.id}`, `${t.id}/${v.id}->col`])])).filter((id) => !edgeIds.includes(id));
+const missing = cats.flatMap((c) => c.types.flatMap((t) => [`${c.id}->${t.id}`, ...t.variants.flatMap((v) => [`${t.id}->${v.id}`, `${t.id}/${v.id}->col`, ...(t.optionGroup === 'none' ? [] : [`${t.id}/${v.id}->fin`])])])).filter((id) => !edgeIds.includes(id));
 check(!missing.length, `missing edges: ${missing.slice(0, 4)}`);
 await p.screenshot({ path: OUT + 'admin-21-moodboard-open.png' });
 
@@ -125,13 +127,13 @@ const h0 = (await geometry()).find((n) => n.id === 'colbg:floor').h;
 await toggle('[data-testid=node-type][data-title="Marble"] [data-testid=node-toggle]');
 await settle(p, 800);
 let g = await checkLayout('Marble collapsed');
-check(!g.cards.some((n) => n.id.startsWith('var:marble/') || n.id.startsWith('col:marble/')), 'Marble collapse left boxes');
+check(!g.cards.some((n) => n.id.startsWith('var:marble/') || n.id.startsWith('col:marble/') || n.id.startsWith('fin:marble/')), 'Marble collapse left boxes');
 check(g.bgs.find((b) => b.id === 'colbg:floor').h < h0, 'Floor column did not get shorter');
 await toggle('[data-testid=node-type][data-title="Marble"] [data-testid=node-toggle]');
 await settle(p, 900);
 g = await checkLayout('Marble expanded');
 const mv = g.cards.filter((n) => n.id.startsWith('var:marble/')).length, mc = g.cards.filter((n) => n.id.startsWith('col:marble/')).length;
-check(mv === 4 && mc === 4, `Marble expanded: ${mv} variants, ${mc} Colours boxes`);
+check(mv === 4 && mc === 4 && g.cards.filter((n) => n.id.startsWith('fin:marble/')).length === 4, `Marble expanded: ${mv} variants, ${mc} Colours boxes`);
 await p.screenshot({ path: OUT + 'admin-24-marble-in-column.png' });
 
 // collapse / expand a Category: the column gets narrow, the others move left, nothing overlaps
@@ -146,6 +148,26 @@ await toggle('[data-testid=node-cat][data-title="Floor"] [data-testid=node-toggl
 await settle(p, 800);
 g = await checkLayout('Floor expanded');
 check(g.bgs.find((b) => b.id === 'colbg:wall').x === before, 'Floor expand did not restore the layout');
+
+// badges, chips, and the Finish box opening the panel at its list
+const badge = (id) => p.textContent(`.react-flow__node[data-id="${id}"] .badge`);
+for (const [id, want] of [['var:marble/italian', 'VARIANT · MARBLE'], ['var:sofa/3-seater', 'VARIANT · SOFA'], ['fin:marble/italian', 'FINISH'], ['fin:sofa/3-seater', 'FABRIC'], ['fin:coffee-table/round', 'MATERIAL'], ['col:marble/italian', 'COLOURS · ITALIAN']]) check(await badge(id) === want, `${id} badge ${await badge(id)}`);
+check(await p.locator('[data-testid=node-variant] .finish-chips').count() === 0, 'chips still in variant boxes');
+for (const t of types.filter((x) => x.optionGroup !== 'none')) for (const v of t.variants) {
+  const n = v.options[t.optionGroup].length;
+  const c = await p.$$eval(`.react-flow__node[data-id="fin:${t.id}/${v.id}"] .finish-chips span`, (e) => e.map((x) => x.textContent));
+  check(c.length === Math.min(n, 3) + (n > 3 ? 1 : 0) && (n <= 3 || c[3] === `+${n - 3}`), `${t.id}/${v.id} chips ${c}`);
+}
+const src = await p.$$eval('.react-flow__edge', (els) => Object.fromEntries(els.map((e) => [e.dataset.testid?.replace('rf__edge-', ''), e.getAttribute('aria-label')])));
+check(/fin:marble\/italian/.test(src['marble/italian->col'] ?? '') && /var:indoor-plant/.test(src['indoor-plant/floor-plant->col'] ?? ''), `edges ${src['marble/italian->col']} ${src['indoor-plant/floor-plant->col']}`);
+await toggle('[data-testid=node-finish][data-key="marble/italian"]');
+await settle(p);
+check(await p.textContent('[data-testid=options-title]') === 'Finish · 3' && await p.$eval('[data-testid=options-section]', (e) => e.getBoundingClientRect().top < 300), 'Finish box should open the panel at the finish list');
+const on = () => p.$$eval('[data-testid=option-item] input[aria-label="Option name"]', (e) => e.map((x) => x.value).join());
+await p.locator('[data-testid=option-item]').first().locator('button[aria-label$=" down"]').click(); check(await on() === 'Honed,Polished,Matt', `reorder ${await on()}`);
+await p.click('[data-testid=add-option]'); check(await p.locator('[data-testid=option-item]').count() === 4, 'add finish');
+await p.locator('[data-testid=remove-option]').last().click(); await p.locator('[data-testid=option-item]').first().locator('button[aria-label$=" down"]').click(); check(await on() === 'Polished,Honed,Matt', 'remove finish');
+await p.screenshot({ path: OUT + 'admin-27-finish-panel.png' });
 
 // a Colours box opens the side panel
 await toggle('[data-testid=node-colours][data-key="marble/european"]');

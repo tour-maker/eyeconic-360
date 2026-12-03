@@ -1,5 +1,5 @@
 // Side-panel forms for a Type, a Variant and its Material & colour lists: image, AI prompt, fields, options, colours.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cropImgStyle } from '../crop';
 import { fieldsOf, fillPrompt, groupName, groupOptions, promptOf, typePreview, variantPreview, previewSrc } from '../data';
 import type { Colour, Dataset, DataType, Field, FieldKind, FieldValue, OptionGroupId, Variant, VariantOption } from '../types';
@@ -209,7 +209,11 @@ export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: For
   );
 }
 
-export function MaterialForm(p: FormProps & { typeId: string; variantId: string }) {
+/** Options and colours of one variant, opened at the list whose box was clicked. */
+export function MaterialForm(p: FormProps & { at: 'finish' | 'colours'; typeId: string; variantId: string }) {
+  useEffect(() => {
+    if (p.at === 'colours') document.querySelector('.drawer [data-testid=colours-section]')?.scrollIntoView({ block: 'start' });
+  }, [p.at, p.typeId, p.variantId]);
   const t = findType(p.d, p.typeId)?.t;
   const v = t?.variants.find((x) => x.id === p.variantId);
   if (!t || !v) return null;
