@@ -35,8 +35,8 @@ const variants = d0.categories.flatMap((c) => c.types).flatMap((t) => t.variants
 check(await p.locator('.node-edit').count() === variants.length + d0.categories.flatMap((c) => c.types).length, 'one Edit icon per image');
 const box = (k) => p.textContent(`[data-testid=node-colours][data-key="${k}"] [data-testid=colours-count]`);
 check(await box('marble/italian') === 'Finish · 3 · Colours · 3', `marble box ${await box('marble/italian')}`);
-check(/^Fabric · 4 · Colours · \d+$/.test(await box('sofa/3-seater')), `sofa box ${await box('sofa/3-seater')}`);
-check(/^Colours · \d+$/.test(await box('indoor-plant/floor-plant')), `plant box ${await box('indoor-plant/floor-plant')}`);
+check(/^Fabric · 4 · Colours · 3 · \d+ hidden$/.test(await box('sofa/3-seater')), `sofa box ${await box('sofa/3-seater')}`);
+check(/^Colours · 2( · \d+ hidden)?$/.test(await box('indoor-plant/floor-plant')), `plant box ${await box('indoor-plant/floor-plant')}`);
 await p.screenshot({ path: OUT + 'admin-30-boxes.png' });
 // Material & colour: two sections; add, reorder, remove an option
 await click('[data-testid=node-colours][data-key="sofa/3-seater"]'); await s();
@@ -48,6 +48,15 @@ await p.click('[data-testid=add-option]'); check((await optNames()).length === 5
 await p.locator('[data-testid=option-item]').last().locator('input[aria-label="Option name"]').fill('Chenille');
 await p.locator('[data-testid=remove-option]').nth(3).click(); check((await optNames()).join() === 'Velvet,Linen,Boucle,Chenille', `options ${await optNames()}`);
 await p.screenshot({ path: OUT + 'admin-31-material-panel.png' });
+// hide and restore a colour; no empty boxes
+const cols = () => p.locator('[data-testid=colour-item]').count();
+const n0 = await cols(); await p.locator('[data-testid=hide-colour]').first().click(); await s(200); check(await cols() === n0 - 1, 'hide colour');
+await p.locator('[data-testid=hidden-colours] summary').click(); await p.locator('[data-testid=restore-colour]').last().click(); await s(200); check(await cols() === n0, 'restore colour');
+await click('[data-testid="edit-paint/emulsion"]'); await s();
+check(await cols() === 0 && (await p.textContent('[data-testid=hidden-colours] summary')) === 'Hidden · 20', 'emulsion: 20 hidden');
+await p.locator('[data-testid=hidden-colours] summary').click(); await p.locator('[data-testid=restore-colour]').first().click(); await s(300);
+check(await cols() === 1 && await p.locator('[data-testid=colour-item] .flat').evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && e.offsetWidth > 30), 'a colour without an image needs a clean swatch');
+await p.locator('[data-testid=colours-section]').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + 'admin-37-hidden-colours.png' });
 // Edit icon -> panel with everything
 await click('[data-testid="edit-marble/italian"]'); await s();
 check((await p.textContent('[data-testid=drawer] h2')) === 'Marble · Italian', 'Edit icon panel');

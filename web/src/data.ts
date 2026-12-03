@@ -34,7 +34,7 @@ export function buildData(catalogue: Catalogue, dataset: Dataset): StudioData {
       colours.set(c.id, c); // dataset wins
       libraryOf.set(c.id, p.id);
     }
-  for (const c of dataset.categories) for (const t of typesOf(c)) for (const v of t.variants) for (const k of v.palette) if (!colours.has(k.id)) colours.set(k.id, k);
+  for (const c of dataset.categories) for (const t of typesOf(c)) for (const v of t.variants) for (const k of [...v.palette, ...(v.archivedColours ?? [])]) if (!colours.has(k.id)) colours.set(k.id, k); // hidden ones too, so old links still work
   const types = new Map<string, DataType>();
   const categoryOfType = new Map<string, string>();
   for (const c of dataset.categories)
@@ -149,7 +149,9 @@ export function optionsFor(type: DataType, variantId?: string): { options: Varia
   const ids = new Set<string>();
   const options = list.flatMap((v) => groupOptions(type, v)).filter((o) => !ids.has(o.id) && !!ids.add(o.id));
   const seen = new Set<string>();
-  const colours = list.flatMap((v) => v.palette).filter((c) => !seen.has(c.id) && !!seen.add(c.id));
+  // a variant without colours of its own offers the type's
+  const own = list.flatMap((v) => v.palette);
+  const colours = (own.length ? own : type.variants.flatMap((v) => v.palette)).filter((c) => !seen.has(c.id) && !!seen.add(c.id));
   return { options, colours };
 }
 
@@ -163,7 +165,7 @@ export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string
   // a variant without its own image shows its first colour that has a real one
   const byColour = colour ? undefined : v.palette.find((c) => c.preview && !c.previewPlaceholder);
   if (byColour) return { src: previewSrc(byColour.preview), placeholder: false };
-  const c = colour ?? v.palette[0];
+  const c = colour ?? v.palette[0] ?? v.archivedColours?.[0];
   const { material, tiles } = materialFor(type.id, v.id, c, c && (libraryOf.get(c.id) ?? v.libraries?.[0]));
   return { src: swatchUrl({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${type.id}/${v.id}/${c?.id ?? ''}`, finish: groupOptions(type, v)[0]?.id, size }), placeholder: true };
 }

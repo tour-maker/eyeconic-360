@@ -98,7 +98,7 @@ def main(argv):
             item, rel, target = v, f'previews/{t["id"]}/{v["id"]}.webp', f'{cat["name"]} › {t["name"]} › {v["name"]} (variant image)'
             how = 'exact' if vhow == 'exact' else f'variant {vhow}'
             if kind == 'colour':
-                c, chow = find(v['palette'], IMAGE.sub('', parts[3]), allow_prefix=True)
+                c, chow = find(v['palette'] + v.get('archivedColours', []), IMAGE.sub('', parts[3]), allow_prefix=True)
                 if not c:
                     rows.append((path, 'UNMATCHED', f'colour "{IMAGE.sub("", parts[3])}" in {t["name"]} › {v["name"]}' + (' (ambiguous)' if chow else '') + f' (has: {", ".join(x["name"] for x in v["palette"])})'))
                     continue
@@ -108,7 +108,8 @@ def main(argv):
             rows.append((path, 'UNMATCHED', f'same target as {seen[rel]}'))
             continue
         seen[rel] = path
-        note = (' (archived type)' if t not in active else '') + (' · replaces approved image' if item.get('previewApproved') and item.get('preview') else '')
+        hid = kind == 'colour' and not any(k is item for k in v['palette'])
+        note = (' (hidden colour: shown again)' if hid else '') + (' (archived type)' if t not in active else '') + (' · replaces approved image' if item.get('previewApproved') and item.get('preview') else '')
         rows.append((path, 'match' if how == 'exact' else f'match ({how})', target + note))
         matched.append((read, rel, item))
 
@@ -123,6 +124,12 @@ def main(argv):
         return
     stamp = format(int(time.time()), 'x')
     for read, rel, c in matched:
+        for cat in d['categories']:  # an image brings a hidden colour back
+            for t in cat['types'] + cat.get('archived', []):
+                for v in t['variants']:
+                    if any(k is c for k in v.get('archivedColours', [])):
+                        v['archivedColours'] = [k for k in v['archivedColours'] if k is not c]
+                        v['palette'].append(c)
         save_webp(read(), rel)
         c['preview'] = f'{rel}?v={stamp}'
         c['previewApproved'] = True

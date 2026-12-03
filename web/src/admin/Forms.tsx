@@ -94,8 +94,8 @@ function FieldValues({ t, v, set }: { t: DataType; v: Variant; set(id: string, v
   );
 }
 
-interface RowProps { name: string; hex: string; thumb: React.ReactNode; tg: Target; busy: boolean; first: boolean; last: boolean; kind: string; setName(s: string): void; setHex(s: string): void; move(by: number): void; remove(): void; onPreview: FormProps['onPreview']; children?: React.ReactNode }
-function Row({ name, hex, thumb, tg, busy, first, last, kind, setName, setHex, move, remove, onPreview, children }: RowProps) {
+interface RowProps { name: string; hex: string; thumb: React.ReactNode; tg: Target; busy: boolean; first: boolean; last: boolean; kind: string; setName(s: string): void; setHex(s: string): void; move(by: number): void; remove(): void; hide?(): void; onPreview: FormProps['onPreview']; children?: React.ReactNode }
+function Row({ name, hex, thumb, tg, busy, first, last, kind, setName, setHex, move, remove, hide, onPreview, children }: RowProps) {
   return (
     <li className="colour-item" data-testid={`${kind}-item`}>
       <span className="colour-thumb">{thumb}</span>
@@ -108,6 +108,7 @@ function Row({ name, hex, thumb, tg, busy, first, last, kind, setName, setHex, m
           <input className="hex" defaultValue={hex} key={hex} aria-label="Hex" onBlur={(e) => { const h = e.target.value.trim().toUpperCase(); if (/^#[0-9A-F]{6}$/.test(h)) { if (h !== hex.toUpperCase()) setHex(h); } else e.target.value = hex; }} />
           <button className="link" disabled={busy} onClick={() => onPreview(tg, 'generate')}>{busy ? 'Working' : 'Generate'}</button>
           <button className="link" disabled={busy} onClick={() => onPreview(tg, 'upload')}>Replace</button>
+          {hide && <button className="link" onClick={hide} data-testid="hide-colour">Hide</button>}
         </div>
       </div>
       <div className="colour-order">
@@ -154,7 +155,7 @@ export function OptionsForm({ d, mutate, busy, onPreview, t, v }: FormProps & { 
 
 export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: FormProps & { t: DataType; v: Variant }) {
   const cat = findType(d, t.id)?.c.id;
-  const allIds = (x: Dataset) => new Set([...x.palettes.flatMap((p) => p.colours.map((c) => c.id)), ...everyType(x).flatMap((y) => y.variants.flatMap((w) => w.palette.map((c) => c.id)))]);
+  const allIds = (x: Dataset) => new Set([...x.palettes.flatMap((p) => p.colours.map((c) => c.id)), ...everyType(x).flatMap((y) => y.variants.flatMap((w) => [...w.palette, ...(w.archivedColours ?? [])].map((c) => c.id)))]);
   /** Colour ids are shared with the library and other variants; changing name or hex here gives it its own id first. */
   const editColour = (i: number, fn: (c: Colour) => void, fork = true) => mutate((x) => {
     const me = findVariant(x, t.id, v.id)!;
@@ -164,6 +165,13 @@ export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: For
   });
   const edit = (fn: (l: Colour[], x: Dataset) => void) => mutate((x) => fn(findVariant(x, t.id, v.id)!.palette, x));
   const have = new Set(v.palette.map((c) => c.id));
+  const hidden = v.archivedColours ?? [];
+  const restore = (ids: string[]) => mutate((x) => {
+    const w = findVariant(x, t.id, v.id)!;
+    const back = (w.archivedColours ?? []).filter((c) => ids.includes(c.id));
+    w.archivedColours = (w.archivedColours ?? []).filter((c) => !ids.includes(c.id));
+    w.palette.push(...back.filter((c) => !w.palette.some((k) => k.id === c.id)));
+  });
   return (
     <section data-testid="colours-section">
       <h3 data-testid="colours-title">Colours · {v.palette.length}</h3>
@@ -173,8 +181,9 @@ export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: For
           const pv = variantPreview(t, v, libraryOf, c, 128);
           const tg: Target = { kind: 'colour', t: t.id, v: v.id, c: c.id };
           return <Row key={`${c.id}-${i}`} kind="colour" name={c.name} hex={c.hex} tg={tg} busy={busy.has(targetKey(tg))} first={!i} last={i === v.palette.length - 1} onPreview={onPreview}
-            thumb={<><img src={pv.src} alt="" style={pv.placeholder ? undefined : cropImgStyle(cat, 1)} /><span className={`thumb-dot${statusTag(c) === 'Approved' ? ' ok' : statusTag(c) === 'Placeholder' ? '' : ' ai'}`} title={statusTag(c)} /></>}
-            setName={(s) => editColour(i, (y) => { y.name = s; })} setHex={(s) => editColour(i, (y) => { y.hex = s; })} move={(by) => edit((l) => swap(l, i, by))} remove={() => edit((l) => { l.splice(i, 1); })}>
+            thumb={<>{pv.placeholder ? <span className="flat" style={{ background: c.hex }} /> : <img src={pv.src} alt="" style={cropImgStyle(cat, 1)} />}<span className={`thumb-dot${statusTag(c) === 'Approved' ? ' ok' : statusTag(c) === 'Placeholder' ? '' : ' ai'}`} title={statusTag(c)} /></>}
+            setName={(s) => editColour(i, (y) => { y.name = s; })} setHex={(s) => editColour(i, (y) => { y.hex = s; })} move={(by) => edit((l) => swap(l, i, by))} remove={() => confirm(`Delete ${c.name} for good? Use Hide to keep it.`) && edit((l) => { l.splice(i, 1); })}
+            hide={() => mutate((x) => { const w = findVariant(x, t.id, v.id)!; (w.archivedColours ??= []).push(...w.palette.splice(i, 1)); })}>
             <details className="row-prompt"><summary data-testid="colour-prompt">AI prompt{c.prompt ? ' · own' : ''}</summary>
               <PromptEdit d={d} level="Colour" t={t} v={v} c={c} set={(s) => editColour(i, (y) => { if (s) y.prompt = s; else delete y.prompt; }, false)} />
             </details>
@@ -183,11 +192,19 @@ export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: For
       </ol>
       <div className="row">
         <button className="abtn small" onClick={() => edit((l, x) => { l.push({ id: unique(`${v.id}_colour`.replace(/-/g, '_'), allIds(x)), name: 'New colour', hex: '#B8AE9F', preview: '' }); })} data-testid="add-colour">Add colour</button>
-        <select className="small-select" value="" aria-label="Add from library" onChange={(e) => { const c = d.palettes.flatMap((p) => p.colours).find((k) => k.id === e.target.value); if (c) edit((l) => { l.push({ id: c.id, name: c.name, hex: c.hex, preview: '' }); }); }}>
+        <select className="small-select" value="" aria-label="Add from library" onChange={(e) => { const c = d.palettes.flatMap((p) => p.colours).find((k) => k.id === e.target.value); if (c && v.archivedColours?.some((k) => k.id === c.id)) restore([c.id]); else if (c) edit((l) => { l.push({ id: c.id, name: c.name, hex: c.hex, preview: '' }); }); }}>
           <option value="">Add from library…</option>
           {d.palettes.map((p) => <optgroup key={p.id} label={p.name}>{p.colours.filter((c) => !have.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
         </select>
       </div>
+      {!v.palette.length && <p className="hint">No colours of its own: visitors get the other {t.name.toLowerCase()} colours.</p>}
+      {hidden.length > 0 && (
+        <details className="hidden-colours" data-testid="hidden-colours">
+          <summary>Hidden · {hidden.length}</summary>
+          <button className="abtn small" onClick={() => restore(hidden.map((c) => c.id))} data-testid="restore-all">Restore all</button>
+          {hidden.map((c) => <div className="list-row" key={c.id}><span className="mini" style={{ background: c.hex }} /><span className="grow">{c.name}</span><button className="abtn small" onClick={() => restore([c.id])} data-testid="restore-colour">Restore</button></div>)}
+        </details>
+      )}
     </section>
   );
 }

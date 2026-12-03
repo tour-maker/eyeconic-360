@@ -61,7 +61,7 @@ await v.route('**/studio/catalogue/dataset.json*', async (route) => {
   const res = await route.fetch();
   const ds = await res.json();
   const carpet = ds.categories.flatMap((c) => c.types).find((t) => t.id === 'carpet');
-  carpet.variants[0].palette[0].preview = 'previews/marble/italian/statuario_white.webp';
+  carpet.variants.find((x) => x.palette.length).palette[0].preview = 'previews/marble/italian/statuario_white.webp';
   await route.fulfill({ response: res, json: ds });
 });
 await v.goto(BASE + '/living');

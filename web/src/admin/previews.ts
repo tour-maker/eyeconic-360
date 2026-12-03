@@ -61,7 +61,7 @@ function canvasWebp(c: HTMLCanvasElement) {
 export function placeholderWebp(d: Dataset, x: Target, libraryOf: (id: string) => string | undefined): string {
   const t = findAll(d, x.t)!.t;
   const v: Variant | undefined = x.kind === 'type' ? t.variants[0] : t.variants.find((y) => y.id === x.v);
-  const c: Colour | undefined = x.kind === 'colour' ? v?.palette.find((y) => y.id === x.c) : v?.palette[0];
+  const c: Colour | undefined = x.kind === 'colour' ? v?.palette.find((y) => y.id === x.c) : v?.palette[0] ?? v?.archivedColours?.[0];
   if (x.kind === 'option') {
     const o = v?.options[x.g]?.find((y) => y.id === x.o);
     return canvasWebp(drawSwatch({ material: x.g === 'fabric' ? 'fabric' : 'paint', hex: o?.hex ?? '#B8AE9F', seed: `${targetKey(x)}#${Date.now()}`, finish: o?.id, size: 512 }));

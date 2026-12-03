@@ -54,6 +54,13 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
     if (k.id === 'kitchen') { check(await p.locator('[data-testid=hotspot-rug-1]').count() === 0, `${name}: rug shown in kitchen`); await shot('5-kitchen'); }
     await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(400);
   }
+  // a variant without colours of its own still offers the type's; every swatch has a colour or an image
+  await tap('welcome-room-living-01'); await p.waitForSelector('[data-testid=composite]'); await s(900);
+  await p.click('[data-testid=hotspot-wall-1]'); await s(600); if (name !== 'desktop') { await p.click('[data-testid=sheet-handle]'); await s(500); }
+  await tap('variant-emulsion');
+  const sw = await p.$$eval('.swatches .chip', (e) => e.map((x) => { const c = getComputedStyle(x); return c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)'; }));
+  check(sw.length === 6 && sw.every(Boolean), `${name}: emulsion swatches ${sw}`);
+  await tap('variant-emulsion'); await p.keyboard.press('Escape'); await s(300); await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(400);
   // living room: Type -> Variant -> Finish -> Colour on the floor
   await tap('welcome-room-living-01'); await p.waitForSelector('[data-testid=composite]'); await s(900);
   await p.click('[data-testid=hotspot-floor-1]'); await s(700);

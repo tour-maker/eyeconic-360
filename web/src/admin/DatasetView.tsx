@@ -323,7 +323,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
                       <span className="stack" aria-hidden="true">
                         {v.palette.slice(0, 3).reverse().map((k, j) => <span key={k.id} style={{ background: k.hex, ['--i' as string]: 2 - j }} />)}
                       </span>
-                      <span className="colours-count" data-testid="colours-count">{t.optionGroup !== 'none' && `${groupName(d, t.optionGroup)} · ${groupOptions(t, v).length} · `}Colours · {v.palette.length}</span>
+                      <span className="colours-count" data-testid="colours-count">{t.optionGroup !== 'none' && `${groupName(d, t.optionGroup)} · ${groupOptions(t, v).length} · `}Colours · {v.palette.length}{v.archivedColours?.length ? <small> · {v.archivedColours.length} hidden</small> : null}</span>
                     </div>
                   ),
                 },

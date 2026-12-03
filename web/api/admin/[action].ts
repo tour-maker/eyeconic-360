@@ -187,7 +187,7 @@ function checkDataset(d: any) {
         checkFields(v.extraFields, `${t.name} · ${v.name}`, (t.fields ?? []).map((f: any) => f.id));
         for (const p of v.libraries ?? []) if (!paletteIds.has(p)) fail(`${t.name} · ${v.name} uses an unknown palette "${p}".`);
         const cids = new Set<string>();
-        for (const k of v.palette ?? []) {
+        for (const k of [...(v.palette ?? []), ...(v.archivedColours ?? [])]) {
           if (!k.id || !k.name) fail(`A colour of ${t.name} · ${v.name} has no name.`);
           if (!/^#[0-9a-fA-F]{6}$/.test(k.hex)) fail(`Colour "${k.name}" needs a hex like #A3AD95.`);
           if (cids.has(k.id)) fail(`${t.name} · ${v.name} lists the colour "${k.name}" twice.`);

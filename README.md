@@ -34,6 +34,7 @@ Kept on the visitor's device and sent to `/api/lead` (`web/api/lead.ts`), again 
 
 ## Dataset version 3
 `tools/migrate_dataset_v3.py` upgraded v2 (every value checked). Where this differs from the v2 notes below: `type.optionGroup` (finish / fabric / material / none) and `variant.options.{finish,fabric,material}` = [{id, name, hex, preview}] replace `variant.finishes`; `type.fields[]` are templates, `variant.fields{}` values, `variant.extraFields[]` belong to one variant; `dataset.prompt` -> `type.prompt` -> `variant.prompt` -> `colour.prompt` inherit; the old room-image prompt is `type.roomPrompt`.
+Hidden colours: `variant.archivedColours` (restore in the Material & colour panel; `tools/hide_colours.py` made them; importing an image for one shows it again). A variant without colours of its own offers the type's other colours.
 Tests that write data run in a throwaway copy: `tests/in-copy.sh admin-v3 admin` (`MOCK=1 tests/in-copy.sh admin-bulk`). Visitor flow: `node tests/flow.mjs`.
 
 ## Dataset

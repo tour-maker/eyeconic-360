@@ -49,6 +49,8 @@ export interface Variant {
   aliases?: string[];
   /** this variant's colours, in order */
   palette: Colour[];
+  /** hidden colours: kept, restorable in the admin, not offered to visitors */
+  archivedColours?: Colour[];
   /** library palettes the colours came from (paint, wood ...), used for "add from library" */
   libraries?: string[];
 }

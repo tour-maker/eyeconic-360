@@ -86,40 +86,29 @@ def lines_for(d, cat, types):
 
 def main():
     d = json.loads((CAT / 'dataset.json').read_text())
-    out, table, total, batch = [], [], [0, 0, 0], 0
-
-    def section(title, head, cols, first):
-        nonlocal batch
-        nt = sum(p.endswith('/_type.jpg') for p, _ in head)
-        if not head and not cols:
-            return
-        out.append(f'\n## {title}: {len(head) + len(cols)} missing\n')
-        for label, ls in (('Type and variant images', head), ('Colour images', cols)):
+    out, table, batch = [], [], 0
+    rows = [(cat, *lines_for(d, cat, cat['types'])) for cat in d['categories']]
+    hidden = sum(len(v.get('archivedColours', [])) for c in d['categories'] for t in c['types'] for v in t['variants'])
+    for cat, h, c in rows:
+        n = sum(p.endswith('/_type.jpg') for p, _ in h)
+        table.append((cat['name'], n, len(h) - n, len(c)))
+    total = [sum(r[i] for r in table) for i in (1, 2, 3)]
+    for part, (title, pick) in enumerate((('Type and variant images', 1), ('Colours on your lists', 2)), 1):
+        count = sum(len(r[pick]) for r in rows)
+        out.append(f'\n# Part {part}: {title} ({count})\n')
+        for r in rows:
+            ls, cn = r[pick], {'wall': 'Walls'}.get(r[0]['id'], r[0]['name'])
+            if ls:
+                out.append(f'\n## {cn}: {len(ls)}')
             for i in range(0, len(ls), BATCH):
                 batch += 1
-                part = ls[i:i + BATCH]
-                out.append(f'\n### Batch {batch} · {title} · {label}\n\n```text')
-                out.extend(f'{p} — {x[:1].upper() + x[1:]}' for p, x in part)
+                out.append(f'\n### Batch {batch} · {cn} · {title}\n\n```text')
+                out.extend(f'{p} — {x[:1].upper() + x[1:]}' for p, x in ls[i:i + BATCH])
                 out.append('```')
-        return nt, len(head) - nt, len(cols)
-
-    for cat in d['categories']:
-        h, c = lines_for(d, cat, cat['types'])
-        n = section({'wall': 'Walls'}.get(cat['id'], cat['name']), h, c, True) or (0, 0, 0)
-        table.append((cat['name'], *n))
-        total = [a + b for a, b in zip(total, n)]
-    active_batches = batch
-    arch = [0, 0, 0]
-    for cat in d['categories']:
-        h, c = lines_for(d, cat, cat.get('archived', []))
-        n = section(f'Archived (hidden) · {cat["name"]}', h, c, True)
-        if n:
-            arch = [a + b for a, b in zip(arch, n)]
     first = [
         '# Missing images', '',
-        f'**{sum(total)} images missing** ({total[0]} types, {total[1]} variants, {total[2]} colours) in {active_batches} batches. '
-        f'Another {sum(arch)} belong to archived (hidden) types; they are at the end and not in this total.', '',
-        'Do the "Type and variant images" batches first: they are the pictures visitors see before they pick a colour.', '',
+        f'**{sum(total)} images missing** ({total[0]} types, {total[1]} variants, {total[2]} colours) in {batch} batches. '
+        f'{hidden} hidden colours and the archived types are not counted.', '',
         '| Category | Types | Variants | Colours | Total |', '|---|---|---|---|---|',
         *[f'| {a} | {t} | {v} | {c} | {t + v + c} |' for a, t, v, c in table],
         f'| **Total** | **{total[0]}** | **{total[1]}** | **{total[2]}** | **{sum(total)}** |', '',
@@ -127,11 +116,11 @@ def main():
         '1. Paste this into ChatGPT once, then one batch at a time:', '', '```text',
         'Make one separate square image (1:1, at least 1024 px) for each line. The text before the dash is the file name and folder; the text after it is what to show.',
         'Style: ' + d['prompt'].replace('{type}, {variant}, {finish}, {colour}, ', '') + '. Keep the same room, camera angle and light for every image of one type. Show the colour accurately.',
-        'Then give me one zip with exactly these folders and file names.', '```', '',
+        'Check that every file holds the picture its name describes. Then give me one zip with exactly these folders and file names.', '```', '',
         '2. Put the zip in Downloads and ask for the import (dry run first). Then run `python3 tools/missing_images.py` to refresh this list.',
     ]
     (ROOT / 'MISSING-IMAGES.md').write_text('\n'.join(first + out) + '\n')
-    print(f'{sum(total)} missing: {total[0]} types, {total[1]} variants, {total[2]} colours, {active_batches} batches; archived {sum(arch)} ({arch})')
+    print(f'{sum(total)} missing: {total[0]} types, {total[1]} variants, {total[2]} colours, {batch} batches; {hidden} colours hidden')
     for r in table:
         print(r)
 

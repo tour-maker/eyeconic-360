@@ -100,7 +100,7 @@ async function checkLabels(page, label) {
   await p.click('[data-testid=hotspot-wall-1]'); await settle(p);
   await p.click('[data-testid=colour-sage]'); await p.click('[data-testid=surface-satin]'); await audit(p, 'desktop: wall sage satin');
   await p.click('[data-testid=hotspot-curtains-1]'); await settle(p);
-  await p.click('[data-testid=option-curtain-green-velvet]'); await p.click('[data-testid=colour-blush]'); await audit(p, 'desktop: curtains option + colour');
+  await p.click('[data-testid=option-curtain-green-velvet]'); await p.click('[data-testid=colour-charcoal]'); await audit(p, 'desktop: curtains option + colour');
   check((await p.locator('[data-testid=tab-custom]').count()) === 1, 'custom text');
   await p.click('[data-testid=room-bedroom-01]'); await p.waitForSelector('[data-testid=hotspot-bed-1]'); await roomReady(p);
   await p.click('[data-testid=hotspot-ac-1]'); await settle(p);
