@@ -27,14 +27,14 @@
       (function () {
         var slug = location.pathname.replace(/^\/+|\/+$/g, '');
         // welcome screen: just the first room card's thumbnail; a design link: that room's data and photo
-        var files = slug ? [['room.json', 'fetch'], ['photo.webp', 'image']] : [['thumb.webp', 'image']];
+        var files = slug ? [['room.json', 'fetch'], ['photo.webp', 'fetch']] : [['thumb.webp', 'image']];
         slug = slug || 'living';
         if (!/^[a-z]+$/.test(slug)) return;
         var base = '/studio/rooms/' + slug + '-01/';
         files.forEach(function (f) {
           var l = document.createElement('link');
           l.rel = 'preload'; l.href = base + f[0]; l.as = f[1];
-          if (f[1] === 'image') l.setAttribute('fetchpriority', 'high');
+          if (/webp$/.test(f[0])) l.setAttribute('fetchpriority', 'high');
           if (f[1] === 'fetch') l.crossOrigin = 'anonymous';
           document.head.appendChild(l);
         });

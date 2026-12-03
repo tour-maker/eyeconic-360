@@ -35,6 +35,8 @@ Kept on the visitor's device and sent to `/api/lead` (`web/api/lead.ts`), again 
 ## Offline (expo stand)
 `web/sw.template.js` becomes `dist/sw.js` at build (`offlineWorker` in vite.config.ts lists the visitor app's files). `web/src/offline.ts` stores dataset, rooms and approved previews after the first load, or at once with /admin > Prepare for offline (per browser and device). Pages open from the store; a new version downloads in the background and starts with the next visitor. /admin and /api are never cached. Leads wait on the device and retry every minute. Test: `node tests/offline.mjs` (switches its server off) or with the live URL (through a proxy it switches off).
 
+Slow or stuck downloads (`web/src/net.ts`): dropped after 10 s without data and retried up to 3 times; test `node tests/retry.mjs`.
+
 ## Dataset version 3
 `tools/migrate_dataset_v3.py` upgraded v2 (every value checked). Where this differs from the v2 notes below: `type.optionGroup` (finish / fabric / material / none) and `variant.options.{finish,fabric,material}` = [{id, name, hex, preview}] replace `variant.finishes`; `type.fields[]` are templates, `variant.fields{}` values, `variant.extraFields[]` belong to one variant; `dataset.prompt` -> `type.prompt` -> `variant.prompt` -> `colour.prompt` inherit; the old room-image prompt is `type.roomPrompt`.
 Hidden colours: `variant.archivedColours` (restore in the Material & colour panel; `tools/hide_colours.py` made them; importing an image for one shows it again). A variant without colours of its own offers the type's other colours.

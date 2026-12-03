@@ -1,5 +1,6 @@
 // Loader: reads catalogue + room files once and caches decoded pixels for the renderer.
 import { buildData, type StudioData } from './data';
+import { getBlob } from './net';
 import type { Catalogue, Dataset, Room, RoomObject } from './types';
 
 export const DATA = '/studio';
@@ -54,19 +55,24 @@ export function loadRoomJson(roomId: string): Promise<Room> {
 }
 
 async function json<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-  return res.json() as Promise<T>;
+  return JSON.parse(await (await getBlob(url)).text()) as T;
 }
 
-export function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Could not load image ${src}`));
-    img.src = src;
-  });
+/** keep = the picture's address is used again later (the room photo). */
+export async function loadImage(src: string, { keep = false, quiet = false } = {}): Promise<HTMLImageElement> {
+  const blob = await getBlob(src, quiet);
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.decoding = 'async';
+  try {
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error(`Could not load image ${src}`));
+      img.src = url;
+    });
+    await img.decode().catch(() => {});
+  } finally { if (!keep) setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  return img;
 }
 
 export function pixelsOf(img: CanvasImageSource, w: number, h: number, sx = 0, sy = 0): ImageData {
@@ -79,7 +85,10 @@ export function pixelsOf(img: CanvasImageSource, w: number, h: number, sx = 0, s
 }
 
 export function loadCatalogue(): Promise<Catalogue> {
-  catalogueCache ??= json<Catalogue>(`${DATA}/catalogue/catalogue.json`);
+  if (!catalogueCache) {
+    catalogueCache = json<Catalogue>(`${DATA}/catalogue/catalogue.json`);
+    catalogueCache.catch(() => { catalogueCache = null; });
+  }
   return catalogueCache;
 }
 
@@ -182,7 +191,7 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
     p = (async () => {
       const base = `${DATA}/rooms/${roomId}`;
       const room = await loadRoomJson(roomId);
-      const photo = await loadImage(`${base}/${room.photo}`);
+      const photo = await loadImage(`${base}/${room.photo}`, { keep: true });
       const [w, h] = room.size;
       const photoPixels = pixelsOf(photo, w, h);
       const masks = new Map<string, MaskData>();
@@ -193,7 +202,7 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
       baseCanvas.getContext('2d')!.putImageData(photoPixels, 0, 0);
       const assets: RoomAssets = { room, photo, photoPixels, base: baseCanvas, masks, patches: new Map() };
       // warm this room's option patches once the page is idle, so the first tap is instant
-      const warm = () => room.objects.forEach((o) => o.options.forEach((opt) => loadPatch(assets, opt.patch).catch(() => {})));
+      const warm = () => room.objects.forEach((o) => o.options.forEach((opt) => loadPatch(assets, opt.patch, true).catch(() => {})));
       const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => void) | undefined;
       setTimeout(() => (idle ? idle(warm, { timeout: 3000 }) : warm()), 1200);
       return assets;
@@ -204,10 +213,10 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
   return p;
 }
 
-export function loadPatch(assets: RoomAssets, patch: string): Promise<ImageData> {
+export function loadPatch(assets: RoomAssets, patch: string, quiet = false): Promise<ImageData> {
   let p = assets.patches.get(patch);
   if (!p) {
-    p = loadImage(`${DATA}/rooms/${assets.room.id}/${patch}`).then((img) => pixelsOf(img, img.naturalWidth, img.naturalHeight));
+    p = loadImage(`${DATA}/rooms/${assets.room.id}/${patch}`, { quiet }).then((img) => pixelsOf(img, img.naturalWidth, img.naturalHeight));
     assets.patches.set(patch, p);
     p.catch(() => assets.patches.delete(patch));
   }

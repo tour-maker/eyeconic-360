@@ -8,6 +8,7 @@ import { Stage, layerSpecs } from './components/Stage';
 import { describe, type StudioData } from './data';
 import { decodeDesign, encodeDesign } from './link';
 import { loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
+import { onRetry } from './net';
 import { composite } from './render/compositor';
 import { useStore } from './store';
 import type { Choice } from './types';
@@ -24,6 +25,9 @@ export function App() {
   const selectedId = useStore((s) => s.selectedId);
   const [assets, setAssets] = useState<RoomAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0); // bumped by Try again
+  const [retry, setRetry] = useState(0);
+  useEffect(() => onRetry(setRetry), []);
   // the welcome screen needs only the room list, so it shows before the catalogue and dataset arrive
   const [index, setIndex] = useState<{ id: string; name: string }[] | null>(null);
   const [isHome] = useState(() => location.pathname === '/' && !location.search);
@@ -34,6 +38,7 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (useStore.getState().data) return;
     const idx = loadRoomIndex();
     idx.then(setIndex).catch(() => {});
     Promise.all([loadStudioData(), idx])
@@ -42,7 +47,7 @@ export function App() {
         init(d, r, design.roomId, design.choices);
       })
       .catch((e) => setError(String(e.message ?? e)));
-  }, [init]);
+  }, [init, tries]);
 
   useEffect(() => {
     if (!roomId) return;
@@ -56,14 +61,14 @@ export function App() {
           setAssets(a);
           ((window as any).__agneya ??= {}).roomOpenMs = performance.now() - t0;
         })
-        .catch((e) => setError(String(e.message ?? e)));
+        .catch((e) => live && useStore.getState().screen === 'room' && setError(String(e.message ?? e)));
     if (screen === 'room') go();
     else {
       const t = window.setTimeout(go, 1500);
       return () => { live = false; window.clearTimeout(t); };
     }
     return () => { live = false; };
-  }, [roomId, screen]);
+  }, [roomId, screen, tries]);
 
   // the lead follows the design: saved a moment after each change
   const choices = useStore((s) => s.choices);
@@ -86,9 +91,18 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (error) return <div className="fatal">The studio could not open: {error}</div>;
+  if (error) return (
+    <div className="fatal" role="alert" data-testid="load-failed">
+      <div className="load-box">
+        <h2>Almost there</h2>
+        <p>{error} Your choices are safe.</p>
+        <button className="btn primary" onClick={() => { setError(null); setTries((n) => n + 1); }} data-testid="try-again">Try again</button>
+        {data && <button className="btn" onClick={() => { setError(null); useStore.getState().go(useStore.getState().lead ? 'rooms' : 'details'); }} data-testid="load-back">Back</button>}
+      </div>
+    </div>
+  );
   if (screen !== 'room' && (data || isHome) && (rooms.length || index)) return <><Flow rooms={rooms.length ? rooms : index!} /><Toast /></>;
-  if (!data) return <div className="app-loading" aria-busy="true" />;
+  if (!data) return <div className="app-loading" aria-busy="true"><Loading retry={retry} /></div>;
   const ready = assets && assets.room.id === roomId;
 
   return (
@@ -102,13 +116,24 @@ export function App() {
       ) : ready ? <CategoryBar room={assets.room} data={data} /> : <nav className="categories" />}
       <main className="main">
         <section className="stage-col">
-          {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><span>Opening room</span></div>}
+          {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><Loading retry={retry} /></div>}
           <Toolbar />
         </section>
         {ready ? <Panel assets={assets} data={data} /> : <aside className="panel" />}
       </main>
       {ready && <TakeHome assets={assets} data={data} />}
       <Toast />
+    </div>
+  );
+}
+
+/** "Loading…", with a kind word when the connection is slow and a file is being tried again. */
+function Loading({ retry }: { retry: number }) {
+  return (
+    <div className="load-box" role="status" data-testid="loading" data-retry={retry}>
+      <span className="load-dots" aria-hidden="true"><i /><i /><i /></span>
+      <span>Loading…</span>
+      {retry > 0 && <span className="meta">The connection is a little slow. Trying again ({retry} of 3).</span>}
     </div>
   );
 }

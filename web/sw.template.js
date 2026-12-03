@@ -43,7 +43,7 @@ async function data(req, ev) {
   }
   const hit = await c.match(req.url, { ignoreVary: true });
   // a versioned image (?v=) never changes; others are refreshed behind the scenes
-  const fresh = () => fetch(req.url).then(save);
+  const fresh = () => fetch(req).then(save);
   if (hit) { if (!new URL(req.url).search) ev.waitUntil(fresh().catch(() => {})); return hit; }
   return fresh();
 }
