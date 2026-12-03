@@ -20,7 +20,7 @@ export const CATEGORY_ICONS: Record<string, string> = {
 export function LineIcon({ name, size = 22 }: { name: string; size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <path d={CATEGORY_ICONS[name] ?? CATEGORY_ICONS.all} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={CATEGORY_ICONS[name] ?? CATEGORY_ICONS.all} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

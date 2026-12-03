@@ -6,6 +6,7 @@
 // Captures go to screenshots/<category>-contact/, then tools/contact_sheet.py <category> joins them.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
+import { adapt, prep } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
 const CAT = process.argv[3] ?? 'floor';
@@ -60,7 +61,7 @@ let m = 0;
 for (const t of cat.types) {
   const vs = t.variants.filter((v) => v.palette.some((c) => c.previewApproved));
   if (!vs.length) continue;
-  const v1 = await ctx.newPage();
+  const v1 = adapt(await ctx.newPage());
   await v1.setViewportSize({ width: 1440, height: 2800 }); // tall enough for the longest colour list
   v1.on('pageerror', (e) => problems.push(`visitor: ${e.message}`));
   await v1.route('**/studio/catalogue/dataset.json*', async (route) => {
@@ -77,12 +78,13 @@ for (const t of cat.types) {
   for (const v of vs) {
     await v1.click(`[data-testid=variant-${v.id}]`);
     await settle(v1, 600);
+    await prep(v1, 'colour-?');
     const chips = await v1.$$eval('.swatches .swatch', (els) => els.map((e) => ({ name: e.querySelector('.meta').textContent, style: e.querySelector('.chip').getAttribute('style') })));
     for (const c of v.palette.filter((x) => x.previewApproved)) {
       const chip = chips.find((x) => x.name === c.name);
       check(chip && chip.style.includes(`${c.id}.webp`), `visitor ${t.name} › ${v.name} › ${c.name}: ${chip?.style}`);
     }
-    const block = v1.locator('.block', { has: v1.locator('.swatches') });
+    const block = v1.locator('.step', { has: v1.locator('.swatches') });
     await block.scrollIntoViewIfNeeded();
     await settle(v1, 300);
     await block.screenshot({ path: `${OUT}visitor/${String(++m).padStart(2, '0')}-${t.id}--${v.id}.png` });

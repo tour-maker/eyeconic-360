@@ -63,7 +63,8 @@ async function checkLabels(page, label) {
   await roomReady(p);
   const t = await p.evaluate(() => window.__agneya.roomOpenMs);
   results.push({ step: 'desktop: room open after Start', renderMs: Math.round(t) });
-  check((await p.textContent('[data-testid=panel]')).includes('Tap a pin on the photo to start.'), 'empty state text missing');
+  check((await p.textContent('[data-testid=side-hint]')).includes('Tap a pin on the photo'), 'empty state text missing');
+  check(await p.locator('[data-testid=panel][data-open=true]').count() === 0, 'panel open before any tap');
   check(await p.locator('.pin-label').count() === 0, 'labels open before any hover');
   // hover shows the rising label
   await p.hover('[data-testid=hotspot-chandelier-1]'); await settle(p);
@@ -77,7 +78,8 @@ async function checkLabels(page, label) {
   const dimOpacity = await p.$eval('.pin.dim', (e) => getComputedStyle(e).opacity);
   check(Math.abs(Number(dimOpacity) - 0.2) < 0.01, `dim pins at opacity ${dimOpacity}`);
   results.push({ step: `category Furniture: ${bright.join(', ')} bright, others at ${dimOpacity}` });
-  await p.click('[data-testid=cat-all]'); await settle(p);
+  await p.keyboard.press('Escape'); await settle(p);
+  check(await p.locator('.pin.dim').count() === 0, 'Escape left pins dimmed');
   // keyboard: Tab to a pin, Enter selects it
   await p.focus('[data-testid=hotspot-ceiling-1]'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await settle(p);
   const kb = await p.evaluate(() => window.__agneya.store.getState().selectedId);

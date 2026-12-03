@@ -4,7 +4,7 @@
 //   node tests/offline.mjs https://...   the live site, through a proxy that is switched off
 import http from 'node:http'; import net from 'node:net'; import { readFileSync, existsSync, cpSync, mkdtempSync, writeFileSync, rmSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { details } from './flow-util.mjs';
+import { details, prep } from './flow-util.mjs';
 const LIVE = process.argv[2];
 const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'screenshots/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
@@ -39,7 +39,7 @@ async function visit(p, name, shots) { // the whole visit, with no internet
   const fails = []; p.on('requestfailed', (r) => { const u = new URL(r.url()); if (u.pathname !== '/api/lead' && u.pathname !== '/sw.js') fails.push(u.pathname); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   const t0 = Date.now(); await p.goto(BASE + '/'); await details(p); notes.push(`${name}: first screen ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  const tap = async (id) => { await p.locator(`[data-testid=${id}]`).first().evaluate((e) => e.click()); await s(p, 450); };
+  const tap = async (id) => { await prep(p, id); await p.locator(`[data-testid=${id}]`).first().evaluate((e) => e.click()); await s(p, 450); };
   await tap('how-demo'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(p, 900);
   for (const [room, obj] of [['kitchen-01', 'cabinets-1'], ['bedroom-01', 'bed-1'], ['living-01', 'sofa-1']]) {
     await tap(`welcome-room-${room}`); await p.waitForSelector(`[data-testid=hotspot-${obj}]`, { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
@@ -106,7 +106,7 @@ if (!LIVE) {
   const ctx = await b.newContext(); let p = await ctx.newPage(); await p.goto(BASE + '/'); await stored(p); await p.close();
   const idx = join(dist, 'index.html'); writeFileSync(idx, readFileSync(idx, 'utf8').replace('<title>', '<title>NEW ')); const sw = join(dist, 'sw.js'); writeFileSync(sw, readFileSync(sw, 'utf8').replace(/const VERSION = '\w+'/, "const VERSION = 'newversion'"));
   p = await ctx.newPage(); await p.goto(BASE + '/'); check(!(await p.title()).startsWith('NEW'), 'old version should open first'); await p.waitForFunction(() => window.__eyeUpdate, null, { timeout: 30000 });
-  await details(p); p.on('dialog', (d) => d.accept()); await p.click('[data-testid=how-demo]'); await p.click('[data-testid=welcome-room-living-01]'); await p.waitForSelector('[data-testid=composite]'); await s(p, 800); await p.click('[data-testid=tool-new]'); await p.waitForFunction(() => document.title.startsWith('NEW'), null, { timeout: 15000 });
+  await details(p); p.on('dialog', (d) => d.accept()); await p.click('[data-testid=how-demo]'); await p.click('[data-testid=welcome-room-living-01]'); await p.waitForSelector('[data-testid=composite]'); await s(p, 800); await prep(p, 'tool-new'); await p.click('[data-testid=tool-new]'); await p.waitForFunction(() => document.title.startsWith('NEW'), null, { timeout: 15000 });
   // a changed dataset arrives on the next load
   const f = join(dist, 'studio/catalogue/dataset.json'); writeFileSync(f, readFileSync(f, 'utf8').replace('"name": "Living room"', '"name": "Drawing room"')); await details(p); await p.reload(); await p.click('[data-testid=how-demo]'); await p.waitForFunction(() => document.body.textContent.includes('Drawing room'), null, { timeout: 15000 }); notes.push('new app version and new dataset picked up'); await ctx.close();
 }

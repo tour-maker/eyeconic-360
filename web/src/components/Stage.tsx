@@ -80,6 +80,11 @@ export function Stage({ assets, data }: Props) {
   const drawTool = useStore((s) => s.drawTool);
   const setDrawTool = useStore((s) => s.setDrawTool);
   const setDrawMode = useStore((s) => s.setDrawMode);
+  const setCompare = useStore((s) => s.setCompare);
+  const undoStep = useStore((s) => s.undoStep);
+  const canUndo = useStore((s) => s.undo.length > 0);
+  const changed = Object.keys(choices ?? {}).length > 0;
+  const [peek, setPeek] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [cur, setCur] = useState<Stroke | null>(null);
   const [brush, setBrush] = useState(36); // brush diameter on screen, px
@@ -100,6 +105,7 @@ export function Stage({ assets, data }: Props) {
       setFit({ scale, x: Math.round((r.width - W * scale) / 2), y: Math.round((r.height - H * scale) / 2) });
     };
     update();
+    setView((v) => (v.zoom > 1 ? v : { zoom: 1, px: 0, py: 0 }));
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
@@ -161,14 +167,30 @@ export function Stage({ assets, data }: Props) {
     return hits[0]?.id ?? null;
   };
 
-  // pointer: tap selects the object under the finger, drag pans when zoomed, wheel zooms
+  // pointer: tap selects the object under the finger, drag pans when zoomed, two fingers pinch-zoom, double tap resets
   const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean; id: number } | null>(null);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; cx: number; cy: number; zoom: number; px: number; py: number } | null>(null);
+  const lastTap = useRef({ t: 0, x: 0, y: 0 });
   const clampPan = (px: number, py: number, zoom: number) => ({
     px: Math.min(0, Math.max(fw - fw * zoom, px)),
     py: Math.min(0, Math.max(fh - fh * zoom, py)),
   });
+  const zoomAt = (zoom: number, cx: number, cy: number, from = view) => {
+    const z = Math.min(4, Math.max(1, zoom));
+    const k = z / from.zoom;
+    setView({ zoom: z, ...clampPan(cx - (cx - from.px) * k, cy - (cy - from.py) * k, z) });
+  };
+  const local = (e: { clientX: number; clientY: number }) => { const r = frameRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const onPointerDown = (e: React.PointerEvent) => {
     if (compare) return;
+    fingers.current.set(e.pointerId, local(e));
+    if (fingers.current.size === 2 && !cur) {
+      const [a, b] = [...fingers.current.values()];
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, zoom: view.zoom, px: view.px, py: view.py };
+      drag.current = null;
+      return;
+    }
     if (drawMode && drawTool === 'brush') {
       const [x, y] = toPhoto(e);
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -178,6 +200,17 @@ export function Stage({ assets, data }: Props) {
     drag.current = { x: e.clientX, y: e.clientY, px: view.px, py: view.py, moved: false, id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, local(e));
+    const pz = pinch.current;
+    if (pz && fingers.current.size >= 2) {
+      const [a, b] = [...fingers.current.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const z = Math.min(4, Math.max(1, pz.zoom * (d / pz.d)));
+      const k = z / pz.zoom;
+      setView({ zoom: z, ...clampPan(cx - (pz.cx - pz.px) * k, cy - (pz.cy - pz.py) * k, z) });
+      return;
+    }
     if (cur) {
       const [x, y] = toPhoto(e);
       const [lx, ly] = cur.points[cur.points.length - 1];
@@ -200,6 +233,12 @@ export function Stage({ assets, data }: Props) {
     setStrokes([]);
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    if (pinch.current) {
+      if (fingers.current.size < 2) pinch.current = null;
+      drag.current = null;
+      return;
+    }
     if (cur) {
       setStrokes((st) => [...st, cur]);
       setCur(null);
@@ -210,6 +249,14 @@ export function Stage({ assets, data }: Props) {
     if (!d || d.moved) return;
     const [x, y] = toPhoto(e);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
+    // double tap: zoomed in -> back to the whole photo; otherwise zoom in there
+    const t = performance.now(), here = local(e);
+    if (!drawMode && t - lastTap.current.t < 320 && Math.hypot(here.x - lastTap.current.x, here.y - lastTap.current.y) < 30) {
+      lastTap.current.t = 0;
+      if (view.zoom > 1) setView({ zoom: 1, px: 0, py: 0 }); else zoomAt(2.5, here.x, here.y);
+      return;
+    }
+    lastTap.current = { t, x: here.x, y: here.y };
     if (drawMode) {
       if (points.length >= 3) {
         const [fx, fy] = points[0];
@@ -221,12 +268,13 @@ export function Stage({ assets, data }: Props) {
     select(objectAt(x, y));
   };
   const onWheel = (e: React.WheelEvent) => {
-    const r = frameRef.current!.getBoundingClientRect();
-    const zoom = Math.min(4, Math.max(1, view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-    const cx = e.clientX - r.left, cy = e.clientY - r.top;
-    const k = zoom / view.zoom;
-    setView({ zoom, ...clampPan(cx - (cx - view.px) * k, cy - (cy - view.py) * k, zoom) });
+    const { x, y } = local(e);
+    zoomAt(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
   };
+  const onCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) pinch.current = null; drag.current = null; };
+  // before / after: a tap switches the slider on or off; holding shows the original until you let go
+  const hold = useRef<{ t: number; timer: number } | null>(null);
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   const selMask = selectedId
     ? assets.masks.get(selectedId) ?? (() => { const d = drawn.find((a) => a.id === selectedId); return d ? maskForDrawn(assets, d) : null; })()
@@ -241,6 +289,7 @@ export function Stage({ assets, data }: Props) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onCancel}
         onWheel={onWheel}
         // keyboard focus on a pin at the edge must never scroll the photo inside its frame
         onScroll={(e) => { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; }}
@@ -248,8 +297,8 @@ export function Stage({ assets, data }: Props) {
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="photo" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="photo fade-old" aria-hidden="true" />
-          {compare && (
-            <img src={assets.photo.src} className="photo before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - slider) * 100}% 0 0)` }} draggable={false} />
+          {(compare || peek) && (
+            <img src={assets.photo.src} className="photo before" alt="Original photo" style={{ clipPath: peek ? 'none' : `inset(0 ${(1 - slider) * 100}% 0 0)` }} draggable={false} data-testid={peek ? 'peek' : undefined} />
           )}
           {selMask && !compare && (
             <canvas
@@ -306,11 +355,31 @@ export function Stage({ assets, data }: Props) {
             />
           </div>
         )}
-        {view.zoom > 1 && (
-          <button className="pill reset-zoom" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={() => setView({ zoom: 1, px: 0, py: 0 })}>
-            Fit photo
-          </button>
+        {!drawMode && (
+          <div className="photo-tools" onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onWheel={stop}>
+            <button className={`tool glass${compare ? ' active' : ''}${peek ? ' holding' : ''}`} disabled={!changed} aria-pressed={compare} data-testid="tool-compare"
+              aria-label="Before and after. Hold to see the original"
+              onPointerDown={(e) => { e.stopPropagation(); if (!changed) return; hold.current = { t: performance.now(), timer: window.setTimeout(() => setPeek(true), 280) }; }}
+              onPointerUp={(e) => { e.stopPropagation(); const h = hold.current; hold.current = null; if (!h) return; window.clearTimeout(h.timer); if (peek) setPeek(false); }}
+              onPointerLeave={() => { if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } setPeek(false); }}
+              onClick={(e) => { if (e.detail === 0 || !peek) setCompare(!compare); }}
+              onContextMenu={(e) => e.preventDefault()}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v18M5 6h4v12H5zM15 6h4v12h-4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <button className="tool glass" onClick={undoStep} disabled={!canUndo} aria-label="Undo" data-testid="tool-undo">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <button className="tool glass" onClick={() => setDrawMode(true)} aria-label="Draw around something" data-testid="tool-draw">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20l4-1L18.5 8.5a2.1 2.1 0 00-3-3L5 16l-1 4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            {view.zoom > 1 && (
+              <button className="tool glass" onClick={() => setView({ zoom: 1, px: 0, py: 0 })} aria-label="Whole photo" data-testid="reset-zoom">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            )}
+          </div>
         )}
+        {peek && <span className="peek-label glass" aria-hidden="true">Original</span>}
       </div>
       {drawMode && (
         <div className="draw-help" data-testid="draw-help">
@@ -412,7 +481,7 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
             <span className="pin-dot">
               {choices?.[o.id] && (
                 <span className="pin-tick" aria-hidden="true">
-                  <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
               )}
             </span>

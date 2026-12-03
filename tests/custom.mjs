@@ -2,7 +2,7 @@
 // change, compare, save and share; pixels outside drawn areas must not change.
 // Usage: ../.venv-ai/bin/python tests/make_fixtures.py && node tests/custom.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, prep } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
 const OUT = new URL('../screenshots/', import.meta.url).pathname;
@@ -19,12 +19,14 @@ async function audit(p, label) {
   check(a.outsideChanged === 0, `${label}: ${a.outsideChanged} pixels changed outside`);
   check(a.insideChanged > 0, `${label}: nothing changed inside`);
 }
-/** Scroll a panel control to the middle of the panel, then tap it (the half-height sheet is short on phones). */
+/** Scroll a panel control to the top of the panel, then tap it (the half-height sheet is short on phones). */
 async function pick(p, id) {
-  const c = await p.$eval(`[data-testid=${id}]`, (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await prep(p, id);
+  const c = await p.$eval(`[data-testid=${id}]`, (e) => { e.scrollIntoView({ block: 'start' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await settle(p, 150);
   await p.mouse.click(c.x, c.y); // a real tap at the swatch's place on screen
   await settle(p, 100);
+  await prep(p, id); // choosing moves on to the next step; go back to check it
   check(await p.$eval(`[data-testid=${id}]`, (e) => e.getAttribute('aria-pressed') === 'true'), `${id} not selected`);
 }
 /** Screen point for a fraction of the photo. */
@@ -104,7 +106,7 @@ for (const [name, opts] of [
   await pick(p, 'colour-emerald_velvet'); await pick(p, 'surface-matt'); await audit(p, `${name}: own photo, sofa brush, emerald + matt`);
   await p.$eval('.panel-body', (e) => e.scrollTo(0, 0)); await settle(p, 200);
   await p.screenshot({ path: OUT + `${name}-8-own-drawn.png` });
-  const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || scrollY > 0 || document.querySelector('.app').scrollTop > 0);
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || scrollY > 0 || document.querySelector('.studio').scrollTop > 0);
   check(!wide, `${name}: the page moved or got wider than the screen`);
   await p.evaluate(() => window.__agneya.store.getState().select(null)); await settle(p);
   await p.click('[data-testid=tool-compare]'); await settle(p, 500);

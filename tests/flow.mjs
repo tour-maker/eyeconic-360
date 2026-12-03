@@ -1,7 +1,7 @@
 // Whole visitor flow at 1440 and 390 px: details (checked) -> how -> room -> design -> take home, Back, dots, lead data.
 //   node tests/flow.mjs [baseUrl]   (leads are answered in the test, nothing is sent)
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, prep } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../screenshots/', import.meta.url).pathname;
 const problems = [], notes = [];
@@ -18,9 +18,9 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   const s = (ms = 500) => p.waitForTimeout(ms);
   const shot = (n) => p.screenshot({ path: `${OUT}flow-${name}-${n}.png` });
-  const step = async (n) => check(await p.locator(`[data-testid=progress][data-step="${n}"]`).count() >= 1, `${name}: dots not at step ${n}`);
+  const step = async (n) => { const inMenu = n === 4 && await p.locator('[data-testid=island]').count(); if (inMenu) { await p.click('[data-testid=island]'); await s(350); } check(await p.locator(`[data-testid=progress][data-step="${n}"]`).count() >= 1, `${name}: dots not at step ${n}`); if (inMenu) { await p.keyboard.press('Escape'); await s(300); if (await p.locator('.island-menu').count()) { await p.click('[data-testid=island]'); await s(300); } } };
   const wide = async (w) => check(await p.evaluate(() => { const w = document.querySelector('.welcome'); return w.scrollWidth <= w.clientWidth + 1 && [...w.querySelectorAll('*')].every((e) => e.getBoundingClientRect().right <= innerWidth + 1); }), `${name}: ${w} is wider than the screen`);
-  const tap = async (id) => { const l = p.locator(`[data-testid=${id}]`).first(); await l.scrollIntoViewIfNeeded(); await s(150); const r = await l.boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await s(350); };
+  const tap = async (id) => { await prep(p, id); const l = p.locator(`[data-testid=${id}]`).first(); await l.scrollIntoViewIfNeeded(); await s(150); const r = await l.boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await s(350); };
   await p.goto(BASE + '/'); await p.waitForSelector('[data-testid=details-form]'); await s(700);
   await step(1); await wide('details'); await shot('1-details');
   // nothing valid yet: cannot continue
@@ -46,7 +46,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   // each room shows only its categories
   for (const k of ds.roomKinds.filter((x) => x.room)) {
     await tap(`welcome-room-${k.room}`); await p.waitForSelector('[data-testid=composite]'); await s(900); await step(4);
-    const cats = await p.$$eval('.categories .cat', (e) => e.map((x) => x.dataset.testid.slice(4)).filter((x) => x !== 'all'));
+    const cats = await p.$$eval('.dock .dock-item', (e) => e.map((x) => x.dataset.testid.slice(4)));
     check(JSON.stringify([...cats].sort()) === JSON.stringify([...k.categories].sort()), `${name}: ${k.name} categories ${cats}`);
     const pins = await p.locator('.pin').count();
     notes.push(`${name} ${k.name}: ${cats.join(', ')}; ${pins} pins`);
@@ -57,7 +57,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   // a variant without colours of its own still offers the type's; every swatch has a colour or an image
   await tap('welcome-room-living-01'); await p.waitForSelector('[data-testid=composite]'); await s(900);
   await p.click('[data-testid=hotspot-wall-1]'); await s(600); if (name !== 'desktop') { await p.click('[data-testid=sheet-handle]'); await s(500); }
-  await tap('variant-emulsion');
+  await tap('variant-emulsion'); await prep(p, 'colour-');
   const sw = await p.$$eval('.swatches .chip', (e) => e.map((x) => { const c = getComputedStyle(x); return c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)'; }));
   check(sw.length === 6 && sw.every(Boolean), `${name}: emulsion swatches ${sw}`);
   await tap('variant-emulsion'); await p.keyboard.press('Escape'); await s(300); await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(400);
@@ -75,6 +75,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   await p.keyboard.press('Escape'); await s(400);
   await p.click('[data-testid=hotspot-sofa-1]'); await s(600);
   if (name !== 'desktop') { await p.click('[data-testid=sheet-handle]'); await s(500); }
+  await prep(p, 'variant-2-seater');
   const spec = await p.textContent('[data-testid=variant-2-seater] [data-testid=specs]');
   check(spec.includes('Seats') && spec.includes('150 × 90 × 80 cm') && !spec.includes('85,000'), `${name}: option card fields "${spec}"`);
   await tap('surface-velvet');

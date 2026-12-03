@@ -56,7 +56,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) void
 window.setInterval(() => { if (deviceLeads().some((l) => !l.sent)) void sendPending(); }, 60_000);
 
 /** "Sofa: L-shape · Velvet · Navy velvet" for every change in every room. */
-export async function summarise(choices: Record<string, Record<string, Choice>>, rooms: { id: string; name: string }[], data: StudioData): Promise<{ room: string; choices: string[] }> {
+export async function summarise(choices: Record<string, Record<string, Choice>>, rooms: { id: string; name: string }[], data: StudioData, requests: Record<string, string[]> = {}): Promise<{ room: string; choices: string[] }> {
   const out: string[] = [], names: string[] = [];
   for (const [roomId, list] of Object.entries(choices)) {
     if (!Object.keys(list).length) continue;
@@ -64,6 +64,11 @@ export async function summarise(choices: Record<string, Record<string, Choice>>,
     names.push(name);
     const json = await loadRoomJson(roomId).catch(() => null);
     for (const [oid, c] of Object.entries(list)) out.push(`${name} › ${json?.objects.find((o) => o.id === oid)?.label ?? 'Drawn area'}: ${describe(c, data, data.typeOf(roomId, oid)?.id)}`.slice(0, 400));
+  }
+  for (const [roomId, list] of Object.entries(requests)) {
+    const name = rooms.find((r) => r.id === roomId)?.name ?? roomId;
+    if (list.length && !names.includes(name)) names.push(name);
+    for (const r of list) out.push(`${name} › Request: ${r}`.slice(0, 400));
   }
   return { room: names.join(', '), choices: out.slice(0, 60) };
 }

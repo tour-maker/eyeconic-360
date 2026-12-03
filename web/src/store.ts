@@ -17,6 +17,8 @@ export interface Stroke { r: number; points: [number, number][] }
 export interface DrawnArea { id: string; label: string; polygon?: [number, number][]; strokes?: Stroke[] }
 export type DrawTool = 'outline' | 'brush';
 
+export type Step4 = 'type' | 'variant' | 'finish' | 'colour';
+
 interface Step { roomId: string; objectId: string; before: Choice | undefined; after: Choice | undefined; label: string }
 
 /** details -> how to start -> choose a room -> design (take home is a sheet over it) */
@@ -29,6 +31,16 @@ interface State {
   selectedId: string | null;
   /** category filter for the hotspots (null = all) */
   category: string | null;
+  /** a category whose objects are being chosen from (panel open, no object yet) */
+  chooser: string | null;
+  /** panel step per object, so rotating or reopening keeps the place */
+  steps: Record<string, Step4>;
+  /** room-wide requests typed in the prompt box (saved with the lead until AI is connected) */
+  requests: Record<string, string[]>;
+  /** the last change, for the island ("Floor -> Marble · Indian") */
+  lastChange: { roomId: string; objectId: string; at: number } | null;
+  /** bottom sheet height */
+  snap: 'peek' | 'half' | 'full';
   theme: Theme;
   /** welcome screen first; a design link opens straight into its room */
   screen: Screen;
@@ -57,6 +69,11 @@ interface State {
   setRoom(id: string): void;
   select(id: string | null): void;
   setCategory(id: string | null): void;
+  setChooser(id: string | null): void;
+  setSnap(s: 'peek' | 'half' | 'full'): void;
+  setStep(objectId: string, step: Step4): void;
+  addRequest(text: string): void;
+  removeRequest(i: number): void;
   setTheme(t: Theme): void;
   setChoice(objectId: string, choice: Choice | undefined, label: string): void;
   undoStep(): void;
@@ -82,6 +99,11 @@ export const useStore = create<State>((set, get) => ({
   roomId: '',
   selectedId: null,
   category: null,
+  chooser: null,
+  steps: {},
+  requests: {},
+  lastChange: null,
+  snap: 'half',
   theme: initialTheme(),
   screen: loadLead() ? 'how' : 'details',
   lead: loadLead(),
@@ -109,15 +131,20 @@ export const useStore = create<State>((set, get) => ({
       ready: true,
       screen: roomId || s.screen === 'room' ? 'room' : s.screen,
     })),
-  start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null }),
+  start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null, chooser: null }),
   go: (screen) => set({ screen, selectedId: null, takeHome: false, compare: false, drawMode: false }),
   setLead: (lead) => {
     saveLead(lead);
     set({ lead, screen: 'how', visitorId: lead.id });
   },
-  setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
-  select: (id) => set({ selectedId: id, drawMode: false }),
+  setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
+  select: (id) => set({ selectedId: id, drawMode: false, ...(id ? { snap: 'half' as const } : { chooser: null, category: null }) }),
+  setSnap: (snap) => set({ snap }),
   setCategory: (id) => set({ category: id, selectedId: null }),
+  setChooser: (id) => set({ chooser: id, selectedId: null, category: id, drawMode: false, snap: 'half' }),
+  setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
+  addRequest: (text) => set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })),
+  removeRequest: (i) => set((s) => ({ requests: { ...s.requests, [s.roomId]: (s.requests[s.roomId] ?? []).filter((_, j) => j !== i) } })),
   setTheme: (theme) => {
     localStorage.setItem('theme', theme);
     set({ theme });
@@ -133,6 +160,7 @@ export const useStore = create<State>((set, get) => ({
       undo: [...undo, { roomId, objectId, before, after: choice, label }].slice(-200),
       redo: [],
       log: { ...log, [roomId]: [...(log[roomId] ?? []), label] },
+      lastChange: { roomId, objectId, at: Date.now() },
     });
   },
   undoStep: () => {
@@ -142,7 +170,7 @@ export const useStore = create<State>((set, get) => ({
     const room = { ...(choices[step.roomId] ?? {}) };
     if (step.before) room[step.objectId] = step.before;
     else delete room[step.objectId];
-    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId });
+    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId, lastChange: { roomId: step.roomId, objectId: step.objectId, at: Date.now() } });
   },
   redoStep: () => {
     const { undo, redo, choices } = get();
@@ -188,6 +216,10 @@ export const useStore = create<State>((set, get) => ({
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
       category: null,
+      chooser: null,
+      steps: {},
+      requests: {},
+      lastChange: null,
       choices: {},
       drawn: {},
       undo: [],

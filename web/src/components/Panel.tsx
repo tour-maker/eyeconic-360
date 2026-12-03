@@ -1,12 +1,13 @@
-// Object panel: name and current choice, then 3 ready options, Type, Finish and Colour.
-// Right column on desktop, right drawer on tablets in landscape, bottom sheet with a drag handle on
-// tablets in portrait and phones.
-import { useEffect, useRef, useState } from 'react';
+// Object panel, step by step: Type -> Variant -> Finish / Fabric / Material -> Colour, with picture tiles at every step.
+// Desktop: in the right column. Tablet: right drawer in landscape, bottom sheet in portrait. Phone: bottom sheet
+// (peek / half / full). It stays mounted, so rotating keeps the open object, the step and the scroll.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { describe, fieldText, fieldsOf, groupName, optionsFor, previewSrc, readyOptions, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
-import { useStore } from '../store';
-import type { Choice, DataType, Palette, RoomObject, Variant } from '../types';
+import { useStore, type Step4 } from '../store';
+import type { Choice, Colour, DataType, RoomObject, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
+import { LineIcon } from './CategoryBar';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -47,8 +48,7 @@ function OptionThumb({ assets, obj, patch }: { assets: RoomAssets; obj: RoomObje
 export type Snap = 'peek' | 'half' | 'full';
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-/** Drag handle for the bottom sheet (peek / half / full). Drag up or down to move one step; a tap steps up, then back.
- *  Taps are handled on click (which lands on the handle itself), so the sheet moving can't pass the tap on to a card. */
+/** Drag handle for the bottom sheet. Drag up or down one step; a tap steps up, then back. */
 function SheetHandle({ snap, setSnap, onClose }: { snap: Snap; setSnap(s: Snap): void; onClose(): void }) {
   const start = useRef<number | null>(null);
   const dragged = useRef(false);
@@ -78,218 +78,231 @@ function SheetHandle({ snap, setSnap, onClose }: { snap: Snap; setSnap(s: Snap):
   );
 }
 
+const Check = () => (
+  <span className="tile-check" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  </span>
+);
+
+/** Picture tile: full image, name on a glass label, a thin red ring and a check when chosen. */
+function Tile({ active, onClick, testid, label, className = '', image, under }: { active: boolean; onClick(): void; testid: string; label: string; className?: string; image: ReactNode; under?: ReactNode }) {
+  return (
+    <button className={`tile ${className}${active ? ' active' : ''}`} aria-pressed={active} onClick={onClick} data-testid={testid}>
+      <span className="tile-img">{image}<span className="tile-label card-name">{label}</span>{active && <Check />}</span>
+      {under}
+    </button>
+  );
+}
+
 export function Panel({ assets, data }: Props) {
   const room = { ...assets.room, objects: data.objectsOf(assets.room) };
-  const [tab, setTab] = useState<'options' | 'custom'>('options');
   const selectedId = useStore((s) => s.selectedId);
+  const chooser = useStore((s) => s.chooser);
   const select = useStore((s) => s.select);
-  const setChoice = useStore((s) => s.setChoice);
   const roomChoices = useStore((s) => s.choices[room.id]);
   const drawnAll = useStore((s) => s.drawn[room.id]);
-  const category = useStore((s) => s.category);
   const choices = roomChoices ?? {};
   const drawn = drawnAll ?? [];
-  const [snap, setSnap] = useState<Snap>('half');
-  useEffect(() => { setSnap('half'); setTab('options'); }, [selectedId]);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [selectedId]);
-
   const obj = room.objects.find((o) => o.id === selectedId);
   const area = drawn.find((d) => d.id === selectedId);
-  const current: Choice = (selectedId && choices[selectedId]) || {};
+  const open = !!(obj || area || chooser);
+  const snap = useStore((s) => s.snap);
+  const setSnap = useStore((s) => s.setSnap);
+
   const handle = <SheetHandle snap={snap} setSnap={setSnap} onClose={() => select(null)} />;
+  let body: ReactNode = null;
+  if (obj || area) body = <Steps key={(obj?.id ?? area!.id)} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} current={(selectedId && choices[selectedId]) || {}} />;
+  else if (chooser) body = <Chooser data={data} roomId={room.id} objects={room.objects.filter((o) => data.categoryOf(room.id, o.id)?.id === chooser)} choices={choices} catId={chooser} />;
 
-  if (!obj && !area) {
-    const n = room.objects.length;
-    const custom = room.id === 'custom';
-    return (
-      <aside className="panel" data-testid="panel" data-state="empty" data-snap={snap}>
-        {handle}
-        <div className="panel-head fade" key="empty">
-          <p className="eyebrow">{custom ? 'Your own image' : `${n} objects to change`}</p>
-          <h2>{room.name}</h2>
-          <p className="meta">{custom ? 'Draw around anything to change it.' : 'Tap a pin on the photo to start.'}</p>
-          {custom && (
-            <>
-              <button className="btn primary panel-cta" onClick={() => useStore.getState().setDrawMode(true)} data-testid="panel-start-drawing">Start drawing</button>
-              <p className="meta">Your file stays on this device.</p>
-            </>
-          )}
-        </div>
-        <div className="panel-body" ref={bodyRef}>
-          <ul className="object-list">
-            {room.objects.map((o) => {
-              const dim = !!category && data.categoryOf(room.id, o.id)?.id !== category;
-              return (
-                <li key={o.id} className={dim ? 'dim' : ''}>
-                  <button onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''}>
-                    <span className="dot-mini" />
-                    <span className="name">{o.label}</span>
-                    <span className="meta">{describe(choices[o.id], data, data.typeOf(room.id, o.id)?.id)}</span>
-                  </button>
-                </li>
-              );
-            })}
-            {drawn.map((d) => (
-              <li key={d.id}>
-                <button onClick={() => select(d.id)} className={choices[d.id] ? 'changed' : ''}>
-                  <span className="dot-mini" />
-                  <span className="name">{d.label}</span>
-                  <span className="meta">{describe(choices[d.id], data)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-    );
-  }
+  return (
+    <aside className="panel glass" data-testid="panel" data-open={open} data-state={obj || area ? 'object' : chooser ? 'chooser' : 'empty'} data-snap={snap} aria-hidden={!open} ref={(el) => { if (el) el.toggleAttribute('inert', !open); }}>
+      {handle}
+      {body}
+    </aside>
+  );
+}
 
-  const id = (obj?.id ?? area?.id)!;
-  const label = obj?.label ?? area!.label;
+/** A category with more than one object: which one? */
+function Chooser({ data, roomId, objects, choices, catId }: { data: StudioData; roomId: string; objects: RoomObject[]; choices: Record<string, Choice>; catId: string }) {
+  const select = useStore((s) => s.select);
+  const cat = data.dataset.categories.find((c) => c.id === catId);
+  return (
+    <div className="panel-inner fade" key={catId}>
+      <header className="panel-head">
+        <p className="eyebrow">{objects.length} in this room</p>
+        <h2>{cat?.name ?? 'Choose'}</h2>
+        <button className="icon-btn close" onClick={() => select(null)} aria-label="Close"><X /></button>
+      </header>
+      <div className="panel-body">
+        <ul className="object-list">
+          {objects.map((o) => (
+            <li key={o.id}>
+              <button onClick={() => select(o.id)} className={choices[o.id] ? 'changed' : ''} data-testid={`choose-${o.id}`}>
+                <span className="obj-icon"><LineIcon name={cat?.icon ?? 'all'} size={18} /></span>
+                <span className="name">{o.label}</span>
+                <span className="meta">{describe(choices[o.id], data, data.typeOf(roomId, o.id)?.id)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+const X = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>;
+
+function Steps({ assets, data, obj, areaId, areaLabel, current }: { assets: RoomAssets; data: StudioData; obj?: RoomObject; areaId?: string; areaLabel?: string; current: Choice }) {
+  const room = assets.room;
+  const id = (obj?.id ?? areaId)!;
+  const select = useStore((s) => s.select);
+  const setChoice = useStore((s) => s.setChoice);
+  const setStep = useStore((s) => s.setStep);
+  const saved = useStore((s) => s.steps[id]);
+  const [tab, setTab] = useState<'options' | 'custom'>('options');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Rotating the device resizes the sheet; keep the list where the visitor left it.
+  useEffect(() => {
+    const el = bodyRef.current; if (!el) return;
+    let last = el.scrollTop; let resizing = 0;
+    const onScroll = () => { if (!resizing) last = el.scrollTop; };
+    const onResize = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { el.scrollTop = last; resizing = 0; }, 120); };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
+    return () => { el.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); window.clearTimeout(resizing); };
+  }, []);
+
   const own = obj ? data.typeOf(room.id, obj.id) : undefined;
   const types = obj ? data.typesFor(room.id, obj.id) : [];
   const type = data.types.get(current.type ?? '') ?? own;
   const crop = type && data.categoryOfType.get(type.id);
   const cat = obj ? data.categoryOf(room.id, obj.id) : undefined;
-  const options = obj ? readyOptions(obj) : [];
+  const looks = obj ? readyOptions(obj) : [];
   const offered = type ? optionsFor(type, current.variant) : null;
-  const surfaces = offered?.options ?? (data.dataset.optionGroups.find((g) => g.id === 'finish')?.options ?? []);
-  const group = type ? groupName(data.dataset, type.optionGroup) : 'Finish';
-  const palettes: Palette[] = offered
-    ? [{ id: type!.id, name: type!.name, colours: offered.colours }]
-    : (['paint', 'wood', 'stone', 'fabric', 'metal'].map((p) => data.dataset.palettes.find((x) => x.id === p)).filter(Boolean) as Palette[]);
+  const libFinish = data.dataset.optionGroups.find((g) => g.id === 'finish')?.options ?? [];
+  const surfaces: VariantOption[] = offered ? offered.options : libFinish.map((o) => ({ id: o.id, name: o.name, hex: o.hex }));
+  const group = type ? groupName(data.dataset, type.optionGroup) || 'Finish' : 'Finish';
+  const colours: Colour[] = offered ? offered.colours : ['paint', 'wood', 'stone', 'fabric', 'metal'].flatMap((p) => data.dataset.palettes.find((x) => x.id === p)?.colours ?? []);
 
-  const update = (next: Choice, what: string) => setChoice(id, next, `${id}:${what}`);
-  const toggle = <K extends keyof Choice>(key: K, value: string) =>
-    update({ ...current, [key]: current[key] === value ? undefined : value }, value);
+  const steps: { id: Step4; name: string; done: boolean }[] = [];
+  if (type) steps.push({ id: 'type', name: 'Type', done: !!(current.type || current.product) });
+  if (type && type.variants.length) steps.push({ id: 'variant', name: 'Variant', done: !!current.variant });
+  if (surfaces.length && type?.optionGroup !== 'none') steps.push({ id: 'finish', name: group, done: !!current.surface });
+  steps.push({ id: 'colour', name: 'Colour', done: !!current.colour });
+  const step = steps.find((s) => s.id === saved)?.id ?? steps[0].id;
+  const at = steps.findIndex((s) => s.id === step);
+  const go = (s: Step4) => { setStep(id, s); bodyRef.current?.scrollTo({ top: 0 }); };
+  const next = () => at < steps.length - 1 && go(steps[at + 1].id);
+
+  const update = (c: Choice, what: string) => setChoice(id, c, `${id}:${what}`);
+  /** choose (and move on), or tap again to undo the choice */
+  const choose = <K extends keyof Choice>(key: K, value: string, extra: Partial<Choice> = {}) => {
+    const off = current[key] === value;
+    update({ ...current, ...extra, [key]: off ? undefined : value }, value);
+    if (!off) next();
+  };
 
   return (
-    <aside className="panel" data-testid="panel" data-state="object" data-snap={snap}>
-      {handle}
-      <div className="panel-head fade" key={id}>
-        <button className="icon-btn close" onClick={() => select(null)} aria-label="Close">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-        </button>
+    <div className="panel-inner fade" key={id}>
+      <header className="panel-head">
         <p className="eyebrow">{type ? (cat?.name === type.name ? type.name : `${cat?.name} · ${type.name}`) : 'Drawn area'}</p>
-        <h2>{label}</h2>
+        <h2>{obj?.label ?? areaLabel}</h2>
         <p className="meta now" data-testid="current-choice">{describe(current, data, own?.id)}</p>
-      </div>
-      <div className="panel-body fade" key={`${id}-body`} ref={bodyRef}>
+        <button className="icon-btn close" onClick={() => select(null)} aria-label="Close"><X /></button>
         <div className="seg tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'options'} className={tab === 'options' ? 'active' : ''} onClick={() => setTab('options')} data-testid="tab-options">Our options</button>
           <button role="tab" aria-selected={tab === 'custom'} className={tab === 'custom' ? 'active' : ''} onClick={() => setTab('custom')} data-testid="tab-custom">Custom</button>
         </div>
+        {tab === 'options' && (
+          <nav className="stepbar" aria-label="Steps">
+            {steps.map((s, i) => (
+              <button key={s.id} className={`${s.id === step ? 'now' : ''}${s.done ? ' done' : ''}`} aria-current={s.id === step ? 'step' : undefined} onClick={() => go(s.id)} data-testid={`step-${s.id}`}>
+                <span className="n">{s.done ? <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}</span>{s.name}
+              </button>
+            ))}
+          </nav>
+        )}
+      </header>
+      <div className="panel-body" ref={bodyRef} data-step={step}>
         {tab === 'custom' && <CustomTab key={id} current={current} update={update} />}
-        {tab === 'options' && <>
-        {obj && (
-          <section className="block">
-            <h3 className="eyebrow">Ready options</h3>
-            {options.length ? (
-              <div className="cards">
-                {options.map((opt) => {
-                  const p = data.catalogue.products.find((x) => x.id === opt.product);
-                  if (!p) return null;
-                  const active = current.product === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      className={`card${active ? ' active' : ''}`}
-                      onClick={() => update({ ...current, product: active ? undefined : p.id, colour: undefined }, p.id)}
-                      data-testid={`option-${p.id}`}
-                      aria-pressed={active}
-                    >
-                      <OptionThumb assets={assets} obj={obj} patch={opt.patch} />
-                      <span className="card-text">
-                        <span className="card-name">{p.name}</span>
-                        <span className="meta">{p.size} · {data.colours.get(p.finish)?.name}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="meta">Our team is preparing options for this.</p>
+        {tab === 'options' && step === 'type' && type && (
+          <div className="step fade" key="type">
+            {obj && looks.length > 0 && (
+              <section className="block">
+                <h3 className="eyebrow">Ready-made looks</h3>
+                <div className="looks">
+                  {looks.map((opt) => {
+                    const p = data.catalogue.products.find((x) => x.id === opt.product);
+                    if (!p) return null;
+                    const active = current.product === p.id;
+                    return <Tile key={p.id} className="card look" active={active} testid={`option-${p.id}`} label={p.name} onClick={() => update({ ...current, product: active ? undefined : p.id, colour: undefined }, p.id)}
+                      image={<OptionThumb assets={assets} obj={obj} patch={opt.patch} />} under={<span className="meta tile-sub">{p.size} · {data.colours.get(p.finish)?.name}</span>} />;
+                  })}
+                </div>
+              </section>
             )}
-          </section>
-        )}
-        {type && (
-          <section className="block">
-            <h3 className="eyebrow">Type</h3>
-            {types.length > 1 ? (
-              <div className="type-chips" role="group" aria-label="Type">
+            <section className="block">
+              <h3 className="eyebrow">Type</h3>
+              <div className="tiles">
                 {types.map((t) => (
-                  <button key={t.id} className={`type-chip${t.id === type.id ? ' active' : ''}`} aria-pressed={t.id === type.id} data-testid={`type-${t.id}`}
-                    onClick={() => t.id !== type.id && update({ ...current, type: t.id === own!.id ? undefined : t.id, variant: undefined, surface: undefined, colour: undefined }, `type-${t.id}`)}>
-                    <Preview {...typePreview(t, data.libraryOf, 120)} category={data.categoryOfType.get(t.id)} /><span>{t.name}</span>
-                  </button>
+                  <Tile key={t.id} className="type-chip" active={t.id === type.id && (types.length === 1 || !!current.type || t.id === own?.id)} testid={`type-${t.id}`} label={t.name}
+                    onClick={() => { if (t.id !== type.id) update({ ...current, type: t.id === own!.id ? undefined : t.id, variant: undefined, surface: undefined, colour: undefined }, `type-${t.id}`); next(); }}
+                    image={<Preview {...typePreview(t, data.libraryOf, 240)} category={data.categoryOfType.get(t.id)} />} />
                 ))}
               </div>
-            ) : (
-              <div className="type-head" data-testid="type-head">
-                <Preview {...typePreview(type, data.libraryOf, 160)} category={crop} />
-                <span><span className="card-name">{type.name}</span><span className="meta">{type.variants.length} {type.variants.length === 1 ? 'variant' : 'variants'}</span></span>
-              </div>
-            )}
-          </section>
+            </section>
+          </div>
         )}
-        {type && type.variants.length > 0 && (
-          <section className="block">
-            <h3 className="eyebrow">Variant</h3>
-            <div className="variant-tiles" role="group" aria-label="Variant">
+        {tab === 'options' && step === 'variant' && type && (
+          <div className="step fade" key="variant">
+            <div className="tiles variant-tiles" role="group" aria-label="Variant">
               {type.variants.map((v) => (
-                <button key={v.id} className={`variant-tile${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
-                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} category={crop} />
-                  <span className="card-name">{v.name}</span>
-                  <span className="meta">{v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec}</span>
-                  <Specs type={type} v={v} />
-                </button>
+                <Tile key={v.id} className="variant-tile" active={current.variant === v.id} testid={`variant-${v.id}`} label={v.name} onClick={() => choose('variant', v.id)}
+                  image={<Preview {...variantPreview(type, v, data.libraryOf, undefined, 240)} category={crop} />}
+                  under={<><span className="meta tile-sub">{v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec}</span><Specs type={type} v={v} /></>} />
               ))}
             </div>
-            <p className="meta note">The photo shows your finish and colour. Type and variant are saved with your design.</p>
-          </section>
+            <p className="meta note">The photo shows finish and colour. Type and variant are saved with your design.</p>
+          </div>
         )}
-        {surfaces.length > 0 && (
-          <section className="block">
-            <h3 className="eyebrow">{group}</h3>
-            <div className="chips" role="group" aria-label={group}>
+        {tab === 'options' && step === 'finish' && (
+          <div className="step fade" key="finish">
+            <div className="tiles" role="group" aria-label={group}>
               {surfaces.map((f) => (
-                <button key={f.id} className={`chip-btn${current.surface === f.id ? ' active' : ''}`} aria-pressed={current.surface === f.id} onClick={() => toggle('surface', f.id)} data-testid={`surface-${f.id}`}>
-                  {f.name}
+                <Tile key={f.id} className="finish-tile" active={current.surface === f.id} testid={`surface-${f.id}`} label={f.name} onClick={() => choose('surface', f.id)}
+                  image={f.preview && !f.previewPlaceholder ? <span className="flat" style={cropBackground(previewSrc(f.preview), crop, 1, f.hex)} /> : <span className={`flat sheen-${f.id}`} style={{ backgroundColor: f.hex }} />} />
+              ))}
+            </div>
+          </div>
+        )}
+        {tab === 'options' && step === 'colour' && (
+          <div className="step fade" key="colour">
+            {current.product && <p className="meta note">Colours apply to your chosen look.</p>}
+            <div className="swatches">
+              {colours.map((c) => (
+                <button key={c.id} className={`swatch tile${current.colour === c.id ? ' active' : ''}`} onClick={() => choose('colour', c.id)} data-testid={`colour-${c.id}`} aria-pressed={current.colour === c.id}>
+                  <span className="tile-img">
+                    <span className="chip" style={c.preview && !c.previewPlaceholder ? cropBackground(previewSrc(c.preview), crop, 1, c.hex) : { background: c.hex }} />
+                    <span className="tile-label meta">{c.name}</span>
+                    {current.colour === c.id && <Check />}
+                  </span>
                 </button>
               ))}
             </div>
-          </section>
-        )}
-        <section className="block">
-          <h3 className="eyebrow">Colour</h3>
-          {current.product && <p className="meta note">Colours apply to your chosen option.</p>}
-          {palettes.map((p) => (
-            <div key={p.id} className="palette">
-              {palettes.length > 1 && <p className="meta palette-name">{p.name}</p>}
-              <div className="swatches">
-                {p.colours.map((c) => (
-                  <button key={c.id} className={`swatch${current.colour === c.id ? ' active' : ''}`} onClick={() => toggle('colour', c.id)} data-testid={`colour-${c.id}`} aria-pressed={current.colour === c.id}>
-                    <span className="chip" style={c.preview && !c.previewPlaceholder ? cropBackground(previewSrc(c.preview), crop, 1, c.hex) : { background: c.hex }} />
-                    <span className="meta">{c.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
-        </>}
-        {choices[id] && (
-          <div className="row-actions">
-            <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Show original</button>
           </div>
         )}
       </div>
-    </aside>
+      <footer className="panel-foot">
+        {Object.keys(current).length > 0 ? <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Original</button> : <span />}
+        <span className="foot-end">
+          <button className="pill" onClick={() => (tab === 'options' && at > 0 ? go(steps[at - 1].id) : select(null))} data-testid="step-back">Back</button>
+          <button className="pill primary" onClick={() => select(null)} data-testid="panel-done">Done</button>
+        </span>
+      </footer>
+    </div>
   );
 }
 
-/** Square preview image; drawn placeholders carry a small mark. */
 /** Square preview; real images show the part that matters for the category, drawn placeholders carry a small mark. */
 function Preview({ src, placeholder, category }: { src: string; placeholder: boolean; category?: string }) {
   return (

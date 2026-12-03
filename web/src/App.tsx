@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { CategoryBar } from './components/CategoryBar';
+import { Dock, Island, PromptBox, Selection, swatchOf } from './components/Studio';
 import { BackButton, Dots, Flow } from './components/Flow';
 import { keepLead, saveLead, sendPending, summarise } from './lead';
 import { Panel } from './components/Panel';
@@ -11,7 +11,6 @@ import { loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets,
 import { onRetry } from './net';
 import { composite } from './render/compositor';
 import { useStore } from './store';
-import type { Choice } from './types';
 
 export const BRAND = '360Eye';
 
@@ -23,6 +22,11 @@ export function App() {
   const theme = useStore((s) => s.theme);
   const screen = useStore((s) => s.screen);
   const selectedId = useStore((s) => s.selectedId);
+  const chooser = useStore((s) => s.chooser);
+  const snap = useStore((s) => s.snap);
+  const go = useStore((s) => s.go);
+  const lead = useStore((s) => s.lead);
+  const panelOpen = !!(selectedId || chooser);
   const [assets, setAssets] = useState<RoomAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0); // bumped by Try again
@@ -72,11 +76,12 @@ export function App() {
 
   // the lead follows the design: saved a moment after each change
   const choices = useStore((s) => s.choices);
+  const requests = useStore((s) => s.requests);
   useEffect(() => { void sendPending(); }, []);
   useEffect(() => {
     const t = window.setTimeout(() => void updateLead(), 1500);
     return () => window.clearTimeout(t);
-  }, [choices]);
+  }, [choices, requests]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -104,23 +109,24 @@ export function App() {
   if (screen !== 'room' && (data || isHome) && (rooms.length || index)) return <><Flow rooms={rooms.length ? rooms : index!} /><Toast /></>;
   if (!data) return <div className="app-loading" aria-busy="true"><Loading retry={retry} /></div>;
   const ready = assets && assets.room.id === roomId;
+  const custom = roomId === 'custom';
 
+  const ambient = ready ? (assets.room.id === 'custom' ? assets.photo.src : `/studio/rooms/${assets.room.id}/thumb.webp`) : '';
   return (
-    <div className={`app${selectedId ? ' has-selection' : ''}`}>
-      <TopBar rooms={rooms} />
-      {ready && assets.room.id === 'custom' ? (
-        <div className="categories custom-bar" data-testid="custom-bar">
-          <span className="eyebrow">{assets.room.name}</span>
-          <span className="meta">Draw around anything to change it. Your file stays on this device.</span>
-        </div>
-      ) : ready ? <CategoryBar room={assets.room} data={data} /> : <nav className="categories" />}
-      <main className="main">
-        <section className="stage-col">
-          {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><Loading retry={retry} /></div>}
-          <Toolbar />
-        </section>
-        {ready ? <Panel assets={assets} data={data} /> : <aside className="panel" />}
-      </main>
+    <div className={`studio${panelOpen ? ' panel-open' : ''}${custom ? ' is-custom' : ''}`} data-snap={snap} data-testid="studio">
+      {ambient && <div className="ambient" style={{ backgroundImage: `url("${ambient}")` }} aria-hidden="true" />}
+      <div className="fab-back glass"><BackButton onClick={() => go(lead ? (roomId === 'custom' ? 'how' : 'rooms') : 'details')} /></div>
+      <Island assets={ready ? assets : null} data={data} rooms={rooms} />
+      <section className="stage-col">
+        {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><Loading retry={retry} /></div>}
+      </section>
+      <aside className="side" data-testid="side">
+        <PromptBox />
+        {ready && <Selection assets={assets} data={data} />}
+        {ready && <Dock assets={assets} data={data} />}
+        {ready && custom && <p className="meta custom-note" data-testid="custom-bar">Draw around anything to change it. Your file stays on this device.</p>}
+      </aside>
+      {ready && <Panel assets={assets} data={data} />}
       {ready && <TakeHome assets={assets} data={data} />}
       <Toast />
     </div>
@@ -152,60 +158,6 @@ async function updateLead() {
   }
 }
 
-function Logo({ size = 28 }: { size?: number }) {
-  return <img src="/brand/360eye-logo.svg" alt="" width={Math.round(size * 0.69)} height={size} />;
-}
-
-function TopBar({ rooms }: { rooms: { id: string; name: string }[] }) {
-  const roomId = useStore((s) => s.roomId);
-  const setRoom = useStore((s) => s.setRoom);
-  const go = useStore((s) => s.go);
-  const lead = useStore((s) => s.lead);
-  const choices = useStore((s) => s.choices);
-  const theme = useStore((s) => s.theme);
-  const setTheme = useStore((s) => s.setTheme);
-  const setTakeHome = useStore((s) => s.setTakeHome);
-  return (
-    <header className="topbar">
-      <div className="top-start">
-        <BackButton onClick={() => go(lead ? (roomId === 'custom' ? 'how' : 'rooms') : 'details')} />
-        <span className="brand"><Logo size={30} /><span className="brand-name">{BRAND}</span></span>
-        <Dots step={4} />
-      </div>
-      <nav className="rooms" aria-label="Rooms">
-        {rooms.map((r) => {
-          const n = Object.keys(choices[r.id] ?? {}).length;
-          return (
-            <button key={r.id} className={r.id === roomId ? 'active' : ''} aria-current={r.id === roomId} onClick={() => setRoom(r.id)} data-testid={`room-${r.id}`}>
-              {r.name}
-              {n > 0 && <span className="count" aria-label={`${n} changes`}>{n}</span>}
-            </button>
-          );
-        })}
-      </nav>
-      <div className="topbar-end">
-        <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} data-testid="theme">
-          <Icon d={theme === 'dark' ? ICONS.sun : ICONS.moon} />
-        </button>
-        <button className="share-btn" onClick={() => setTakeHome(true)} data-testid="top-share">
-          <Icon d={ICONS.share} /><span>Share</span>
-        </button>
-      </div>
-    </header>
-  );
-}
-
-const ICONS = {
-  draw: 'M4 20l4-1L18.5 8.5a2.1 2.1 0 00-3-3L5 16l-1 4z',
-  compare: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
-  undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 010 12',
-  save: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14',
-  new: 'M12 5v14M5 12h14',
-  share: 'M12 15V3m0 0L8 7m4-4l4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7',
-  sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 100-8 4 4 0 000 8z',
-  moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',
-};
-
 export function Icon({ d, size = 20 }: { d: string; size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
@@ -214,53 +166,24 @@ export function Icon({ d, size = 20 }: { d: string; size?: number }) {
   );
 }
 
-function Toolbar() {
-  const s = useStore();
-  const changed = Object.keys(s.choices[s.roomId] ?? {}).length > 0;
-  return (
-    <div className="toolbar" role="toolbar" aria-label="Tools">
-      <button className={s.drawMode ? 'active' : ''} aria-pressed={s.drawMode} onClick={() => s.setDrawMode(!s.drawMode)} data-testid="tool-draw">
-        <Icon d={ICONS.draw} /><span>Draw</span>
-      </button>
-      <button className={s.compare ? 'active' : ''} aria-pressed={s.compare} onClick={() => s.setCompare(!s.compare)} disabled={!changed} data-testid="tool-compare">
-        <Icon d={ICONS.compare} /><span>Compare</span>
-      </button>
-      <button onClick={s.undoStep} disabled={!s.undo.length} data-testid="tool-undo">
-        <Icon d={ICONS.undo} /><span>Undo</span>
-      </button>
-      <button onClick={() => s.setTakeHome(true)} data-testid="tool-save">
-        <Icon d={ICONS.save} /><span>Take home</span>
-      </button>
-      <button
-        onClick={async () => {
-          if (Object.keys(s.choices).length && !window.confirm('Start fresh for a new visitor? This clears all choices.')) return;
-          await updateLead();
-          s.newVisitor();
-          setCustomAssets(null);
-          // a newer version arrived while the last visitor was here: start the next one on it
-          if ((window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate) return location.replace('/');
-          s.notify('Ready for the next visitor');
-        }}
-        data-testid="tool-new"
-      >
-        <Icon d={ICONS.new} /><span>New visitor</span>
-      </button>
-    </div>
-  );
+/** New visitor (from the island menu): clears everything after a confirm. */
+async function newVisitor() {
+  const s = useStore.getState();
+  if (Object.keys(s.choices).length && !window.confirm('Start fresh for a new visitor? This clears all choices.')) return;
+  await updateLead();
+  s.newVisitor();
+  setCustomAssets(null);
+  // a newer version arrived while the last visitor was here: start the next one on it
+  if ((window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate) return location.replace('/');
+  s.notify('Ready for the next visitor');
 }
+window.addEventListener('eye:new-visitor', () => void newVisitor());
 
 function QrCode({ text }: { text: string }) {
   const qr = qrcode(0, 'M');
   qr.addData(text);
   qr.make();
   return <div className="qr" role="img" aria-label="QR code of your design link" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
-}
-
-/** Swatch colour for a choice in the take-home list: the chosen colour, else the option's own finish. */
-function swatchOf(c: Choice, data: StudioData) {
-  if (c.colour) return data.colours.get(c.colour)?.hex;
-  if (c.product) return data.colours.get(data.catalogue.products.find((p) => p.id === c.product)?.finish ?? '')?.hex;
-  return undefined;
 }
 
 function TakeHome({ assets, data }: { assets: RoomAssets; data: StudioData }) {

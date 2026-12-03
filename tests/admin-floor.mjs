@@ -3,6 +3,7 @@
 // Needs the dev server (npm run dev). Usage: node tests/admin-floor.mjs [baseUrl]
 import { readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
+import { adapt, prep } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
 const OUT = ROOT + 'screenshots/';
@@ -54,16 +55,17 @@ const d = await p.evaluate(async () => (await (await fetch('/api/admin/dataset')
 const r = await p.evaluate(async (ds) => (await fetch('/api/admin/preview-commit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: [], dataset: ds, message: 'check' }) })).status, d);
 check(r === 200 || r === 503, `dataset failed the server check (${r})`); // 503 = read-only live site
 // visitor: the bedroom/living floors are carpet; check the kitchen tile previews through the panel
-const v = await ctx.newPage();
+const v = adapt(await ctx.newPage());
 await v.goto(BASE + '/living');
 await v.waitForSelector('[data-testid=composite]');
 await settle(v, 1000);
 await v.click('[data-testid=hotspot-floor-1]');
 await settle(v, 700);
+await prep(v, 'variant-?');
 const tiles = await v.$$eval('.variant-tile', (els) => els.map((e) => `${e.querySelector('.card-name').textContent}:${e.querySelector('.preview').classList.contains('placeholder') ? 'placeholder' : 'image'}`));
 console.log('visitor carpet tiles:', tiles.join(' | '));
 check(tiles.filter((t) => t.endsWith(':image')).length === 4, 'visitor should show 4 carpet images (Runner has none yet)');
-await v.$eval('.variant-tiles', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
+await v.$eval('.variant-tiles', (e) => e.closest('.step').scrollIntoView({ block: 'start' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-14-visitor-carpet-previews.png' });
 await browser.close();
