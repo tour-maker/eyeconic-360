@@ -18,14 +18,14 @@ for (const [size, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
       const msg = p.waitForFunction(() => Number(document.querySelector('[data-testid=loading]')?.dataset.retry) > 0, null, { timeout: 15000 }).then(() => true, () => false);
       check(await msg, `${name}: no friendly message`);
       const text = await p.textContent('[data-testid=loading]').catch(() => ''); if (text) check(/Loading…/.test(text) && /of 3/.test(text), `${name}: text "${text}"`);
-      if (file === 'photo.webp' && stuck === 3) await p.screenshot({ path: OUT + `retry-${size}-loading.png` });
+      if (file === 'photo.webp' && stuck === 3) await p.screenshot({ path: OUT + `retry-${size}-loading.png`, timeout: 8000 }).catch(() => {});
       await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }); check(Math.max(0, ...Object.values(n)) > stuck, `${name}: block had no effect`); await p.waitForFunction(() => window.__agneya?.audit); await p.waitForTimeout(900);
       const a = await p.evaluate(() => window.__agneya.audit()); check(a.outsideChanged === 0 && a.insideChanged > 0, `${name}: ${JSON.stringify(a)}`);
       check(await p.locator('[data-testid=loading]').count() === 0, `${name}: message still there`);
     } else {
       await p.waitForSelector('[data-testid=load-failed]', { timeout: 40000 });
       const c = Math.max(...Object.values(n)); check(c >= 4 && c <= 5, `${name}: asked ${c} times (1 + 3 retries, plus the early preload)`);
-      await p.waitForTimeout(700); await p.screenshot({ path: OUT + `retry-${size}-failed.png` });
+      await p.waitForTimeout(700); await p.screenshot({ path: OUT + `retry-${size}-failed.png`, timeout: 8000 }).catch(() => notes.push(`${name}: no screenshot`));
       block = false; await p.click('[data-testid=try-again]'); await p.waitForSelector('[data-testid=composite]', { timeout: 30000 });
       check(await p.evaluate(() => window.__agneya.store.getState().choices['living-01']?.['sofa-1']?.product) === 'sofa-emerald-velvet', `${name}: design lost after Try again`);
       notes.push(`${name}: gave up after ${c} requests, Try again worked`);
