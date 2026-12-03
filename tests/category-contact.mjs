@@ -1,13 +1,17 @@
-// Floor contact sheets (dev server: npm run dev). Changes no data.
-//  - admin: the Colours side panel of every Floor variant that has imported colour previews
-//  - visitor: the colour swatches of each Floor variant. The demo rooms have no marble / tile / wood / granite
-//    floor, so the served objectMap is patched in the browser only: the living-room floor uses each Floor type in turn.
-// Element screenshots go to screenshots/floor-contact/, then tools/contact_sheet.py joins them.
+// Contact sheets for one category (dev server: npm run dev). Changes no data.
+//   node tests/category-contact.mjs [baseUrl] [categoryId: floor | wall]
+//  - admin: the Colours side panel of every variant that has approved colour previews
+//  - visitor: the colour swatches of each such variant. The served objectMap is patched in the browser only, so the
+//    living-room floor / wall uses each type in turn.
+// Captures go to screenshots/<category>-contact/, then tools/contact_sheet.py <category> joins them.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
-const OUT = ROOT + 'screenshots/floor-contact/';
+const CAT = process.argv[3] ?? 'floor';
+const OBJECT = { floor: 'floor-1', wall: 'wall-1' }[CAT];
+if (!OBJECT) throw new Error(`No demo-room object for category ${CAT}`);
+const OUT = ROOT + `screenshots/${CAT}-contact/`;
 mkdirSync(OUT + 'admin', { recursive: true });
 mkdirSync(OUT + 'visitor', { recursive: true });
 const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
@@ -16,8 +20,8 @@ const notes = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
 const settle = (p, ms = 500) => p.waitForTimeout(ms);
 const d = JSON.parse(readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'));
-const floor = d.categories.find((c) => c.id === 'floor');
-const withImages = floor.types.flatMap((t) => t.variants.filter((v) => v.palette.some((c) => c.previewApproved)).map((v) => ({ t, v })));
+const cat = d.categories.find((c) => c.id === CAT);
+const withImages = cat.types.flatMap((t) => t.variants.filter((v) => v.palette.some((c) => c.previewApproved)).map((v) => ({ t, v })));
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -53,7 +57,7 @@ notes.push(`admin: ${n} Colours panels`);
 
 // ---- visitor
 let m = 0;
-for (const t of floor.types) {
+for (const t of cat.types) {
   const vs = t.variants.filter((v) => v.palette.some((c) => c.previewApproved));
   if (!vs.length) continue;
   const v1 = await ctx.newPage();
@@ -61,13 +65,13 @@ for (const t of floor.types) {
   await v1.route('**/studio/catalogue/dataset.json*', async (route) => {
     const res = await route.fetch();
     const ds = await res.json();
-    ds.objectMap['living-01']['floor-1'] = t.id;
+    ds.objectMap['living-01'][OBJECT] = t.id;
     await route.fulfill({ response: res, json: ds });
   });
   await v1.goto(BASE + '/living');
   await v1.waitForSelector('[data-testid=composite]');
   await settle(v1, 900);
-  await v1.click('[data-testid=hotspot-floor-1]');
+  await v1.click(`[data-testid=hotspot-${OBJECT}]`);
   await settle(v1, 600);
   for (const v of vs) {
     await v1.click(`[data-testid=variant-${v.id}]`);
@@ -86,7 +90,8 @@ for (const t of floor.types) {
   }
   await v1.close();
 }
+check(n > 0 && m === n, `${n} admin panels, ${m} visitor sections`);
 notes.push(`visitor: ${m} swatch sections`);
 await browser.close();
 for (const x of notes) console.log('·', x);
-if (problems.length) { console.log('Problems:\n- ' + problems.join('\n- ')); process.exitCode = 1; } else console.log('All Floor contact checks passed');
+if (problems.length) { console.log('Problems:\n- ' + problems.join('\n- ')); process.exitCode = 1; } else console.log(`All ${cat.name} contact checks passed`);

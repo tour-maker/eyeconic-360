@@ -1,0 +1,21 @@
+FILE                                         RESULT                          TARGET / REASON
+Walls/Paint/Matt/sage.jpg                    match                           Wall › Paint › Matt › Sage
+Walls/Paint/Matt/terracotta.jpg              match                           Wall › Paint › Matt › Terracotta
+Walls/Paint/Matt/warm-white.jpg              match                           Wall › Paint › Matt › Warm white
+Walls/Paint/Satin/charcoal.jpg               match                           Wall › Paint › Satin › Charcoal
+Walls/Paint/Satin/greige.jpg                 match                           Wall › Paint › Satin › Greige
+Walls/Paint/Satin/powder-blue.jpg            match                           Wall › Paint › Satin › Powder blue
+Walls/Panelling/Fluted/natural-oak.jpg       match                           Wall › Panelling › Fluted › Natural oak
+Walls/Panelling/Fluted/walnut.jpg            match                           Wall › Panelling › Fluted › Walnut
+Walls/Panelling/Moulded/beige.jpg            match                           Wall › Panelling › Moulded › Beige
+Walls/Panelling/Moulded/white.jpg            match                           Wall › Panelling › Moulded › White
+Walls/Texture-paint/Limewash/clay.jpg        match                           Wall › Texture paint › Limewash › Clay
+Walls/Texture-paint/Limewash/ivory.jpg       match                           Wall › Texture paint › Limewash › Ivory
+Walls/Texture-paint/Limewash/stone-grey.jpg  match                           Wall › Texture paint › Limewash › Stone grey
+Walls/Wallpaper/Botanical/beige.jpg          match                           Wall › Wallpaper › Botanical › Beige
+Walls/Wallpaper/Botanical/green.jpg          match                           Wall › Wallpaper › Botanical › Green
+Walls/Wallpaper/Geometric/gold.jpg           match                           Wall › Wallpaper › Geometric › Gold
+Walls/Wallpaper/Geometric/grey.jpg           match                           Wall › Wallpaper › Geometric › Grey
+
+17 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

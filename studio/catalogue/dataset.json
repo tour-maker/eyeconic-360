@@ -1995,19 +1995,22 @@
                   "id": "warm_white",
                   "name": "Warm white",
                   "hex": "#F1ECE2",
-                  "preview": ""
+                  "preview": "previews/paint/matt/warm_white.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "sage",
                   "name": "Sage",
                   "hex": "#A3AD95",
-                  "preview": ""
+                  "preview": "previews/paint/matt/sage.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "terracotta",
                   "name": "Terracotta",
                   "hex": "#A0624A",
-                  "preview": ""
+                  "preview": "previews/paint/matt/terracotta.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -2029,19 +2032,22 @@
                   "id": "greige",
                   "name": "Greige",
                   "hex": "#B8AE9F",
-                  "preview": ""
+                  "preview": "previews/paint/satin/greige.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "paint_powder_blue",
                   "name": "Powder blue",
                   "hex": "#B7CADB",
-                  "preview": ""
+                  "preview": "previews/paint/satin/paint_powder_blue.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "charcoal",
                   "name": "Charcoal",
                   "hex": "#444647",
-                  "preview": ""
+                  "preview": "previews/paint/satin/charcoal.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -2610,19 +2616,22 @@
                   "id": "ivory",
                   "name": "Ivory",
                   "hex": "#EDE3CF",
-                  "preview": ""
+                  "preview": "previews/texture-paint/limewash/ivory.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "texture_paint_clay",
                   "name": "Clay",
                   "hex": "#B47D62",
-                  "preview": ""
+                  "preview": "previews/texture-paint/limewash/texture_paint_clay.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "texture_paint_stone_grey",
                   "name": "Stone grey",
                   "hex": "#9C9A94",
-                  "preview": ""
+                  "preview": "previews/texture-paint/limewash/texture_paint_stone_grey.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -3051,13 +3060,15 @@
                   "id": "wallpaper_gold",
                   "name": "Gold",
                   "hex": "#C29E4E",
-                  "preview": ""
+                  "preview": "previews/wallpaper/geometric/wallpaper_gold.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "wallpaper_grey",
                   "name": "Grey",
                   "hex": "#9B9C9C",
-                  "preview": ""
+                  "preview": "previews/wallpaper/geometric/wallpaper_grey.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -3495,13 +3506,15 @@
                   "id": "wallpaper_green",
                   "name": "Green",
                   "hex": "#5F7F5A",
-                  "preview": ""
+                  "preview": "previews/wallpaper/botanical/wallpaper_green.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "wallpaper_beige",
                   "name": "Beige",
                   "hex": "#D8C8AE",
-                  "preview": ""
+                  "preview": "previews/wallpaper/botanical/wallpaper_beige.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -3544,7 +3557,8 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/panelling/fluted/oak.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "teak",
@@ -3568,7 +3582,8 @@
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/panelling/fluted/walnut.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "rosewood",
@@ -4309,13 +4324,15 @@
                   "id": "panelling_white",
                   "name": "White",
                   "hex": "#F3F1EC",
-                  "preview": ""
+                  "preview": "previews/panelling/moulded/panelling_white.webp?v=6b10fffd",
+                  "previewApproved": true
                 },
                 {
                   "id": "panelling_beige",
                   "name": "Beige",
                   "hex": "#D8C8AE",
-                  "preview": ""
+                  "preview": "previews/panelling/moulded/panelling_beige.webp?v=6b10fffd",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
