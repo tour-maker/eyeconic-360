@@ -1,0 +1,14 @@
+FILE                                           RESULT                          TARGET / REASON
+Floor/Granite/Flamed/_variant.jpg              match                           Floor › Granite › Flamed (variant image)
+Floor/Granite/Flamed/black-galaxy.jpg          match                           Floor › Granite › Flamed › Black galaxy
+Floor/Granite/Flamed/steel-grey.jpg            match                           Floor › Granite › Flamed › Steel grey
+Floor/Granite/Flamed/tan-brown.jpg             match                           Floor › Granite › Flamed › Tan brown
+Floor/Granite/Leather/_variant.jpg             match                           Floor › Granite › Leather (variant image)
+Floor/Granite/Polished/_variant.jpg            match                           Floor › Granite › Polished (variant image)
+Floor/Marble/European/_variant.jpg             match                           Floor › Marble › European (variant image)
+Floor/Vitrified-tile/600x1200/_variant.jpg     match                           Floor › Vitrified tile › 600 x 1200 (variant image)
+Floor/Vitrified-tile/800x800/_variant.jpg      match                           Floor › Vitrified tile › 800 x 800 (variant image)
+Floor/Wooden-flooring/Solid-wood/_variant.jpg  match                           Floor › Wooden flooring › Solid wood (variant image)
+
+10 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

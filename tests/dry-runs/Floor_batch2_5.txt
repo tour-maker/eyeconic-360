@@ -1,0 +1,9 @@
+FILE                                     RESULT                          TARGET / REASON
+Floor/Granite/Flamed/kashmir-white.jpg   match                           Floor › Granite › Flamed › Kashmir white
+Floor/Granite/Leather/black-galaxy.jpg   match                           Floor › Granite › Leather › Black galaxy
+Floor/Granite/Leather/kashmir-white.jpg  match                           Floor › Granite › Leather › Kashmir white
+Floor/Granite/Leather/steel-grey.jpg     match                           Floor › Granite › Leather › Steel grey
+Floor/Granite/Leather/tan-brown.jpg      match                           Floor › Granite › Leather › Tan brown
+
+5 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
