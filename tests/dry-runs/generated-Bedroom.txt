@@ -1,0 +1,24 @@
+FILE                                              RESULT                          TARGET / REASON
+Bedroom/Bed/Panel-headboard/_variant.jpg          match                           Bedroom › Bed › Panel headboard (variant image)
+Bedroom/Bed/Platform/_variant.jpg                 match                           Bedroom › Bed › Platform (variant image)
+Bedroom/Bed/Storage/_variant.jpg                  match                           Bedroom › Bed › Storage (variant image)
+Bedroom/Bed/Upholstered/_variant.jpg              match                           Bedroom › Bed › Upholstered (variant image)
+Bedroom/Bed/Wooden/_variant.jpg                   match                           Bedroom › Bed › Wooden (variant image)
+Bedroom/Bed/_type.jpg                             match                           Bedroom › Bed (type image)
+Bedroom/Bedside-table/Drawer/_variant.jpg         match                           Bedroom › Bedside table › Drawer (variant image)
+Bedroom/Bedside-table/Floating/_variant.jpg       match                           Bedroom › Bedside table › Floating (variant image)
+Bedroom/Bedside-table/Single-drawer/_variant.jpg  match                           Bedroom › Bedside table › Single drawer (variant image)
+Bedroom/Bedside-table/Two-drawer/_variant.jpg     match                           Bedroom › Bedside table › Two drawer (variant image)
+Bedroom/Bedside-table/_type.jpg                   match                           Bedroom › Bedside table (type image)
+Bedroom/TV-unit/Floating/_variant.jpg             match                           Bedroom › TV unit › Floating (variant image)
+Bedroom/TV-unit/Floor-standing/_variant.jpg       match                           Bedroom › TV unit › Floor standing (variant image)
+Bedroom/TV-unit/Full-wall/_variant.jpg            match                           Bedroom › TV unit › Full wall (variant image)
+Bedroom/TV-unit/Wall-mounted/_variant.jpg         match                           Bedroom › TV unit › Wall mounted (variant image)
+Bedroom/TV-unit/_type.jpg                         match                           Bedroom › TV unit (type image)
+Bedroom/Wardrobe/Hinged/_variant.jpg              match                           Bedroom › Wardrobe › Hinged (variant image)
+Bedroom/Wardrobe/Sliding/_variant.jpg             match                           Bedroom › Wardrobe › Sliding (variant image)
+Bedroom/Wardrobe/Walk-in/_variant.jpg             match                           Bedroom › Wardrobe › Walk-in (variant image)
+Bedroom/Wardrobe/_type.jpg                        match                           Bedroom › Wardrobe (type image)
+
+20 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

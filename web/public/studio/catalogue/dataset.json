@@ -10552,7 +10552,7 @@
               "id": "upholstered",
               "name": "Upholstered",
               "spec": "Upholstered · padded headboard",
-              "preview": "",
+              "preview": "previews/bed/upholstered.webp?v=6b11c762",
               "palette": [
                 {
                   "id": "bed_beige",
@@ -10750,13 +10750,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "platform",
               "name": "Platform",
               "spec": "Platform · low frame",
-              "preview": "",
+              "preview": "previews/bed/platform.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -10932,13 +10933,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "panel-headboard",
               "name": "Panel headboard",
               "spec": "Panel headboard · wood",
-              "preview": "",
+              "preview": "previews/bed/panel-headboard.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11114,13 +11116,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "storage",
               "name": "Storage",
               "spec": "Storage · hydraulic lift",
-              "preview": "",
+              "preview": "previews/bed/storage.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11296,13 +11299,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "wooden",
               "name": "Wooden",
               "spec": "Wooden · solid frame",
-              "preview": "",
+              "preview": "previews/bed/wooden.webp?v=6b11c762",
               "palette": [
                 {
                   "id": "walnut",
@@ -11365,10 +11369,11 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/bed.webp?v=6b11c762",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} bed, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -11390,7 +11395,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "bedside-table",
@@ -11400,7 +11406,7 @@
               "id": "single-drawer",
               "name": "Single drawer",
               "spec": "Single drawer · 45 cm",
-              "preview": "",
+              "preview": "previews/bedside-table/single-drawer.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -11677,13 +11683,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "two-drawer",
               "name": "Two drawer",
               "spec": "Two drawer · 50 cm",
-              "preview": "",
+              "preview": "previews/bedside-table/two-drawer.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -11960,13 +11967,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "",
+              "preview": "previews/bedside-table/floating.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12243,13 +12251,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "drawer",
               "name": "Drawer",
               "spec": "Drawer · 45 cm",
-              "preview": "",
+              "preview": "previews/bedside-table/drawer.webp?v=6b11c762",
               "palette": [
                 {
                   "id": "walnut",
@@ -12293,10 +12302,11 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/bedside-table.webp?v=6b11c762",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} bedside table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -12318,7 +12328,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "wardrobe",
@@ -12328,7 +12339,7 @@
               "id": "hinged",
               "name": "Hinged",
               "spec": "Hinged · 3 door",
-              "preview": "",
+              "preview": "previews/wardrobe/hinged.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12532,13 +12543,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "sliding",
               "name": "Sliding",
               "spec": "Sliding · 2 door",
-              "preview": "",
+              "preview": "previews/wardrobe/sliding.webp?v=6b11c762",
               "palette": [
                 {
                   "id": "walnut",
@@ -12752,13 +12764,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "walk-in",
               "name": "Walk-in",
               "spec": "Walk-in · open shelving",
-              "preview": "",
+              "preview": "previews/wardrobe/walk-in.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12962,10 +12975,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/wardrobe.webp?v=6b11c762",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wardrobe, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -12987,7 +13001,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "tv-unit",
@@ -12997,7 +13012,7 @@
               "id": "floor-standing",
               "name": "Floor standing",
               "spec": "Floor standing · 180 cm",
-              "preview": "",
+              "preview": "previews/tv-unit/floor-standing.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13201,13 +13216,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "wall-mounted",
               "name": "Wall mounted",
               "spec": "Wall mounted · floating",
-              "preview": "",
+              "preview": "previews/tv-unit/wall-mounted.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13411,13 +13427,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "full-wall",
               "name": "Full wall",
               "spec": "Full wall · with storage",
-              "preview": "",
+              "preview": "previews/tv-unit/full-wall.webp?v=6b11c762",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13621,13 +13638,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "",
+              "preview": "previews/tv-unit/floating.webp?v=6b11c762",
               "palette": [
                 {
                   "id": "walnut",
@@ -13670,10 +13688,11 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/tv-unit.webp?v=6b11c762",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} tv unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -13695,7 +13714,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         }
       ],
       "archived": []
