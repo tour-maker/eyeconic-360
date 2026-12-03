@@ -1,0 +1,12 @@
+FILE                                           RESULT                          TARGET / REASON
+Ceiling/False-ceiling/Coffered/beige.jpg       match                           Ceiling › False ceiling › Coffered › Beige
+Ceiling/False-ceiling/Coffered/white.jpg       match                           Ceiling › False ceiling › Coffered › White
+Ceiling/False-ceiling/Cove-lit/warm-white.jpg  match                           Ceiling › False ceiling › Cove-lit › Warm white
+Ceiling/False-ceiling/Cove-lit/white.jpg       match                           Ceiling › False ceiling › Cove-lit › White
+Ceiling/Plain/Flat/warm-white.jpg              match                           Ceiling › Plain ceiling › Flat › Warm white
+Ceiling/Plain/Flat/white.jpg                   match                           Ceiling › Plain ceiling › Flat › White
+Ceiling/Wooden-ceiling/Slats/oak.jpg           match                           Ceiling › Wooden ceiling › Slats › Natural oak
+Ceiling/Wooden-ceiling/Slats/walnut.jpg        match                           Ceiling › Wooden ceiling › Slats › Walnut
+
+8 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

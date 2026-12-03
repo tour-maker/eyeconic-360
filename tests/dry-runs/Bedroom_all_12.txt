@@ -1,0 +1,16 @@
+FILE                                      RESULT                          TARGET / REASON
+Bedroom/Bed/Upholstered/beige.jpg         match                           Bedroom › Bed › Upholstered › Beige
+Bedroom/Bed/Upholstered/grey.jpg          match                           Bedroom › Bed › Upholstered › Grey
+Bedroom/Bed/Upholstered/navy.jpg          match                           Bedroom › Bed › Upholstered › Navy
+Bedroom/Bed/Wooden/natural-oak.jpg        match                           Bedroom › Bed › Wooden › Natural oak
+Bedroom/Bed/Wooden/walnut.jpg             match                           Bedroom › Bed › Wooden › Walnut
+Bedroom/Bedside-table/Drawer/walnut.jpg   match                           Bedroom › Bedside table › Drawer › Walnut
+Bedroom/Bedside-table/Drawer/white.jpg    match                           Bedroom › Bedside table › Drawer › White
+Bedroom/TV-unit/Floating/walnut.jpg       match                           Bedroom › TV unit › Floating › Walnut
+Bedroom/TV-unit/Floating/white.jpg        match                           Bedroom › TV unit › Floating › White
+Bedroom/Wardrobe/Sliding/sage.jpg         match                           Bedroom › Wardrobe › Sliding › Sage
+Bedroom/Wardrobe/Sliding/walnut.jpg       match                           Bedroom › Wardrobe › Sliding › Walnut
+Bedroom/Wardrobe/Sliding/white-gloss.jpg  match                           Bedroom › Wardrobe › Sliding › White gloss
+
+12 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

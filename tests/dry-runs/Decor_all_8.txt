@@ -1,0 +1,12 @@
+FILE                                             RESULT                          TARGET / REASON
+Decor/Decor/Vases/terracotta.jpg                 match                           Decor › Decor › Vases › Terracotta
+Decor/Decor/Vases/white-ceramic.jpg              match                           Decor › Decor › Vases › White ceramic
+Decor/Indoor-plant/Floor-plant/fiddle-leaf.jpg   match                           Decor › Indoor plant › Floor plant › Fiddle leaf
+Decor/Indoor-plant/Floor-plant/monstera.jpg      match                           Decor › Indoor plant › Floor plant › Monstera
+Decor/Mandir-unit/Wall-mounted/teak.jpg          match                           Decor › Mandir unit › Wall mounted › Teak
+Decor/Mandir-unit/Wall-mounted/white-marble.jpg  match                           Decor › Mandir unit › Wall mounted › White marble
+Decor/Wall-art/Painting/abstract-neutral.jpg     match                           Decor › Wall art › Painting › Abstract neutral
+Decor/Wall-art/Painting/landscape.jpg            match                           Decor › Wall art › Painting › Landscape
+
+8 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

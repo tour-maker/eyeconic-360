@@ -1,0 +1,17 @@
+FILE                                          RESULT                          TARGET / REASON
+Electric/AC/Split/black.jpg                   match                           Electric › AC › Split › Black
+Electric/AC/Split/white.jpg                   match                           Electric › AC › Split › Gloss white
+Electric/Ceiling-fan/3-blade/matte-black.jpg  match                           Electric › Ceiling fan › 3 blade › Matte black
+Electric/Ceiling-fan/3-blade/white.jpg        match                           Electric › Ceiling fan › 3 blade › Gloss white
+Electric/Ceiling-fan/3-blade/wood.jpg         match                           Electric › Ceiling fan › 3 blade › Wood
+Electric/Ceiling-fan/With-light/brass.jpg     match                           Electric › Ceiling fan › With light › Brushed brass
+Electric/Ceiling-fan/With-light/white.jpg     match                           Electric › Ceiling fan › With light › Gloss white
+Electric/Chandelier/Classic/brass.jpg         match                           Electric › Chandelier › Classic › Brass
+Electric/Chandelier/Classic/crystal.jpg       match                           Electric › Chandelier › Classic › Crystal
+Electric/Chandelier/Modern/black.jpg          match                           Electric › Chandelier › Modern › Black
+Electric/Chandelier/Modern/gold.jpg           match                           Electric › Chandelier › Modern › Gold
+Electric/Pendant/Cluster/black.jpg            match                           Electric › Pendant › Cluster › Black
+Electric/Pendant/Cluster/brass.jpg            match                           Electric › Pendant › Cluster › Brushed brass
+
+13 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

@@ -1,0 +1,14 @@
+FILE                                            RESULT                          TARGET / REASON
+Bathroom/Bathroom-tiles/Wall/green-zellige.jpg  match                           Bathroom › Bathroom tiles › Wall › Green zellige
+Bathroom/Bathroom-tiles/Wall/grey-large.jpg     match                           Bathroom › Bathroom tiles › Wall › Grey large
+Bathroom/Bathroom-tiles/Wall/white-subway.jpg   match                           Bathroom › Bathroom tiles › Wall › White subway
+Bathroom/Shower/Rain-shower/black.jpg           match                           Bathroom › Shower › Rain shower › Black
+Bathroom/Shower/Rain-shower/brass.jpg           match                           Bathroom › Shower › Rain shower › Brushed brass
+Bathroom/Shower/Rain-shower/chrome.jpg          match                           Bathroom › Shower › Rain shower › Chrome
+Bathroom/WC/Wall-hung/matte-black.jpg           match                           Bathroom › WC › Wall hung › Matte black
+Bathroom/WC/Wall-hung/white.jpg                 match                           Bathroom › WC › Wall hung › Gloss white
+Bathroom/Wash-basin/Counter-top/black.jpg       match                           Bathroom › Wash basin › Counter top › Black
+Bathroom/Wash-basin/Counter-top/white.jpg       match                           Bathroom › Wash basin › Counter top › Gloss white
+
+10 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

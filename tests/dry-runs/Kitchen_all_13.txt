@@ -1,0 +1,17 @@
+FILE                                                 RESULT                          TARGET / REASON
+Kitchen/Bar-stool/Modern/black.jpg                   match                           Kitchen › Bar stool › Modern › Black
+Kitchen/Bar-stool/Modern/walnut.jpg                  match                           Kitchen › Bar stool › Modern › Walnut
+Kitchen/Countertop/Granite/black-galaxy.jpg          match                           Kitchen › Countertop › Granite › Black galaxy
+Kitchen/Countertop/Granite/tan-brown.jpg             match                           Kitchen › Countertop › Granite › Tan brown granite
+Kitchen/Countertop/Quartz/black.jpg                  match                           Kitchen › Countertop › Quartz › Black
+Kitchen/Countertop/Quartz/white.jpg                  match                           Kitchen › Countertop › Quartz › White
+Kitchen/Fridge/Side-by-side/black.jpg                match                           Kitchen › Fridge › Side by side › Black
+Kitchen/Fridge/Side-by-side/steel.jpg                match                           Kitchen › Fridge › Side by side › Stainless steel
+Kitchen/Kitchen-cabinets/Handleless/sage.jpg         match                           Kitchen › Kitchen cabinets › Handleless › Sage
+Kitchen/Kitchen-cabinets/Handleless/walnut.jpg       match                           Kitchen › Kitchen cabinets › Handleless › Walnut
+Kitchen/Kitchen-cabinets/Handleless/white-gloss.jpg  match                           Kitchen › Kitchen cabinets › Handleless › White gloss
+Kitchen/Kitchen-cabinets/Shaker/cream.jpg            match                           Kitchen › Kitchen cabinets › Shaker › Cream
+Kitchen/Kitchen-cabinets/Shaker/navy.jpg             match                           Kitchen › Kitchen cabinets › Shaker › Navy
+
+13 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
