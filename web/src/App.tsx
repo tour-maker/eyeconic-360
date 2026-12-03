@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { Dock, Island, PromptBox, Selection, swatchOf } from './components/Studio';
+import { swatchOf } from './swatchOf';
 import { BackButton, Dots, Flow } from './components/Flow';
 import { keepLead, saveLead, sendPending, summarise } from './lead';
-import { Panel } from './components/Panel';
-import { Stage, layerSpecs } from './components/Stage';
+import { layerSpecs } from './layers';
+// the room screen's code loads when a room opens (the first screens stay light); the offline cache keeps it too
+const studio = () => import('./components/Studio');
+const Island = lazy(() => studio().then((m) => ({ default: m.Island })));
+const PromptBox = lazy(() => studio().then((m) => ({ default: m.PromptBox })));
+const Selection = lazy(() => studio().then((m) => ({ default: m.Selection })));
+const Dock = lazy(() => studio().then((m) => ({ default: m.Dock })));
+const Stage = lazy(() => import('./components/Stage').then((m) => ({ default: m.Stage })));
+const Panel = lazy(() => import('./components/Panel').then((m) => ({ default: m.Panel })));
+/** Fetch the room screen's code early (on the details screen), so opening a room never waits for it. */
+export const warmRoomCode = () => { void studio(); void import('./components/Stage'); void import('./components/Panel'); };
 import { describe, type StudioData } from './data';
 import { decodeDesign, encodeDesign } from './link';
 import { loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
@@ -78,6 +87,7 @@ export function App() {
   const choices = useStore((s) => s.choices);
   const requests = useStore((s) => s.requests);
   useEffect(() => { void sendPending(); }, []);
+  useEffect(() => { if (screen !== 'details') warmRoomCode(); }, [screen]);
   useEffect(() => {
     const t = window.setTimeout(() => void updateLead(), 1500);
     return () => window.clearTimeout(t);
@@ -116,17 +126,21 @@ export function App() {
     <div className={`studio${panelOpen ? ' panel-open' : ''}${custom ? ' is-custom' : ''}`} data-snap={snap} data-testid="studio">
       {ambient && <div className="ambient" style={{ backgroundImage: `url("${ambient}")` }} aria-hidden="true" />}
       <div className="fab-back glass"><BackButton onClick={() => go(lead ? (roomId === 'custom' ? 'how' : 'rooms') : 'details')} /></div>
-      <Island assets={ready ? assets : null} data={data} rooms={rooms} />
+      <Suspense fallback={null}><Island assets={ready ? assets : null} data={data} rooms={rooms} /></Suspense>
       <section className="stage-col">
-        {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><Loading retry={retry} /></div>}
+        <Suspense fallback={<div className="stage loading"><Loading retry={retry} /></div>}>
+          {ready ? <Stage assets={assets} data={data} /> : <div className="stage loading"><Loading retry={retry} /></div>}
+        </Suspense>
       </section>
       <aside className="side" data-testid="side">
-        <PromptBox />
-        {ready && <Selection assets={assets} data={data} />}
-        {ready && <Dock assets={assets} data={data} />}
+        <Suspense fallback={null}>
+          <PromptBox />
+          {ready && <Selection assets={assets} data={data} />}
+          {ready && <Dock assets={assets} data={data} />}
+        </Suspense>
         {ready && custom && <p className="meta custom-note" data-testid="custom-bar">Draw around anything to change it. Your file stays on this device.</p>}
       </aside>
-      {ready && <Panel assets={assets} data={data} />}
+      {ready && <Suspense fallback={null}><Panel assets={assets} data={data} /></Suspense>}
       {ready && <TakeHome assets={assets} data={data} />}
       <Toast />
     </div>

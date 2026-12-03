@@ -7,7 +7,7 @@ import type { RoomAssets } from '../loader';
 import { useStore } from '../store';
 import { LineIcon } from './CategoryBar';
 import { Dots } from './Flow';
-import type { Choice } from '../types';
+import { swatchOf } from '../swatchOf';
 
 const CheckIcon = ({ size = 14 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -25,11 +25,7 @@ function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLab
   return ['floor', 'wall', 'ceiling'].includes(c?.id ?? '') ? c!.name : o.label;
 }
 
-export function swatchOf(c: Choice, data: StudioData) {
-  if (c.colour) return data.colours.get(c.colour)?.hex;
-  if (c.product) return data.colours.get(data.catalogue.products.find((p) => p.id === c.product)?.finish ?? '')?.hex;
-  return undefined;
-}
+export { swatchOf } from '../swatchOf';
 
 /** Island: logo, room and number of changes. On each change it opens for 2 s ("Floor -> Marble · Indian"). Tap: menu. */
 export function Island({ assets, data, rooms }: { assets: RoomAssets | null; data: StudioData; rooms: { id: string; name: string }[] }) {
