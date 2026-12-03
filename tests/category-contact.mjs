@@ -61,6 +61,7 @@ for (const t of cat.types) {
   const vs = t.variants.filter((v) => v.palette.some((c) => c.previewApproved));
   if (!vs.length) continue;
   const v1 = await ctx.newPage();
+  await v1.setViewportSize({ width: 1440, height: 2800 }); // tall enough for the longest colour list
   v1.on('pageerror', (e) => problems.push(`visitor: ${e.message}`));
   await v1.route('**/studio/catalogue/dataset.json*', async (route) => {
     const res = await route.fetch();

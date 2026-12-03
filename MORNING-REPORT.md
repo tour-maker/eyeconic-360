@@ -7,7 +7,7 @@ Everything you asked for last night is done, tested, committed to `main` and liv
 **1. Dataset ready for the ChatGPT zips**
 - Name matching now ignores the differences between "&" and "and" and between "×" and "x", plus hyphens, spaces and plural "s". It also drops finish words in front of a size, so "Glossy-800x1600" matches 800 × 1600 and "Matt-600x600" matches 600 × 600.
 - Every type, variant and colour on your list is in. Nothing was deleted, and nothing had to be archived, because every type on the list already existed.
-- 10 new variants and 60 new colours were added, all with hex codes.
+- 12 new variants and 71 colour entries were added, all with hex codes.
 - Some names on your list matched variants that already exist, so I used those instead of making near-duplicates:
 
   | Your name | Existing variant used |
