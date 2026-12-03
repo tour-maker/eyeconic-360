@@ -1,0 +1,17 @@
+FILE                                                  RESULT                          TARGET / REASON
+Furniture/Armchair/Lounge/oatmeal-linen.jpg           match                           Furniture › Armchair › Lounge › Oatmeal linen
+Furniture/Armchair/Lounge/rust-velvet.jpg             match                           Furniture › Armchair › Lounge › Rust velvet
+Furniture/Coffee-table/Rectangular/black-granite.jpg  match                           Furniture › Coffee table › Rectangular › Black granite
+Furniture/Coffee-table/Rectangular/oak.jpg            match                           Furniture › Coffee table › Rectangular › Natural oak
+Furniture/Coffee-table/Round/walnut.jpg               match                           Furniture › Coffee table › Round › Walnut
+Furniture/Coffee-table/Round/white-marble.jpg         match                           Furniture › Coffee table › Round › White marble
+Furniture/Dining-table/6-seater/walnut.jpg            match                           Furniture › Dining table › 6 seater › Walnut
+Furniture/Dining-table/6-seater/white-marble.jpg      match                           Furniture › Dining table › 6 seater › White marble
+Furniture/Sofa/3-seater/emerald-velvet.jpg            match                           Furniture › Sofa › 3 seater › Emerald velvet
+Furniture/Sofa/3-seater/grey-linen.jpg                match                           Furniture › Sofa › 3 seater › Grey linen
+Furniture/Sofa/3-seater/ivory-boucle.jpg              match                           Furniture › Sofa › 3 seater › Ivory boucle
+Furniture/Sofa/L-shape/beige-linen.jpg                match                           Furniture › Sofa › L-shape › Beige linen
+Furniture/Sofa/L-shape/navy-velvet.jpg                match                           Furniture › Sofa › L-shape › Navy velvet
+
+13 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

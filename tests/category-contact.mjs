@@ -1,5 +1,5 @@
 // Contact sheets for one category (dev server: npm run dev). Changes no data.
-//   node tests/category-contact.mjs [baseUrl] [categoryId: floor | wall | curtain]
+//   node tests/category-contact.mjs [baseUrl] [categoryId: floor | wall | curtain | furniture]
 //  - admin: the Colours side panel of every variant that has approved colour previews
 //  - visitor: the colour swatches of each such variant. The served objectMap is patched in the browser only, so the
 //    living-room floor / wall uses each type in turn.
@@ -9,7 +9,7 @@ import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
 const CAT = process.argv[3] ?? 'floor';
-const OBJECT = { floor: 'floor-1', wall: 'wall-1', curtain: 'curtains-1' }[CAT];
+const OBJECT = { floor: 'floor-1', wall: 'wall-1', curtain: 'curtains-1', furniture: 'sofa-1' }[CAT];
 if (!OBJECT) throw new Error(`No demo-room object for category ${CAT}`);
 const OUT = ROOT + `screenshots/${CAT}-contact/`;
 mkdirSync(OUT + 'admin', { recursive: true });

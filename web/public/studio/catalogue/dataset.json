@@ -5847,7 +5847,8 @@
                   "id": "ivory_boucle",
                   "name": "Ivory boucle",
                   "hex": "#E6DDCC",
-                  "preview": ""
+                  "preview": "previews/sofa/3-seater/ivory_boucle.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "beige_linen",
@@ -5859,7 +5860,8 @@
                   "id": "grey_linen",
                   "name": "Grey linen",
                   "hex": "#9C9993",
-                  "preview": ""
+                  "preview": "previews/sofa/3-seater/grey_linen.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "blush_velvet",
@@ -5883,7 +5885,8 @@
                   "id": "emerald_velvet",
                   "name": "Emerald velvet",
                   "hex": "#1F5A45",
-                  "preview": ""
+                  "preview": "previews/sofa/3-seater/emerald_velvet.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "forest_velvet",
@@ -5941,7 +5944,8 @@
                   "id": "beige_linen",
                   "name": "Beige linen",
                   "hex": "#CFC1A8",
-                  "preview": ""
+                  "preview": "previews/sofa/l-shape/beige_linen.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "grey_linen",
@@ -5983,7 +5987,8 @@
                   "id": "navy_velvet",
                   "name": "Navy velvet",
                   "hex": "#2E3B54",
-                  "preview": ""
+                  "preview": "previews/sofa/l-shape/navy_velvet.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "tan_leather",
@@ -6149,7 +6154,8 @@
                   "id": "rust_velvet",
                   "name": "Rust velvet",
                   "hex": "#9A4C30",
-                  "preview": ""
+                  "preview": "previews/armchair/lounge/rust_velvet.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "emerald_velvet",
@@ -6245,7 +6251,8 @@
                   "id": "armchair_oatmeal_linen",
                   "name": "Oatmeal linen",
                   "hex": "#CFC3AE",
-                  "preview": ""
+                  "preview": "previews/armchair/lounge/armchair_oatmeal_linen.webp?v=6b110f9b",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
@@ -6741,7 +6748,8 @@
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/coffee-table/round/walnut.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "rosewood",
@@ -6759,7 +6767,8 @@
                   "id": "white_marble",
                   "name": "White marble",
                   "hex": "#E7E3DB",
-                  "preview": ""
+                  "preview": "previews/coffee-table/round/white_marble.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "statuario",
@@ -6909,7 +6918,8 @@
                   "id": "oak",
                   "name": "Natural oak",
                   "hex": "#A87E53",
-                  "preview": ""
+                  "preview": "previews/coffee-table/rectangular/oak.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "teak",
@@ -6993,7 +7003,8 @@
                   "id": "black_granite",
                   "name": "Black granite",
                   "hex": "#2C2C2D",
-                  "preview": ""
+                  "preview": "previews/coffee-table/rectangular/black_granite.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "kota",
@@ -7468,7 +7479,8 @@
                   "id": "walnut",
                   "name": "Walnut",
                   "hex": "#5C3D29",
-                  "preview": ""
+                  "preview": "previews/dining-table/6-seater/walnut.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "rosewood",
@@ -7486,7 +7498,8 @@
                   "id": "white_marble",
                   "name": "White marble",
                   "hex": "#E7E3DB",
-                  "preview": ""
+                  "preview": "previews/dining-table/6-seater/white_marble.webp?v=6b110f9b",
+                  "previewApproved": true
                 },
                 {
                   "id": "statuario",
