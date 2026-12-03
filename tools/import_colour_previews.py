@@ -14,6 +14,7 @@
   Add them in /admin first, then run again.
 - The dry run changes nothing. With --apply, matched images become 512 px WebP files in
   studio/catalogue/previews/<type>/<variant>/<colour>.webp (and the website copy), marked Approved.
+  missing/*.md and missing/PROGRESS.md are then refreshed.
 """
 import io
 import json
@@ -138,6 +139,8 @@ def main(argv):
     for p in DATA:
         p.write_text(text)
     print(f'Saved {len(matched)} previews (Approved) and dataset.json.')
+    import missing_images  # keep missing/*.md and PROGRESS.md up to date
+    missing_images.main()
 
 
 if __name__ == '__main__':

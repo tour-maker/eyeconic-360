@@ -1,9 +1,9 @@
-"""Write MISSING-IMAGES.md: every type, variant and colour without a real image, as ChatGPT-ready lines, max 10 a batch.
+"""Write missing/01-floor.md ... 10-decor.md (one ChatGPT-ready file per category) and missing/PROGRESS.md.
 
-    python3 tools/missing_images.py      # run again after each import; the list gets shorter
+    python3 tools/missing_images.py      # also runs by itself after every image import
 
 A placeholder, or a path whose file is gone, counts as missing. A variant that only borrows a colour's image counts too.
-Every path is checked with the import matcher to lead back to exactly that item.
+Every path is checked with the import matcher to lead back to exactly that item. Hidden colours and archived types are left out.
 """
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -84,45 +84,56 @@ def lines_for(d, cat, types):
     return head, cols
 
 
+ORDER = [('floor', 'Floor', '01-floor'), ('wall', 'Walls', '02-walls'), ('furniture', 'Furniture', '03-furniture'),
+         ('bedroom', 'Bedroom', '04-bedroom'), ('curtain', 'Curtains & rugs', '05-curtains-and-rugs'), ('electric', 'Electric', '06-electric'),
+         ('kitchen', 'Kitchen', '07-kitchen'), ('bathroom', 'Bathroom', '08-bathroom'), ('ceiling', 'Ceiling', '09-ceiling'), ('artifacts', 'Decor', '10-decor')]
+
+
+def style(d):
+    return [
+        'Make one separate square image (1:1, at least 1024 px) for each line. The text before the dash is the folder and file name; the text after it is what to show.',
+        'Style: ' + d['prompt'].replace('{type}, {variant}, {finish}, {colour}, ', '') + '. Keep the same room, camera angle and light for every image of one type. Show colours accurately.',
+        'Before you zip, check that every file holds the picture its name describes. Use exactly these folders and file names.',
+    ]
+
+
 def main():
     d = json.loads((CAT / 'dataset.json').read_text())
-    out, table, batch = [], [], 0
-    rows = [(cat, *lines_for(d, cat, cat['types'])) for cat in d['categories']]
-    hidden = sum(len(v.get('archivedColours', [])) for c in d['categories'] for t in c['types'] for v in t['variants'])
-    for cat, h, c in rows:
-        n = sum(p.endswith('/_type.jpg') for p, _ in h)
-        table.append((cat['name'], n, len(h) - n, len(c)))
-    total = [sum(r[i] for r in table) for i in (1, 2, 3)]
-    for part, (title, pick) in enumerate((('Type and variant images', 1), ('Colours on your lists', 2)), 1):
-        count = sum(len(r[pick]) for r in rows)
-        out.append(f'\n# Part {part}: {title} ({count})\n')
-        for r in rows:
-            ls, cn = r[pick], {'wall': 'Walls'}.get(r[0]['id'], r[0]['name'])
-            if ls:
-                out.append(f'\n## {cn}: {len(ls)}')
-            for i in range(0, len(ls), BATCH):
-                batch += 1
-                out.append(f'\n### Batch {batch} · {cn} · {title}\n\n```text')
-                out.extend(f'{p} — {x[:1].upper() + x[1:]}' for p, x in ls[i:i + BATCH])
-                out.append('```')
-    first = [
-        '# Missing images', '',
-        f'**{sum(total)} images missing** ({total[0]} types, {total[1]} variants, {total[2]} colours) in {batch} batches. '
-        f'{hidden} hidden colours and the archived types are not counted.', '',
-        '| Category | Types | Variants | Colours | Total |', '|---|---|---|---|---|',
-        *[f'| {a} | {t} | {v} | {c} | {t + v + c} |' for a, t, v, c in table],
-        f'| **Total** | **{total[0]}** | **{total[1]}** | **{total[2]}** | **{sum(total)}** |', '',
-        '## How to use', '',
-        '1. Paste this into ChatGPT once, then one batch at a time:', '', '```text',
-        'Make one separate square image (1:1, at least 1024 px) for each line. The text before the dash is the file name and folder; the text after it is what to show.',
-        'Style: ' + d['prompt'].replace('{type}, {variant}, {finish}, {colour}, ', '') + '. Keep the same room, camera angle and light for every image of one type. Show the colour accurately.',
-        'Check that every file holds the picture its name describes. Then give me one zip with exactly these folders and file names.', '```', '',
-        '2. Put the zip in Downloads and ask for the import (dry run first). Then run `python3 tools/missing_images.py` to refresh this list.',
-    ]
-    (ROOT / 'MISSING-IMAGES.md').write_text('\n'.join(first + out) + '\n')
-    print(f'{sum(total)} missing: {total[0]} types, {total[1]} variants, {total[2]} colours, {batch} batches; {hidden} colours hidden')
-    for r in table:
-        print(r)
+    out = ROOT / 'missing'
+    out.mkdir(exist_ok=True)
+    cats = {c['id']: c for c in d['categories']}
+    order = ORDER + [(c['id'], c['name'], f'{len(ORDER) + i:02d}-{slug(c["name"], True)}') for i, c in enumerate((c for c in d['categories'] if c['id'] not in {o[0] for o in ORDER}), 1)]
+    rows = []
+    for cid, title, file in order:
+        if cid not in cats:
+            continue
+        head, cols = lines_for(d, cats[cid], cats[cid]['types'])
+        types = [x for x in head if x[0].endswith('/_type.jpg')]
+        variants = [x for x in head if not x[0].endswith('/_type.jpg')]
+        ls = types + variants + cols
+        n = (len(ls) + BATCH - 1) // BATCH
+        rows.append((title, file, len(types), len(variants), len(cols), len(ls), n))
+        txt = [f'# {title}: {len(ls)} images, {n} batches' if ls else f'# {title}: done', '']
+        if ls:
+            txt += ['## Paste this once per chat', '', '```text', *style(d), '```', '']
+            for i in range(n):
+                txt += [f'## Batch {i + 1} of {n}', '', '```text', f'Batch {i + 1} of {n} — do these, then zip them with the exact folders:', '']
+                txt += [f'{p} — {x[:1].upper() + x[1:]}' for p, x in ls[i * BATCH:(i + 1) * BATCH]]
+                txt += ['```', '']
+            txt += ['## At the end', '', '```text', 'When all batches are done, give me ONE zip with everything for this category.', '```']
+        else:
+            txt += ['Every image of this category is in.']
+        (out / f'{file}.md').write_text('\n'.join(txt) + '\n')
+    t = [sum(r[i] for r in rows) for i in range(2, 7)]
+    prog = ['# Image progress', '', 'Updated automatically after every image import.', '',
+            '| Category | Types | Variants | Colours | Images left | Batches left | Status |', '|---|---|---|---|---|---|---|',
+            *[f'| [{a}]({f}.md) | {x} | {y} | {z} | {i} | {n} | {"To do" if i else "Done"} |' for a, f, x, y, z, i, n in rows],
+            f'| **Total** | **{t[0]}** | **{t[1]}** | **{t[2]}** | **{t[3]}** | **{t[4]}** | **{sum(not r[5] for r in rows)} of {len(rows)} done** |']
+    (out / 'PROGRESS.md').write_text('\n'.join(prog) + '\n')
+    (ROOT / 'MISSING-IMAGES.md').write_text('# Missing images\n\nNow one file per category: see [missing/PROGRESS.md](missing/PROGRESS.md).\n')
+    print(f'{t[3]} images missing in {t[4]} batches (missing/PROGRESS.md updated)')
+    for r in rows:
+        print(f'  {r[0]}: {r[5]} images, {r[6]} batches')
 
 
 if __name__ == '__main__':
