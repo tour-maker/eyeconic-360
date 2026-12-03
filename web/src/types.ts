@@ -1,4 +1,4 @@
-// Data shapes: catalogue.json (products), dataset.json v2 (category > type > variant > finishes, colours), room.json.
+// Data shapes: catalogue.json (products), dataset.json v3 (category > type > variant > options, colours, fields), room.json.
 
 export interface Product {
   id: string; type: string; name: string; brand: string; finish: string; size: string;
@@ -11,7 +11,25 @@ export interface Catalogue {
 }
 
 /** A colour of one variant. preview = square image path under /studio/catalogue/ (empty: a placeholder is drawn). */
-export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean }
+export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean; prompt?: string; aliases?: string[] }
+export type OptionGroupId = 'finish' | 'fabric' | 'material';
+/** One finish, fabric or material of a variant. */
+export interface VariantOption { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean }
+export interface LibraryOption { id: string; name: string; hex: string; contrast: number; detail: number }
+export interface OptionGroup { id: OptionGroupId; name: string; options: LibraryOption[] }
+
+export type FieldKind = 'text' | 'number' | 'dimensions' | 'select' | 'yesno' | 'price';
+export interface Field {
+  id: string; label: string; kind: FieldKind;
+  /** shown on the visitor's option card */
+  show: boolean;
+  unit?: string;
+  /** select */ options?: string[];
+  /** dimensions, e.g. ['L', 'W'] */ axes?: string[];
+}
+export type FieldValue = string | number | boolean | Record<string, number>;
+export interface RoomKind { id: string; name: string; room: string | null; categories: string[] }
+
 export interface Variant {
   id: string; name: string;
   /** short spec line, e.g. "Italian · Statuario look" */
@@ -21,8 +39,14 @@ export interface Variant {
   previewPlaceholder?: boolean;
   /** an admin approved this preview: bulk generation never replaces it */
   previewApproved?: boolean;
-  /** surface finish ids (polished, honed, matt ...) */
-  finishes: string[];
+  /** finishes, fabrics and materials; the type's optionGroup decides which list is used */
+  options: Partial<Record<OptionGroupId, VariantOption[]>>;
+  /** AI prompt; missing = the type's */
+  prompt?: string;
+  /** values of the type's fields and of extraFields */
+  fields: Record<string, FieldValue>;
+  extraFields?: Field[];
+  aliases?: string[];
   /** this variant's colours, in order */
   palette: Colour[];
   /** library palettes the colours came from (paint, wood ...), used for "add from library" */
@@ -30,7 +54,15 @@ export interface Variant {
 }
 export interface DataType {
   id: string; name: string; variants: Variant[];
-  prompt: string; preview: string; previewPlaceholder?: boolean; previewApproved?: boolean;
+  /** AI prompt for previews; missing = the studio default (dataset.prompt) */
+  prompt?: string;
+  /** prompt for room images (Redo in the pipeline) */
+  roomPrompt?: string;
+  optionGroup: OptionGroupId | 'none';
+  /** field templates, inherited by every variant */
+  fields: Field[];
+  aliases?: string[];
+  preview: string; previewPlaceholder?: boolean; previewApproved?: boolean;
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
 export interface DataCategory {
@@ -44,6 +76,10 @@ export interface Dataset {
   version: number;
   finishes: SurfaceFinish[];
   palettes: Palette[];
+  /** studio default AI prompt */
+  prompt: string;
+  optionGroups: OptionGroup[];
+  roomKinds: RoomKind[];
   categories: DataCategory[];
   /** roomId -> objectId -> type id */
   objectMap: Record<string, Record<string, string>>;
@@ -64,4 +100,10 @@ export interface Room { id: string; name: string; photo: string; size: [number, 
  * What a visitor chose for one object. Every part is optional; an empty choice is the original.
  * product = a ready option (photo patch), variant = type/variant, surface = finish (gloss, matt ...), colour = palette colour.
  */
-export interface Choice { product?: string; variant?: string; surface?: string; colour?: string }
+export interface Choice {
+  product?: string; variant?: string; surface?: string; colour?: string;
+  /** a different type than the object's own (e.g. marble for a carpet floor) */
+  type?: string;
+  /** Custom tab: what the visitor asked for, and the name of their reference photo (the photo stays on the device) */
+  note?: string; refName?: string;
+}

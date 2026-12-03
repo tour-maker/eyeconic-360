@@ -85,7 +85,7 @@ def spec_for(t, v):
 
 
 def migrate(d):
-    if d.get('version') == 2:
+    if d.get('version', 1) >= 2:
         return d, False
     out = copy.deepcopy(d)
     library = {p['id']: p for p in out['palettes']}

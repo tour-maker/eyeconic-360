@@ -1,7 +1,7 @@
 // Design links: every choice lives in the URL, so a link restores the exact design with no server.
 //   /living?sofa=emerald-velvet&wall=sage~matt&chair=~~wingback&bedroom.ac=matte-black
 // Path = room being viewed. Keys = object ids without the "-1" suffix; other rooms are prefixed "room.".
-// Value = main[~finish[~type]], where main is a ready option (short name, first word dropped),
+// Value = main[~finish[~variant[~type]]], where main is a ready option (short name, first word dropped),
 // a colour id, or "option.colour". Empty trailing parts are left out. Links from before still work.
 import type { StudioData } from './data';
 import { isEmpty, readyOptions } from './data';
@@ -25,13 +25,13 @@ function encodeValue(room: Room, objectId: string, c: Choice, data: StudioData):
     main = clash ? c.product : short;
     if (c.colour) main += `.${c.colour}`;
   } else if (c.colour) main = c.colour;
-  return [main, c.surface ?? '', c.variant ?? ''].join('~').replace(/~+$/, '');
+  return [main, c.surface ?? '', c.variant ?? '', c.type ?? ''].join('~').replace(/~+$/, '') || null; // a custom note alone is never in a link
 }
 
 function decodeValue(room: Room, objectId: string, value: string, data: StudioData): Choice | null {
   const obj = room.objects.find((o) => o.id === objectId);
   if (!obj) return null;
-  const [main = '', surface, variant] = value.split('~');
+  const [main = '', surface, variant, typeId] = value.split('~');
   const [head, colour] = main.split('.');
   const choice: Choice = {};
   const opts = readyOptions(obj);
@@ -41,7 +41,8 @@ function decodeValue(room: Room, objectId: string, value: string, data: StudioDa
     if (colour && data.colours.has(colour)) choice.colour = colour;
   } else if (head && !colour && data.colours.has(head)) choice.colour = head;
   if (surface && data.surfaces.has(surface)) choice.surface = surface;
-  const type = data.typeOf(room.id, objectId);
+  if (typeId && data.typesFor(room.id, objectId).some((t) => t.id === typeId)) choice.type = typeId;
+  const type = data.types.get(choice.type ?? '') ?? data.typeOf(room.id, objectId);
   if (variant && type?.variants.some((v) => v.id === variant)) choice.variant = variant;
   return isEmpty(choice) ? null : choice;
 }

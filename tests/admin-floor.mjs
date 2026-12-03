@@ -63,7 +63,7 @@ await settle(v, 700);
 const tiles = await v.$$eval('.variant-tile', (els) => els.map((e) => `${e.querySelector('.card-name').textContent}:${e.querySelector('.preview').classList.contains('placeholder') ? 'placeholder' : 'image'}`));
 console.log('visitor carpet tiles:', tiles.join(' | '));
 check(tiles.filter((t) => t.endsWith(':image')).length === 4, 'visitor should show 4 carpet images (Runner has none yet)');
-await v.$eval('[data-testid=type-head]', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
+await v.$eval('.variant-tiles', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-14-visitor-carpet-previews.png' });
 await browser.close();

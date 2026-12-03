@@ -29,15 +29,17 @@ export function CategoryBar({ room, data }: { room: Room; data: StudioData }) {
   const category = useStore((s) => s.category);
   const setCategory = useStore((s) => s.setCategory);
   const counts = new Map<string, number>();
-  for (const o of room.objects) {
+  const objects = data.objectsOf(room);
+  const allowed = data.kindOf(room.id)?.categories;
+  for (const o of objects) {
     const c = data.categoryOf(room.id, o.id)?.id;
     if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
   }
-  const items = [{ id: null as string | null, name: 'All', icon: 'all' }, ...data.dataset.categories.map((c) => ({ id: c.id as string | null, name: c.name, icon: c.icon }))];
+  const items = [{ id: null as string | null, name: 'All', icon: 'all' }, ...data.dataset.categories.filter((c) => !allowed || allowed.includes(c.id)).map((c) => ({ id: c.id as string | null, name: c.name, icon: c.icon }))];
   return (
     <nav className="categories" aria-label="Categories">
       {items.map((c) => {
-        const n = c.id ? counts.get(c.id) ?? 0 : room.objects.length;
+        const n = c.id ? counts.get(c.id) ?? 0 : objects.length;
         return (
           <button
             key={c.id ?? 'all'}

@@ -152,7 +152,7 @@ await toggle('[data-testid=node-colours][data-key="marble/european"]');
 await settle(p);
 const title = await p.textContent('[data-testid=colours-title]');
 const items = await p.locator('[data-testid=colour-item]').count();
-check(title === `Colours · ${items}` && items > 0, `colour panel: ${title}, ${items} rows`);
+check(await p.locator('[data-testid=options-section]').count() === 1 && title === `Colours · ${items}` && items > 0, `colour panel: ${title}, ${items} rows`);
 await p.screenshot({ path: OUT + 'admin-26-colours-panel.png' });
 
 await browser.close();

@@ -1,4 +1,5 @@
 // Calls to the admin API. The session lives in an HttpOnly cookie set by the server.
+import type { Lead } from '../lead';
 import type { Dataset, Product, Room } from '../types';
 
 export type Storage = 'local' | 'github' | 'readonly';
@@ -21,6 +22,7 @@ export const api = {
   logout: () => call('logout', 'POST', {}),
   dataset: () => call<Dataset>('dataset'),
   saveDataset: (dataset: Dataset) => call<{ ok: true; storage: Storage }>('dataset', 'PUT', { dataset }),
+  leads: () => call<{ store: 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
     call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),

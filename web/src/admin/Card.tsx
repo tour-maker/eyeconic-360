@@ -20,6 +20,10 @@ export interface CardData extends Record<string, unknown> {
   /** small tag over the thumbnail, e.g. "Placeholder" */
   tag?: string;
   kind?: string;
+  /** plain name, for tests (the title may include the type) */
+  name?: string;
+  /** pencil on the image's top-right corner */
+  onEdit?: () => void;
   /** type/variant key, for tests and links */
   key?: string;
   /** where edges enter and leave (default left / right); outLeft puts the outgoing dot at this x */
@@ -40,14 +44,16 @@ export const NODE_W = 240;
 
 export function Card({ data, selected }: NodeProps<CardNode>) {
   return (
-    <div className={`node${selected ? ' selected' : ''}${data.dim ? ' dim' : ''}${data.kind ? ` k-${data.kind}` : ''}`} style={{ ['--strip' as string]: data.strip, height: data.height }} data-testid={`node-${data.kind ?? 'card'}`} data-title={data.title} data-key={data.key}>
+    <div className={`node${selected ? ' selected' : ''}${data.dim ? ' dim' : ''}${data.kind ? ` k-${data.kind}` : ''}`} style={{ ['--strip' as string]: data.strip, height: data.height }} data-testid={`node-${data.kind ?? 'card'}`} data-title={data.name ?? data.title} data-key={data.key}>
       {data.inputs !== false && <Handle type="target" position={data.inPos === 'top' ? Position.Top : Position.Left} />}
       <div className="node-strip" />
       <div className="node-badges">
         <span className="badge">{data.badge}</span>
         {data.badge2 && <span className="badge">{data.badge2}</span>}
       </div>
-      {data.thumb && <div className="node-thumb">{data.thumb}{data.tag && <span className="thumb-tag">{data.tag}</span>}</div>}
+      {data.thumb && <div className="node-thumb">{data.thumb}{data.tag && <span className="thumb-tag">{data.tag}</span>}
+        {data.onEdit && <button className="node-edit nodrag nopan" title="Edit" aria-label={`Edit ${data.title}`} data-testid={`edit-${data.key}`} onClick={(e) => { e.stopPropagation(); data.onEdit!(); }}>✏️</button>}
+      </div>}
       <div className="node-title">{data.title}</div>
       {data.subtitle && <div className="node-sub">{data.subtitle}</div>}
       {data.body}

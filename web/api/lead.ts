@@ -1,0 +1,83 @@
+// POST /api/lead: one visitor's details and design choices. Public, so everything is checked and limited.
+// Stores (first that is set up):
+//   LEADS_WEBHOOK_URL + LEADS_SECRET  a Google Sheet (tools/leads_google_sheet.gs), free
+//   on this computer                  leads/leads.json (git ignores it)
+//   neither                           not stored here: the lead stays on the visitor's device and is retried
+// Nothing here ever returns a lead. Reading them needs the admin login (api/admin/[action].ts, "leads").
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+const iso = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : new Date().toISOString());
+
+export interface LeadRow { id: string; name: string; phone: string; email: string; consent: true; createdAt: string; updatedAt: string; room: string; choices: string[] }
+
+function clean(b: any): LeadRow | string {
+  const l: LeadRow = {
+    id: text(b?.id, 40), name: text(b?.name, 80), phone: text(b?.phone, 12), email: text(b?.email, 120).toLowerCase(), consent: true,
+    createdAt: iso(b?.createdAt), updatedAt: iso(b?.updatedAt), room: text(b?.room, 120),
+    choices: Array.isArray(b?.choices) ? b.choices.slice(0, 60).map((c: unknown) => text(c, 400)).filter(Boolean) : [],
+  };
+  if (!/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(l.id)) return 'Bad id.';
+  if (l.name.length < 2) return 'Name is missing.';
+  if (!/^[6-9]\d{9}$/.test(l.phone)) return 'Phone must be a 10-digit Indian mobile number.';
+  if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(l.email)) return 'Email is not valid.';
+  if (b?.consent !== true) return 'Consent is required.';
+  return l;
+}
+
+export const leadsDir = () => process.env.LEADS_DIR || resolve(process.cwd(), '..', 'leads');
+export const localMode = () => !process.env.VERCEL && existsSync(resolve(process.cwd(), '..', 'studio'));
+let queue: Promise<unknown> = Promise.resolve();
+function saveLocal(l: LeadRow) {
+  const run = async () => {
+    const file = join(leadsDir(), 'leads.json');
+    await mkdir(leadsDir(), { recursive: true });
+    const list: LeadRow[] = existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : [];
+    const old = list.find((x) => x.id === l.id);
+    if (old && old.updatedAt > l.updatedAt) return;
+    await writeFile(file + '.tmp', JSON.stringify([...list.filter((x) => x.id !== l.id), l], null, 1), { mode: 0o600 });
+    await rename(file + '.tmp', file);
+  };
+  return (queue = queue.then(run, run));
+}
+
+/** Talk to the Google Sheet script; it answers {ok: true, ...}. */
+export async function sheet(body: Record<string, unknown>): Promise<any> {
+  const res = await fetch(process.env.LEADS_WEBHOOK_URL!, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, secret: process.env.LEADS_SECRET }), signal: AbortSignal.timeout(20000) });
+  const out = await res.json().catch(() => null);
+  if (!out?.ok) throw new Error('The lead sheet did not accept the request.');
+  return out;
+}
+export const sheetOn = () => !!process.env.LEADS_WEBHOOK_URL && !!process.env.LEADS_SECRET;
+
+const hits = new Map<string, { n: number; t: number }>();
+export async function POST(req: Request): Promise<Response> {
+  if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
+  const origin = req.headers.get('origin');
+  if (origin && new URL(origin).host !== req.headers.get('host')) return json({ error: 'Not allowed.' }, 403);
+  // a whole stand can share one address, so the limit is generous
+  const ip = (req.headers.get('x-forwarded-for') || 'local').split(',')[0];
+  const h = hits.get(ip);
+  const now = Date.now();
+  if (!h || now - h.t > 60_000) hits.set(ip, { n: 1, t: now });
+  else if (++h.n > 120) return json({ error: 'Too many requests.' }, 429);
+  if (hits.size > 5000) hits.clear();
+  const raw = await req.text();
+  if (raw.length > 40_000) return json({ error: 'Too large.' }, 413);
+  let body: unknown;
+  try { body = JSON.parse(raw); } catch { return json({ error: 'Send JSON.' }, 400); }
+  const l = clean(body);
+  if (typeof l === 'string') return json({ error: l }, 400);
+  try {
+    if (sheetOn()) await sheet({ op: 'save', lead: l });
+    else if (localMode()) await saveLocal(l);
+    else return json({ ok: true, stored: false }, 202);
+  } catch (e) {
+    console.error('lead not stored:', (e as Error).message);
+    return json({ ok: true, stored: false }, 202);
+  }
+  return json({ ok: true, stored: true });
+}

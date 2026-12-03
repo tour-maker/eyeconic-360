@@ -1,6 +1,7 @@
 // Admin API (Vercel function; also mounted by the Vite dev server). Only the /admin page calls it.
 //   POST login {password} · POST logout · GET session
 //   GET dataset · PUT dataset {dataset}
+//   GET leads (visitor details; never public)
 //   POST preview {path, image} (square WebP) · POST ai-preview {prompt} (needs AI_IMAGE_KEY)
 //   GET rooms · POST approve {roomId, objectId, product, approved} · POST generate {roomId, objectId, product}
 // The password comes from ADMIN_PASSWORD (.env locally, Vercel environment variables live). It never
@@ -15,6 +16,7 @@ import { deflateSync } from 'node:zlib';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { leadsDir, localMode, sheet, sheetOn } from '../lead.js';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -136,7 +138,18 @@ function checkDataset(d: any) {
   const fail = (m: string) => { throw new HttpError(400, m); };
   if (!d || !Array.isArray(d.categories) || !Array.isArray(d.palettes) || !Array.isArray(d.finishes)) fail('The dataset is missing categories, palettes or finishes.');
   const typeIds = new Set<string>();
-  const finishIds = new Set(d.finishes.map((f: any) => f.id));
+  if (d.version < 3 || !Array.isArray(d.optionGroups) || !Array.isArray(d.roomKinds) || !d.prompt) fail('This is an old dataset. Reload the admin page.');
+  const groupIds = new Set(d.optionGroups.map((g: any) => g.id));
+  const KINDS = new Set(['text', 'number', 'dimensions', 'select', 'yesno', 'price']);
+  const checkFields = (list: any, where: string, taken: string[] = []) => {
+    const ids = new Set(taken);
+    for (const f of list ?? []) {
+      if (!f.id || !f.label) fail(`A field of ${where} has no name.`);
+      if (!KINDS.has(f.kind)) fail(`Field "${f.label}" of ${where} has an unknown kind.`);
+      if (ids.has(f.id)) fail(`${where} has two fields with the id "${f.id}".`);
+      ids.add(f.id);
+    }
+  };
   const paletteIds = new Set(d.palettes.map((p: any) => p.id));
   const colourIds = new Set<string>();
   for (const p of d.palettes)
@@ -154,12 +167,24 @@ function checkDataset(d: any) {
       if (!t.id || !t.name) fail(`A type in ${c.name} has no name.`);
       if (allIds.has(t.id)) fail(`Two types share the id "${t.id}".`);
       allIds.add(t.id);
+      if (t.optionGroup !== 'none' && !groupIds.has(t.optionGroup)) fail(`${t.name} needs an option group: finish, fabric, material or none.`);
+      checkFields(t.fields, t.name);
       const vids = new Set<string>();
       for (const v of t.variants ?? []) {
         if (!v.id || !v.name) fail(`A variant of ${t.name} has no name.`);
         if (vids.has(v.id)) fail(`${t.name} has two variants with the id "${v.id}".`);
         vids.add(v.id);
-        for (const f of v.finishes ?? []) if (!finishIds.has(f)) fail(`${t.name} · ${v.name} uses an unknown finish "${f}".`);
+        for (const [g, list] of Object.entries(v.options ?? {})) {
+          if (!groupIds.has(g)) fail(`${t.name} · ${v.name} uses an unknown option group "${g}".`);
+          const oids = new Set<string>();
+          for (const o of list as any[]) {
+            if (!o.id || !o.name) fail(`A ${g} of ${t.name} · ${v.name} has no name.`);
+            if (!/^#[0-9a-fA-F]{6}$/.test(o.hex)) fail(`${o.name} in ${t.name} · ${v.name} needs a hex like #A3AD95.`);
+            if (oids.has(o.id)) fail(`${t.name} · ${v.name} lists "${o.name}" twice.`);
+            oids.add(o.id);
+          }
+        }
+        checkFields(v.extraFields, `${t.name} · ${v.name}`, (t.fields ?? []).map((f: any) => f.id));
         for (const p of v.libraries ?? []) if (!paletteIds.has(p)) fail(`${t.name} · ${v.name} uses an unknown palette "${p}".`);
         const cids = new Set<string>();
         for (const k of v.palette ?? []) {
@@ -245,6 +270,17 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
+  if (action === 'leads' && req.method === 'GET') {
+    try {
+      if (sheetOn()) return json({ store: 'sheet', leads: (await sheet({ op: 'list' })).leads });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 502);
+    }
+    if (!localMode()) return json({ store: 'none', leads: [] });
+    const file = join(leadsDir(), 'leads.json');
+    return json({ store: 'file', leads: existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : [] });
+  }
+
   if (action === 'rooms' && req.method === 'GET') {
     const index = JSON.parse(await readText('studio/rooms/index.json', origin)) as { id: string; name: string }[];
     const rooms = await Promise.all(index.map(async (r) => JSON.parse(await readText(`studio/rooms/${r.id}/room.json`, origin))));
@@ -318,7 +354,7 @@ async function handle(req: Request): Promise<Response> {
     const key = process.env.AI_IMAGE_KEY;
     if (!aiOn()) return json({ error: 'No AI image key is set yet. Placeholders are shown instead.' }, 503);
     const { prompt } = (await req.json()) as { prompt?: string };
-    if (!prompt || prompt.length > 600) return json({ error: 'Missing prompt.' }, 400);
+    if (!prompt || prompt.length > 2000) return json({ error: 'Missing prompt.' }, 400);
     if (!key) {
       await new Promise((r) => setTimeout(r, Number(process.env.AI_IMAGE_MOCK_MS || 700)));
       return json({ ok: true, image: mockPng(prompt) });

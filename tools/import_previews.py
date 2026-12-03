@@ -92,10 +92,10 @@ def main(src_dir, cat_id):
                 if '_new' in t:
                     finishes, colours = t['_new']
                     palette = [{'id': c, 'name': lib[c]['name'], 'hex': lib[c]['hex'], 'preview': ''} for c in colours if c in lib]
-                    v = {'id': stem, 'name': name, 'spec': spec, 'preview': '', 'finishes': list(finishes), 'palette': palette, 'libraries': ['stone']}
+                    v = {'id': stem, 'name': name, 'spec': spec, 'preview': '', 'options': {'finish': [{'id': f, 'name': f.capitalize(), 'hex': '#B9B4AC', 'preview': ''} for f in finishes]}, 'fields': {}, 'palette': palette, 'libraries': ['stone']}
                 else:
                     base = t['variants'][0]
-                    v = {'id': stem, 'name': name, 'spec': spec, 'preview': '', 'finishes': list(base['finishes']),
+                    v = {'id': stem, 'name': name, 'spec': spec, 'preview': '', 'options': json.loads(json.dumps(base['options'])), 'fields': {},
                          'palette': [dict(c, preview='') for c in base['palette']], 'libraries': list(base.get('libraries', []))}
                 t['variants'].append(v)
                 action = 'new variant'

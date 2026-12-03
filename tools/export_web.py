@@ -24,9 +24,9 @@ def webp(src: Path, dst: Path, quality: int):
 
 
 def main():
-    if DST.exists():
-        shutil.rmtree(DST)
-    (DST / "catalogue").mkdir(parents=True)
+    if (DST / "rooms").exists():
+        shutil.rmtree(DST / "rooms")  # only the rooms: catalogue/previews are written by the admin and must stay
+    (DST / "catalogue").mkdir(parents=True, exist_ok=True)
     for name in ("catalogue.json", "dataset.json"):
         shutil.copy2(SRC / "catalogue" / name, DST / "catalogue" / name)
     (DST / "rooms").mkdir()

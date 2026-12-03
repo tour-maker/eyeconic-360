@@ -1,31 +1,26 @@
 // Preview images for types, variants and colours: square 512 px WebP, saved under studio/catalogue/previews/.
 // Sources: cloud AI (when the server has a key), an uploaded image, or a drawn placeholder swatch.
 import { materialFor, drawSwatch } from '../swatch';
-import type { Colour, DataType, Dataset, Variant } from '../types';
+import type { Colour, DataType, Dataset, OptionGroupId, Variant } from '../types';
+import { fillPrompt, groupOptions } from '../data';
 import { api } from './api';
 
-export type Target = { kind: 'type'; t: string } | { kind: 'variant'; t: string; v: string } | { kind: 'colour'; t: string; v: string; c: string };
+export type Target = { kind: 'type'; t: string } | { kind: 'variant'; t: string; v: string } | { kind: 'colour'; t: string; v: string; c: string } | { kind: 'option'; t: string; v: string; g: OptionGroupId; o: string };
 
-export const targetKey = (x: Target) => (x.kind === 'type' ? x.t : x.kind === 'variant' ? `${x.t}/${x.v}` : `${x.t}/${x.v}/${x.c}`);
+export const targetKey = (x: Target) => (x.kind === 'type' ? x.t : x.kind === 'variant' ? `${x.t}/${x.v}` : x.kind === 'colour' ? `${x.t}/${x.v}/${x.c}` : `${x.t}/${x.v}/opt_${x.g}_${x.o}`);
 export const previewPath = (x: Target) => `previews/${targetKey(x)}.webp`;
 
-const SURFACE_CATS = new Set(['floor', 'wall', 'ceiling']);
-const SURFACE_TYPES = new Set(['countertop', 'bathroom-tiles', 'carpet', 'curtains', 'blinds']);
-
-/** "close-up photo of Italian Statuario marble, polished finish, soft daylight, 1:1" */
+/** The inherited or own prompt of this level, with {type} {variant} {finish} {colour} filled in. */
 export function promptFor(d: Dataset, x: Target): string {
-  const found = findAll(d, x.t);
-  if (!found) return '';
-  const { t, cat } = found;
+  const t = findAll(d, x.t)?.t;
+  if (!t) return '';
   const v = x.kind === 'type' ? t.variants[0] : t.variants.find((y) => y.id === x.v);
-  const c = x.kind === 'colour' ? v?.palette.find((y) => y.id === x.c) : v?.palette[0];
-  const finish = d.finishes.find((f) => f.id === v?.finishes[0])?.name.toLowerCase();
-  const spec = v?.spec ? ` (${v.spec.replace(/\s·\s/g, ', ')})` : '';
-  const what = `${v ? `${v.name} ` : ''}${t.name.toLowerCase()}${spec}`;
-  const colour = c ? `, ${c.name.toLowerCase()} colour ${c.hex}` : '';
-  const fin = finish ? `, ${finish} finish` : '';
-  if (SURFACE_CATS.has(cat) || SURFACE_TYPES.has(t.id)) return `close-up photo of ${what}${colour}${fin}, soft daylight, 1:1, no text`;
-  return `product photo of a ${what}${colour}${fin}, plain warm studio background, soft daylight, 1:1, no text`;
+  const c = x.kind === 'colour' ? v?.palette.find((y) => y.id === x.c) : undefined;
+  if (x.kind === 'option') {
+    const o = v?.options[x.g]?.find((y) => y.id === x.o);
+    return fillPrompt(d, { ...t, optionGroup: x.g }, v && { ...v, options: { [x.g]: o ? [o] : [] } });
+  }
+  return fillPrompt(d, t, v, c).slice(0, 1800);
 }
 
 export function findAll(d: Dataset, typeId: string): { t: DataType; cat: string } | null {
@@ -67,8 +62,12 @@ export function placeholderWebp(d: Dataset, x: Target, libraryOf: (id: string) =
   const t = findAll(d, x.t)!.t;
   const v: Variant | undefined = x.kind === 'type' ? t.variants[0] : t.variants.find((y) => y.id === x.v);
   const c: Colour | undefined = x.kind === 'colour' ? v?.palette.find((y) => y.id === x.c) : v?.palette[0];
+  if (x.kind === 'option') {
+    const o = v?.options[x.g]?.find((y) => y.id === x.o);
+    return canvasWebp(drawSwatch({ material: x.g === 'fabric' ? 'fabric' : 'paint', hex: o?.hex ?? '#B8AE9F', seed: `${targetKey(x)}#${Date.now()}`, finish: o?.id, size: 512 }));
+  }
   const { material, tiles } = materialFor(t.id, v?.id ?? '', c, c && (libraryOf(c.id) ?? v?.libraries?.[0]));
-  return canvasWebp(drawSwatch({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${targetKey(x)}#${Date.now()}`, finish: v?.finishes[0], size: 512 }));
+  return canvasWebp(drawSwatch({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${targetKey(x)}#${Date.now()}`, finish: v && groupOptions(t, v)[0]?.id, size: 512 }));
 }
 
 /** Make an AI preview image (512 px WebP data URL) without saving it. */

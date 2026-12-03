@@ -2,6 +2,7 @@
 // change, compare, save and share; pixels outside drawn areas must not change.
 // Usage: ../.venv-ai/bin/python tests/make_fixtures.py && node tests/custom.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
+import { stubLeads, details } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
 const OUT = new URL('../screenshots/', import.meta.url).pathname;
@@ -63,12 +64,14 @@ for (const [name, opts] of [
     navigator.canShare = (d) => !!d;
     navigator.share = async (d) => { window.__shared = { text: d.text, files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })) }; };
   });
+  const leads = await stubLeads(ctx);
   let p = await ctx.newPage();
   const uploads = [];
-  p.on('request', (r) => { if (r.method() !== 'GET') uploads.push(r.url()); });
+  p.on('request', (r) => { if (r.method() !== 'GET' && !r.url().endsWith('/api/lead')) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
+  await details(p);
   await p.waitForSelector('[data-testid=custom-card]'); await settle(p, 800);
   check((await p.textContent('[data-testid=custom-card]')).includes('Your file stays on this device'), `${name}: privacy note missing`);
   await p.screenshot({ path: OUT + `${name}-6-welcome-own.png` });
@@ -94,7 +97,7 @@ for (const [name, opts] of [
   // wall: outline
   await outline(p, [[0.70, 0.3], [0.97, 0.3], [0.97, 0.58], [0.70, 0.58]]);
   await pick(p, 'colour-sage'); await audit(p, `${name}: own photo, wall outline, sage`);
-  check((await p.textContent('[data-testid=custom-soon]')).includes('coming soon'), `${name}: custom section`);
+  check((await p.locator('[data-testid=tab-custom]').count()) === 1, `${name}: custom section`);
   check(await p.locator('[data-testid^=option-]').count() === 0, `${name}: ready options on a drawn area`);
   // sofa: brush
   await brush(p, [[0.74, 0.5, 0.95], [0.82, 0.48, 0.97], [0.9, 0.46, 0.97]]);
@@ -133,10 +136,11 @@ for (const [name, opts] of [
   // ---- 5-page brochure (fresh tab) ----
   await p.close();
   p = await ctx.newPage();
-  p.on('request', (r) => { if (r.method() !== 'GET') uploads.push(r.url()); });
+  p.on('request', (r) => { if (r.method() !== 'GET' && !r.url().endsWith('/api/lead')) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
+  await details(p);
   await p.waitForSelector('[data-testid=custom-card]');
   await p.setInputFiles('[data-testid=file-pdf]', FIX + 'brochure.pdf');
   await p.waitForSelector('[data-testid=pdf-picker]');
@@ -168,6 +172,7 @@ for (const [name, opts] of [
   await p.evaluate(() => window.__agneya.store.getState().select(null)); await settle(p, 400);
   await p.screenshot({ path: OUT + `${name}-13-brochure-room.png` });
   check(uploads.length === 0, `${name}: the page sent data out: ${uploads.join(', ')}`);
+  check(leads.length > 0 && leads.every((l) => JSON.stringify(l).length < 6000 && !/data:|base64|blob:/.test(JSON.stringify(l))), `${name}: a lead carried file data`);
   results.push({ step: `${name}: requests that send data: ${uploads.length}` });
   await ctx.close();
 }

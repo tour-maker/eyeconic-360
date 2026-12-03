@@ -132,9 +132,9 @@ def main(plan=PLAN):
             report.append(f'note   {type_n} is archived in {cat["name"]}')
         v, vhow = find(t['variants'], var_n, allow_trim=True)
         if not v:
-            base = t['variants'][0] if t['variants'] else {'finishes': ['matt'], 'libraries': ['paint']}
+            base = t['variants'][0] if t['variants'] else {'options': {'finish': [{'id': 'matt', 'name': 'Matt', 'hex': '#B9B4AC', 'preview': ''}]}, 'libraries': ['paint']}
             v = {'id': slug(var_n), 'name': var_n, 'spec': SPEC.get((t['id'], var_n), f'{var_n} · {t["name"].lower()}'),
-                 'preview': '', 'finishes': list(base['finishes']), 'palette': [], 'libraries': list(base.get('libraries', []))}
+                 'preview': '', 'options': json.loads(json.dumps(base['options'])), 'fields': {}, 'palette': [], 'libraries': list(base.get('libraries', []))}
             t['variants'].append(v)
             report.append(f'variant {cat["name"]} > {t["name"]} > {var_n} (new)')
         elif vhow != 'exact' or key(v['name']) != key(var_n):

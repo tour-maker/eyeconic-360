@@ -366,7 +366,9 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
   assets: RoomAssets; data: StudioData; scale: number; px: number; py: number; fw: number; fh: number;
   hoverId: string | null; setHoverId(id: string | null): void;
 }) {
-  const { room } = assets;
+  const room = { ...assets.room, objects: data.objectsOf(assets.room) };
+  // a pin at the photo's edge is nudged inside so it is never cut in half
+  const keepIn = (x: number, y: number): [number, number] => (x < 0 || y < 0 || x > fw || y > fh ? [x, y] : [Math.min(fw - 16, Math.max(16, x)), Math.min(fh - 16, Math.max(16, y))]);
   const choices = useStore((s) => s.choices[room.id]);
   const selectedId = useStore((s) => s.selectedId);
   const category = useStore((s) => s.category);
@@ -378,7 +380,7 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
   const labels = open.flatMap((id) => {
     const o = room.objects.find((x) => x.id === id);
     if (!o) return [];
-    const x = o.hotspot[0] * scale + px, y = o.hotspot[1] * scale + py;
+    const [x, y] = keepIn(o.hotspot[0] * scale + px, o.hotspot[1] * scale + py);
     if (x < 0 || y < 0 || x > fw || y > fh) return [];
     const p = placeLabel(x, y, fw, fh, taken);
     taken.push(p.rect);
@@ -388,7 +390,7 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
   return (
     <div className="pins" key={room.id}>
       {room.objects.map((o, i) => {
-        const x = o.hotspot[0] * scale + px, y = o.hotspot[1] * scale + py;
+        const [x, y] = keepIn(o.hotspot[0] * scale + px, o.hotspot[1] * scale + py);
         const cat = data.categoryOf(room.id, o.id);
         const dim = !!category && cat?.id !== category;
         return (

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
 import { api, type Storage } from './api';
 import { DatasetView } from './DatasetView';
+import { LeadsView } from './LeadsView';
 import { PipelineView } from './PipelineView';
 
 const STORAGE_TEXT: Record<Storage, string> = {
@@ -49,7 +50,7 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [view, setView] = useState<'dataset' | 'pipeline'>('dataset');
+  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads'>('dataset');
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -76,6 +77,7 @@ function Admin() {
         <nav className="admin-tabs" role="tablist">
           <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">Dataset</button>
           <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>
+          <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
         </nav>
         <div className="admin-end">
           <span className={`store-badge ${storage}`}>{STORAGE_TEXT[storage]}</span>
@@ -84,7 +86,7 @@ function Admin() {
       </header>
       {!dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} storage={storage} ai={ai} notify={notify} />
-        : <PipelineView dataset={dataset} notify={notify} />}
+        : view === 'leads' ? <LeadsView notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
     </div>
   );

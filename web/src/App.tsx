@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { CategoryBar } from './components/CategoryBar';
-import { CustomCard } from './components/CustomStart';
+import { BackButton, Dots, Flow } from './components/Flow';
+import { keepLead, saveLead, sendPending, summarise } from './lead';
 import { Panel } from './components/Panel';
 import { Stage, layerSpecs } from './components/Stage';
 import { describe, type StudioData } from './data';
 import { decodeDesign, encodeDesign } from './link';
-import { DATA, loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
+import { loadRoom, loadRoomIndex, loadRoomJson, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
 import { composite } from './render/compositor';
 import { useStore } from './store';
 import type { Choice } from './types';
@@ -64,6 +65,14 @@ export function App() {
     return () => { live = false; };
   }, [roomId, screen]);
 
+  // the lead follows the design: saved a moment after each change
+  const choices = useStore((s) => s.choices);
+  useEffect(() => { void sendPending(); }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => void updateLead(), 1500);
+    return () => window.clearTimeout(t);
+  }, [choices]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
@@ -78,7 +87,7 @@ export function App() {
   }, []);
 
   if (error) return <div className="fatal">The studio could not open: {error}</div>;
-  if (screen === 'welcome' && (data || isHome) && (rooms.length || index)) return <><Welcome rooms={rooms.length ? rooms : index!} /><Toast /></>;
+  if (screen !== 'room' && (data || isHome) && (rooms.length || index)) return <><Flow rooms={rooms.length ? rooms : index!} /><Toast /></>;
   if (!data) return <div className="app-loading" aria-busy="true" />;
   const ready = assets && assets.room.id === roomId;
 
@@ -104,59 +113,40 @@ export function App() {
   );
 }
 
-function Logo({ size = 28 }: { size?: number }) {
-  return <img src="/brand/360eye-logo.svg" alt="" width={Math.round(size * 0.69)} height={size} />;
+/** Save the visitor's room and choices with their details (only when something changed). */
+async function updateLead() {
+  const { lead, choices, rooms, data } = useStore.getState();
+  if (!lead || !data) return;
+  const sum = await summarise(choices, rooms, data);
+  if (sum.room === lead.room && sum.choices.join('|') === lead.choices.join('|')) return;
+  const next = { ...lead, ...sum, updatedAt: new Date().toISOString() };
+  keepLead(next);
+  if (useStore.getState().lead?.id === lead.id) {
+    useStore.setState({ lead: next });
+    saveLead(next);
+  }
 }
 
-function Welcome({ rooms }: { rooms: { id: string; name: string }[] }) {
-  const start = useStore((s) => s.start);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  useEffect(() => {
-    Promise.all(rooms.map((r) => loadRoomJson(r.id).then((j) => [r.id, j.objects.length] as const))).then((x) => setCounts(Object.fromEntries(x)));
-  }, [rooms]);
-  return (
-    <main className="welcome" data-testid="welcome">
-      <header className="welcome-top">
-        <Logo size={36} />
-        <span className="brand-name">{BRAND}</span>
-      </header>
-      <section className="welcome-hero">
-        <p className="eyebrow">Interior studio</p>
-        <h1>Design your home</h1>
-        <p className="lead">Tap anything in a real room and see it change: ready options, finishes and colours, in seconds.</p>
-        <div className="welcome-actions">
-          <button className="btn primary large" onClick={() => rooms[0] && start(rooms[0].id)} data-testid="start">Start</button>
-        </div>
-      </section>
-      <section className="welcome-rooms" aria-label="Rooms">
-        {rooms.map((r, i) => (
-          <button key={r.id} className="room-card" onClick={() => start(r.id)} data-testid={`welcome-room-${r.id}`} style={{ animationDelay: `${i * 80}ms` }}>
-            <img src={`${DATA}/rooms/${r.id}/thumb.webp`} alt="" width="800" height="600" loading={i ? 'lazy' : 'eager'} {...(i ? {} : { fetchpriority: 'high' })} />
-            <span className="room-card-text">
-              <span className="room-card-name">{r.name}</span>
-              <span className="meta">{counts[r.id] ? `${counts[r.id]} objects to change` : ' '}</span>
-            </span>
-          </button>
-        ))}
-        <CustomCard />
-      </section>
-    </main>
-  );
+function Logo({ size = 28 }: { size?: number }) {
+  return <img src="/brand/360eye-logo.svg" alt="" width={Math.round(size * 0.69)} height={size} />;
 }
 
 function TopBar({ rooms }: { rooms: { id: string; name: string }[] }) {
   const roomId = useStore((s) => s.roomId);
   const setRoom = useStore((s) => s.setRoom);
+  const go = useStore((s) => s.go);
+  const lead = useStore((s) => s.lead);
   const choices = useStore((s) => s.choices);
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   const setTakeHome = useStore((s) => s.setTakeHome);
   return (
     <header className="topbar">
-      <button className="brand" onClick={() => useStore.setState({ screen: 'welcome', selectedId: null })} aria-label="360Eye Interior Studio, back to the welcome screen">
-        <Logo size={30} />
-        <span className="brand-name">{BRAND}</span>
-      </button>
+      <div className="top-start">
+        <BackButton onClick={() => go(lead ? (roomId === 'custom' ? 'how' : 'rooms') : 'details')} />
+        <span className="brand"><Logo size={30} /><span className="brand-name">{BRAND}</span></span>
+        <Dots step={4} />
+      </div>
       <nav className="rooms" aria-label="Rooms">
         {rooms.map((r) => {
           const n = Object.keys(choices[r.id] ?? {}).length;
@@ -217,8 +207,9 @@ function Toolbar() {
         <Icon d={ICONS.save} /><span>Take home</span>
       </button>
       <button
-        onClick={() => {
+        onClick={async () => {
           if (Object.keys(s.choices).length && !window.confirm('Start fresh for a new visitor? This clears all choices.')) return;
+          await updateLead();
           s.newVisitor();
           setCustomAssets(null);
           s.notify('Ready for the next visitor');
@@ -332,6 +323,7 @@ function TakeHome({ assets, data }: { assets: RoomAssets; data: StudioData }) {
         <button className="icon-btn close" onClick={() => setOpen(false)} aria-label="Close">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
+        <div className="sheet-flow"><BackButton onClick={() => setOpen(false)} /><Dots step={5} /></div>
         <header className="sheet-head">
           <p className="eyebrow">Your design · {total} {total === 1 ? 'change' : 'changes'}</p>
           <h2 className="display">{assets.room.name}</h2>

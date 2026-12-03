@@ -61,7 +61,7 @@ await p.screenshot({ path: OUT + 'admin-2-marble-open.png' });
 // Italian variant: side panel
 await p.locator('[data-testid=node-variant][data-title="Italian"]').click();
 await settle(p);
-check((await p.textContent('[data-testid=drawer] h2')) === 'Italian', 'Italian panel did not open');
+check((await p.textContent('[data-testid=drawer] h2')) === 'Marble · Italian', 'Italian panel did not open');
 
 // Colours box for Italian -> side panel with the full list
 const colourBox = p.locator('[data-testid=node-colours][data-key="marble/italian"]');
@@ -70,7 +70,7 @@ const countText = await colourBox.locator('[data-testid=colours-count]').textCon
 await colourBox.click();
 await settle(p);
 const items = await p.locator('[data-testid=colour-item]').count();
-check(countText === `Colours · ${items}`, `Colours box says "${countText}" but the panel lists ${items}`);
+check(countText === `Finish · ${await p.locator('[data-testid=option-item]').count()} · Colours · ${items}`, `Colours box says "${countText}" but the panel lists ${items}`);
 const names = await p.$$eval('[data-testid=colour-item] input[aria-label="Colour name"]', (els) => els.map((e) => e.value));
 notes.push(`Italian colours (${items}): ${names.join(', ')}`);
 // reorder, add, remove (then undo by reloading later without saving these)
@@ -96,7 +96,9 @@ await settle(p, 900);
 // Generate one preview (European variant box, no image yet). No AI key here, so it saves a drawn placeholder.
 const ai = await p.evaluate(async () => (await (await fetch('/api/admin/session')).json()).ai);
 notes.push(`AI key set: ${ai ? 'yes' : 'no (Generate makes a placeholder swatch)'}`);
-await p.$eval('[data-testid="gen-marble/european"]', (e) => e.click()); // may sit under the minimap
+check(await p.locator('.node [data-testid^=gen-], .node [data-testid^=up-]').count() === 0, 'Generate / Upload buttons still on boxes');
+await p.$eval('[data-testid="edit-marble/european"]', (e) => e.click());
+await p.click('[data-testid=drawer-generate]');
 await p.waitForSelector('.admin-toast', { timeout: 60000 }); await p.waitForSelector('.admin-toast.ok', { timeout: 60000 });
 const genFile = ROOT + 'studio/catalogue/previews/marble/european.webp';
 check(existsSync(genFile) && existsSync(ROOT + 'web/public/studio/catalogue/previews/marble/european.webp'), 'generated preview file missing');
@@ -173,12 +175,12 @@ await v.click('[data-testid=hotspot-floor-1]');
 await settle(v, 600);
 const tiles = await v.$$eval('.variant-tile img', (els) => els.map((e) => e.complete && e.naturalWidth > 0));
 check(tiles.length === 5 && tiles.every(Boolean), `visitor variant tiles: ${tiles}`);
-check(await v.locator('[data-testid=type-head] img').count() === 1, 'visitor type preview missing');
+check(await v.locator('.type-chip img').count() >= 4, 'visitor type preview missing');
 await v.click('[data-testid=variant-rug]');
 await settle(v, 500);
 const a = await v.evaluate(() => window.__agneya.audit());
 check(a.outsideChanged === 0, `visitor: ${a.outsideChanged} pixels changed outside`);
-await v.$eval('[data-testid=type-head]', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
+await v.$eval('.variant-tiles', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
 await settle(v, 300);
 await v.screenshot({ path: OUT + 'admin-7-visitor-type-tiles.png' });
 

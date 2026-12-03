@@ -26,6 +26,16 @@ Vercel environment variables:
 ## Brand
 `brand/360eye-logo.png` (source), traced with potrace by `python tools/trace_logo.py` into `brand/360eye-logo.svg` (red #E84933, green #86BA3A) and `brand/360eye-logo-mono.svg` (currentColor). The script also copies them to `web/public/brand/` and the favicon.
 
+## Visitor flow
+1 Your details (name, Indian mobile, email, consent) -> 2 How to start (demo room, or own photo / brochure) -> 3 Choose a room -> 4 Design -> 5 Take home. A shared design link opens its room directly. Rooms, the categories that fit each, and "Coming soon" rooms are `roomKinds` in dataset.json. In the room: Type -> Variant -> Finish / Fabric / Material -> Colour, plus a Custom tab (saved as a request; a reference photo stays on the device).
+
+## Leads
+Kept on the visitor's device and sent to `/api/lead` (`web/api/lead.ts`), again later if offline. Store: a Google Sheet (free, set up with `tools/leads_google_sheet.gs`; then `LEADS_WEBHOOK_URL` and `LEADS_SECRET` in Vercel), or `leads/leads.json` when run on this computer (never committed). Without either, leads stay on each device. Read them in /admin > Leads (login needed, CSV export). No visitor page or public API returns leads.
+
+## Dataset version 3
+`tools/migrate_dataset_v3.py` upgraded v2 (every value checked). Where this differs from the v2 notes below: `type.optionGroup` (finish / fabric / material / none) and `variant.options.{finish,fabric,material}` = [{id, name, hex, preview}] replace `variant.finishes`; `type.fields[]` are templates, `variant.fields{}` values, `variant.extraFields[]` belong to one variant; `dataset.prompt` -> `type.prompt` -> `variant.prompt` -> `colour.prompt` inherit; the old room-image prompt is `type.roomPrompt`.
+Tests that write data run in a throwaway copy: `tests/in-copy.sh admin-v3 admin` (`MOCK=1 tests/in-copy.sh admin-bulk`). Visitor flow: `node tests/flow.mjs`.
+
 ## Dataset
 `studio/catalogue/dataset.json` (version 2): category > type > variant. At most 4 types per category; extra types sit in `category.archived` (hidden from visitors, kept, restorable in the admin).
 - Type: `{id, name, preview, prompt, variants}`.
@@ -51,7 +61,7 @@ Path = room on screen; keys = objects (other rooms prefixed `bedroom.`); value =
 - Rebuild masks and placeholder patches: `~/.cache/agneya/sam2-venv/bin/python tools/build_rooms.py` (boxes in `tools/rooms_config.py`).
 - Copy to the website, compressed (WebP photos and patches, PNG masks): `../.venv-ai/bin/python tools/export_web.py`.
 - Link-preview image: `../.venv-ai/bin/python tools/make_og.py`.
-- Rooms shown are listed in `studio/rooms/index.json` (a kitchen pack exists but is hidden).
+- Rooms shown are listed in `studio/rooms/index.json`.
 
 ## Tests
 With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 and 768, phone 390: category filter, options/type/finish/colour, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR, 44 px targets; screenshots in `screenshots/`) and `node tests/speed4g.mjs [url]`. Admin: `node tests/admin.mjs`, `tests/admin-layout.mjs`, `tests/admin-floor.mjs` and `tests/admin-bulk.mjs` with `AI_IMAGE_MOCK=1 npm run dev` running (mock AI: free flat images, this computer only) (1440 px: Floor > Marble > Italian, Colours panel, generate and upload a preview, Save, 4-type limit, visitor previews; it writes real files, so reset `dataset.json` and `studio/catalogue/previews/` afterwards).

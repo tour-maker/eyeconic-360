@@ -2,10 +2,10 @@
 // Right column on desktop, right drawer on tablets in landscape, bottom sheet with a drag handle on
 // tablets in portrait and phones.
 import { useEffect, useRef, useState } from 'react';
-import { describe, optionsFor, previewSrc, readyOptions, typePreview, variantPreview, type StudioData } from '../data';
+import { describe, fieldText, fieldsOf, groupName, optionsFor, previewSrc, readyOptions, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore } from '../store';
-import type { Choice, Palette, RoomObject } from '../types';
+import type { Choice, DataType, Palette, RoomObject, Variant } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 
 interface Props { assets: RoomAssets; data: StudioData }
@@ -79,7 +79,8 @@ function SheetHandle({ snap, setSnap, onClose }: { snap: Snap; setSnap(s: Snap):
 }
 
 export function Panel({ assets, data }: Props) {
-  const { room } = assets;
+  const room = { ...assets.room, objects: data.objectsOf(assets.room) };
+  const [tab, setTab] = useState<'options' | 'custom'>('options');
   const selectedId = useStore((s) => s.selectedId);
   const select = useStore((s) => s.select);
   const setChoice = useStore((s) => s.setChoice);
@@ -89,7 +90,7 @@ export function Panel({ assets, data }: Props) {
   const choices = roomChoices ?? {};
   const drawn = drawnAll ?? [];
   const [snap, setSnap] = useState<Snap>('half');
-  useEffect(() => { setSnap('half'); }, [selectedId]);
+  useEffect(() => { setSnap('half'); setTab('options'); }, [selectedId]);
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [selectedId]);
 
@@ -146,11 +147,15 @@ export function Panel({ assets, data }: Props) {
 
   const id = (obj?.id ?? area?.id)!;
   const label = obj?.label ?? area!.label;
-  const type = obj ? data.typeOf(room.id, obj.id) : undefined;
+  const own = obj ? data.typeOf(room.id, obj.id) : undefined;
+  const types = obj ? data.typesFor(room.id, obj.id) : [];
+  const type = data.types.get(current.type ?? '') ?? own;
+  const crop = type && data.categoryOfType.get(type.id);
   const cat = obj ? data.categoryOf(room.id, obj.id) : undefined;
   const options = obj ? readyOptions(obj) : [];
   const offered = type ? optionsFor(type, current.variant) : null;
-  const surfaces = (offered?.finishes ?? data.dataset.finishes.map((f) => f.id)).map((f) => data.surfaces.get(f)).filter(Boolean);
+  const surfaces = offered?.options ?? (data.dataset.optionGroups.find((g) => g.id === 'finish')?.options ?? []);
+  const group = type ? groupName(data.dataset, type.optionGroup) : 'Finish';
   const palettes: Palette[] = offered
     ? [{ id: type!.id, name: type!.name, colours: offered.colours }]
     : (['paint', 'wood', 'stone', 'fabric', 'metal'].map((p) => data.dataset.palettes.find((x) => x.id === p)).filter(Boolean) as Palette[]);
@@ -166,11 +171,17 @@ export function Panel({ assets, data }: Props) {
         <button className="icon-btn close" onClick={() => select(null)} aria-label="Close">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
-        <p className="eyebrow">{type ? `${cat?.name} · ${type.name}` : 'Drawn area'}</p>
+        <p className="eyebrow">{type ? (cat?.name === type.name ? type.name : `${cat?.name} · ${type.name}`) : 'Drawn area'}</p>
         <h2>{label}</h2>
-        <p className="meta now" data-testid="current-choice">{describe(current, data, type?.id)}</p>
+        <p className="meta now" data-testid="current-choice">{describe(current, data, own?.id)}</p>
       </div>
       <div className="panel-body fade" key={`${id}-body`} ref={bodyRef}>
+        <div className="seg tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'options'} className={tab === 'options' ? 'active' : ''} onClick={() => setTab('options')} data-testid="tab-options">Our options</button>
+          <button role="tab" aria-selected={tab === 'custom'} className={tab === 'custom' ? 'active' : ''} onClick={() => setTab('custom')} data-testid="tab-custom">Custom</button>
+        </div>
+        {tab === 'custom' && <CustomTab key={id} current={current} update={update} />}
+        {tab === 'options' && <>
         {obj && (
           <section className="block">
             <h3 className="eyebrow">Ready options</h3>
@@ -202,34 +213,49 @@ export function Panel({ assets, data }: Props) {
             )}
           </section>
         )}
-        {type && type.variants.length > 0 && (
+        {type && (
           <section className="block">
             <h3 className="eyebrow">Type</h3>
-            <div className="type-head" data-testid="type-head">
-              <Preview {...typePreview(type, data.libraryOf, 160)} category={cat?.id} />
-              <span>
-                <span className="card-name">{type.name}</span>
-                <span className="meta">{type.variants.length} {type.variants.length === 1 ? 'variant' : 'variants'}</span>
-              </span>
-            </div>
+            {types.length > 1 ? (
+              <div className="type-chips" role="group" aria-label="Type">
+                {types.map((t) => (
+                  <button key={t.id} className={`type-chip${t.id === type.id ? ' active' : ''}`} aria-pressed={t.id === type.id} data-testid={`type-${t.id}`}
+                    onClick={() => t.id !== type.id && update({ ...current, type: t.id === own!.id ? undefined : t.id, variant: undefined, surface: undefined, colour: undefined }, `type-${t.id}`)}>
+                    <Preview {...typePreview(t, data.libraryOf, 120)} category={data.categoryOfType.get(t.id)} /><span>{t.name}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="type-head" data-testid="type-head">
+                <Preview {...typePreview(type, data.libraryOf, 160)} category={crop} />
+                <span><span className="card-name">{type.name}</span><span className="meta">{type.variants.length} {type.variants.length === 1 ? 'variant' : 'variants'}</span></span>
+              </div>
+            )}
+          </section>
+        )}
+        {type && type.variants.length > 0 && (
+          <section className="block">
+            <h3 className="eyebrow">Variant</h3>
             <div className="variant-tiles" role="group" aria-label="Variant">
               {type.variants.map((v) => (
                 <button key={v.id} className={`variant-tile${current.variant === v.id ? ' active' : ''}`} aria-pressed={current.variant === v.id} onClick={() => toggle('variant', v.id)} data-testid={`variant-${v.id}`}>
-                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} category={cat?.id} />
+                  <Preview {...variantPreview(type, v, data.libraryOf, undefined, 200)} category={crop} />
                   <span className="card-name">{v.name}</span>
                   <span className="meta">{v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec}</span>
+                  <Specs type={type} v={v} />
                 </button>
               ))}
             </div>
+            <p className="meta note">The photo shows your finish and colour. Type and variant are saved with your design.</p>
           </section>
         )}
         {surfaces.length > 0 && (
           <section className="block">
-            <h3 className="eyebrow">Finish</h3>
-            <div className="chips" role="group" aria-label="Finish">
+            <h3 className="eyebrow">{group}</h3>
+            <div className="chips" role="group" aria-label={group}>
               {surfaces.map((f) => (
-                <button key={f!.id} className={`chip-btn${current.surface === f!.id ? ' active' : ''}`} aria-pressed={current.surface === f!.id} onClick={() => toggle('surface', f!.id)} data-testid={`surface-${f!.id}`}>
-                  {f!.name}
+                <button key={f.id} className={`chip-btn${current.surface === f.id ? ' active' : ''}`} aria-pressed={current.surface === f.id} onClick={() => toggle('surface', f.id)} data-testid={`surface-${f.id}`}>
+                  {f.name}
                 </button>
               ))}
             </div>
@@ -244,7 +270,7 @@ export function Panel({ assets, data }: Props) {
               <div className="swatches">
                 {p.colours.map((c) => (
                   <button key={c.id} className={`swatch${current.colour === c.id ? ' active' : ''}`} onClick={() => toggle('colour', c.id)} data-testid={`colour-${c.id}`} aria-pressed={current.colour === c.id}>
-                    <span className="chip" style={c.preview && !c.previewPlaceholder ? cropBackground(previewSrc(c.preview), cat?.id, 1, c.hex) : { background: c.hex }} />
+                    <span className="chip" style={c.preview && !c.previewPlaceholder ? cropBackground(previewSrc(c.preview), crop, 1, c.hex) : { background: c.hex }} />
                     <span className="meta">{c.name}</span>
                   </button>
                 ))}
@@ -252,10 +278,7 @@ export function Panel({ assets, data }: Props) {
             </div>
           ))}
         </section>
-        <section className="block coming-soon" data-testid="custom-soon">
-          <h3 className="eyebrow">Custom (coming soon)</h3>
-          <p className="meta">Describe anything, or show us a photo, and see it in this room. Visit the 360Eye stand at the expo to try it.</p>
-        </section>
+        </>}
         {choices[id] && (
           <div className="row-actions">
             <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Show original</button>
@@ -273,5 +296,40 @@ function Preview({ src, placeholder, category }: { src: string; placeholder: boo
     <span className={`preview${placeholder ? ' placeholder' : ''}`}>
       <img src={src} alt="" style={placeholder ? undefined : cropImgStyle(category, 1)} />
     </span>
+  );
+}
+
+/** Admin fields marked "show to visitors". */
+function Specs({ type, v }: { type: DataType; v: Variant }) {
+  const rows = fieldsOf(type, v).filter((f) => f.show).map((f) => [f.label, fieldText(f, v.fields[f.id])] as const).filter(([, t]) => t);
+  if (!rows.length) return null;
+  return <span className="specs" data-testid="specs">{rows.map(([l, t]) => <span key={l}><span className="meta">{l}</span> {t}</span>)}</span>;
+}
+
+/** Custom tab: the request is saved with the design; making the image comes later. The photo stays on the device. */
+function CustomTab({ current, update }: { current: Choice; update(c: Choice, what: string): void }) {
+  const [text, setText] = useState(current.note ?? '');
+  const [url, setUrl] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  return (
+    <section className="block custom-tab" data-testid="custom-tab">
+      <p className="soon-tag">AI preview coming soon</p>
+      <label className="ff"><span>Describe what you want</span>
+        <textarea rows={4} maxLength={300} value={text} placeholder="A curved sofa in sage boucle with brass legs" onChange={(e) => setText(e.target.value)} data-testid="custom-text" />
+      </label>
+      <button className="btn" onClick={() => file.current?.click()}>{current.refName ? 'Change reference photo' : 'Add a reference photo'}</button>
+      <input ref={file} type="file" hidden accept="image/*" data-testid="custom-ref" onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        if (f.size > 20 * 1024 * 1024 || !f.type.startsWith('image/')) return useStore.getState().notify('Please choose an image under 20 MB.');
+        setUrl(URL.createObjectURL(f));
+        update({ ...current, refName: f.name.slice(0, 80) }, 'custom-ref');
+      }} />
+      {url && <img className="ref-thumb" src={url} alt="Your reference" />}
+      {current.refName && <p className="meta">{current.refName} · your photo stays on this device.</p>}
+      <button className="btn primary" disabled={(text.trim() || undefined) === current.note} onClick={() => { update({ ...current, note: text.trim() || undefined }, 'custom-note'); useStore.getState().notify('Saved with your design'); }} data-testid="custom-save">Save request</button>
+      <p className="meta">Our designer sees your request with your design. The photo does not change yet.</p>
+    </section>
   );
 }

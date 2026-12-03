@@ -46,6 +46,8 @@ def colours(spec, keep):
 
 def main():
     d = json.loads(DATA[0].read_text())
+    if d.get('version', 1) >= 3:
+        raise SystemExit('already applied (dataset v3)')
     floor = next(c for c in d['categories'] if c['id'] == 'floor')
     granite = next(t for t in floor['types'] if t['id'] == 'granite')
     marble = next(t for t in floor['types'] if t['id'] == 'marble')

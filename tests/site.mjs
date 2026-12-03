@@ -1,6 +1,7 @@
 // End-to-end check of the static site at 4 sizes: welcome, pins and labels, panel, pixel compare,
 // design links, compare, take home, sharing.  Usage: node tests/site.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
+import { stubLeads, details, toRooms } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../screenshots/', import.meta.url).pathname;
 const browser = await chromium.launch();
@@ -50,10 +51,11 @@ async function checkLabels(page, label) {
 // ---------- Desktop 1440 ----------
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  await stubLeads(ctx);
   const p = await ctx.newPage();
   watch(p, 'desktop');
   await p.goto(BASE + '/');
-  await p.waitForSelector('[data-testid=welcome] .room-card img');
+  await toRooms(p);
   await settle(p, 800);
   await p.screenshot({ path: OUT + 'desktop-1-welcome.png' });
   check(p.url() === BASE + '/', `welcome URL is ${p.url()}`);
@@ -87,8 +89,8 @@ async function checkLabels(page, label) {
   // sofa: option, type, finish
   await p.click('[data-testid=hotspot-sofa-1]'); await settle(p);
   await p.click('[data-testid=option-sofa-emerald-velvet]'); await audit(p, 'desktop: sofa option');
-  await p.click('[data-testid=variant-l-shape]'); await p.click('[data-testid=surface-matt]'); await audit(p, 'desktop: sofa + type + finish');
-  check((await p.textContent('[data-testid=current-choice]')).includes('L-shape · Matt'), 'sofa summary');
+  await p.click('[data-testid=variant-l-shape]'); await p.click('[data-testid=surface-linen]'); await audit(p, 'desktop: sofa + type + finish');
+  check((await p.textContent('[data-testid=current-choice]')).includes('L-shape · Linen'), 'sofa summary');
   // selected label + hovered label never overlap
   await p.hover('[data-testid=hotspot-table-1]'); await settle(p);
   const n = await checkLabels(p, 'desktop selected + hover');
@@ -99,7 +101,7 @@ async function checkLabels(page, label) {
   await p.click('[data-testid=colour-sage]'); await p.click('[data-testid=surface-satin]'); await audit(p, 'desktop: wall sage satin');
   await p.click('[data-testid=hotspot-curtains-1]'); await settle(p);
   await p.click('[data-testid=option-curtain-green-velvet]'); await p.click('[data-testid=colour-blush]'); await audit(p, 'desktop: curtains option + colour');
-  check((await p.textContent('[data-testid=custom-soon]')).includes('Custom (coming soon)'), 'custom text');
+  check((await p.locator('[data-testid=tab-custom]').count()) === 1, 'custom text');
   await p.click('[data-testid=room-bedroom-01]'); await p.waitForSelector('[data-testid=hotspot-bed-1]'); await roomReady(p);
   await p.click('[data-testid=hotspot-ac-1]'); await settle(p);
   await p.click('[data-testid=option-ac-matte-black]'); await audit(p, 'desktop: bedroom AC');
@@ -156,7 +158,7 @@ for (const [name, opts] of [
   });
   const w = await ctx.newPage();
   watch(w, name);
-  await w.goto(BASE + '/'); await w.waitForSelector('[data-testid=welcome] .room-card img'); await settle(w, 800);
+  await stubLeads(ctx); await w.goto(BASE + '/'); await toRooms(w); await settle(w, 800);
   await w.screenshot({ path: OUT + `${name}-1-welcome.png` });
   await w.close();
   const p = await open(ctx, '/bedroom?bed=beige-upholstered&wall=sage~matt&curtains=green-velvet', name);

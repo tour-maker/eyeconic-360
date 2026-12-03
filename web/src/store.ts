@@ -1,6 +1,7 @@
 // Store (Zustand): the single source of truth for rooms, selection, choices, history and the session.
 import { create } from 'zustand';
-import type { StudioData } from './data';
+import { isEmpty, type StudioData } from './data';
+import { loadLead, saveLead, type Lead } from './lead';
 import type { Choice } from './types';
 
 export type Theme = 'light' | 'dark';
@@ -18,6 +19,9 @@ export type DrawTool = 'outline' | 'brush';
 
 interface Step { roomId: string; objectId: string; before: Choice | undefined; after: Choice | undefined; label: string }
 
+/** details -> how to start -> choose a room -> design (take home is a sheet over it) */
+export type Screen = 'details' | 'how' | 'rooms' | 'room';
+
 interface State {
   data: StudioData | null;
   rooms: { id: string; name: string }[];
@@ -27,7 +31,9 @@ interface State {
   category: string | null;
   theme: Theme;
   /** welcome screen first; a design link opens straight into its room */
-  screen: 'welcome' | 'room';
+  screen: Screen;
+  /** the visitor's details (step 1) */
+  lead: Lead | null;
   /** roomId -> objectId -> choice */
   choices: Record<string, Record<string, Choice>>;
   drawn: Record<string, DrawnArea[]>;
@@ -46,6 +52,8 @@ interface State {
 
   init(data: StudioData, rooms: { id: string; name: string }[], roomId: string | null, choices: Record<string, Record<string, Choice>>): void;
   start(roomId: string): void;
+  go(screen: Screen): void;
+  setLead(l: Lead): void;
   setRoom(id: string): void;
   select(id: string | null): void;
   setCategory(id: string | null): void;
@@ -75,7 +83,8 @@ export const useStore = create<State>((set, get) => ({
   selectedId: null,
   category: null,
   theme: initialTheme(),
-  screen: 'welcome',
+  screen: loadLead() ? 'how' : 'details',
+  lead: loadLead(),
   choices: {},
   drawn: {},
   undo: [],
@@ -98,9 +107,14 @@ export const useStore = create<State>((set, get) => ({
       roomId: roomId ?? (s.screen === 'room' && s.roomId ? s.roomId : rooms[0]?.id ?? ''),
       choices: { ...choices, ...(s.choices.custom ? { custom: s.choices.custom } : {}) },
       ready: true,
-      screen: roomId || s.screen === 'room' ? 'room' : 'welcome',
+      screen: roomId || s.screen === 'room' ? 'room' : s.screen,
     })),
   start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null }),
+  go: (screen) => set({ screen, selectedId: null, takeHome: false, compare: false, drawMode: false }),
+  setLead: (lead) => {
+    saveLead(lead);
+    set({ lead, screen: 'how', visitorId: lead.id });
+  },
   setRoom: (id) => set({ roomId: id, selectedId: null, compare: false, drawMode: false }),
   select: (id) => set({ selectedId: id, drawMode: false }),
   setCategory: (id) => set({ category: id, selectedId: null }),
@@ -112,7 +126,7 @@ export const useStore = create<State>((set, get) => ({
     const { roomId, choices, undo, log } = get();
     const room = { ...(choices[roomId] ?? {}) };
     const before = room[objectId];
-    if (choice && (choice.product || choice.variant || choice.surface || choice.colour)) room[objectId] = choice;
+    if (choice && !isEmpty(choice)) room[objectId] = choice;
     else delete room[objectId];
     set({
       choices: { ...choices, [roomId]: room },
@@ -166,8 +180,10 @@ export const useStore = create<State>((set, get) => ({
     set({ toast: msg });
     toastTimer = window.setTimeout(() => set({ toast: null }), 3200);
   },
-  newVisitor: () =>
+  newVisitor: () => {
+    saveLead(null);
     set((s) => ({
+      lead: null,
       rooms: s.rooms.filter((r) => r.id !== 'custom'),
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
@@ -182,8 +198,9 @@ export const useStore = create<State>((set, get) => ({
       compare: false,
       drawMode: false,
       takeHome: false,
-      screen: 'welcome',
-    })),
+      screen: 'details',
+    }));
+  },
 }));
 
 // The address bar always holds the current design, so the link can be copied or shared at any time.
@@ -193,7 +210,7 @@ useStore.subscribe((s, prev) => {
   if (s.choices === prev.choices && s.roomId === prev.roomId && s.ready === prev.ready && s.screen === prev.screen) return;
   window.clearTimeout(linkTimer);
   linkTimer = window.setTimeout(async () => {
-    if (useStore.getState().screen === 'welcome') {
+    if (useStore.getState().screen !== 'room') {
       if (location.pathname !== '/' || location.search) history.replaceState(null, '', '/');
       return;
     }

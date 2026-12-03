@@ -13,7 +13,7 @@ for (const [name, down, rtt] of [['slow 4G', 1.6, 150], ['regular 4G', 9, 85]]) 
   page.on('response', async (r) => { try { bytes += (await r.body()).length; } catch {} });
   let t0 = Date.now();
   await page.goto(BASE + '/');
-  await page.waitForFunction(() => [...document.querySelectorAll('.room-card img')].some((i) => i.complete && i.naturalWidth));
+  await page.waitForFunction(() => document.querySelector('[data-testid=details-form]'));
   console.log(`${name}: welcome screen ready in ${((Date.now() - t0) / 1000).toFixed(2)} s, ${(bytes / 1024).toFixed(0)} KB`);
   // a design link opens straight into its room (cold cache, new page)
   const room = await ctx.newPage();
