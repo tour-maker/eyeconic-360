@@ -62,7 +62,7 @@ await v.click('[data-testid=hotspot-floor-1]');
 await settle(v, 700);
 const tiles = await v.$$eval('.variant-tile', (els) => els.map((e) => `${e.querySelector('.card-name').textContent}:${e.querySelector('.preview').classList.contains('placeholder') ? 'placeholder' : 'image'}`));
 console.log('visitor carpet tiles:', tiles.join(' | '));
-check(tiles.filter((t) => t.endsWith(':image')).length === 3, 'visitor should show the 3 carpet images');
+check(tiles.filter((t) => t.endsWith(':image')).length === 4, 'visitor should show 4 carpet images (Runner has none yet)');
 await v.$eval('[data-testid=type-head]', (e) => e.closest('.block').scrollIntoView({ block: 'start' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-14-visitor-carpet-previews.png' });
