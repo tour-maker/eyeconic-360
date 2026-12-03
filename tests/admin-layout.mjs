@@ -14,7 +14,7 @@ const check = (ok, msg) => { if (!ok) problems.push(msg); };
 const settle = (p, ms = 600) => p.waitForTimeout(ms);
 
 const browser = await chromium.launch();
-const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const p = await (await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })).newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 await p.goto(BASE + '/admin');
 await p.fill('[data-testid=password]', PASSWORD);

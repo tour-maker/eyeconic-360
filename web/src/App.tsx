@@ -212,6 +212,8 @@ function Toolbar() {
           await updateLead();
           s.newVisitor();
           setCustomAssets(null);
+          // a newer version arrived while the last visitor was here: start the next one on it
+          if ((window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate) return location.replace('/');
           s.notify('Ready for the next visitor');
         }}
         data-testid="tool-new"

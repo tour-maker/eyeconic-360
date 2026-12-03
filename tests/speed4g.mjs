@@ -3,7 +3,7 @@ import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const browser = await chromium.launch();
 for (const [name, down, rtt] of [['slow 4G', 1.6, 150], ['regular 4G', 9, 85]]) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');

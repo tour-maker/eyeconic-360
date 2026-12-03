@@ -1,0 +1,103 @@
+// Everything the visitor site needs with no internet: the app (stored by the service worker) and the studio data
+// (dataset, rooms, approved previews), downloaded once here. Used by the visitor page after it loads, and by /admin.
+import { typesOf } from './data';
+import type { Dataset, Room } from './types';
+
+const DATA = 'eye-data', DONE = 'eye_offline';
+export interface OfflineStatus { at: string; files: number; bytes: number }
+export const offlineStatus = (): OfflineStatus | null => { try { return JSON.parse(localStorage.getItem(DONE) ?? 'null'); } catch { return null; } };
+export const canOffline = () => 'serviceWorker' in navigator && 'caches' in window && import.meta.env.PROD;
+
+/** Register the worker and wait until the app itself is stored. */
+export async function registerWorker(): Promise<void> {
+  if (!canOffline()) throw new Error('This browser cannot work offline. Use Chrome, Edge or Safari on the https site.');
+  const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+    .catch(() => { throw new Error('No connection. Connect to the internet and press Prepare for offline again.'); });
+  await reg.update().catch(() => {});
+  const w = reg.installing ?? reg.waiting;
+  if (!w) return;
+  await new Promise<void>((ok, bad) => {
+    const check = () => { if (w.state === 'activated') ok(); else if (w.state === 'redundant') bad(new Error('The app could not be stored. Check the connection and try again.')); };
+    w.addEventListener('statechange', check);
+    check();
+  });
+}
+
+const json = async <T,>(u: string): Promise<T> => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(`Could not load ${u}`); return r.json(); };
+
+type Reader = <T>(u: string) => Promise<T>;
+/** Every studio file the visitor site can ask for. */
+export async function offlineFiles(read: Reader = json): Promise<string[]> {
+  const base = '/studio/catalogue/';
+  const out = new Set([`${base}dataset.json`, `${base}catalogue.json`, '/studio/rooms/index.json']);
+  const [d, rooms] = await Promise.all([read<Dataset>(`${base}dataset.json`), read<{ id: string }[]>('/studio/rooms/index.json')]);
+  for (const { id } of rooms) {
+    const dir = `/studio/rooms/${id}/`;
+    const room = await read<Room>(`${dir}room.json`);
+    for (const f of ['room.json', 'thumb.webp', room.photo, ...room.objects.flatMap((o) => [o.mask, ...o.options.map((x) => x.patch)])]) out.add(dir + f);
+  }
+  for (const c of d.categories)
+    for (const t of typesOf(c))
+      for (const x of [t, ...t.variants, ...t.variants.flatMap((v) => v.palette), ...t.variants.flatMap((v) => Object.values(v.options).flatMap((l) => l ?? []))])
+        if (x.preview && !x.previewPlaceholder) out.add(base + x.preview);
+  return [...out];
+}
+
+/** Download every file. `force` fetches all again; otherwise only what is missing. Old files are removed at the end. */
+export async function downloadAll(onProgress: (done: number, total: number) => void = () => {}, force = false): Promise<OfflineStatus> {
+  const files = await offlineFiles();
+  const c = await caches.open(DATA);
+  let done = 0, bytes = 0;
+  const failed: string[] = [];
+  const queue = [...files];
+  const work = async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) {
+      const url = new URL(f, location.origin).href;
+      try {
+        let r = force || f.endsWith('.json') ? undefined : await c.match(url);
+        for (let i = 0; !r && i < 3; i++) {
+          const x = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(30000) }).catch(() => null);
+          if (x?.ok && !(x.headers.get('content-type') ?? '').includes('text/html')) { await c.put(url, x.clone()); r = x; } else if (i < 2) await new Promise((s) => setTimeout(s, 700));
+        }
+        if (!r) throw new Error();
+        const size = (await r.clone().arrayBuffer()).byteLength; // awaited first: several downloads run at once
+        bytes += size;
+      } catch { failed.push(f); }
+      onProgress(++done, files.length);
+    }
+  };
+  await Promise.all(Array.from({ length: force ? 6 : 3 }, work));
+  if (failed.length) throw new Error(`${failed.length} of ${files.length} files did not download (${failed.slice(0, 2).join(', ')}). Try again.`);
+  const want = new Set(files.map((f) => new URL(f, location.origin).href));
+  for (const k of await c.keys()) if (!want.has(k.url)) await c.delete(k);
+  const s = { at: new Date().toISOString(), files: files.length, bytes };
+  localStorage.setItem(DONE, JSON.stringify(s));
+  return s;
+}
+
+/** Is it all really stored on this device? (needs no internet) */
+export async function checkOffline(): Promise<{ app: boolean; missing: number; total: number }> {
+  const c = await caches.open(DATA);
+  const app = !!(await navigator.serviceWorker.getRegistration('/'))?.active
+    && (await Promise.all((await caches.keys()).filter((k) => k.startsWith('eye-app-')).map(async (k) => !!(await (await caches.open(k)).match('/'))))).some(Boolean);
+  try {
+    const files = await offlineFiles(async (u) => { const r = await c.match(new URL(u, location.origin).href); if (!r) throw new Error(u); return r.json(); });
+    const have = new Set((await c.keys()).map((k) => k.url));
+    return { app, missing: files.filter((f) => !have.has(new URL(f, location.origin).href)).length, total: files.length };
+  } catch { return { app, missing: 1, total: 1 }; }
+}
+
+/** Visitor page: after it has loaded and settled, store everything quietly (not on data-saver connections). */
+export function startOffline() {
+  if (!canOffline()) return;
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) (window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate = true; had = true; });
+  const go = () => setTimeout(async () => {
+    try {
+      await registerWorker();
+      const net = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+      if (!net?.saveData) await downloadAll();
+    } catch { /* no connection or no space: tried again on the next load */ }
+  }, 4000);
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}

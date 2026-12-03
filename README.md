@@ -32,6 +32,9 @@ Vercel environment variables:
 ## Leads
 Kept on the visitor's device and sent to `/api/lead` (`web/api/lead.ts`), again later if offline. Store: a Google Sheet (free, set up with `tools/leads_google_sheet.gs`; then `LEADS_WEBHOOK_URL` and `LEADS_SECRET` in Vercel), or `leads/leads.json` when run on this computer (never committed). Without either, leads stay on each device. Read them in /admin > Leads (login needed, CSV export). No visitor page or public API returns leads.
 
+## Offline (expo stand)
+`web/sw.template.js` becomes `dist/sw.js` at build (`offlineWorker` in vite.config.ts lists the visitor app's files). `web/src/offline.ts` stores dataset, rooms and approved previews after the first load, or at once with /admin > Prepare for offline (per browser and device). Pages open from the store; a new version downloads in the background and starts with the next visitor. /admin and /api are never cached. Leads wait on the device and retry every minute. Test: `node tests/offline.mjs` (switches its server off) or with the live URL (through a proxy it switches off).
+
 ## Dataset version 3
 `tools/migrate_dataset_v3.py` upgraded v2 (every value checked). Where this differs from the v2 notes below: `type.optionGroup` (finish / fabric / material / none) and `variant.options.{finish,fabric,material}` = [{id, name, hex, preview}] replace `variant.finishes`; `type.fields[]` are templates, `variant.fields{}` values, `variant.extraFields[]` belong to one variant; `dataset.prompt` -> `type.prompt` -> `variant.prompt` -> `colour.prompt` inherit; the old room-image prompt is `type.roomPrompt`.
 Hidden colours: `variant.archivedColours` (restore in the Material & colour panel; `tools/hide_colours.py` made them; importing an image for one shows it again). A variant without colours of its own offers the type's other colours.

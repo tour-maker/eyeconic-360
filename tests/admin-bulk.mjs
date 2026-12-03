@@ -21,7 +21,7 @@ const missingIn = (t) => [t, ...t.variants, ...t.variants.flatMap((v) => v.palet
 const START = missingIn(marbleOf(dataset()));
 
 const browser = await chromium.launch();
-const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const p = await (await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })).newPage();
 p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 const calls = [];
 p.on('request', (r) => { const m = /\/api\/admin\/([a-z-]+)/.exec(r.url()); if (m && r.method() === 'POST') calls.push(m[1]); });

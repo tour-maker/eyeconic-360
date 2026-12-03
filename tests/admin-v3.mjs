@@ -7,7 +7,7 @@ const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'screenshots
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
 const problems = [], notes = []; const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
-const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const p = await ctx.newPage(); const s = (ms = 500) => p.waitForTimeout(ms);
 p.on('pageerror', (e) => problems.push(e.message)); p.on('dialog', (d) => d.accept());
 const click = (sel) => p.$eval(sel, (e) => e.click());

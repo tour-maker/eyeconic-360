@@ -50,7 +50,7 @@ async function checkLabels(page, label) {
 
 // ---------- Desktop 1440 ----------
 {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   await stubLeads(ctx);
   const p = await ctx.newPage();
   watch(p, 'desktop');
@@ -131,7 +131,7 @@ async function checkLabels(page, label) {
   await ctx.close();
 
   // ---------- a fresh browser opens the shared link ----------
-  const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
   const p2 = await open(ctx2, link.replace(/^https?:\/\/[^/]+/, ''), 'fresh');
   const restored = norm(await p2.evaluate(() => JSON.stringify(window.__agneya.store.getState().choices)));
   check(restored === norm(living), `restored design differs:\n${restored}\n${living}`);
@@ -150,7 +150,7 @@ for (const [name, opts] of [
   ['tablet-768', { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }],
   ['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }],
 ]) {
-  const ctx = await browser.newContext({ ...opts, colorScheme: 'light' });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', ...opts, colorScheme: 'light' });
   await ctx.addInitScript(() => {
     window.__shared = null;
     navigator.canShare = (d) => !!d;

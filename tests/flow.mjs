@@ -9,7 +9,7 @@ const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
 const ds = await (await fetch(BASE + '/studio/catalogue/dataset.json')).json();
 for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }]]) {
-  const ctx = await b.newContext({ ...opts, colorScheme: 'light' });
+  const ctx = await b.newContext({ serviceWorkers: 'block', ...opts, colorScheme: 'light' });
   const leads = await stubLeads(ctx);
   // give one variant a visitor field so the option card can show it (in this browser only)
   await ctx.route('**/studio/catalogue/dataset.json*', async (r) => { const res = await r.fetch(); const d = await res.json(); const t = d.categories.flatMap((c) => c.types).find((x) => x.id === 'sofa'); t.variants[0].fields = { seats: 2, size: { L: 150, D: 90, H: 80 }, price: 85000 }; await r.fulfill({ response: res, json: d }); });
@@ -100,7 +100,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   await p.locator('[data-testid=takehome] [data-testid=back]').click(); await s(300);
   check(await p.locator('[data-testid=takehome]').count() === 0, `${name}: Back did not close take home`);
   // a shared link opens the room directly
-  const q = await (await b.newContext({ ...opts })).newPage();
+  const q = await (await b.newContext({ serviceWorkers: 'block', ...opts })).newPage();
   await q.goto(url); await q.waitForSelector('[data-testid=composite]'); await q.waitForTimeout(1200);
   const c = await q.evaluate(() => window.__agneya.store.getState().choices['living-01']['floor-1']);
   check(c?.type === 'marble' && c.variant === 'indian' && c.surface === 'polished', `${name}: restored ${JSON.stringify(c)}`);
@@ -115,7 +115,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
 }
 // offline: the lead waits on the device and goes out later
 {
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
   let online = false; const got = [];
   await ctx.route('**/api/lead', (r) => { if (!online) return r.abort(); got.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true, stored: true } }); });
   const p = await ctx.newPage(); await p.goto(BASE + '/'); await details(p); await p.waitForTimeout(400);

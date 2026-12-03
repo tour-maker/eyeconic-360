@@ -58,7 +58,7 @@ for (const [name, opts] of [
   ['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }],
 ]) {
   const touch = name !== 'desktop';
-  const ctx = await browser.newContext({ ...opts, colorScheme: 'light', acceptDownloads: true });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', ...opts, colorScheme: 'light', acceptDownloads: true });
   await ctx.addInitScript(() => {
     window.__shared = null;
     navigator.canShare = (d) => !!d;

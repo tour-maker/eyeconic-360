@@ -15,7 +15,7 @@ const check = (ok, msg) => { if (!ok) problems.push(msg); };
 const settle = (p, ms = 400) => p.waitForTimeout(ms);
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 p.on('console', (m) => m.type() === 'error' && !/401|Please log in/.test(m.text()) && problems.push(`console: ${m.text()}`));

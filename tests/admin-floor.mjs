@@ -11,7 +11,7 @@ const problems = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
 const settle = (p, ms = 500) => p.waitForTimeout(ms);
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 await p.goto(BASE + '/admin');

@@ -2,6 +2,8 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 // Two pages: the visitor studio (index.html) and the admin panel (admin.html, served at /admin).
 // They are built separately, so no admin code or library ships to visitors.
@@ -57,8 +59,42 @@ function devApi(env: Record<string, string>): Plugin {
   };
 }
 
+// After a build: list the visitor app's own files (not the admin's) and write dist/sw.js.
+function offlineWorker(): Plugin {
+  return {
+    name: 'offline-worker',
+    apply: 'build',
+    writeBundle(opts, bundle) {
+      const dir = opts.dir!;
+      const files = new Set<string>(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/360eye-logo.svg']);
+      const seen = new Set<string>();
+      const walk = (name: string) => {
+        if (seen.has(name)) return;
+        seen.add(name);
+        const c = bundle[name];
+        files.add('/' + name);
+        if (c?.type !== 'chunk') return;
+        const meta = (c as unknown as { viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> } }).viteMetadata;
+        for (const a of [...(meta?.importedCss ?? []), ...(meta?.importedAssets ?? [])]) files.add('/' + a);
+        [...c.imports, ...c.dynamicImports].forEach(walk);
+      };
+      const entry = Object.values(bundle).find((c) => c.type === 'chunk' && c.isEntry && c.name === 'main');
+      if (!entry) throw new Error('visitor entry not found');
+      walk(entry.fileName);
+      // fonts and anything else the stylesheets or scripts name
+      for (const f of [...files]) if (/\.(css|js)$/.test(f)) for (const m of readFileSync(dir + f, 'utf8').matchAll(/assets\/[\w.-]+\.(?:woff2|mjs|js|css|svg|png|webp)/g)) if (bundle[m[0]] && !/admin/.test(m[0])) files.add('/' + m[0]);
+      const list = [...files].sort();
+      const hash = createHash('sha256');
+      for (const f of list) hash.update(f).update(readFileSync(dir + (f === '/' ? '/index.html' : f)));
+      const tpl = readFileSync('sw.template.js', 'utf8');
+      const version = hash.update(tpl).digest('hex').slice(0, 12);
+      writeFileSync(join(dir, 'sw.js'), tpl.replace('__VERSION__', version).replace('__SHELL__', JSON.stringify(list)));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), devApi(loadEnv(mode, process.cwd(), ''))],
+  plugins: [react(), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
   base: '/',
   server: { port: 5173 },
   build: {

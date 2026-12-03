@@ -10,7 +10,7 @@
       "destination": "/admin.html"
     },
     {
-      "source": "/((?!assets/|studio/|brand/|api/|admin|og\\.jpg|favicon\\.svg|robots\\.txt).*)",
+      "source": "/((?!assets/|studio/|brand/|api/|admin|og\\.jpg|favicon\\.svg|robots\\.txt|sw\\.js|manifest\\.webmanifest|icon-).*)",
       "destination": "/index.html"
     }
   ],
@@ -43,6 +43,19 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
         }
       ]
     }

@@ -40,7 +40,7 @@ export async function sendPending() {
   try {
     for (const l of deviceLeads().filter((x) => !x.sent)) {
       const { sent: _, ...body } = l;
-      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.stored) break; // no store yet or offline: stays here, tried again later
       write(deviceLeads().map((x) => (x.id === l.id && x.updatedAt === l.updatedAt ? { ...x, sent: true } : x)));
@@ -50,7 +50,10 @@ export async function sendPending() {
     if (again) { again = false; void sendPending(); }
   }
 }
+// back online, back to this tab, or every minute: the browser does not always notice a connection returning
 window.addEventListener('online', () => void sendPending());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void sendPending(); });
+window.setInterval(() => { if (deviceLeads().some((l) => !l.sent)) void sendPending(); }, 60_000);
 
 /** "Sofa: L-shape · Velvet · Navy velvet" for every change in every room. */
 export async function summarise(choices: Record<string, Record<string, Choice>>, rooms: { id: string; name: string }[], data: StudioData): Promise<{ room: string; choices: string[] }> {

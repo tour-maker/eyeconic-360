@@ -7,6 +7,7 @@ import type { Dataset } from '../types';
 import { api, type Storage } from './api';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
+import { OfflineButton } from './OfflineButton';
 import { PipelineView } from './PipelineView';
 
 const STORAGE_TEXT: Record<Storage, string> = {
@@ -80,6 +81,7 @@ function Admin() {
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
         </nav>
         <div className="admin-end">
+          <OfflineButton notify={notify} />
           <span className={`store-badge ${storage}`}>{STORAGE_TEXT[storage]}</span>
           <button className="abtn" onClick={async () => { if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); }}>Log out</button>
         </div>

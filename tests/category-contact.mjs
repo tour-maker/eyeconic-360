@@ -24,7 +24,7 @@ const cat = d.categories.find((c) => c.id === CAT);
 const withImages = cat.types.flatMap((t) => t.variants.filter((v) => v.palette.some((c) => c.previewApproved)).map((v) => ({ t, v })));
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 
 // ---- admin
 const p = await ctx.newPage();
