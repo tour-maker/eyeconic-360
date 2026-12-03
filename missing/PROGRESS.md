@@ -6,7 +6,7 @@ Updated automatically after every image import.
 |---|---|---|---|---|---|---|
 | [Floor](01-floor.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Walls](02-walls.md) | 0 | 1 | 0 | 1 | 1 | To do |
-| [Furniture](03-furniture.md) | 4 | 15 | 0 | 19 | 2 | To do |
+| [Furniture](03-furniture.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Bedroom](04-bedroom.md) | 4 | 16 | 0 | 20 | 2 | To do |
 | [Curtains & rugs](05-curtains-and-rugs.md) | 2 | 9 | 0 | 11 | 2 | To do |
 | [Electric](06-electric.md) | 4 | 16 | 0 | 20 | 2 | To do |
@@ -14,4 +14,4 @@ Updated automatically after every image import.
 | [Bathroom](08-bathroom.md) | 4 | 14 | 0 | 18 | 2 | To do |
 | [Ceiling](09-ceiling.md) | 3 | 8 | 0 | 11 | 2 | To do |
 | [Decor](10-decor.md) | 4 | 15 | 0 | 19 | 2 | To do |
-| **Total** | **29** | **111** | **0** | **140** | **18** | **1 of 10 done** |
+| **Total** | **25** | **96** | **0** | **121** | **16** | **2 of 10 done** |

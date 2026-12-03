@@ -1,0 +1,23 @@
+FILE                                             RESULT                          TARGET / REASON
+Furniture/Armchair/Accent/_variant.jpg           match                           Furniture › Armchair › Accent (variant image)
+Furniture/Armchair/Cane/_variant.jpg             match                           Furniture › Armchair › Cane (variant image)
+Furniture/Armchair/Lounge/_variant.jpg           match                           Furniture › Armchair › Lounge (variant image)
+Furniture/Armchair/Wingback/_variant.jpg         match                           Furniture › Armchair › Wingback (variant image)
+Furniture/Armchair/_type.jpg                     match                           Furniture › Armchair (type image)
+Furniture/Coffee-table/Nesting/_variant.jpg      match                           Furniture › Coffee table › Nesting (variant image)
+Furniture/Coffee-table/Rectangular/_variant.jpg  match                           Furniture › Coffee table › Rectangular (variant image)
+Furniture/Coffee-table/Round/_variant.jpg        match                           Furniture › Coffee table › Round (variant image)
+Furniture/Coffee-table/_type.jpg                 match                           Furniture › Coffee table (type image)
+Furniture/Dining-table/4-seater/_variant.jpg     match                           Furniture › Dining table › 4 seater (variant image)
+Furniture/Dining-table/6-seater/_variant.jpg     match                           Furniture › Dining table › 6 seater (variant image)
+Furniture/Dining-table/8-seater/_variant.jpg     match                           Furniture › Dining table › 8 seater (variant image)
+Furniture/Dining-table/Round/_variant.jpg        match                           Furniture › Dining table › Round (variant image)
+Furniture/Dining-table/_type.jpg                 match                           Furniture › Dining table (type image)
+Furniture/Sofa/2-seater/_variant.jpg             match                           Furniture › Sofa › 2 seater (variant image)
+Furniture/Sofa/3-seater/_variant.jpg             match                           Furniture › Sofa › 3 seater (variant image)
+Furniture/Sofa/Chesterfield/_variant.jpg         match                           Furniture › Sofa › Chesterfield (variant image)
+Furniture/Sofa/L-shape/_variant.jpg              match                           Furniture › Sofa › L-shape (variant image)
+Furniture/Sofa/_type.jpg                         match                           Furniture › Sofa (type image)
+
+19 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

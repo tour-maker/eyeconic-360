@@ -6962,7 +6962,7 @@
               "id": "2-seater",
               "name": "2 seater",
               "spec": "2 seater · 150 cm",
-              "preview": "",
+              "preview": "previews/sofa/2-seater.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -7089,13 +7089,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "3-seater",
               "name": "3 seater",
               "spec": "3 seater · 210 cm",
-              "preview": "",
+              "preview": "previews/sofa/3-seater.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "ivory_boucle",
@@ -7226,13 +7227,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "l-shape",
               "name": "L-shape",
               "spec": "L-shape · with chaise",
-              "preview": "",
+              "preview": "previews/sofa/l-shape.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "beige_linen",
@@ -7362,13 +7364,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "chesterfield",
               "name": "Chesterfield",
               "spec": "Chesterfield · deep buttoned",
-              "preview": "",
+              "preview": "previews/sofa/chesterfield.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -7495,10 +7498,11 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/sofa.webp?v=6b11c760",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} sofa, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -7538,7 +7542,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "armchair",
@@ -7548,7 +7553,7 @@
               "id": "lounge",
               "name": "Lounge",
               "spec": "Lounge · low and deep",
-              "preview": "",
+              "preview": "previews/armchair/lounge.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "rust_velvet",
@@ -7739,13 +7744,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "wingback",
               "name": "Wingback",
               "spec": "Wingback · high back",
-              "preview": "",
+              "preview": "previews/armchair/wingback.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -7927,13 +7933,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "accent",
               "name": "Accent",
               "spec": "Accent · slim arms",
-              "preview": "",
+              "preview": "previews/armchair/accent.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -8115,13 +8122,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "cane",
               "name": "Cane",
               "spec": "Cane · woven back",
-              "preview": "",
+              "preview": "previews/armchair/cane.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -8303,10 +8311,11 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/armchair.webp?v=6b11c760",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} armchair, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -8328,7 +8337,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "coffee-table",
@@ -8338,7 +8348,7 @@
               "id": "round",
               "name": "Round",
               "spec": "Round · 90 cm",
-              "preview": "",
+              "preview": "previews/coffee-table/round.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "walnut",
@@ -8578,13 +8588,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "rectangular",
               "name": "Rectangular",
               "spec": "Rectangular · 120 × 60 cm",
-              "preview": "",
+              "preview": "previews/coffee-table/rectangular.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "oak",
@@ -8824,13 +8835,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "nesting",
               "name": "Nesting",
               "spec": "Nesting · set of two",
-              "preview": "",
+              "preview": "previews/coffee-table/nesting.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9067,10 +9079,11 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/coffee-table.webp?v=6b11c760",
           "optionGroup": "material",
           "roomPrompt": "a {variant} coffee table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -9092,7 +9105,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "dining-table",
@@ -9102,7 +9116,7 @@
               "id": "4-seater",
               "name": "4 seater",
               "spec": "4 seater · 120 cm",
-              "preview": "",
+              "preview": "previews/dining-table/4-seater.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9284,13 +9298,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "6-seater",
               "name": "6 seater",
               "spec": "6 seater · 180 cm",
-              "preview": "",
+              "preview": "previews/dining-table/6-seater.webp?v=6b11c760",
               "palette": [
                 {
                   "id": "walnut",
@@ -9475,13 +9490,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "8-seater",
               "name": "8 seater",
               "spec": "8 seater · 240 cm",
-              "preview": "",
+              "preview": "previews/dining-table/8-seater.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9663,13 +9679,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "round",
               "name": "Round",
               "spec": "Round · 110 cm",
-              "preview": "",
+              "preview": "previews/dining-table/round.webp?v=6b11c760",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9851,10 +9868,11 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/dining-table.webp?v=6b11c760",
           "optionGroup": "material",
           "roomPrompt": "a {variant} dining table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -9876,7 +9894,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         }
       ],
       "archived": [
