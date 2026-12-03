@@ -1,4 +1,7 @@
-"""Import colour preview images: <Category>/<Type>/<Variant>/<colour>.jpg (a .zip or a folder).
+"""Import preview images (a .zip or a folder):
+    <Category>/<Type>/<Variant>/<colour>.jpg    a colour
+    <Category>/<Type>/<Variant>/_variant.jpg    the variant's own image
+    <Category>/<Type>/_type.jpg                 the type's own image
 
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip            # dry run: table only
     ../.venv-ai/bin/python -I tools/import_colour_previews.py ~/Downloads/my-images.zip --apply    # save
@@ -33,7 +36,7 @@ from names import find  # noqa: E402
 
 
 def files_in(src):
-    """[(parts, read_bytes)] for every image 4 levels deep."""
+    """[(parts, read_bytes)] for every image."""
     out = []
     if src.suffix.lower() == '.zip':
         z = zipfile.ZipFile(src)
@@ -46,9 +49,6 @@ def files_in(src):
         for f in src.rglob('*'):
             if f.is_file() and IMAGE.search(f.name) and not any(p.startswith('.') for p in f.relative_to(src).parts):
                 out.append((list(f.relative_to(src).parts), f.read_bytes))
-    # a single wrapping folder (e.g. "images/Floor/...") is ignored
-    if out and all(len(p) == 5 for p, _ in out) and len({p[0] for p, _ in out}) == 1:
-        out = [(p[1:], r) for p, r in out]
     return out
 
 
@@ -68,35 +68,49 @@ def main(argv):
     apply = '--apply' in argv
     d = json.loads(DATA[0].read_text())
     rows, matched = [], []
-    for parts, read in sorted(files_in(src), key=lambda x: x[0]):
+    files = files_in(src)
+    # a single wrapping folder (e.g. "images/Floor/...") is ignored
+    if files and len({p[0] for p, _ in files}) == 1 and all(len(p) > 1 for p, _ in files) and not find(d['categories'], files[0][0][0])[0]:
+        files = [(p[1:], r) for p, r in files]
+    seen = {}
+    for parts, read in sorted(files, key=lambda x: x[0]):
         path = '/'.join(parts)
-        if len(parts) != 4:
-            rows.append((path, 'skipped', 'not Category/Type/Variant/colour.jpg'))
+        stem = IMAGE.sub('', parts[-1]).lower()
+        kind = 'type' if stem == '_type' else 'variant' if stem == '_variant' else 'colour'
+        if len(parts) != (3 if kind == 'type' else 4):
+            rows.append((path, 'skipped', 'not Category/Type/_type.jpg, Category/Type/Variant/_variant.jpg or Category/Type/Variant/colour.jpg'))
             continue
-        cat_n, type_n, var_n, file_n = parts
-        colour_n = IMAGE.sub('', file_n)
-        cat, how = find(d['categories'], cat_n)
+        cat, how = find(d['categories'], parts[0])
         if not cat:
-            rows.append((path, 'UNMATCHED', f'category "{cat_n}"' + (' (ambiguous)' if how else '')))
+            rows.append((path, 'UNMATCHED', f'category "{parts[0]}"' + (' (ambiguous)' if how else '')))
             continue
         active = cat.get('types', []) + [t for g in cat.get('groups', []) for t in g['types']]
-        t, how = find(active + cat.get('archived', []), type_n)
+        t, thow = find(active + cat.get('archived', []), parts[1])
         if not t:
-            rows.append((path, 'UNMATCHED', f'type "{type_n}" in {cat["name"]} (not created; add it in /admin first)'))
+            rows.append((path, 'UNMATCHED', f'type "{parts[1]}" in {cat["name"]} (not created; add it in /admin first)'))
             continue
-        arch = ' (archived type)' if t not in active else ''
-        v, vhow = find(t['variants'], var_n, allow_trim=True)
-        if not v:
-            rows.append((path, 'UNMATCHED', f'variant "{var_n}" of {t["name"]}'))
+        item, rel, target, how = t, f'previews/{t["id"]}.webp', f'{cat["name"]} › {t["name"]} (type image)', 'exact'
+        if kind != 'type':
+            v, vhow = find(t['variants'], parts[2], allow_trim=True)
+            if not v:
+                rows.append((path, 'UNMATCHED', f'variant "{parts[2]}" of {t["name"]}'))
+                continue
+            item, rel, target = v, f'previews/{t["id"]}/{v["id"]}.webp', f'{cat["name"]} › {t["name"]} › {v["name"]} (variant image)'
+            how = 'exact' if vhow == 'exact' else f'variant {vhow}'
+            if kind == 'colour':
+                c, chow = find(v['palette'], IMAGE.sub('', parts[3]), allow_prefix=True)
+                if not c:
+                    rows.append((path, 'UNMATCHED', f'colour "{IMAGE.sub("", parts[3])}" in {t["name"]} › {v["name"]}' + (' (ambiguous)' if chow else '') + f' (has: {", ".join(x["name"] for x in v["palette"])})'))
+                    continue
+                item, rel, target = c, f'previews/{t["id"]}/{v["id"]}/{c["id"]}.webp', f'{cat["name"]} › {t["name"]} › {v["name"]} › {c["name"]}'
+                how = chow if vhow == 'exact' else f'{chow}, variant {vhow}'
+        if rel in seen:
+            rows.append((path, 'UNMATCHED', f'same target as {seen[rel]}'))
             continue
-        c, how = find(v['palette'], colour_n, allow_prefix=True)
-        how = how if vhow == 'exact' else f'{how}, variant {vhow}'
-        if not c:
-            rows.append((path, 'UNMATCHED', f'colour "{colour_n}" in {t["name"]} › {v["name"]} (has: {", ".join(x["name"] for x in v["palette"])})'))
-            continue
-        target = f'{cat["name"]} › {t["name"]} › {v["name"]} › {c["name"]}'
-        rows.append((path, 'match' if how == 'exact' else f'match ({how})', target + arch + (' · replaces approved image' if c.get('previewApproved') else '')))
-        matched.append((read, t, v, c))
+        seen[rel] = path
+        note = (' (archived type)' if t not in active else '') + (' · replaces approved image' if item.get('previewApproved') and item.get('preview') else '')
+        rows.append((path, 'match' if how == 'exact' else f'match ({how})', target + note))
+        matched.append((read, rel, item))
 
     w = max([len(r[0]) for r in rows] + [4])
     print(f'{"FILE".ljust(w)}  {"RESULT".ljust(30)}  TARGET / REASON')
@@ -108,8 +122,7 @@ def main(argv):
         print('Dry run: nothing saved. Run again with --apply to save the matched images.')
         return
     stamp = format(int(time.time()), 'x')
-    for read, t, v, c in matched:
-        rel = f'previews/{t["id"]}/{v["id"]}/{c["id"]}.webp'
+    for read, rel, c in matched:
         save_webp(read(), rel)
         c['preview'] = f'{rel}?v={stamp}'
         c['previewApproved'] = True
@@ -117,7 +130,7 @@ def main(argv):
     text = json.dumps(d, indent=2, ensure_ascii=False) + '\n'
     for p in DATA:
         p.write_text(text)
-    print(f'Saved {len(matched)} colour previews (Approved) and dataset.json.')
+    print(f'Saved {len(matched)} previews (Approved) and dataset.json.')
 
 
 if __name__ == '__main__':
