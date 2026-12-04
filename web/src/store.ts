@@ -5,11 +5,8 @@ import { loadLead, saveLead, type Lead } from './lead';
 import type { Choice } from './types';
 
 export type Theme = 'light' | 'dark';
-const initialTheme = (): Theme => {
-  const saved = localStorage.getItem('theme');
-  if (saved === 'light' || saved === 'dark') return saved;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-};
+/** Dark only, whatever the device setting. */
+const initialTheme = (): Theme => 'dark';
 
 /** A brush stroke in photo pixels: the painted area is every point within r of the line. */
 export interface Stroke { r: number; points: [number, number][] }
@@ -174,10 +171,7 @@ export const useStore = create<State>((set, get) => ({
   setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
   addRequest: (text) => set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })),
   removeRequest: (i) => set((s) => ({ requests: { ...s.requests, [s.roomId]: (s.requests[s.roomId] ?? []).filter((_, j) => j !== i) } })),
-  setTheme: (theme) => {
-    localStorage.setItem('theme', theme);
-    set({ theme });
-  },
+  setTheme: () => set({ theme: 'dark' }), // dark only
   setChoice: (objectId, choice, label) => get().applyMany({ [objectId]: choice }, label),
   applyMany: (changes, label, text) => {
     const { roomId, choices, undo, log } = get();

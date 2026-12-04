@@ -160,7 +160,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       <div className="edits" data-testid="design-strip">
         <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />Preview</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
-          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot or a category below'}</span>}
+          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below'}</span>}
           {changed.map((oid) => (
             <button key={oid} className="chip" onClick={() => s.select(oid)} data-testid={`chip-${oid}`}>
               <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()}
@@ -185,7 +185,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request"><Ic n="x" s={16} /></button>
             </div>
           ))}
-          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot on the photo, or a category below'}</p>}
+          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below to change something'}</p>}
         </div>
       </div>
       {!custom && (
@@ -388,7 +388,7 @@ function QrCode({ text }: { text: string }) {
 /** "Riya’s living room · 360Eye" (or "360Eye · Living room" without a name). */
 export const caption = (first: string, room: string) => (first ? `${first}’s ${room.toLowerCase()} · 360Eye` : `360Eye · ${room}`);
 
-/** The design photo as a JPG download: the photo as it is, and a white band under it with the logo and the room name. */
+/** The design photo as a JPG download: the photo as it is, and a dark band under it with the light logo and the room name. */
 export async function downloadDesign(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string], first: string) {
   const [W, H] = assets.room.size;
   const c = document.createElement('canvas');
@@ -398,13 +398,13 @@ export async function downloadDesign(assets: RoomAssets, data: StudioData, choic
   const pic = document.createElement('canvas'); pic.width = W; pic.height = H;
   await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? []));
   g.drawImage(pic, 0, 0);
-  g.fillStyle = '#FFFDF9'; g.fillRect(0, H, W, band);
+  g.fillStyle = '#0E0E10'; g.fillRect(0, H, W, band);
   const lh = band * 0.66, mark = new Image();
-  mark.src = URL.createObjectURL(new Blob([logoSvg], { type: 'image/svg+xml' }));
+  mark.src = URL.createObjectURL(new Blob([logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="#F3EFE8"')], { type: 'image/svg+xml' })); // one-colour light logo on dark
   await mark.decode().catch(() => {});
   if (mark.width) g.drawImage(mark, band * 0.3, H + (band - lh) / 2, lh * 0.69, lh);
   URL.revokeObjectURL(mark.src);
-  g.fillStyle = '#1C1C1E'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
+  g.fillStyle = '#F3EFE8'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
   g.fillText(caption(first, useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name), band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.9));
   if (!blob) return;

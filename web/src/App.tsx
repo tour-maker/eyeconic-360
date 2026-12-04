@@ -39,7 +39,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121214' : '#F7F5F1');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E0E10');
   }, [theme]);
 
   useEffect(() => {

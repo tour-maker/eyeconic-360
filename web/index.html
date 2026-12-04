@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>My 360Eye Interior Studio design</title>
     <meta name="description" content="Tap any object in a real room photo and change it: options, colours and finishes, instantly." />
-    <meta name="theme-color" content="#F7F5F1" />
+    <meta name="theme-color" content="#0E0E10" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,14 +14,6 @@
     <link rel="preload" href="/studio/catalogue/catalogue.json" as="fetch" crossorigin />
     <link rel="preload" href="/studio/catalogue/dataset.json" as="fetch" crossorigin />
     <link rel="preload" href="/studio/rooms/index.json" as="fetch" crossorigin />
-    <script>
-      // colour theme before first paint: saved choice, else the device setting
-      (function () {
-        var t = localStorage.getItem('theme');
-        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t;
-      })();
-    </script>
     <script>
       // start the first room's data and photo before the app script arrives (saves several round trips on mobile)
       (function () {

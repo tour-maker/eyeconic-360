@@ -15,7 +15,7 @@ for (const scheme of ['light', 'dark']) for (const [w, h] of [[390, 844], [1440,
     check(bb && bb.height > 20, `${n}: no logo on ${where}`); return fill; };
   await p.goto(BASE + '/'); await p.waitForSelector('[data-testid=details-form]'); await s(400);
   const f1 = await logo('details', '[data-testid=details-form]');
-  check(scheme === 'light' ? f1 === 'rgb(232, 73, 51)' : f1 !== 'rgb(232, 73, 51)', `${n}: details logo colour ${f1}`);
+  check(f1 !== 'rgb(232, 73, 51)', `${n}: details logo should be one colour (dark only) ${f1}`);
   const lb = await p.locator('[data-testid=details-form] .logo').boundingBox(); check(Math.abs(lb.x + lb.width / 2 - (w < 760 ? w / 2 : w / 2)) < 3, `${n}: details logo not centred`);
   await p.screenshot({ path: `${OUT}logo-${n}-1-details.png` });
   await details(p); await s(300); await logo('start', '[data-screen=how]');
