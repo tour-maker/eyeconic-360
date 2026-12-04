@@ -65,7 +65,8 @@ export async function editorTo(p, objectId, step) {
   await p.evaluate((id) => window.__agneya.store.getState().select(id), objectId);
   await p.waitForSelector('.editor .grid .tile');
   for (let i = 0; i < 5 && (await p.getAttribute('.grid', 'data-step')) !== step; i++) {
-    if (!(await p.locator('.grid .tile.on').count())) { await p.locator('.grid .tile').first().click(); await p.waitForTimeout(150); }
+    // on the Type step take a type (a ready-made option has no later steps)
+    if (!(await p.locator('.grid .tile.on:not([data-testid^=option-])').count())) { await p.locator('.grid .tile:not([data-testid^=option-])').first().click(); await p.waitForTimeout(150); }
     await p.click('[data-testid=step-next]'); await p.waitForTimeout(250);
   }
 }

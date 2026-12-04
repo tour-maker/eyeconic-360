@@ -361,7 +361,8 @@ function Pins({ assets, data, scale, px, py, fw, fh }: {
       x = Math.min(Math.max(x, l + 16), r - 16);
       y = Math.min(Math.max(y, t + 16), b - 16);
     }
-    return [Math.min(fw - 16, Math.max(16, x)), Math.min(fh - 16, Math.max(16, y))];
+    // 22 px from the edge, so the whole 44 px touch area stays on the photo
+    return [Math.min(fw - 22, Math.max(22, x)), Math.min(fh - 22, Math.max(22, y))];
   };
   const choices = useStore((s) => s.choices[room.id]);
   const selectedId = useStore((s) => s.selectedId);

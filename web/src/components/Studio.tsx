@@ -316,6 +316,26 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const t = useRef(0);
   useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + p)); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data]);
   const first = lead?.name.split(' ')[0] ?? '';
+  const drawn = useStore((s) => s.drawn[assets.room.id]);
+  const [saving, setSaving] = useState(false);
+  /** the current design photo as a JPG download */
+  const saveImage = async () => {
+    setSaving(true);
+    const [W, H] = assets.room.size;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    await composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn ?? []));
+    c.toBlob((b) => {
+      setSaving(false);
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `360eye-${assets.room.id}-design.jpg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      useStore.getState().notify('Image saved');
+    }, 'image/jpeg', 0.9);
+  };
   const wa = () => {
     const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design: ${link}`;
     window.open(`https://wa.me/${lead?.phone ? `91${lead.phone}` : ''}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
@@ -334,6 +354,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
       <div className="stack">
         <button className="btn pri" onClick={wa} disabled={!link} data-testid="share"><Ic n="wa" s={17} />Send to client on WhatsApp</button>
         <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
+        <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
         <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
       </div>
       {assets.room.id === 'custom' && <p className="note">Your photo stays on this device: the link opens the studio.</p>}

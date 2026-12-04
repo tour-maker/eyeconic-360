@@ -60,6 +60,13 @@ const ph = await p.locator('.photo').boundingBox();
 check(ph && ph.width >= 389, `photo not full width (${ph?.width})`);
 await shot(p, '05-room');
 
+// 44 px touch areas: the middle of a pin's or version button's edge + 8 px still hits it
+const miss = await p.evaluate(() => [...document.querySelectorAll('.pin:not(.off), .vers button')].filter((e) => {
+  const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+  const pts = e.classList.contains('pin') ? [[cx, cy - 21], [cx, cy + 21], [cx - 21, cy], [cx + 21, cy]] : [[cx, cy - 21], [cx, cy + 21], [r.x - 1.5, cy], [r.right + 1.5, cy]]; // version buttons: 44 tall, plus half the gap each side
+  return !pts.every(([x, y]) => { const h = document.elementFromPoint(x, y); return h && (h === e || e.contains(h)); });
+}).map((e) => `${e.className || 'button'} ${e.textContent} ${e.style.left || ''},${e.style.top || ''}`));
+check(!miss.length, `touch area under 44 px: ${miss}`);
 // editor: sofa
 await p.click('[data-testid=hotspot-sofa-1]');
 await p.waitForSelector('.editor');
@@ -153,6 +160,9 @@ check((await text(p, '[data-testid=design-link]'))?.startsWith('http'), 'no link
 const [pop] = await Promise.all([ctx.waitForEvent('page'), p.click('[data-testid=share]')]);
 check(pop.url().includes('919876543210'), `WhatsApp not to the client: ${pop.url().slice(0, 60)}`);
 await pop.close();
+const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid=save-image]')]);
+const { statSync } = await import('node:fs');
+check(dl.suggestedFilename().endsWith('.jpg') && statSync(await dl.path()).size > 50000, `save image: ${dl.suggestedFilename()}`);
 await shot(p, '13-finish');
 await p.waitForTimeout(1800);
 check(leads.length > 0 && leads.at(-1).choices?.length > 0, 'lead not saved with choices');
