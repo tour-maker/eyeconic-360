@@ -1,4 +1,115 @@
-# Morning report: 3 December 2026
+# Morning report: 4 December 2026
+
+Live at **https://eyeconic360.vercel.app** (admin: **/admin**).
+
+## Summary
+
+- The glass visitor UI is live, and every automated test passes.
+- The 2 new Floor zips are in.
+- 160 AI images are live as **not approved**, waiting for your review.
+- **Only 2 images are still missing**, both marked "needs ChatGPT" (listed below).
+
+## 1. Glass UI
+
+- **Layouts:** phone portrait, phone landscape, tablet and desktop layouts are all live.
+- **Tests:** every suite passes, both locally and on the live site.
+- **Rotation:** turning the phone keeps your choices, the open panel, the current step and the scroll position.
+- **Blur:** runs at about 60 fps on a phone slowed to mid-range speed. One 83 ms frame occurs when the sheet first opens.
+- **Lighthouse scores:**
+
+  | Area | Score |
+  |---|---|
+  | Accessibility | 100 |
+  | Best practices | 100 |
+  | SEO | 100 |
+  | Performance | 86 to 94, about 89 on average |
+
+  Performance is **not reliably above 90**.
+- **Speed-up:** the first screen now loads 54 KB of app code instead of 89 KB.
+
+## 2. ChatGPT zips
+
+- `Floor_batch1_10.zip` and `Floor_batch2_5.zip` held 15 pictures.
+- I checked every picture by eye, and all of them matched their names, so they went in as **Approved**.
+- Floor now has no missing images.
+- The other image zips in Downloads had been imported before.
+
+## 3. AI images (FLUX.1 schnell on Cloudflare, free allowance only)
+
+- **Licence:** Apache 2.0, which allows commercial use. This is noted in `CREDITS.md`.
+- **Cloudflare account:** the first account ran out of its free daily allowance, so the second account you gave me was used on 4 December.
+- **Spending:** usage stayed inside the free daily limit. My safety stop is set at 9,000 of the 10,000 free units, so nothing could ever be billed.
+- **Checks:** every image was checked by eye for:
+  - the right object, variant, colour and material;
+  - the item being the clear hero of the picture;
+  - no people, text or logos;
+  - no duplicates.
+- **Retries:** wrong images were made again with the problem stated first in the prompt, up to 3 tries each.
+- **Import:** all images were imported **not approved**. Contact sheets are in `screenshots/generated-<category>.jpg`.
+
+| Category | Imported | OK | Weak | Needs ChatGPT |
+|---|---|---|---|---|
+| Walls | 23 | 20 | 3 | 0 |
+| Furniture | 19 | 17 | 2 | 0 |
+| Bedroom | 20 | 17 | 3 | 0 |
+| Curtains & rugs | 11 | 10 | 1 | 0 |
+| Electric | 19 | 17 | 2 | 1 |
+| Kitchen | 20 | 20 | 0 | 1 |
+| Bathroom | 18 | 16 | 2 | 0 |
+| Ceiling | 11 | 11 | 0 | 0 |
+| Decor | 19 | 14 | 5 | 0 |
+| **Total** | **160** | **142** | **18** | **2** |
+
+Walls › Texture paint › Concrete was on the "needs ChatGPT" list. On its 5th try it came out right, as grey trowelled concrete panels.
+
+### Needs ChatGPT (still missing)
+
+| Image | What went wrong in 3 tries |
+|---|---|
+| Electric › AC › Split | First two stacked units, then "2021" printed on the unit, then a blank white panel under it |
+| Kitchen › Fridge › Single-door | Every version showed two doors (fridge and freezer) |
+
+The ChatGPT prompts for both are in `missing/` (see `missing/PROGRESS.md`).
+
+### Weak: usable, but worth replacing
+
+| Image | Problem |
+|---|---|
+| Walls › Paint › Limewash | The patches look a little like peeling paint |
+| Walls › Texture paint › Stucco | The stucco effect is subtle |
+| Walls › Paint › Emulsion | Looks the same as Matt |
+| Furniture › Sofa (type image) | The sofa is small in the frame |
+| Furniture › Coffee table › Nesting | The tables stand side by side, not nested |
+| Bedroom › Wardrobe › Sliding | Still has bar handles |
+| Bedroom › Wardrobe › Walk-in | Reads as an open wardrobe, not a room |
+| Bedroom › TV unit › Floor-standing | Small in the frame |
+| Curtains › Blackout | Heavy and opaque, but still parted in the middle |
+| Electric › Chandelier › Modern | A single small globe |
+| Electric › AC › Ducted | A cassette-like grille is also visible |
+| Bathroom › Tiles › Floor | The bathtub dominates the picture |
+| Bathroom › Wash basin (type image) | The basin sits on a floor plinth |
+| Decor › Indoor plant › Table plant | A book with small text on it is beside the plant |
+| Decor › Wall art › Canvas | The canvas is blank; the retry stopped at the free limit |
+| Decor › Wall art › Framed print | The print is blank; no retry was possible (free limit) |
+| Decor › Wall art › Metal art | A plain gold panel |
+| Decor › Wall art (type image) | An empty frame |
+
+## What you need to do
+
+1. **Review the 160 not-approved images.**
+   - Open /admin. The new pictures are already visible to visitors, and the admin marks them for review.
+   - Approve the good ones, and replace any you don't like.
+   - Contact sheets: `screenshots/generated-*.jpg`.
+2. **Make the 2 "needs ChatGPT" images** in ChatGPT and import them the usual way.
+3. **Optional:** replace the 18 weak ones. The blank Canvas and Framed print matter most.
+   - I can retry them with Cloudflare tomorrow, once the free allowance resets.
+4. **Press "Prepare for offline" again on every stand device.** The app and the images have changed.
+
+---
+
+# Earlier report
+
+## Morning report: 3 December 2026
 
 Everything you asked for last night is done, tested, committed to `main` and live at **https://eyeconic360.vercel.app** (admin: **/admin**). The old address still redirects.
 
