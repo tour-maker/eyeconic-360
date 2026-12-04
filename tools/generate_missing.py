@@ -234,6 +234,13 @@ def spend(n):
     USAGE.write_text(json.dumps(u, indent=1))
 
 
+class FreeLimitReached(Exception):
+    pass
+
+
+STOP_AT_LIMIT = '--stop-at-limit' in sys.argv
+
+
 def wait_for_allowance(cost):
     while True:
         u, day = usage()
@@ -241,6 +248,8 @@ def wait_for_allowance(cost):
             return
         now = datetime.datetime.now(datetime.timezone.utc)
         reset = (now + datetime.timedelta(days=1)).replace(hour=0, minute=2, second=0, microsecond=0)
+        if STOP_AT_LIMIT:
+            raise FreeLimitReached(f'{u.get(day, 0):.0f} neurons used today')
         print(f'free allowance used for {day} ({u.get(day, 0):.0f} neurons); waiting until {reset:%H:%M} UTC', flush=True)
         time.sleep(max(60, (reset - now).total_seconds()))
 
@@ -259,6 +268,8 @@ def make(it, fix='', steps=STEPS, dest=None):
             if '4006' in e.text or 'allocation' in e.text.lower() or e.status == 429 and 'daily' in e.text.lower():
                 # Cloudflare says the free allowance is used up. Its reset is not exactly 00:00 UTC
                 # (seen still blocked after midnight), so check again every 30 minutes. Never paid.
+                if STOP_AT_LIMIT:
+                    raise FreeLimitReached('Cloudflare error 4006')
                 print('Cloudflare free allowance used up; checking again in 30 min', flush=True)
                 time.sleep(1800)
                 return make(it, fix, steps, dest)
@@ -289,5 +300,10 @@ if __name__ == '__main__':
         dest = OUT / it['path']
         if dest.exists():
             continue
-        make(it)
+        try:
+            make(it)
+        except FreeLimitReached as e:
+            left = sum(1 for t in todo if not (OUT / t['path']).exists())
+            print(f'FREE LIMIT REACHED ({e}); stopped with {left} still to make', flush=True)
+            sys.exit(3)
         print(f'[{i}/{len(todo)}] {it["path"]}', flush=True)
