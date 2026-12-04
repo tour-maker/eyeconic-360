@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
-const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'screenshots/';
+const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'test-output/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
 const problems = [], notes = []; const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();

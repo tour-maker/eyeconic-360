@@ -8,7 +8,7 @@ import { adapt, editorTo } from './flow-util.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
-const OUT = ROOT + 'screenshots/';
+const OUT = ROOT + 'test-output/';
 const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
 const problems = [];
 const notes = [];

@@ -6,7 +6,7 @@ import http from 'node:http'; import net from 'node:net'; import { readFileSync,
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { details, prep, choosePath, editorTo } from './flow-util.mjs';
 const LIVE = process.argv[2];
-const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'screenshots/';
+const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'test-output/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
 const problems = [], notes = []; const check = (ok, m) => { if (!ok) problems.push(m); };
 let mode = 'on', store = true; const leads = []; let dist = null, server, sockets = new Set();

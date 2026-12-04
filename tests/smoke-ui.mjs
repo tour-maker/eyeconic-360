@@ -3,7 +3,7 @@
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
-const OUT = new URL('../screenshots/', import.meta.url).pathname, FIX = new URL('./fixtures/', import.meta.url).pathname;
+const OUT = new URL('../test-output/', import.meta.url).pathname, FIX = new URL('./fixtures/', import.meta.url).pathname;
 const problems = [], check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
 for (const [w, h] of [[390, 844], [1440, 900]]) {

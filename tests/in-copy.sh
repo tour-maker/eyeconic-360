@@ -11,5 +11,5 @@ for i in {1..40}; do curl -s -o /dev/null localhost:5181/admin && break; sleep 0
 cd "$C"; set +e
 for t in "$@"; do echo "== $t"; node "tests/$t.mjs" http://localhost:5181 2>&1 | tail -14; done
 pkill -P $PID; kill $PID 2>/dev/null
-cp "$C"/screenshots/admin-3[0-9]*.png "$ROOT/screenshots/" 2>/dev/null
+cp "$C"/test-output/admin-3[0-9]*.png "$ROOT/test-output/" 2>/dev/null
 [[ -n "$C" && "$C" == *eye-copy* ]] && rm -rf -- "$C"

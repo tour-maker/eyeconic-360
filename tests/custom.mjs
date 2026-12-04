@@ -5,7 +5,7 @@ import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, choosePath } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
-const OUT = new URL('../screenshots/', import.meta.url).pathname;
+const OUT = new URL('../test-output/', import.meta.url).pathname;
 const browser = await chromium.launch();
 const problems = [];
 const results = [];

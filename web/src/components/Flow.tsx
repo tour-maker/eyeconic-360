@@ -42,6 +42,7 @@ export function Top({ back, title, img, right }: { back?: () => void; title: str
 
 /** The room's name as set in the admin (the dataset's room kinds). */
 export const roomLabel = (_id: string, name: string) => name;
+const first = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] ?? '';
 
 export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const screen = useStore((s) => s.screen);
@@ -93,8 +94,8 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
       <Top back={() => go('details')} title="Start" />
       <div className="scr pad" data-testid="welcome" data-screen="how">
         <Logo h={40} className="logo-top" />
-        <h1 style={{ fontSize: 16 }}>How do you want to start?</h1>
-        <p className="sub" style={{ marginBottom: 12 }}>Hi {lead?.name.split(' ')[0] ?? 'there'}, pick one</p>
+        <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>
+        <p className="sub" style={{ marginBottom: 12 }}>Pick one</p>
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
           <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
           <div className="tx"><b>Try a demo room</b><p className="sub">Pick a room, size and theme</p></div>
@@ -113,7 +114,7 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   const pick = (id: string) => useStore.setState({ roomId: id, screen: 'setup', selectedId: null, chooser: null, category: null });
   return (
     <>
-      <Top back={() => go('how')} title="Choose a room" />
+      <Top back={() => go('how')} title={first(useStore.getState().lead?.name) ? `${first(useStore.getState().lead?.name)}, pick a room` : 'Choose a room'} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="rooms">
         <div className="rooms" aria-label="Rooms">
           {kinds.map((k) => k.room && rooms.some((r) => r.id === k.room) ? (
@@ -155,7 +156,7 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const thumb = (l: Look) => (data ? choiceThumb(choiceOf(l.items[0]), data).src : undefined);
   return (
     <>
-      <Top back={() => s.go('rooms')} title={name} img={img} />
+      <Top back={() => s.go('rooms')} title={first(s.lead?.name) ? `${first(s.lead?.name)}’s ${name.toLowerCase()}` : name} img={img} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
         <img className="hero" src={img} alt="" />
         <p className="lbl">Room size</p>

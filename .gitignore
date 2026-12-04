@@ -10,5 +10,6 @@ tests/fixtures/
 leads/
 imports/
 
-# test screenshots stay on this computer (old ones in screenshots/archive); only those linked from the reports are committed
+# test screenshots go to a temporary folder that is never committed
+test-output/
 screenshots/

@@ -3,7 +3,7 @@
 //  - admin: the Colours side panel of every variant that has approved colour previews
 //  - visitor: the colour swatches of each such variant. The served objectMap is patched in the browser only, so the
 //    living-room floor / wall uses each type in turn.
-// Captures go to screenshots/<category>-contact/, then tools/contact_sheet.py <category> joins them.
+// Captures go to test-output/<category>-contact/, then tools/contact_sheet.py <category> joins them.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { adapt, prep } from './flow-util.mjs';
@@ -12,7 +12,7 @@ const ROOT = new URL('../', import.meta.url).pathname;
 const CAT = process.argv[3] ?? 'floor';
 const OBJECT = { floor: 'floor-1', wall: 'wall-1', curtain: 'curtains-1', furniture: 'sofa-1' }[CAT];
 if (!OBJECT) throw new Error(`No demo-room object for category ${CAT}`);
-const OUT = ROOT + `screenshots/${CAT}-contact/`;
+const OUT = ROOT + `test-output/${CAT}-contact/`;
 mkdirSync(OUT + 'admin', { recursive: true });
 mkdirSync(OUT + 'visitor', { recursive: true });
 const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');

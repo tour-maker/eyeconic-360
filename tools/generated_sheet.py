@@ -1,4 +1,4 @@
-"""Contact sheet of the AI-made images of one category: screenshots/generated-<category>.jpg (labels show path and review status).
+"""Contact sheet of the AI-made images of one category: test-output/generated-<category>.jpg (labels show path and review status).
     ../.venv-ai/bin/python -I tools/generated_sheet.py Walls
 """
 import json, pathlib, sys
@@ -20,6 +20,6 @@ for i, f in enumerate(files):
     st = log.get(rel, {}).get('status', '')
     d.text((x + 4, y + S + 2), '/'.join(rel.split('/')[1:])[:40], fill='black', font=font)
     d.text((x + 4, y + S + 19), {'ok': 'checked: OK', 'weak': 'checked: weak'}.get(st, st), fill=(170, 60, 40) if st == 'weak' else (90, 90, 90), font=font)
-out = ROOT / 'screenshots' / f'generated-{cat.lower()}.jpg'
+out = ROOT / 'test-output' / f'generated-{cat.lower()}.jpg'
 sheet.save(out, quality=85)
 print(out, len(files))

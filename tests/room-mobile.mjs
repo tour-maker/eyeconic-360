@@ -1,13 +1,13 @@
 // The visitor app ported from eyeconic360-mobile-prototype.html, at 390x844 (and 844x390 landscape):
 // details -> start -> choose a room -> size + theme -> room (versions, clean photo with no pins, Your designs, category bar) -> editor
 // (breadcrumb, tiles, Save) -> undo toast -> compare (version pickers) -> describe a change -> your designs -> back popup
-// -> finish (QR, WhatsApp, copy). Screenshots in screenshots/room-mobile/.
+// -> finish (QR, WhatsApp, copy). Screenshots in test-output/room-mobile/.
 //   node tests/room-mobile.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
 import { stubLeads, details } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
-const OUT = new URL('../screenshots/room-mobile/', import.meta.url).pathname;
+const OUT = new URL('../test-output/room-mobile/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };

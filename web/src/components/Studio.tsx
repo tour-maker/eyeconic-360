@@ -70,6 +70,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const custom = isCustom(roomId);
   const editing = !!(s.selectedId || s.chooser);
   const myRooms = s.rooms.filter((r) => isCustom(r.id));
+  const mine = firstOf(s.lead?.name) ? `${firstOf(s.lead?.name)}’s designs` : 'Your designs';
 
   // first visit (a design link, or after a reload): V1 is the original photo
   useEffect(() => {
@@ -157,7 +158,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </div>
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>Your designs<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />Preview</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />Preview</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot or a category below'}</span>}
           {changed.map((oid) => (
@@ -239,7 +240,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     );
     if (ov === 'all') return wrap(
       <div className="sheet" role="dialog" aria-label="Your designs" data-testid="design-sheet">
-        <div className="sh"><b>Your designs ({n})</b>{X}</div>
+        <div className="sh"><b>{mine} ({n})</b>{X}</div>
         <div className="list">
           {changed.map((oid) => (
             <div className="lr" key={oid} data-testid={`dr-${oid}`}>
@@ -271,7 +272,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
 
 /** Composite a set of choices into an image (for compare). Cached per design. */
 const shots = new Map<string, Promise<string>>();
-function shotOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
+export function shotOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
   const k = `${assets.room.id}|${key(choices)}|${drawn?.length ?? 0}`;
   if (!shots.has(k)) {
     if (!Object.keys(choices).length) { shots.set(k, Promise.resolve(assets.photo.src)); return shots.get(k)!; }
@@ -384,6 +385,43 @@ function QrCode({ text }: { text: string }) {
   return <div className="qr" role="img" aria-label="QR code of your design link" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
 }
 
+/** "Riya’s living room · 360Eye" (or "360Eye · Living room" without a name). */
+export const caption = (first: string, room: string) => (first ? `${first}’s ${room.toLowerCase()} · 360Eye` : `360Eye · ${room}`);
+
+/** The design photo as a JPG download: the photo as it is, and a white band under it with the logo and the room name. */
+export async function downloadDesign(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string], first: string) {
+  const [W, H] = assets.room.size;
+  const c = document.createElement('canvas');
+  const band = Math.round(H * 0.09);
+  c.width = W; c.height = H + band;
+  const g = c.getContext('2d')!;
+  const pic = document.createElement('canvas'); pic.width = W; pic.height = H;
+  await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? []));
+  g.drawImage(pic, 0, 0);
+  g.fillStyle = '#FFFDF9'; g.fillRect(0, H, W, band);
+  const lh = band * 0.66, mark = new Image();
+  mark.src = URL.createObjectURL(new Blob([logoSvg], { type: 'image/svg+xml' }));
+  await mark.decode().catch(() => {});
+  if (mark.width) g.drawImage(mark, band * 0.3, H + (band - lh) / 2, lh * 0.69, lh);
+  URL.revokeObjectURL(mark.src);
+  g.fillStyle = '#1C1C1E'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
+  g.fillText(caption(first, useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name), band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
+  const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.9));
+  if (!blob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `360eye-${assets.room.id}-design.jpg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  useStore.getState().notify('Image saved');
+}
+
+/** The visitor's first name (empty before the details screen and after New visitor). */
+export const firstOf = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] ?? '';
+
+/** The link the visitor takes home opens the design page: s=1, and the first name only (never phone or email). */
+export const shareLink = (path: string, first: string) => (path === '/' ? path : `${path}${path.includes('?') ? '&' : '?'}s=1${first ? `&n=${encodeURIComponent(first.slice(0, 20))}` : ''}`);
+
 /** Finish this visit: QR and link to the design, WhatsApp to the client, copy, new visitor. */
 function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioData; onClose(): void }) {
   const choices = useStore((s) => s.choices);
@@ -391,41 +429,11 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
   const t = useRef(0);
-  useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + p)); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data]);
-  const first = lead?.name.split(' ')[0] ?? '';
+  useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + shareLink(p, firstOf(lead?.name)))); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data, lead]);
+  const first = firstOf(lead?.name);
   const drawn = useStore((s) => s.drawn[assets.room.id]);
   const [saving, setSaving] = useState(false);
-  /** the current design photo as a JPG download */
-  const saveImage = async () => {
-    setSaving(true);
-    const [W, H] = assets.room.size;
-    const c = document.createElement('canvas');
-    // the photo stays as it is; a white band under it carries the logo and the room name
-    const band = Math.round(H * 0.09);
-    c.width = W; c.height = H + band;
-    const g = c.getContext('2d')!;
-    const pic = document.createElement('canvas'); pic.width = W; pic.height = H;
-    await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn ?? []));
-    g.drawImage(pic, 0, 0);
-    g.fillStyle = '#FFFDF9'; g.fillRect(0, H, W, band);
-    const lh = band * 0.66, mark = new Image();
-    mark.src = URL.createObjectURL(new Blob([logoSvg], { type: 'image/svg+xml' }));
-    await mark.decode().catch(() => {});
-    if (mark.width) g.drawImage(mark, band * 0.3, H + (band - lh) / 2, lh * 0.69, lh);
-    URL.revokeObjectURL(mark.src);
-    g.fillStyle = '#1C1C1E'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
-    g.fillText(`360Eye · ${useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name}`, band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
-    c.toBlob((b) => {
-      setSaving(false);
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = `360eye-${assets.room.id}-design.jpg`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      useStore.getState().notify('Image saved');
-    }, 'image/jpeg', 0.9);
-  };
+  const saveImage = async () => { setSaving(true); await downloadDesign(assets, data, choices[assets.room.id] ?? {}, drawn ?? [], first); setSaving(false); };
   const wa = () => {
     const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design: ${link}`;
     window.open(`https://wa.me/${lead?.phone ? `91${lead.phone}` : ''}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');

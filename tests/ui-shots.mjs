@@ -2,7 +2,7 @@
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
-const OUT = new URL('../screenshots/ui/', import.meta.url).pathname;
+const OUT = new URL('../test-output/ui/', import.meta.url).pathname;
 import { mkdirSync } from 'node:fs'; mkdirSync(OUT, { recursive: true });
 const sizes = [[390, 844, true], [844, 390, true], [768, 1024, true], [1024, 768, true], [1440, 900, false]];
 const browser = await chromium.launch();

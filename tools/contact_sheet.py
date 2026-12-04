@@ -2,8 +2,8 @@
 
     ../.venv-ai/bin/python -I tools/contact_sheet.py floor
 
-- screenshots/<cat>-contact-previews.png: every approved colour preview, labelled Type › Variant › Colour
-- screenshots/<cat>-contact-admin.png and -visitor.png: the captures from tests/floor-contact.mjs, tiled
+- test-output/<cat>-contact-previews.png: every approved colour preview, labelled Type › Variant › Colour
+- test-output/<cat>-contact-admin.png and -visitor.png: the captures from tests/floor-contact.mjs, tiled
 """
 import json
 import pathlib
@@ -12,7 +12,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHOTS = ROOT / 'screenshots'
+SHOTS = ROOT / 'test-output'
 
 
 def font(size):

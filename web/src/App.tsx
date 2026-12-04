@@ -7,6 +7,7 @@ const RoomScreen = lazy(() => studio().then((m) => ({ default: m.RoomScreen })))
 const RoomTop = lazy(() => studio().then((m) => ({ default: m.RoomTop })));
 const Stage = lazy(() => import('./components/Stage').then((m) => ({ default: m.Stage })));
 const Panel = lazy(() => import('./components/Panel').then((m) => ({ default: m.Panel })));
+const SharedPage = lazy(() => import('./components/Shared').then((m) => ({ default: m.SharedPage })));
 /** Fetch the room screen's code early (on the details screen), so opening a room never waits for it. */
 export const warmRoomCode = () => { void studio(); void import('./components/Stage'); void import('./components/Panel'); };
 import { decodeDesign } from './link';
@@ -47,8 +48,11 @@ export function App() {
     idx.then(setIndex).catch(() => {});
     Promise.all([loadStudioData(), idx])
       .then(async ([d, r]) => {
-        const design = await decodeDesign(new URL(location.href), r, d);
+        const url = new URL(location.href);
+        const design = await decodeDesign(url, r, d);
         init(d, r, design.roomId, design.choices);
+        // a link from Finish (s=1) opens the design page first; n = the first name only
+        if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: (url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20) });
       })
       .catch((e) => setError(String(e.message ?? e)));
   }, [init, tries]);
@@ -66,7 +70,7 @@ export function App() {
           ((window as any).__agneya ??= {}).roomOpenMs = performance.now() - t0;
         })
         .catch((e) => live && useStore.getState().screen === 'room' && setError(String(e.message ?? e)));
-    if (screen === 'room') go();
+    if (screen === 'room' || screen === 'shared') go();
     else {
       const t = window.setTimeout(go, 1500);
       return () => { live = false; window.clearTimeout(t); };
@@ -109,6 +113,13 @@ export function App() {
       </div>
     </Shell>
   );
+  if (screen === 'shared') return (
+    <Shell screen="shared">
+      {data && assets && assets.room.id === roomId
+        ? <Suspense fallback={<div className="scr app-loading"><Loading retry={retry} /></div>}><SharedPage assets={assets} data={data} /></Suspense>
+        : <div className="scr app-loading" aria-busy="true"><Loading retry={retry} /></div>}
+    </Shell>
+  );
   if (screen !== 'room' && (data || isHome) && (rooms.length || index)) return <Shell screen={screen}><Flow rooms={rooms.length ? rooms : index!} /><Toast /></Shell>;
   if (!data) return <Shell screen={screen}><div className="scr app-loading" aria-busy="true"><Loading retry={retry} /></div></Shell>;
   const ready = assets && assets.room.id === roomId;
@@ -128,7 +139,7 @@ export function App() {
   );
 }
 
-const ORDER: Screen[] = ['details', 'how', 'rooms', 'setup', 'room'];
+const ORDER: Screen[] = ['details', 'how', 'rooms', 'setup', 'shared', 'room'];
 /** The prototype's #app frame: the screen name as its class, and a slide when the screen changes. */
 function Shell({ screen, children, testid, panel }: { screen: Screen; children: ReactNode; testid?: string; panel?: boolean }) {
   const prev = useRef(screen);

@@ -45,7 +45,7 @@ Live at **https://eyeconic360.vercel.app** (admin: **/admin**).
   - no people, text or logos;
   - no duplicates.
 - **Retries:** wrong images were made again with the problem stated first in the prompt, up to 3 tries each.
-- **Import:** all images were imported **not approved**. Contact sheets are in `screenshots/generated-<category>.jpg`.
+- **Import:** all images were imported **not approved**. Contact sheets can be made again with `python3 tools/generated_sheet.py <category>` (saved to `test-output/`, not committed).
 
 | Category | Imported | OK | Weak | Needs ChatGPT |
 |---|---|---|---|---|
@@ -99,7 +99,7 @@ The ChatGPT prompts for both are in `missing/` (see `missing/PROGRESS.md`).
 1. **Review the 160 not-approved images.**
    - Open /admin. The new pictures are already visible to visitors, and the admin marks them for review.
    - Approve the good ones, and replace any you don't like.
-   - Contact sheets: `screenshots/generated-*.jpg`.
+   - Contact sheets: `python3 tools/generated_sheet.py <category>` (saved to `test-output/`).
 2. **Make the 2 "needs ChatGPT" images** in ChatGPT and import them the usual way.
 3. **Optional:** replace the 18 weak ones. The blank Canvas and Framed print matter most.
    - I can retry them with Cloudflare tomorrow, once the free allowance resets.
@@ -193,15 +193,15 @@ Floor/Wooden-flooring/Laminate/smoked-oak.jpg          match                    
 
 ## Contact sheets
 
-| Sheet | What it shows |
+| Sheet (made by `tools/contact_sheet.py` into `test-output/`) | What it shows |
 |---|---|
-| ![](screenshots/floor-contact-previews.png) | **All 33 images**, labelled Type › Variant › Colour, with each colour's hex chip (`screenshots/floor-contact-previews.png`) |
-| ![](screenshots/floor-contact-admin.png) | **Admin Colours side panel** for all 11 Floor variants that have images. Green dot = Approved, orange dot = still a placeholder (`screenshots/floor-contact-admin.png`) |
-| ![](screenshots/floor-contact-visitor.png) | **Visitor colour swatches** for the same 11 variants (`screenshots/floor-contact-visitor.png`) |
+| Colour previews | **All 33 images**, labelled Type › Variant › Colour, with each colour's hex chip |
+| Admin colours | **Admin Colours side panel** for all 11 Floor variants that have images. Green dot = Approved, orange dot = still a placeholder |
+| Visitor swatches | **Visitor colour swatches** for the same 11 variants |
 
 About the visitor sheet: the demo rooms have no marble, tile, wood or granite floor (the living-room floor is carpet). The test pointed the living-room floor at each Floor type inside the browser only. No data was changed for it.
 
-Moodboard screenshots are `screenshots/admin-21` to `admin-26` (opening view, scrolled view, Kitchen chip, Marble in its column, Floor collapsed, Colours panel).
+Moodboard screenshots (made by the admin tests into `test-output/`, not committed) cover (opening view, scrolled view, Kitchen chip, Marble in its column, Floor collapsed, Colours panel).
 
 ## Tests (all passing, also against the live site)
 

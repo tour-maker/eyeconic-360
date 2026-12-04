@@ -25,7 +25,7 @@ check(await p.locator('.react-flow__node').count() < 150, `${await p.locator('.r
 await p.click('[data-testid=chip-wall]'); await p.waitForTimeout(900);
 check(JSON.stringify(await openCols()) === '["Wall"]', `open after the Wall chip: ${await openCols()}`);
 check(await p.locator('[data-testid=node-type][data-title="Paint"]').count() === 1 && await p.locator('[data-testid=node-type][data-title="Marble"]').count() === 0, 'Wall types not shown / Floor types still shown');
-await p.screenshot({ path: ROOT + 'screenshots/admin-33-one-column.png' });
+await p.screenshot({ path: ROOT + 'test-output/admin-33-one-column.png' });
 const ds = () => p.evaluate(async () => (await (await fetch('/api/admin/dataset')).json()));
 const nodes = (d) => d.categories.flatMap((c) => [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types)].flatMap((t) => [[c.id, t.id, t], ...t.variants.flatMap((v) => [[c.id, `${t.id}/${v.id}`, v], ...v.palette.map((k) => [c.id, `${t.id}/${v.id}/${k.id}`, k])])]));
 const waiting = (n) => n.preview && !n.previewPlaceholder && !n.previewApproved;
@@ -41,7 +41,7 @@ check(await p.locator('.review-tile .review-name').count() === tiles.length, 'ti
 const bad = tiles.slice(0, 2);
 for (const k of bad) await p.click(`[data-testid="review-${k}"]`);
 check(await p.locator('.review-tile.bad').count() === 2, 'tapping did not mark bad');
-await p.screenshot({ path: ROOT + 'screenshots/admin-30-review.png' });
+await p.screenshot({ path: ROOT + 'test-output/admin-30-review.png' });
 check((await p.textContent('[data-testid=review-approve]')).includes(`(${tiles.length - 2})`), `approve label ${await p.textContent('[data-testid=review-approve]')}`);
 await p.click('[data-testid=review-approve]'); await p.waitForTimeout(1500);
 const after = await ds();
@@ -56,7 +56,7 @@ check(await p.locator('[data-testid=review-bad] li').count() === 2, 'bad list fo
 check(await p.locator('[data-testid=review-empty]').count() === 1, 'grid not empty after approving');
 const paths = await p.$$eval('[data-testid=review-bad] code', (els) => els.map((e) => e.textContent));
 check(paths.every((x) => /\.jpg$/.test(x) && x.split('/').length >= 3), `ChatGPT paths ${paths}`);
-await p.screenshot({ path: ROOT + 'screenshots/admin-31-review-bad.png' });
+await p.screenshot({ path: ROOT + 'test-output/admin-31-review-bad.png' });
 // both dataset copies stay identical
 const a = readFileSync(ROOT + 'studio/catalogue/dataset.json', 'utf8'), b = readFileSync(ROOT + 'web/public/studio/catalogue/dataset.json', 'utf8');
 check(a === b, 'dataset copies differ');
@@ -68,7 +68,7 @@ await p.click('[data-testid=looks-open]'); await p.waitForSelector('[data-testid
 check(await p.locator('.look-edit').count() === 4, 'four looks in admin');
 await p.fill('[data-testid=look-edit-modern] input[aria-label="Look name"]', 'Modern luxe');
 await p.click('[data-testid=add-look]');
-await p.screenshot({ path: ROOT + 'screenshots/admin-32-looks.png' });
+await p.screenshot({ path: ROOT + 'test-output/admin-32-looks.png' });
 await p.click('[data-testid=save-dataset]'); await p.waitForTimeout(1500);
 const l = (await ds()).looks;
 check(l.length === 5 && l[0].name === 'Modern luxe' && l[0].items.length === 5, `looks after save: ${l.map((x) => x.name)}`);

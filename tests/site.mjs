@@ -3,7 +3,7 @@
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms, openRoom, choosePath, editorTo } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
-const OUT = new URL('../screenshots/', import.meta.url).pathname;
+const OUT = new URL('../test-output/', import.meta.url).pathname;
 const browser = await chromium.launch();
 const problems = [];
 const results = [];
@@ -80,13 +80,15 @@ async function option(p, obj, opt) {
   await p.click('[data-testid=top-share]'); await p.waitForSelector('.qr svg'); await settle(p, 700);
   await p.screenshot({ path: OUT + 'desktop-5-finish.png' });
   const link = (await p.textContent('[data-testid=design-link]')).trim();
-  check(link === url, `finish link ${link} != address ${url}`);
+  check(link === url + (url.includes("?") ? "&" : "?") + "s=1&n=Test", `finish link ${link} != address ${url} + s=1&n=Test`);
   const all = await p.evaluate(() => JSON.stringify(window.__agneya.store.getState().choices));
   await ctx.close();
 
   // ---------- a fresh browser opens the shared link ----------
   const ctx2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
-  const p2 = await open(ctx2, link.replace(/^https?:\/\/[^/]+/, ''), 'fresh');
+  // the link opens the design page first; Open and edit goes to the room
+  const p2 = await ctx2.newPage(); watch(p2, 'fresh');
+  await p2.goto(BASE + link.replace(/^https?:\/\/[^/]+/, '')); await p2.waitForSelector('[data-testid=shared-page]'); await p2.click('[data-testid=shared-open]'); await roomReady(p2);
   const restored = norm(await p2.evaluate(() => JSON.stringify(window.__agneya.store.getState().choices)));
   check(restored === norm(all), `restored design differs:\n${restored}\n${all}`);
   results.push({ step: 'fresh browser restores the same design', renderMs: restored === norm(all) ? 'same' : 'DIFFERENT' });

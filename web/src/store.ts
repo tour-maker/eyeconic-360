@@ -30,7 +30,7 @@ export const isCustom = (id: string | null | undefined) => !!id && (id === 'cust
 /** Same choices, whatever the key order. */
 export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify(Object.keys(c ?? {}).sort().map((k) => [k, c![k]]));
 
-export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room';
+export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 /** A saved version of a room's design (V1 original, V2 the theme, then the visitor's saves). */
 export interface Version { label: string; choices: Record<string, Choice> }
 
@@ -105,6 +105,8 @@ interface State {
   openCustoms(list: { id: string; name: string; thumb?: string }[]): void;
   /** small pictures of the visitor's own photos (kept in this tab only) */
   customThumbs: Record<string, string>;
+  /** first name from a shared design link (…&n=Riya), shown on the design page only */
+  sharedName: string;
   notify(msg: string, undo?: boolean): void;
   /** replace the room's choices with a version's, as one undo step */
   loadChoices(target: Record<string, Choice>, label: string): void;
@@ -124,6 +126,7 @@ export const useStore = create<State>((set, get) => ({
   category: null,
   chooser: null,
   customThumbs: {},
+  sharedName: '',
   steps: {},
   requests: {},
   theme: initialTheme(),
