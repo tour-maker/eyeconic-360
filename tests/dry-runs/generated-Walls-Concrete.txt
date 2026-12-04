@@ -1,0 +1,5 @@
+FILE                                       RESULT                          TARGET / REASON
+Walls/Texture-paint/Concrete/_variant.jpg  match                           Wall › Texture paint › Concrete (variant image)
+
+1 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

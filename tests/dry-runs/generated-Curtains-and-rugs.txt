@@ -1,0 +1,15 @@
+FILE                                                   RESULT                          TARGET / REASON
+Curtains-and-rugs/Blinds/Roller/_variant.jpg           match                           Curtains & rugs › Blinds › Roller (variant image)
+Curtains-and-rugs/Blinds/Roman/_variant.jpg            match                           Curtains & rugs › Blinds › Roman (variant image)
+Curtains-and-rugs/Blinds/Venetian/_variant.jpg         match                           Curtains & rugs › Blinds › Venetian (variant image)
+Curtains-and-rugs/Blinds/Zebra/_variant.jpg            match                           Curtains & rugs › Blinds › Zebra (variant image)
+Curtains-and-rugs/Blinds/_type.jpg                     match                           Curtains & rugs › Blinds (type image)
+Curtains-and-rugs/Carpet-and-rugs/Rug/_variant.jpg     match                           Curtains & rugs › Carpet & rugs › Rug (variant image)
+Curtains-and-rugs/Carpet-and-rugs/Runner/_variant.jpg  match                           Curtains & rugs › Carpet & rugs › Runner (variant image)
+Curtains-and-rugs/Curtains/Blackout/_variant.jpg       match                           Curtains & rugs › Curtains › Blackout (variant image)
+Curtains-and-rugs/Curtains/Double/_variant.jpg         match                           Curtains & rugs › Curtains › Double (variant image)
+Curtains-and-rugs/Curtains/Sheer/_variant.jpg          match                           Curtains & rugs › Curtains › Sheer (variant image)
+Curtains-and-rugs/Curtains/_type.jpg                   match                           Curtains & rugs › Curtains (type image)
+
+11 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

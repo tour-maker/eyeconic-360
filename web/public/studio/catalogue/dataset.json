@@ -3116,7 +3116,7 @@
               "id": "concrete",
               "name": "Concrete",
               "spec": "Concrete · micro-cement look",
-              "preview": "",
+              "preview": "previews/texture-paint/concrete.webp?v=6b124858",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3259,7 +3259,8 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "metallic",
@@ -13733,7 +13734,7 @@
               "id": "sheer",
               "name": "Sheer",
               "spec": "Sheer · light filtering",
-              "preview": "",
+              "preview": "previews/curtains/sheer.webp?v=6b124857",
               "palette": [
                 {
                   "id": "ivory",
@@ -13978,13 +13979,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "blackout",
               "name": "Blackout",
               "spec": "Blackout · lined",
-              "preview": "",
+              "preview": "previews/curtains/blackout.webp?v=6b124857",
               "palette": [
                 {
                   "id": "charcoal",
@@ -14236,13 +14238,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "double",
               "name": "Double",
               "spec": "Double · sheer and blackout",
-              "preview": "",
+              "preview": "previews/curtains/double.webp?v=6b124857",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -14478,10 +14481,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/curtains.webp?v=6b124857",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} curtains, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -14503,7 +14507,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "blinds",
@@ -14513,7 +14518,7 @@
               "id": "roman",
               "name": "Roman",
               "spec": "Roman · soft folds",
-              "preview": "",
+              "preview": "previews/blinds/roman.webp?v=6b124857",
               "palette": [
                 {
                   "id": "blinds_linen",
@@ -14819,13 +14824,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "roller",
               "name": "Roller",
               "spec": "Roller · plain fabric",
-              "preview": "",
+              "preview": "previews/blinds/roller.webp?v=6b124857",
               "palette": [
                 {
                   "id": "blinds_white",
@@ -15131,13 +15137,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "venetian",
               "name": "Venetian",
               "spec": "Venetian · 50 mm slats",
-              "preview": "",
+              "preview": "previews/blinds/venetian.webp?v=6b124857",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15428,13 +15435,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "zebra",
               "name": "Zebra",
               "spec": "Zebra · day and night",
-              "preview": "",
+              "preview": "previews/blinds/zebra.webp?v=6b124857",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15725,10 +15733,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/blinds.webp?v=6b124857",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} blinds, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -15750,7 +15759,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "carpet",
@@ -15876,7 +15886,7 @@
               "id": "rug",
               "name": "Rug",
               "spec": "Rug · hand-tufted",
-              "preview": "",
+              "preview": "previews/carpet/rug.webp?v=6b124857",
               "palette": [
                 {
                   "id": "carpet_beige_jute",
@@ -16007,13 +16017,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "runner",
               "name": "Runner",
               "spec": "Runner · flat weave",
-              "preview": "",
+              "preview": "previews/carpet/runner.webp?v=6b124857",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16122,7 +16133,8 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "carpet-tiles-charcoal",
