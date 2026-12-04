@@ -55,10 +55,9 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
     await open(k.room);
     const cats = await p.$$eval('.catbar [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid.slice(4)));
     check(JSON.stringify([...cats].sort()) === JSON.stringify([...k.categories].sort()), `${name}: ${k.name} categories ${cats}`);
-    const pins = await p.locator('.pin:not(.off)').count();
-    notes.push(`${name} ${k.name}: ${cats.length} categories; ${pins} pins`);
-    check(pins > 0, `${name}: ${k.name} has no pins`);
-    if (k.id === 'kitchen') { check(await p.locator('[data-testid=hotspot-rug-1]').count() === 0, `${name}: rug shown in kitchen`); await shot('5-kitchen'); }
+    notes.push(`${name} ${k.name}: ${cats.length} categories`);
+    check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, `${name}: ${k.name} still has pins`);
+    if (k.id === 'kitchen') await shot('5-kitchen');
     await backToRooms();
   }
   // living room: Type -> Variant -> Finish -> Colour on the floor, then Save

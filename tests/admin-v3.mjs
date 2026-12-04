@@ -110,7 +110,7 @@ check(T(d, 'marble').fields.find((f) => f.id === 'slip-rating').options.join() =
 check(d.categories.flatMap((c) => c.types).length === d0.categories.flatMap((c) => c.types).length && JSON.stringify(d.objectMap) === JSON.stringify(d0.objectMap), 'data lost on save');
 // visitor sees fields marked "show to visitors" only
 const v = await ctx.newPage(); await v.goto(BASE + '/living'); await v.waitForSelector('[data-testid=composite]'); await v.waitForTimeout(900);
-await v.click('[data-testid=hotspot-floor-1]'); await v.waitForTimeout(600); await v.$eval('[data-testid=type-marble]', (e) => e.click()); await v.waitForTimeout(500);
+await v.evaluate(() => window.__agneya.store.getState().select('floor-1')); await v.waitForTimeout(600); await v.$eval('[data-testid=type-marble]', (e) => e.click()); await v.waitForTimeout(500);
 const spec = await v.textContent('[data-testid=variant-italian] [data-testid=specs]');
 check(/1200 × 600 mm/.test(spec) && /18 mm/.test(spec) && !/Test brand|450|Carrara/.test(spec), `visitor card ${spec}`);
 notes.push(`visitor card: ${spec}`);

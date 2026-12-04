@@ -43,7 +43,7 @@ async function visit(p, name, shots) { // the whole visit, with no internet
   await tap('how-demo'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(p, 900);
   const backTo = async (id) => { for (let k = 0; k < 6 && !(await p.locator(`[data-testid=${id}]`).isVisible().catch(() => false)); k++) { if (await p.locator('[data-testid=leave-save]').isVisible().catch(() => false)) await tap('leave-save'); else await tap('back'); } };
   for (const [room, obj] of [['kitchen-01', 'cabinets-1'], ['bedroom-01', 'bed-1'], ['living-01', 'sofa-1']]) {
-    await tap(`welcome-room-${room}`); await tap('open-room'); await p.waitForSelector(`[data-testid=hotspot-${obj}]`, { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
+    await tap(`welcome-room-${room}`); await tap('open-room'); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
     await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
     await prep(p, 'option-x'); const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(p, 300);
     await tap('panel-done'); await s(p, 900);

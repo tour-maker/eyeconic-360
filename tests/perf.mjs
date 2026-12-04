@@ -48,17 +48,17 @@ async function device(name, opts, slow) {
   r.firstScreen = Date.now() - t;
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
   await toRooms(p);
-  // 2. room open: tap a room card until the photo is drawn and pins are tappable (first visit to this room)
+  // 2. room open: tap a room card until the photo is drawn (first visit to this room)
   t = Date.now();
   await p.click('[data-testid=welcome-room-bedroom-01]');
-  await p.waitForSelector('.pin:not(.off)');
+  await p.waitForSelector('[data-testid=composite]');
   await p.waitForFunction(() => window.__agneya?.lastRenderMs != null);
   r.roomOpen = Date.now() - t;
   await p.waitForTimeout(800);
-  // 3. panel open: tap a pin until the panel has finished sliding in
-  const pin = (await p.$$eval('.pin:not(.off)', (els) => els.map((e) => e.dataset.testid)))[0];
+  // 3. panel open: open the editor until the panel has finished sliding in
+  const pin = 'bed-1';
   t = Date.now();
-  const openFps = fps(p, 700, () => p.click(`[data-testid=${pin}]`));
+  const openFps = fps(p, 700, () => p.evaluate((id) => window.__agneya.store.getState().select(id), pin));
   await p.waitForSelector('[data-testid=panel][data-open=true]');
   await p.waitForFunction(() => { const e = document.querySelector('[data-testid=panel]'); return e && e.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'); });
   r.panelOpen = Date.now() - t;

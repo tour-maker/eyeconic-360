@@ -1,4 +1,4 @@
-// End-to-end check of the static site at 4 sizes: pins open the editor, Save changes only the chosen object's
+// End-to-end check of the static site at 4 sizes: the category bar opens the editor, Save changes only the chosen object's
 // pixels, design links (new and old) restore the same design, compare, finish link.  Usage: node tests/site.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms, openRoom, choosePath, editorTo } from './flow-util.mjs';
@@ -41,7 +41,7 @@ async function option(p, obj, opt) {
   await p.click('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' });
 }
 
-// ---------- Desktop 1440 (the phone frame in the middle) ----------
+// ---------- Desktop 1440 (full-width layout, no phone frame) ----------
 {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   await stubLeads(ctx);
@@ -52,21 +52,14 @@ async function option(p, obj, opt) {
   await p.screenshot({ path: OUT + 'desktop-1-welcome.png' });
   check(p.url() === BASE + '/', `welcome URL is ${p.url()}`);
   const app = await p.locator('#app').boundingBox();
-  check(app.width <= 431 && Math.abs(app.x + app.width / 2 - 720) < 2, `desktop frame ${JSON.stringify(app)}`);
+  check(app.width === 1440, `desktop layout ${JSON.stringify(app)}`);
   await openRoom(p); await roomReady(p);
   const t = await p.evaluate(() => window.__agneya.roomOpenMs);
   results.push({ step: 'desktop: room open after Open', renderMs: Math.round(t) });
   await audit(p, 'desktop: theme applied');
   check(await p.locator('.editor').count() === 0, 'editor open before any tap');
-  // a pin opens the editor for that object
-  await p.click('[data-testid=hotspot-sofa-1]'); await p.waitForSelector('.editor');
-  check(await p.evaluate(() => window.__agneya.store.getState().selectedId) === 'sofa-1', 'pin did not open the sofa');
-  await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
-  // keyboard: Tab to a pin, Enter opens it
-  await p.focus('[data-testid=hotspot-ceiling-1]'); await p.keyboard.press('Enter'); await settle(p, 400);
-  const kb = await p.evaluate(() => window.__agneya.store.getState().selectedId);
-  check(kb === 'ceiling-1', `keyboard Enter selected ${kb}`);
-  await p.keyboard.press('Escape'); await settle(p, 400);
+  // no pins on the photo
+  check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, 'pins still on the photo');
   // sofa ready option, then type + finish + colour; wall; curtains
   await option(p, 'sofa-1', 'option-sofa-emerald-velvet'); await audit(p, 'desktop: sofa option');
   await choosePath(p, 'sofa-1', ['type-sofa', 'variant-l-shape', 'surface-linen'], { save: false }); await editorTo(p, 'sofa-1', 'colour');
@@ -122,7 +115,7 @@ for (const [name, opts] of [
   const p = await open(ctx, '/bedroom?bed=beige-upholstered&wall=sage~matt&curtains=green-velvet', name);
   await audit(p, `${name}: link-restored bedroom`);
   check(await p.locator('[data-testid=ver-now]').count() === 1, `${name}: a link design should show as "Now"`);
-  await p.tap('[data-testid=hotspot-cushions-1]'); await p.waitForSelector('.editor');
+  await p.evaluate((id) => window.__agneya.store.getState().select(id), 'cushions-1'); await p.waitForSelector('.editor');
   await p.screenshot({ path: OUT + `${name}-2-editor.png` });
   await p.tap('[data-testid=option-cushion-mustard]'); await settle(p, 200);
   await p.tap('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' });

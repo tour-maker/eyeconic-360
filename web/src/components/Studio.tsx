@@ -135,7 +135,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {dirty && <><button className="on" aria-current="true" data-testid="ver-now">Now</button>
           <button className="save" onClick={() => { s.saveVersion('Saved'); s.notify(`Saved as V${versions.length + 1}`); }} data-testid="ver-save">+ Save V{versions.length + 1}</button></>}
       </div>
-      <div className="photo">
+      <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
         <div className="ov">
           {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
@@ -153,6 +153,25 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             </button>
           ))}
           {requests.map((r, i) => <button key={`r${i}`} className="chip" onClick={() => setOv('all')}>✏️ {r.slice(0, 24)}{r.length > 24 ? '…' : ''}</button>)}
+        </div>
+        {/* bigger screens: the full list instead of chips (CSS shows one or the other) */}
+        <div className="list elist" data-testid="design-list">
+          {changed.map((oid) => (
+            <div className="lr" key={oid}>
+              <ChoicePic c={choices[oid]} data={data} own={own(oid)} />
+              <div className="t"><b>{catName(oid)}{label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div>
+              <button className="ib" onClick={() => s.select(oid)} aria-label={`Change ${label(oid)}`} data-testid={`el-edit-${oid}`}><Ic n="pen" s={16} /></button>
+              <button className="ib" onClick={() => { s.setChoice(oid, undefined, `${oid}:remove`); s.notify(`${catName(oid)} back to original`, true); }} aria-label={`Remove ${label(oid)}`} data-testid={`el-x-${oid}`}><Ic n="x" s={16} /></button>
+            </div>
+          ))}
+          {requests.map((r, i) => (
+            <div className="lr" key={`r${i}`}>
+              <span className="ib" style={{ width: 46, height: 46, borderRadius: 10 }}><Ic n="pen" /></span>
+              <div className="t"><b>Your request</b>{r}</div><span style={{ width: 34 }} />
+              <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request"><Ic n="x" s={16} /></button>
+            </div>
+          ))}
+          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot on the photo, or a category below'}</p>}
         </div>
       </div>
       {!custom && (

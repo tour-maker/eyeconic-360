@@ -61,9 +61,6 @@ h1{font-family:var(--serif);font-size:22px;font-weight:650;letter-spacing:-.025e
 .photo>img.fresh{animation:photoin .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes photoin{from{opacity:.2;transform:scale(1.03)}}
 .photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .3s}
-.pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;display:grid;place-items:center}
-.pin i{width:13px;height:13px;border-radius:50%;background:var(--red);border:2.5px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35);display:block}
-.pin.done i{background:var(--green)}
 .ov{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:2}
 .ov button{height:34px;padding:0 14px;border-radius:17px;background:rgba(255,253,249,.18);border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 18px -8px rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .edits{flex:none;margin:10px 10px 0;padding:10px 10px 10px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 10px 26px -20px rgba(60,40,20,.45)}
@@ -208,11 +205,6 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .shot{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shot.fade-old{opacity:0;pointer-events:none}
 .outline{position:absolute;pointer-events:none}
-.pins{position:absolute;inset:0;pointer-events:none}
-.pins .pin{pointer-events:auto;animation:pop .22s cubic-bezier(.34,1.4,.64,1) both}
-.pin.off{visibility:hidden;pointer-events:none}
-.pin.dim{opacity:.4}
-.pin:focus-visible i{outline:2px solid #fff;outline-offset:2px}
 .photo .load-box{position:absolute;inset:0;margin:auto;height:max-content}
 .tile canvas,.tile .flat{position:absolute;inset:0;width:100%;height:100%;display:block;background-size:cover;background-position:center}
 .crumbs .ci .flat,.crumbs .ci canvas{display:block;width:100%;height:100%;background-size:cover;background-position:center}
@@ -272,10 +264,82 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 /* solid glass on slow devices (glass.ts): no blur */
 :root[data-glass='solid'] .ov button{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(24,22,20,.72)}
 :root[data-glass='solid'] .tile .nm,:root[data-glass='solid'] .rc span{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,253,249,.96)}
-/* 44 px touch areas, same look: an invisible hit area around the pins and the version buttons */
-.pin::before{content:"";position:absolute;inset:-7px;border-radius:50%}
+/* 44 px touch areas, same look: an invisible hit area around the version buttons */
 .vers{padding-top:10px;padding-bottom:10px;margin-top:-8px}
 .vers button{position:relative}
 .vers button::before{content:"";position:absolute;inset:-10px -3.5px} /* the 5 px gap is shared: each tap goes to the nearer button */
 .top{position:relative;z-index:1;pointer-events:none}
 .top>*{pointer-events:auto}
+
+/* ================= tablets and computers (phones under 760 px are unchanged) =================
+   Same classes as the phone; only the arrangement changes. The full designs list (.elist) replaces the chips where
+   there is room. */
+.edits .elist{display:none}
+@keyframes drawer{from{transform:translateX(100%)}}@keyframes drawerout{to{transform:translateX(100%)}}
+@media (min-width:760px) and (min-height:561px){
+ #app{max-width:none;height:100%;border-radius:0;border:0;box-shadow:none}
+ /* screens before the room: centred, at most 900 px wide, 3 room cards per row */
+ #app:not(.room)>.top,#app:not(.room)>.scr{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
+ #app:not(.room)>.top{height:64px}
+ #app:not(.room) .scr{overflow-y:auto;padding-bottom:24px}
+ #app.details form{max-width:460px;margin:0 auto;padding-top:12vh!important}
+ .rooms{grid-template-columns:repeat(3,1fr);gap:12px}
+ .choice img,.upl{height:220px}
+ .hero{height:280px}
+ .themes{grid-template-columns:repeat(4,1fr);gap:12px}
+ #app.setup .seg,#app.setup .btn.pri{max-width:420px}
+ #app.setup .btn.pri{margin:0 auto}
+ .photo{background:var(--bg)}
+ .photo::after{display:none}
+ /* popups: centred cards instead of bottom sheets */
+ .layer{justify-content:center;align-items:center}
+ .sheet{width:min(520px,calc(100% - 48px));border-radius:24px;max-height:85%;animation:pop .22s cubic-bezier(.34,1.4,.64,1) both}
+ .layer.out .sheet{animation:popout .2s ease both}
+ .card{width:min(420px,calc(100% - 48px));margin:auto}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+}
+/* tablet, upright: photo full width at its own shape, the designs list fills the space, category bar below;
+   the editor is a bottom sheet over 85 % of the height with 3 tiles per row */
+@media (min-width:760px) and (max-width:1179px) and (min-height:561px) and (orientation:portrait){
+ #app.room .photo{flex:none;width:100%;aspect-ratio:var(--ar,1.333);min-height:0}
+ #app.room .edits{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ #app.room .edits .row{display:none}
+ #app.room .edits .elist{display:block;flex:1;min-height:0;margin:0 -10px;padding:0 10px}
+ .catbar .cat{flex:0 0 96px}
+ .editor{top:15%;border-radius:24px 24px 0 0;box-shadow:0 -20px 50px -10px rgba(0,0,0,.35)}
+ .grid{grid-template-columns:repeat(3,1fr);gap:10px}
+}
+/* tablet on its side and computers: photo left, a right column with header, versions, designs and categories */
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+ #app.room{display:grid;grid-template-columns:62% 38%;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #app.room>.photo{grid-column:1;grid-row:1/-1;min-height:0;align-self:center;width:100%;height:auto;aspect-ratio:var(--ar,1.333);max-height:100%;flex:none}
+ #app.room>.top{grid-column:2;grid-row:1}
+ #app.room>.vers{grid-column:2;grid-row:2}
+ #app.room>.edits{grid-column:2;grid-row:3;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+ #app.room>.catbar{grid-column:2;grid-row:4}
+ #app.room>.top,#app.room>.vers,#app.room>.edits,#app.room>.catbar{min-width:0}
+ .catbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;padding:12px 10px 14px}
+ .catbar .cat{flex:none;padding:10px 4px 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:center}
+ .catbar .cat.ch{border-color:rgba(232,73,51,.45)}
+ .catbar .cat b{top:4px;right:6px}
+ #app.room .edits .row{display:none}
+ #app.room .edits .elist{display:block;flex:1;min-height:0;margin:0 -10px;padding:0 10px}
+ /* the editor: a drawer over the right column */
+ .editor{left:auto;right:0;width:420px;max-width:100%;border-left:1px solid var(--line);box-shadow:-20px 0 50px -20px rgba(0,0,0,.3);animation:drawer .32s cubic-bezier(.32,.72,0,1) both}
+ .editor.out{animation:drawerout .26s cubic-bezier(.4,0,1,1) both}
+ /* the photo buttons stay on the photo, not under the column */
+ .toast{left:31%}
+}
+/* computers: the right column is 420 px and the editor sits exactly inside it; compare is a large centred window */
+@media (min-width:1180px) and (min-height:561px){
+ #app.room{grid-template-columns:minmax(0,1fr) 420px}
+ #app.room>.top,#app.room>.vers,#app.room>.edits,#app.room>.catbar{border-left:1px solid var(--line)}
+ #app.room>.top{background:var(--bg)}
+ .editor{width:420px;box-shadow:none}
+ .toast{left:calc((100% - 420px) / 2)}
+ .cmpfull{background:rgba(10,10,12,.8);justify-content:center}
+ .cmpfull>.top{position:absolute;top:16px;right:16px;left:auto;width:auto;z-index:3}
+ .cmpfull>.top>span{display:none}
+ .cmpfull .cmpbox{width:min(900px,calc(100cqw - 48px),calc((100cqh - 120px) * 4 / 3));aspect-ratio:4/3;margin:0 auto;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+ .cmpnote{flex:none;padding-top:14px}
+}

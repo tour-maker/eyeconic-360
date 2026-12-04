@@ -1,5 +1,5 @@
 // The visitor app ported from eyeconic360-mobile-prototype.html, at 390x844 (and 844x390 landscape):
-// details -> start -> choose a room -> size + theme -> room (versions, pins, Your designs, category bar) -> editor
+// details -> start -> choose a room -> size + theme -> room (versions, clean photo with no pins, Your designs, category bar) -> editor
 // (breadcrumb, tiles, Save) -> undo toast -> compare (version pickers) -> describe a change -> your designs -> back popup
 // -> finish (QR, WhatsApp, copy). Screenshots in screenshots/room-mobile/.
 //   node tests/room-mobile.mjs [baseUrl]
@@ -43,14 +43,14 @@ await p.click('[data-testid=theme-royal]');
 check((await text(p, '.note'))?.includes('Large size · Royal theme'), 'size/theme note');
 await shot(p, '04-setup');
 await p.click('[data-testid=open-room]');
-await p.waitForSelector('[data-testid=composite]'); await p.waitForSelector('.pin'); await p.waitForTimeout(1200);
+await p.waitForSelector('[data-testid=composite]'); await p.waitForTimeout(1200);
 
 // room screen
 check(await visible(p, '[data-testid=ver-2]'), 'no V2 (theme)');
 check((await p.getAttribute('[data-testid=ver-2]', 'title')) === 'Royal', 'V2 is not Royal');
 check((await p.getAttribute('[data-testid=ver-2]', 'class'))?.includes('on'), 'V2 not current');
 check(Number(await text(p, '[data-testid=strip-count]')) > 0, 'theme changed nothing');
-check((await p.locator('.pin.done').count()) > 0, 'no green pins after the theme');
+check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, 'pins still on the photo');
 check(!(await p.locator('text=More').count()), '"More" still in the category bar');
 const catN = await p.locator('.catbar .cat').count();
 check(catN >= 5, `only ${catN} categories`);
@@ -60,15 +60,15 @@ const ph = await p.locator('.photo').boundingBox();
 check(ph && ph.width >= 389, `photo not full width (${ph?.width})`);
 await shot(p, '05-room');
 
-// 44 px touch areas: the middle of a pin's or version button's edge + 8 px still hits it
-const miss = await p.evaluate(() => [...document.querySelectorAll('.pin:not(.off), .vers button')].filter((e) => {
+// 44 px touch areas: the middle of a version button's edge + 8 px still hits it
+const miss = await p.evaluate(() => [...document.querySelectorAll('.vers button')].filter((e) => {
   const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-  const pts = e.classList.contains('pin') ? [[cx, cy - 21], [cx, cy + 21], [cx - 21, cy], [cx + 21, cy]] : [[cx, cy - 21], [cx, cy + 21], [r.x - 1.5, cy], [r.right + 1.5, cy]]; // version buttons: 44 tall, plus half the gap each side
+  const pts = [[cx, cy - 21], [cx, cy + 21], [r.x - 1.5, cy], [r.right + 1.5, cy]]; // version buttons: 44 tall, plus half the gap each side
   return !pts.every(([x, y]) => { const h = document.elementFromPoint(x, y); return h && (h === e || e.contains(h)); });
 }).map((e) => `${e.className || 'button'} ${e.textContent} ${e.style.left || ''},${e.style.top || ''}`));
 check(!miss.length, `touch area under 44 px: ${miss}`);
 // editor: sofa
-await p.click('[data-testid=hotspot-sofa-1]');
+await p.evaluate((id) => window.__agneya.store.getState().select(id), 'sofa-1');
 await p.waitForSelector('.editor');
 check(await visible(p, '[data-testid=step-undo]'), 'no undo in editor');
 check(await p.locator('.crumbs').count() === 1, 'no breadcrumb');

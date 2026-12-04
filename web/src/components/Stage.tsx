@@ -1,11 +1,10 @@
-// The room photo: composite canvas with a 300 ms crossfade, pins (style C), selection outline, compare slider, draw tool, zoom/pan.
+// The room photo: composite canvas with a 300 ms crossfade, no pins, selection outline, compare slider, draw tool, zoom/pan.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoomAssets } from '../loader';
-import type { RoomObject } from '../types';
 import { layerSpecs, maskForDrawn } from '../layers';
 export { layerSpecs, maskForDrawn };
 import { composite, pixelAudit } from '../render/compositor';
-import { describe, type StudioData } from '../data';
+import type { StudioData } from '../data';
 import { useStore, type Stroke } from '../store';
 
 interface Props { assets: RoomAssets; data: StudioData }
@@ -45,7 +44,9 @@ export function Stage({ assets, data }: Props) {
       const r = el.getBoundingClientRect();
       const contain = Math.min(r.width / W, r.height / H);
       // the photo fills its box (object-fit: cover, as in the prototype); a custom photo being drawn on shows whole
-      const scale = useStore.getState().roomId === 'custom' ? contain : Math.max(r.width / W, r.height / H);
+      // tablets and computers show the whole photo; phones fill the box
+      const big = matchMedia('(min-width: 760px) and (min-height: 561px)').matches;
+      const scale = useStore.getState().roomId === 'custom' || big ? contain : Math.max(r.width / W, r.height / H);
       const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
       setFit({ scale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h });
     };
@@ -251,7 +252,7 @@ export function Stage({ assets, data }: Props) {
         onPointerUp={onPointerUp}
         onPointerCancel={onCancel}
         onWheel={onWheel}
-        // keyboard focus on a pin at the edge must never scroll the photo inside its frame
+        // keyboard focus must never scroll the photo inside its frame
         onScroll={(e) => { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; }}
       >
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
@@ -290,17 +291,6 @@ export function Stage({ assets, data }: Props) {
             </svg>
           )}
         </div>
-        {!showCompare && !drawMode && (
-          <Pins
-            assets={assets}
-            data={data}
-            scale={scale}
-            px={view.px}
-            py={view.py}
-            fw={fw}
-            fh={fh}
-          />
-        )}
         {showCompare && (
           <div className="compare-ui">
             <div className="compare-line" style={{ left: `${slider * 100}%` }}><span className="compare-knob" /></div>
@@ -341,58 +331,6 @@ export function Stage({ assets, data }: Props) {
           <button className="pill primary" onClick={() => setDrawMode(true)} data-testid="start-drawing">Start drawing</button>
         </div>
       )}
-    </div>
-  );
-}
-
-// ---------- Pins: the prototype's dots (red, green once changed) ----------
-function Pins({ assets, data, scale, px, py, fw, fh }: {
-  assets: RoomAssets; data: StudioData; scale: number; px: number; py: number; fw: number; fh: number;
-}) {
-  const room = { ...assets.room, objects: data.objectsOf(assets.room) };
-  // a pin sits on its hotspot, nudged inside so it is never cut in half; when the frame cuts the hotspot off but part of
-  // the object shows (a filled or zoomed photo), the pin moves onto that part; an object out of view has no pin
-  const placeOf = (o: RoomObject): [number, number] | null => {
-    let x = o.hotspot[0] * scale + px, y = o.hotspot[1] * scale + py;
-    if (x < 0 || y < 0 || x > fw || y > fh) {
-      const [bx, by, bw, bh] = o.bbox;
-      const l = Math.max(0, bx * scale + px), t = Math.max(0, by * scale + py), r = Math.min(fw, (bx + bw) * scale + px), b = Math.min(fh, (by + bh) * scale + py);
-      if (r - l < 32 || b - t < 32) return null;
-      x = Math.min(Math.max(x, l + 16), r - 16);
-      y = Math.min(Math.max(y, t + 16), b - 16);
-    }
-    // 22 px from the edge, so the whole 44 px touch area stays on the photo
-    return [Math.min(fw - 22, Math.max(22, x)), Math.min(fh - 22, Math.max(22, y))];
-  };
-  const choices = useStore((s) => s.choices[room.id]);
-  const selectedId = useStore((s) => s.selectedId);
-  const category = useStore((s) => s.category);
-  const select = useStore((s) => s.select);
-  return (
-    <div className="pins" key={room.id}>
-      {room.objects.map((o) => {
-        // off-screen pins stay mounted (hidden) so they do not replay the pop-in when the photo moves back
-        const at = placeOf(o);
-        const [x, y] = at ?? [0, 0];
-        const cat = data.categoryOf(room.id, o.id);
-        const dim = !!category && cat?.id !== category;
-        return (
-          <button
-            key={o.id}
-            className={`pin${choices?.[o.id] ? ' done' : ''}${selectedId === o.id ? ' active' : ''}${dim ? ' dim' : ''}${at ? '' : ' off'}`}
-            style={{ left: x, top: y }}
-            aria-hidden={!at || undefined}
-            onPointerDown={(e) => e.stopPropagation()}
-            onPointerUp={(e) => e.stopPropagation()}
-            onClick={() => select(o.id)}
-            aria-label={`${o.label}: ${describe(choices?.[o.id], data, data.typeOf(room.id, o.id)?.id)}`}
-            aria-pressed={selectedId === o.id}
-            data-testid={`hotspot-${o.id}`}
-          >
-            <i />
-          </button>
-        );
-      })}
     </div>
   );
 }

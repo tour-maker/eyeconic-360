@@ -24,7 +24,7 @@ for (const [name, down, rtt] of [['slow 4G', 1.6, 150], ['regular 4G', 9, 85]]) 
   room.on('response', async (r) => { try { bytes += (await r.body()).length; } catch {} });
   t0 = Date.now();
   await room.goto(BASE + '/living');
-  await room.waitForFunction(() => window.__agneya?.audit && document.querySelector('[data-testid^=hotspot-]'));
+  await room.waitForFunction(() => window.__agneya?.audit && document.querySelector('[data-testid=composite]'));
   const ms = Date.now() - t0;
   console.log(`${name}: first room ready in ${(ms / 1000).toFixed(2)} s, ${(bytes / 1024).toFixed(0)} KB loaded so far`);
   await ctx.close();
