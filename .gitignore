@@ -9,3 +9,6 @@ __pycache__/
 tests/fixtures/
 leads/
 imports/
+
+# test screenshots stay on this computer (old ones in screenshots/archive); only those linked from the reports are committed
+screenshots/

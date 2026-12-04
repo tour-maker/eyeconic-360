@@ -1,6 +1,6 @@
 // The room screen (markup and classes from eyeconic360-mobile-prototype.html): header, versions row, the photo with
-// pins and Compare / Edit, "Your designs", and the category bar. Popups: compare (full screen), describe a change,
-// your designs, save-before-leaving, open another version, and finish (QR, WhatsApp, copy link, new visitor).
+// Compare / Describe a change, "Your designs", and the category bar. Popups: compare (full screen), describe a change,
+// your designs, your rooms, and finish (QR, WhatsApp, copy link, new visitor).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
@@ -38,7 +38,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'leave' | 'compare' | 'exit' | 'rooms' | { switchTo: number };
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms';
 
 /** Header while the room is still loading. */
 export function RoomTop({ title, img }: { title: string; img?: string }) {
@@ -263,29 +263,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>,
     );
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
-    if (ov === 'leave') return wrap(
-      <div className="card" role="dialog" aria-label="Save your changes?" data-testid="leave-card">
-        <b style={{ fontSize: 15 }}>Save your changes?</b><p className="sub" style={{ margin: '4px 0 14px' }}>You changed this room since V{cur + 1}.</p>
-        <div className="stack">
-          <button className="btn pri" onClick={() => { s.saveVersion('Saved'); setOv(null); leaveTo(); }} data-testid="leave-save">Save as V{versions.length + 1}</button>
-          <button className="btn sec" onClick={() => { loadVersion(cur); setOv(null); leaveTo(); }} data-testid="leave-discard">Discard changes</button>
-          <button className="btn" onClick={closeOv} style={{ height: 36, fontWeight: 500, color: 'var(--muted)' }} data-testid="leave-keep">Keep editing</button>
-        </div>
-      </div>, true,
-    );
-    if (typeof ov === 'object') {
-      const i = ov.switchTo;
-      return wrap(
-        <div className="card" role="dialog" aria-label={`Open V${i + 1}?`} data-testid="switch-card">
-          <b style={{ fontSize: 15 }}>Open V{i + 1}?</b><p className="sub" style={{ margin: '4px 0 14px' }}>Your current changes aren’t saved yet.</p>
-          <div className="stack">
-            <button className="btn pri" onClick={() => { s.saveVersion('Saved'); loadVersion(i); setOv(null); }} data-testid="sw-save">Save as V{versions.length + 1}, then open</button>
-            <button className="btn sec" onClick={() => { loadVersion(i); setOv(null); }} data-testid="sw-discard">Discard and open V{i + 1}</button>
-            <button className="btn" onClick={closeOv} style={{ height: 36, fontWeight: 500, color: 'var(--muted)' }}>Cancel</button>
-          </div>
-        </div>, true,
-      );
-    }
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
 }

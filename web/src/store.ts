@@ -22,7 +22,6 @@ export type Step4 = 'type' | 'variant' | 'finish' | 'colour';
 /** One undo step: one object, or several at once (a ready look, a suggestion). */
 interface Step { roomId: string; items: { objectId: string; before: Choice | undefined; after: Choice | undefined }[]; label: string; text?: string }
 /** The last change, for the island ("Floor -> Italian marble"), the design strip and the undo toast. */
-export interface LastChange { roomId: string; objectId: string; ids: string[]; at: number; kind: 'set' | 'undo'; text?: string }
 
 /** details -> how to start -> choose a room -> design (take home is a sheet over it) */
 /** The visitor's own photos: room ids custom, custom-2, custom-3 … */
@@ -49,11 +48,8 @@ interface State {
   /** room-wide requests typed in the prompt box (saved with the lead until AI is connected) */
   requests: Record<string, string[]>;
   /** the last change, for the island ("Floor -> Marble · Indian") */
-  lastChange: LastChange | null;
   /** "Your design" sheet */
-  designOpen: boolean;
   /** bottom sheet height */
-  snap: 'peek' | 'half' | 'full';
   theme: Theme;
   /** welcome screen first; a design link opens straight into its room */
   screen: Screen;
@@ -70,7 +66,6 @@ interface State {
   compare: boolean;
   drawMode: boolean;
   drawTool: DrawTool;
-  takeHome: boolean;
   toast: string | null;
   /** the toast carries an Undo button (undoes the last step) */
   toastUndo: boolean;
@@ -91,7 +86,6 @@ interface State {
   select(id: string | null): void;
   setCategory(id: string | null): void;
   setChooser(id: string | null): void;
-  setSnap(s: 'peek' | 'half' | 'full'): void;
   setStep(objectId: string, step: Step4): void;
   addRequest(text: string): void;
   removeRequest(i: number): void;
@@ -99,7 +93,6 @@ interface State {
   setChoice(objectId: string, choice: Choice | undefined, label: string): void;
   /** change several objects in one undo step; text is what the island says ("Look: Modern") */
   applyMany(changes: Record<string, Choice | undefined>, label: string, text?: string): void;
-  setDesignOpen(on: boolean): void;
   undoStep(): void;
   redoStep(): void;
   addDrawn(area: DrawnArea): void;
@@ -112,7 +105,6 @@ interface State {
   openCustoms(list: { id: string; name: string; thumb?: string }[]): void;
   /** small pictures of the visitor's own photos (kept in this tab only) */
   customThumbs: Record<string, string>;
-  setTakeHome(on: boolean): void;
   notify(msg: string, undo?: boolean): void;
   /** replace the room's choices with a version's, as one undo step */
   loadChoices(target: Record<string, Choice>, label: string): void;
@@ -134,9 +126,6 @@ export const useStore = create<State>((set, get) => ({
   customThumbs: {},
   steps: {},
   requests: {},
-  lastChange: null,
-  designOpen: false,
-  snap: 'half',
   theme: initialTheme(),
   screen: loadLead() ? 'how' : 'details',
   lead: loadLead(),
@@ -150,7 +139,6 @@ export const useStore = create<State>((set, get) => ({
   compare: false,
   drawMode: false,
   drawTool: 'outline',
-  takeHome: false,
   toast: null,
   toastUndo: false,
   size: 'Medium',
@@ -171,16 +159,15 @@ export const useStore = create<State>((set, get) => ({
       screen: roomId || s.screen === 'room' ? 'room' : s.screen,
     })),
   start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null, chooser: null }),
-  go: (screen) => set({ screen, selectedId: null, takeHome: false, compare: false, drawMode: false, designOpen: false }),
+  go: (screen) => set({ screen, selectedId: null, compare: false, drawMode: false }),
   setLead: (lead) => {
     saveLead(lead);
     set({ lead, screen: 'how', visitorId: lead.id });
   },
-  setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false, designOpen: false, lastChange: null }),
-  select: (id) => set({ selectedId: id, drawMode: false, ...(id ? { snap: 'half' as const } : { chooser: null, category: null }) }),
-  setSnap: (snap) => set({ snap }),
+  setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
+  select: (id) => set({ selectedId: id, drawMode: false, ...(id ? {} : { chooser: null, category: null }) }),
   setCategory: (id) => set({ category: id, selectedId: null }),
-  setChooser: (id) => set({ chooser: id, selectedId: null, category: id, drawMode: false, snap: 'half' }),
+  setChooser: (id) => set({ chooser: id, selectedId: null, category: id, drawMode: false }),
   setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
   addRequest: (text) => set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })),
   removeRequest: (i) => set((s) => ({ requests: { ...s.requests, [s.roomId]: (s.requests[s.roomId] ?? []).filter((_, j) => j !== i) } })),
@@ -199,16 +186,13 @@ export const useStore = create<State>((set, get) => ({
       return { objectId, before, after: choice };
     });
     if (!items.length) return;
-    const ids = items.map((i) => i.objectId);
     set({
       choices: { ...choices, [roomId]: room },
       undo: [...undo, { roomId, items, label, text }].slice(-200),
       redo: [],
       log: { ...log, [roomId]: [...(log[roomId] ?? []), label] },
-      lastChange: { roomId, objectId: ids[ids.length - 1], ids, at: Date.now(), kind: 'set', text },
     });
   },
-  setDesignOpen: (designOpen) => set({ designOpen, ...(designOpen ? { selectedId: null, chooser: null, category: null } : {}) }),
   undoStep: () => {
     const { undo, redo, choices, versions, verCur } = get();
     const step = undo[undo.length - 1];
@@ -222,10 +206,8 @@ export const useStore = create<State>((set, get) => ({
       else delete room[it.objectId];
     }
     const at = list.map((v) => verKey(v.choices)).lastIndexOf(verKey(room));
-    const ids = step.items.map((i) => i.objectId);
     set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId,
-      versions: { ...versions, [step.roomId]: list }, verCur: { ...verCur, [step.roomId]: at >= 0 ? at : Math.max(0, list.length - 1) },
-      lastChange: { roomId: step.roomId, objectId: ids[ids.length - 1], ids, at: Date.now(), kind: 'undo', text: step.text && 'Undone' } });
+      versions: { ...versions, [step.roomId]: list }, verCur: { ...verCur, [step.roomId]: at >= 0 ? at : Math.max(0, list.length - 1) } });
   },
   redoStep: () => {
     const { undo, redo, choices } = get();
@@ -270,7 +252,6 @@ export const useStore = create<State>((set, get) => ({
     }),
   setCompare: (on) => set({ compare: on, drawMode: false }),
   setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
-  setTakeHome: (on) => set({ takeHome: on }),
   notify: (msg, undo = false) => {
     window.clearTimeout(toastTimer);
     set({ toast: msg, toastUndo: undo });
@@ -300,8 +281,6 @@ export const useStore = create<State>((set, get) => ({
       chooser: null,
       steps: {},
       requests: {},
-      lastChange: null,
-      designOpen: false,
       choices: {},
       drawn: {},
       undo: [],
@@ -311,7 +290,6 @@ export const useStore = create<State>((set, get) => ({
       startedAt: new Date().toISOString(),
       compare: false,
       drawMode: false,
-      takeHome: false,
       versions: {},
       verCur: {},
       look: null,

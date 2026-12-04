@@ -1,7 +1,4 @@
-// Category filter for the hotspots: left rail on desktop, top bar on tablets, chips on phones.
-import type { StudioData } from '../data';
-import { useStore } from '../store';
-import type { Room } from '../types';
+// Category icons for the category bar (the bar itself is in Studio.tsx).
 
 /** 24 px line icons, one per dataset category icon name. */
 export const CATEGORY_ICONS: Record<string, string> = {
@@ -22,38 +19,5 @@ export function LineIcon({ name, size = 22 }: { name: string; size?: number }) {
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <path d={CATEGORY_ICONS[name] ?? CATEGORY_ICONS.all} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-export function CategoryBar({ room, data }: { room: Room; data: StudioData }) {
-  const category = useStore((s) => s.category);
-  const setCategory = useStore((s) => s.setCategory);
-  const counts = new Map<string, number>();
-  const objects = data.objectsOf(room);
-  const allowed = data.kindOf(room.id)?.categories;
-  for (const o of objects) {
-    const c = data.categoryOf(room.id, o.id)?.id;
-    if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
-  }
-  const items = [{ id: null as string | null, name: 'All', icon: 'all' }, ...data.dataset.categories.filter((c) => !allowed || allowed.includes(c.id)).map((c) => ({ id: c.id as string | null, name: c.name, icon: c.icon }))];
-  return (
-    <nav className="categories" aria-label="Categories">
-      {items.map((c) => {
-        const n = c.id ? counts.get(c.id) ?? 0 : objects.length;
-        return (
-          <button
-            key={c.id ?? 'all'}
-            className={`cat${category === c.id ? ' active' : ''}${n ? '' : ' empty'}`}
-            aria-pressed={category === c.id}
-            onClick={() => setCategory(category === c.id ? null : c.id)}
-            title={n ? `${c.name}: ${n} in this room` : `${c.name}: none in this room`}
-            data-testid={`cat-${c.id ?? 'all'}`}
-          >
-            <LineIcon name={c.icon} />
-            <span>{c.name}</span>
-          </button>
-        );
-      })}
-    </nav>
   );
 }

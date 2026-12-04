@@ -295,7 +295,6 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .layer{justify-content:center;align-items:center}
  .sheet{width:min(520px,calc(100% - 48px));border-radius:24px;max-height:85%;animation:pop .22s cubic-bezier(.34,1.4,.64,1) both}
  .layer.out .sheet{animation:popout .2s ease both}
- .card{width:min(420px,calc(100% - 48px));margin:auto}
  .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 }
 /* tablet, upright: photo full width at its own shape, the designs list fills the space, category bar below;
