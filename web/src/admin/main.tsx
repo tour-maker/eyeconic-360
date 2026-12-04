@@ -8,6 +8,7 @@ import { api, type Storage } from './api';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
 import { OfflineButton } from './OfflineButton';
+import { Logo } from '../components/Logo';
 import { PipelineView } from './PipelineView';
 
 const STORAGE_TEXT: Record<Storage, string> = {
@@ -37,7 +38,7 @@ function Login({ onDone }: { onDone(s: Storage, ai: boolean): void }) {
           }
         }}
       >
-        <img src="/brand/360eye-logo.svg" alt="" width="40" height="58" />
+        <Logo h={58} mono />
         <h1>360Eye Studio admin</h1>
         <label>Password<input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
@@ -74,7 +75,7 @@ function Admin() {
   return (
     <div className="admin">
       <header className="admin-top">
-        <div className="admin-brand"><img src="/brand/360eye-logo.svg" alt="" width="18" height="26" /><span>360Eye Studio admin</span></div>
+        <div className="admin-brand"><Logo h={26} mono /><span>360Eye Studio admin</span></div>
         <nav className="admin-tabs" role="tablist">
           <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">Dataset</button>
           <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>

@@ -13,6 +13,7 @@ import { decodeDesign } from './link';
 import { loadRoom, loadRoomIndex, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
 import { onRetry } from './net';
 import { useStore, type Screen } from './store';
+import { Logo } from './components/Logo';
 
 export const BRAND = '360Eye';
 
@@ -147,6 +148,7 @@ function Shell({ screen, children, testid, panel }: { screen: Screen; children: 
 function Loading({ retry }: { retry: number }) {
   return (
     <div className="load-box" role="status" data-testid="loading" data-retry={retry}>
+      <Logo h={44} />
       <span className="load-dots" aria-hidden="true"><i /><i /><i /></span>
       <span>Loading…</span>
       {retry > 0 && <span className="meta">The connection is a little slow. Trying again ({retry} of 3).</span>}

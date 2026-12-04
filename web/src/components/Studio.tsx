@@ -13,6 +13,8 @@ import { isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
+import { Logo } from './Logo';
+import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
 export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
@@ -398,8 +400,21 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
     setSaving(true);
     const [W, H] = assets.room.size;
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    await composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn ?? []));
+    // the photo stays as it is; a white band under it carries the logo and the room name
+    const band = Math.round(H * 0.09);
+    c.width = W; c.height = H + band;
+    const g = c.getContext('2d')!;
+    const pic = document.createElement('canvas'); pic.width = W; pic.height = H;
+    await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices[assets.room.id] ?? {}, drawn ?? []));
+    g.drawImage(pic, 0, 0);
+    g.fillStyle = '#FFFDF9'; g.fillRect(0, H, W, band);
+    const lh = band * 0.66, mark = new Image();
+    mark.src = URL.createObjectURL(new Blob([logoSvg], { type: 'image/svg+xml' }));
+    await mark.decode().catch(() => {});
+    if (mark.width) g.drawImage(mark, band * 0.3, H + (band - lh) / 2, lh * 0.69, lh);
+    URL.revokeObjectURL(mark.src);
+    g.fillStyle = '#1C1C1E'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
+    g.fillText(`360Eye · ${useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name}`, band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
     c.toBlob((b) => {
       setSaving(false);
       if (!b) return;
@@ -424,6 +439,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
     <div className="sheet" style={{ textAlign: 'center' }} role="dialog" aria-label="Finish this visit" data-testid="takehome">
       <div className="sh"><b>Finish this visit</b><button className="x" onClick={onClose} aria-label="Close" data-testid="finish-close"><Ic n="x" s={16} /></button></div>
       <p className="sub" style={{ margin: '-4px 0 0' }}>Share {first || 'the client'}’s design. They scan or open the link.</p>
+      <Logo h={34} className="logo-qr" />
       {link ? <QrCode text={link} /> : <div className="qr" />}
       <div className="link" data-testid="design-link">{link}</div>
       <div className="stack">

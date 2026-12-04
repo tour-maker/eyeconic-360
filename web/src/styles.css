@@ -385,3 +385,12 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .vmenu{left:0;right:0;top:auto;bottom:0;width:auto;margin:0;background:rgba(255,253,249,.98);border-radius:18px 18px 0 0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));max-height:calc(44px * 5 + 24px);transform-origin:50% 100%;animation:vmup .18s cubic-bezier(.2,.8,.2,1) both}
  @keyframes vmup{from{opacity:0;transform:translateY(24px)}}
 }
+/* 360Eye logo: full colour on light; one colour (text colour) in dark mode and on dark backgrounds */
+.logo{display:inline-block;flex:none;line-height:0}
+.logo svg{width:100%;height:100%;display:block}
+.logo.mono{color:#F3EFE8}
+.logo-top{display:block;margin:0 auto 14px}
+.logo-qr{display:block;margin:6px auto -4px}
+.load-box .logo{margin:0 auto 6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo path{fill:var(--ink)}}
+:root[data-theme="dark"] .logo path{fill:var(--ink)}
