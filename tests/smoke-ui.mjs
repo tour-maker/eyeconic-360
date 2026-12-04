@@ -21,6 +21,15 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // Preview
   await p.click('[data-testid=ai-preview]'); await s(300);
   check((await p.textContent('.toast')).includes('AI preview is coming soon'), `${n}: no preview message`);
+  // auto versions: Save makes the next version, Undo removes it, a change from an older version goes on top
+  const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
+  check(await vers() === 'V1 V2*' && !(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), `${n}: start ${await vers()}`);
+  const pick = async () => { await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile'); await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(250); for (let k = 0; k < 6 && await p.locator('[data-testid=panel-done]').isDisabled(); k++) { await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(250); } await p.click('[data-testid=panel-done]'); await s(700); };
+  await pick(); check(await vers() === 'V1 V2 V3*', `${n}: after save ${await vers()}`);
+  await p.click('[data-testid=undo-toast-btn]'); await s(500); check(await vers() === 'V1 V2*', `${n}: after undo ${await vers()}`);
+  await p.click('[data-testid=ver-1]'); await s(500); await pick(); check(await vers() === 'V1 V2 V3*', `${n}: change from V1 ${await vers()}`);
+  await p.click('[data-testid=prompt-open]'); await p.fill('[data-testid=prompt-text]', 'Brass lamp'); await p.click('[data-testid=prompt-generate]'); await s(400);
+  check(await vers() === 'V1 V2 V3 V4*', `${n}: after request ${await vers()}`);
   // a category with several objects: the picker window, then an object's editor, Back (close) returns
   const cats = await p.$$eval('.catbar [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid));
   let found = false;
@@ -48,7 +57,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   check(nm.full && nm.ws === 'normal', `${n}: tile name ${JSON.stringify(nm)}`);
   await p.click('[data-testid=panel-close]'); await s(400);
   // several photos, named, then switch
-  await p.click('[data-testid=back]'); await s(300); if (await p.locator('[data-testid=leave-discard]').count()) await p.click('[data-testid=leave-discard]');
+  await p.click('[data-testid=back]'); await s(300); check(!(await p.locator('[data-testid=leave-card]').count()) && await p.getAttribute('#app', 'data-screen') === 'setup', `${n}: Back did not just go back`);
   await p.goto(BASE + '/'); await p.waitForSelector('[data-testid=how-demo]').catch(async () => { await details(p); });
   await p.setInputFiles('[data-testid=file-photo]', [FIX + 'phone-photo.jpg', FIX + 'marble-photo.jpg', FIX + 'phone-photo.jpg']);
   await p.waitForSelector('[data-testid=name-rooms]');

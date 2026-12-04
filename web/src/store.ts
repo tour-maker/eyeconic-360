@@ -28,6 +28,9 @@ export interface LastChange { roomId: string; objectId: string; ids: string[]; a
 /** The visitor's own photos: room ids custom, custom-2, custom-3 … */
 export const isCustom = (id: string | null | undefined) => !!id && (id === 'custom' || id.startsWith('custom-'));
 
+/** Same choices, whatever the key order. */
+export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify(Object.keys(c ?? {}).sort().map((k) => [k, c![k]]));
+
 export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room';
 /** A saved version of a room's design (V1 original, V2 the theme, then the visitor's saves). */
 export interface Version { label: string; choices: Record<string, Choice> }
@@ -207,16 +210,21 @@ export const useStore = create<State>((set, get) => ({
   },
   setDesignOpen: (designOpen) => set({ designOpen, ...(designOpen ? { selectedId: null, chooser: null, category: null } : {}) }),
   undoStep: () => {
-    const { undo, redo, choices } = get();
+    const { undo, redo, choices, versions, verCur } = get();
     const step = undo[undo.length - 1];
     if (!step) return;
     const room = { ...(choices[step.roomId] ?? {}) };
+    // the change made the newest version: undo removes that version too, and shows the version it goes back to
+    let list = versions[step.roomId] ?? [];
+    if (list.length > 1 && verKey(list[list.length - 1].choices) === verKey(room)) list = list.slice(0, -1);
     for (const it of step.items) {
       if (it.before) room[it.objectId] = it.before;
       else delete room[it.objectId];
     }
+    const at = list.map((v) => verKey(v.choices)).lastIndexOf(verKey(room));
     const ids = step.items.map((i) => i.objectId);
     set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId,
+      versions: { ...versions, [step.roomId]: list }, verCur: { ...verCur, [step.roomId]: at >= 0 ? at : Math.max(0, list.length - 1) },
       lastChange: { roomId: step.roomId, objectId: ids[ids.length - 1], ids, at: Date.now(), kind: 'undo', text: step.text && 'Undone' } });
   },
   redoStep: () => {
@@ -276,7 +284,8 @@ export const useStore = create<State>((set, get) => ({
   },
   saveVersion: (label) => {
     const { roomId, versions, verCur, choices } = get();
-    const list = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) } }];
+    let list = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) } }];
+    if (list.length > 20) list = [list[0], ...list.slice(-19)]; // the original photo and the 19 newest
     set({ versions: { ...versions, [roomId]: list }, verCur: { ...verCur, [roomId]: list.length - 1 } });
   },
   newVisitor: () => {

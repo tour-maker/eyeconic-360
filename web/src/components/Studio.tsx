@@ -84,6 +84,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     useStore.getState().saveVersion(look.name);
   }, [roomId, s.pendingLook]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // every saved change (editor Save, remove, goes-with, a design link) becomes the next version: V2, V3, …
+  useEffect(() => { if (dirty) useStore.getState().saveVersion('Saved'); }, [dirty, key(choices)]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && ov) close(() => setOv(null)); };
     window.addEventListener('keydown', esc);
@@ -128,7 +131,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   return (
     <>
       <div className="top">
-        <button className="ib" onClick={() => (dirty ? setOv('leave') : leaveTo())} aria-label="Back" data-testid="back"><Ic n="back" /></button>
+        <button className="ib" onClick={leaveTo} aria-label="Back" data-testid="back"><Ic n="back" /></button>
         {(() => {
           const title = <><img src={custom ? assets.photo.src : `${DATA}/rooms/${roomId}/thumb.webp`} alt="" /><span>{custom ? (rooms.find((r) => r.id === roomId)?.name ?? 'Your photo') : roomLabel(kind?.id ?? '', rooms.find((r) => r.id === roomId)?.name ?? room.name)}</span></>;
           return custom && myRooms.length > 1
@@ -139,10 +142,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
-          <button key={i} className={i === cur && !dirty ? 'on' : ''} title={v.label} onClick={() => { if (i === cur && !dirty) return; if (dirty) setOv({ switchTo: i }); else loadVersion(i); }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
+          <button key={i} className={i === cur ? 'on' : ''} title={v.label} onClick={() => { if (i !== cur) loadVersion(i); }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
         ))}
-        {dirty && <><button className="on" aria-current="true" data-testid="ver-now">Now</button>
-          <button className="save" onClick={() => { s.saveVersion('Saved'); s.notify(`Saved as V${versions.length + 1}`); }} data-testid="ver-save">+ Save V{versions.length + 1}</button></>}
+
       </div>
       <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
@@ -217,7 +219,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         <div className="sh"><b>Describe a change</b>{X}</div>
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
         <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
-        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved to your design'); }} data-testid="prompt-generate">Save request</button>
+        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); s.saveVersion('Request'); setOv(null); s.notify(`Request saved as V${versions.length + 1}`); }} data-testid="prompt-generate">Save request</button>
       </div>,
     );
     if (ov === 'rooms') return wrap(
