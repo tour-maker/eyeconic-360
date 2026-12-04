@@ -22,7 +22,6 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   const open = async (room) => { await p.click(`[data-testid=welcome-room-${room}]`); await p.waitForSelector('[data-testid=open-room]'); await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]'); await s(1200); };
   const backToRooms = async () => {
     await p.click('[data-testid=back]'); await s(300);
-    if (await p.locator('[data-testid=leave-discard]').count()) { await p.click('[data-testid=leave-discard]'); await s(300); }
     await p.waitForSelector('[data-testid=open-room]'); await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(300);
   };
   await p.goto(BASE + '/'); await p.waitForSelector('[data-testid=details-form]'); await s(500);

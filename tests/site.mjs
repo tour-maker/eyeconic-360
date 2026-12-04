@@ -69,7 +69,6 @@ async function option(p, obj, opt) {
   await option(p, 'curtains-1', 'option-curtain-green-velvet'); await audit(p, 'desktop: curtains option');
   // bedroom AC via the rooms screen
   await p.click('[data-testid=back]'); await settle(p, 300);
-  if (await p.locator('[data-testid=leave-save]').count()) await p.click('[data-testid=leave-save]');
   await p.click('[data-testid=back]'); await openRoom(p, 'bedroom-01'); await roomReady(p);
   await option(p, 'ac-1', 'option-ac-matte-black'); await audit(p, 'desktop: bedroom AC');
   await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpbox img'); await settle(p, 900);
@@ -114,7 +113,7 @@ for (const [name, opts] of [
   await w.close();
   const p = await open(ctx, '/bedroom?bed=beige-upholstered&wall=sage~matt&curtains=green-velvet', name);
   await audit(p, `${name}: link-restored bedroom`);
-  check(await p.locator('[data-testid=ver-now]').count() === 1, `${name}: a link design should show as "Now"`);
+  check(await p.locator('[data-testid=ver-now]').count() === 0 && await p.locator('[data-testid=ver-2].on').count() === 1, `${name}: a link design should be saved as V2`);
   await p.evaluate((id) => window.__agneya.store.getState().select(id), 'cushions-1'); await p.waitForSelector('.editor');
   await p.screenshot({ path: OUT + `${name}-2-editor.png` });
   await p.tap('[data-testid=option-cushion-mustard]'); await settle(p, 200);

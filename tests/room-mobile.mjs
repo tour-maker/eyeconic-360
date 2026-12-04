@@ -95,19 +95,20 @@ await p.waitForSelector('.editor', { state: 'detached' });
 await p.waitForTimeout(800);
 check(await visible(p, '[data-testid=undo-toast-btn]'), 'no undo toast after save');
 check((await text(p, '[data-testid=undo-toast]'))?.includes('→'), 'toast text');
-check(await visible(p, '[data-testid=ver-now]'), 'no "Now" after a change');
-check(await visible(p, '[data-testid=ver-save]'), 'no "+ Save" after a change');
+const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
+check(await vers() === 'V1 V2 V3*', `Save did not make V3: ${await vers()}`);
+check(!(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), '"Now" or "+ Save" still shown');
 const after = await p.$eval('[data-testid=composite]', (c) => c.toDataURL().length);
 check(before !== after, 'photo did not change after Save');
 await shot(p, '08-saved');
-// undo, then redo by saving again through the chip
+// undo removes the version the Save made
 await p.click('[data-testid=undo-toast-btn]'); await p.waitForTimeout(600);
-check(!(await visible(p, '[data-testid=ver-now]')), 'undo did not go back to V2');
+check(await vers() === 'V1 V2*', `undo did not go back to V2: ${await vers()}`);
 // close throws the draft away
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
 await p.locator('.grid .tile:not(.on)').first().click();
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
-check(!(await visible(p, '[data-testid=ver-now]')), 'closing the editor kept the draft');
+check(await vers() === 'V1 V2*', `closing the editor made a version: ${await vers()}`);
 // a real change for compare: floor
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
 for (let i = 0; i < 6; i++) {
@@ -116,9 +117,8 @@ for (let i = 0; i < 6; i++) {
   if (await p.locator('[data-testid=step-next]').isEnabled()) await p.click('[data-testid=step-next]');
 }
 await p.click('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(700);
-// save as V3
-await p.click('[data-testid=ver-save]'); await p.waitForTimeout(300);
-check(await visible(p, '[data-testid=ver-3]'), 'no V3 after save');
+// saved as V3 on its own
+check(await vers() === 'V1 V2 V3*', `no V3 after save: ${await vers()}`);
 
 // compare: V2 vs V3, never the same on both sides
 await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpfull'); await p.waitForTimeout(1200);
@@ -136,6 +136,7 @@ await p.fill('[data-testid=prompt-text]', 'Add a brass floor lamp');
 await shot(p, '10-prompt');
 await p.click('[data-testid=prompt-generate]'); await p.waitForTimeout(400);
 check((await text(p, '.edits .row'))?.includes('brass'), 'request chip missing');
+check(await vers() === 'V1 V2 V3 V4*', `request did not make V4: ${await vers()}`);
 
 // your designs list: edit and remove
 await p.click('[data-testid=design-all]'); await p.waitForSelector('[data-testid=design-sheet]');
@@ -147,11 +148,11 @@ check((await p.locator('[data-testid^=dr-edit-]').count()) === rows - 1, 'remove
 await p.locator('[data-testid^=dr-edit-]').first().click(); await p.waitForSelector('.editor');
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
 
-// back with changes: save / discard / keep editing
-await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=leave-card]');
-await shot(p, '12-back');
-await p.click('[data-testid=leave-keep]'); await p.waitForTimeout(300);
-check(await visible(p, '.vers'), 'keep editing left the room');
+// back: no save popup (everything is saved), it just goes back; the room keeps its versions
+await p.click('[data-testid=back]'); await p.waitForTimeout(400);
+check(!(await p.locator('[data-testid=leave-card]').count()) && await p.getAttribute('#app', 'data-screen') === 'setup', 'Back did not just go back');
+await p.evaluate(() => window.__agneya.store.setState({ screen: 'room' })); await p.waitForSelector('.vers'); await p.waitForTimeout(600);
+check(await vers() === 'V1 V2 V3 V4 V5*', `versions lost after Back: ${await vers()}`);
 
 // finish
 await p.click('[data-testid=top-share]'); await p.waitForSelector('[data-testid=takehome]'); await p.waitForTimeout(500);
