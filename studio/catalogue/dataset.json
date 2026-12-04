@@ -29768,7 +29768,7 @@
               "id": "flat",
               "name": "Flat",
               "spec": "Flat · painted plaster",
-              "preview": "",
+              "preview": "previews/plain-ceiling/flat.webp?v=6b12492f",
               "palette": [
                 {
                   "id": "warm_white",
@@ -29920,10 +29920,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/plain-ceiling.webp?v=6b12492f",
           "aliases": [
             "Plain"
           ],
@@ -29948,7 +29949,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "false-ceiling",
@@ -29958,7 +29960,7 @@
               "id": "gypsum",
               "name": "Gypsum",
               "spec": "Gypsum · board",
-              "preview": "",
+              "preview": "previews/false-ceiling/gypsum.webp?v=6b12492f",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30156,13 +30158,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "pop",
               "name": "POP",
               "spec": "POP · plaster of Paris",
-              "preview": "",
+              "preview": "previews/false-ceiling/pop.webp?v=6b12492f",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30360,13 +30363,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "cove-lit",
               "name": "Cove-lit",
               "spec": "Cove-lit · hidden LED",
-              "preview": "",
+              "preview": "previews/false-ceiling/cove-lit.webp?v=6b12492f",
               "palette": [
                 {
                   "id": "warm_white",
@@ -30573,13 +30577,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "coffered",
               "name": "Coffered",
               "spec": "Coffered · recessed grid",
-              "preview": "",
+              "preview": "previews/false-ceiling/coffered.webp?v=6b12492f",
               "palette": [
                 {
                   "id": "false_ceiling_white_2",
@@ -30792,10 +30797,11 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/false-ceiling.webp?v=6b12492f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} false ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -30817,7 +30823,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "wooden-ceiling",
@@ -30827,7 +30834,7 @@
               "id": "slats",
               "name": "Slats",
               "spec": "Slats · linear",
-              "preview": "",
+              "preview": "previews/wooden-ceiling/slats.webp?v=6b12492f",
               "palette": [
                 {
                   "id": "oak",
@@ -30913,13 +30920,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "planks",
               "name": "Planks",
               "spec": "Planks · tongue and groove",
-              "preview": "",
+              "preview": "previews/wooden-ceiling/planks.webp?v=6b12492f",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31002,13 +31010,14 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "beams",
               "name": "Beams",
               "spec": "Beams · exposed",
-              "preview": "",
+              "preview": "previews/wooden-ceiling/beams.webp?v=6b12492f",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31091,10 +31100,11 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/wooden-ceiling.webp?v=6b12492f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wooden ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -31116,7 +31126,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         }
       ],
       "archived": []

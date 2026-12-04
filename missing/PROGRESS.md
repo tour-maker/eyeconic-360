@@ -12,6 +12,6 @@ Updated automatically after every image import.
 | [Electric](06-electric.md) | 0 | 1 | 0 | 1 | 1 | To do |
 | [Kitchen](07-kitchen.md) | 0 | 1 | 0 | 1 | 1 | To do |
 | [Bathroom](08-bathroom.md) | 0 | 0 | 0 | 0 | 0 | Done |
-| [Ceiling](09-ceiling.md) | 3 | 8 | 0 | 11 | 2 | To do |
+| [Ceiling](09-ceiling.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Decor](10-decor.md) | 4 | 15 | 0 | 19 | 2 | To do |
-| **Total** | **7** | **25** | **0** | **32** | **6** | **6 of 10 done** |
+| **Total** | **4** | **17** | **0** | **21** | **4** | **7 of 10 done** |

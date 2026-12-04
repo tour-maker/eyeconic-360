@@ -1,0 +1,15 @@
+FILE                                         RESULT                          TARGET / REASON
+Ceiling/False-ceiling/Coffered/_variant.jpg  match                           Ceiling › False ceiling › Coffered (variant image)
+Ceiling/False-ceiling/Cove-lit/_variant.jpg  match                           Ceiling › False ceiling › Cove-lit (variant image)
+Ceiling/False-ceiling/Gypsum/_variant.jpg    match                           Ceiling › False ceiling › Gypsum (variant image)
+Ceiling/False-ceiling/POP/_variant.jpg       match                           Ceiling › False ceiling › POP (variant image)
+Ceiling/False-ceiling/_type.jpg              match                           Ceiling › False ceiling (type image)
+Ceiling/Plain-ceiling/Flat/_variant.jpg      match                           Ceiling › Plain ceiling › Flat (variant image)
+Ceiling/Plain-ceiling/_type.jpg              match                           Ceiling › Plain ceiling (type image)
+Ceiling/Wooden-ceiling/Beams/_variant.jpg    match                           Ceiling › Wooden ceiling › Beams (variant image)
+Ceiling/Wooden-ceiling/Planks/_variant.jpg   match                           Ceiling › Wooden ceiling › Planks (variant image)
+Ceiling/Wooden-ceiling/Slats/_variant.jpg    match                           Ceiling › Wooden ceiling › Slats (variant image)
+Ceiling/Wooden-ceiling/_type.jpg             match                           Ceiling › Wooden ceiling (type image)
+
+11 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
