@@ -5,7 +5,7 @@
 //   node tests/room-mobile.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, saved } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../test-output/room-mobile/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
@@ -77,20 +77,19 @@ check(tiles === 2, `tile columns ${tiles}`);
 const nmH = await p.$eval('.grid .tile .nm', (e) => e.getBoundingClientRect().height);
 check(nmH < 24, `tile label not one line (${nmH})`);
 await shot(p, '06-editor-type');
-// walk every step: pick the first tile not already on, then next
-for (let i = 0; i < 6; i++) {
-  const step = await p.getAttribute('.grid', 'data-step');
-  await p.locator('.grid .tile:not(.on)').first().click();
-  await p.waitForTimeout(150);
-  const next = p.locator('[data-testid=step-next]');
-  if (await next.isEnabled()) { check(true, ''); await next.click(); await p.waitForTimeout(200); }
-  else break;
-  if (step === 'colour') break;
-}
-check((await p.getAttribute('.crumbs', 'class'))?.includes('ok'), 'breadcrumb not complete (no red ring)');
-await shot(p, '07-editor-done');
+// auto-advance: no Next or Save buttons; each pick moves on, the last one saves and closes
+check(!(await p.locator('[data-testid=step-next], [data-testid=panel-done]').count()), 'Next / Save buttons still shown');
 const before = await p.$eval('[data-testid=composite]', (c) => c.toDataURL().length);
-await p.click('[data-testid=panel-done]');
+await p.click('[data-testid=step-type]'); await p.waitForTimeout(300); // from the first step
+const steps = [];
+for (let i = 0; i < 6 && await p.locator('.editor[data-state=object]:not(.out)').count(); i++) {
+  steps.push(await p.getAttribute('.grid', 'data-step'));
+  const free = p.locator('.grid .tile:not(.on):not([data-testid^=option-])');
+  await ((await free.count()) ? free.first() : p.locator('.grid .tile.on').first()).click();
+  await p.waitForTimeout(150); if (await p.locator('.grid .tile.on').count()) check(true, '');
+  await p.waitForTimeout(350);
+}
+check(steps.length >= 2 && new Set(steps).size === steps.length, `steps did not advance: ${steps}`);
 await p.waitForSelector('.editor', { state: 'detached' });
 await p.waitForTimeout(800);
 check(await visible(p, '[data-testid=undo-toast-btn]'), 'no undo toast after save');
@@ -104,19 +103,21 @@ await shot(p, '08-saved');
 // undo removes the version the Save made
 await p.click('[data-testid=undo-toast-btn]'); await p.waitForTimeout(600);
 check(await vers() === 'V1 V2*', `undo did not go back to V2: ${await vers()}`);
-// close throws the draft away
-await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
-await p.locator('.grid .tile:not(.on)').first().click();
+// an existing design opens at its last step with the choice ticked; tapping it again just closes
+await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor .grid .tile.on'); await p.waitForTimeout(300);
+const lastStep = await p.getAttribute('.grid', 'data-step');
+await p.locator('.grid .tile.on').first().click(); await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(400);
+check(lastStep === 'colour' && await vers() === 'V1 V2*', `same option: step ${lastStep}, ${await vers()}`);
+// a change on an earlier step (breadcrumb), then close: thrown away
+await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor .grid .tile');
+await p.click('[data-testid=step-type]'); await p.waitForTimeout(300);
+await p.locator('.grid .tile:not(.on):not([data-testid^=option-])').first().click(); await p.waitForTimeout(500);
+check(await p.getAttribute('.grid', 'data-step') !== 'type', 'did not move on after a pick');
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
 check(await vers() === 'V1 V2*', `closing the editor made a version: ${await vers()}`);
 // a real change for compare: floor
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
-for (let i = 0; i < 6; i++) {
-  await p.locator('.grid .tile:not(.on)').first().click(); await p.waitForTimeout(120);
-  if (await p.locator('[data-testid=panel-done]').isEnabled() && !(await p.locator('[data-testid=step-next]').isEnabled())) break;
-  if (await p.locator('[data-testid=step-next]').isEnabled()) await p.click('[data-testid=step-next]');
-}
-await p.click('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(700);
+await p.locator('.grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
 // saved as V3 on its own
 check(await vers() === 'V1 V2 V3*', `no V3 after save: ${await vers()}`);
 

@@ -51,14 +51,22 @@ export function adapt(p) {
 export async function choosePath(p, objectId, ids, { save = true } = {}) {
   if (objectId) await p.evaluate((id) => window.__agneya.store.getState().select(id), objectId);
   await p.waitForSelector('.editor .grid .tile');
+  // auto-advance: each pick moves to the next step after ~250 ms; the last step saves and closes
   for (const id of ids) {
     await prep(p, id);
-    const step = await p.getAttribute('.grid', 'data-step');
-    await p.locator(`[data-testid="${id}"]`).first().click(); await p.waitForTimeout(150);
-    const next = p.locator('[data-testid=step-next]');
-    if ((await p.getAttribute('.grid', 'data-step')) === step && await next.isEnabled()) { await next.click(); await p.waitForTimeout(200); }
+    await p.locator(`[data-testid="${id}"]`).first().click(); await p.waitForTimeout(450);
   }
-  if (save) { await p.click('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(500); }
+  if (save) await saved(p);
+}
+/** Wait until the editor has saved and closed; if it is still open, take the ticked (or first) tile on each step. */
+export async function saved(p) {
+  for (let i = 0; i < 6 && await p.locator('.editor[data-state=object]:not(.out)').count(); i++) {
+    await p.waitForTimeout(350);
+    if (!(await p.locator('.editor[data-state=object]:not(.out)').count())) break;
+    const on = p.locator('.editor .grid .tile.on');
+    await ((await on.count()) ? on.first() : p.locator('.editor .grid .tile').first()).click(); await p.waitForTimeout(450);
+  }
+  await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(500);
 }
 /** Open the editor for an object and move forward (taking the chosen or first tile) until `step` shows. */
 export async function editorTo(p, objectId, step) {
@@ -66,7 +74,7 @@ export async function editorTo(p, objectId, step) {
   await p.waitForSelector('.editor .grid .tile');
   for (let i = 0; i < 5 && (await p.getAttribute('.grid', 'data-step')) !== step; i++) {
     // on the Type step take a type (a ready-made option has no later steps)
-    if (!(await p.locator('.grid .tile.on:not([data-testid^=option-])').count())) { await p.locator('.grid .tile:not([data-testid^=option-])').first().click(); await p.waitForTimeout(150); }
-    await p.click('[data-testid=step-next]'); await p.waitForTimeout(250);
+    const on = p.locator('.grid .tile.on:not([data-testid^=option-])');
+    await ((await on.count()) ? on.first() : p.locator('.grid .tile:not([data-testid^=option-])').first()).click(); await p.waitForTimeout(450);
   }
 }

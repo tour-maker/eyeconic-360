@@ -1,7 +1,7 @@
 // Compare version menu at 390x844 (bottom sheet) and 1440x900 (menu under the pill): rows newest first with labels,
 // the other side's version disabled, pick, tap outside, Escape, arrow keys + Enter.   node tests/compare-menu.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, saved } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173', OUT = new URL('../test-output/', import.meta.url).pathname;
 const problems = [], check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
@@ -13,8 +13,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // V3: a wall change
   await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
   await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(200);
-  for (let k = 0; k < 6 && await p.locator('[data-testid=panel-done]').isDisabled(); k++) { await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(200); }
-  await p.click('[data-testid=panel-done]'); await s(800);
+  await saved(p); await s(400);
   await p.click('[data-testid=tool-compare]'); await p.waitForSelector('[data-testid=compare-ui]'); await s(800);
   check(await p.getAttribute('[data-testid=cmp-b]', 'data-value') === '1' && await p.getAttribute('[data-testid=cmp-a]', 'data-value') === '2', `${n}: start pair`);
   await p.click('[data-testid=cmp-b]'); await p.waitForSelector('[data-testid=cmp-menu]'); await s(500);

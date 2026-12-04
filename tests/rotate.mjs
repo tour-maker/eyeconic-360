@@ -12,7 +12,6 @@ for (const [w, h] of [[390, 844], [768, 1024]]) {
   await openRoom(p); await p.waitForTimeout(900);
   await p.evaluate(() => window.__agneya.store.getState().select('floor-1')); await p.waitForSelector('.editor .grid .tile');
   await p.click('[data-testid=type-marble]'); await p.waitForTimeout(300);
-  if (await p.getAttribute('.grid', 'data-step') === 'type') await p.click('[data-testid=step-next]');
   await p.waitForTimeout(300);
   await p.$eval('.grid', (e) => e.scrollTo(0, 120)); await p.waitForTimeout(200);
   const before = await p.evaluate(() => { const s = window.__agneya.store.getState(); return { sel: s.selectedId, step: document.querySelector('.crumbs .now')?.dataset.testid, top: document.querySelector('.grid').scrollTop, ch: JSON.stringify(s.choices), mounts: window.__eyeMounts ?? null }; });

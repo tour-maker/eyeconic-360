@@ -61,12 +61,11 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   }
   // living room: Type -> Variant -> Finish -> Colour on the floor, then Save
   await open('living-01');
-  await choosePath(p, 'floor-1', ['type-marble', 'variant-indian', 'surface-polished', 'colour-udaipur_green'], { save: false });
-  check((await p.getAttribute('.crumbs', 'class')).includes('ok'), `${name}: floor breadcrumb not complete`);
-  const crumb = await p.textContent('.crumbs');
-  check(['Marble', 'Indian', 'Polished', 'Udaipur green'].every((w) => crumb.includes(w)), `${name}: breadcrumb "${crumb}"`);
-  await shot('6-floor-editor');
-  await p.click('[data-testid=panel-done]'); await p.waitForSelector('.editor', { state: 'detached' }); await s(800);
+  // auto-advance: the last pick saves, closes and says what changed
+  await choosePath(p, 'floor-1', ['type-marble', 'variant-indian', 'surface-polished', 'colour-udaipur_green']);
+  const toast = await p.textContent('[data-testid=undo-toast]');
+  check(toast.includes('Marble · Indian · Polished · Udaipur green') && toast.includes('Undo'), `${name}: toast "${toast}"`);
+  await s(300);
   const fc = await p.evaluate(() => window.__agneya.store.getState().choices['living-01']['floor-1']);
   check(fc?.type === 'marble' && fc.variant === 'indian' && fc.surface === 'polished' && fc.colour === 'udaipur_green', `${name}: floor choice ${JSON.stringify(fc)}`);
   const a = await p.evaluate(() => window.__agneya.audit());

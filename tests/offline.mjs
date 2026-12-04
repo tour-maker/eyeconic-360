@@ -4,7 +4,7 @@
 //   node tests/offline.mjs https://...   the live site, through a proxy that is switched off
 import http from 'node:http'; import net from 'node:net'; import { readFileSync, existsSync, cpSync, mkdtempSync, writeFileSync, rmSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { details, prep, choosePath, editorTo } from './flow-util.mjs';
+import { details, prep, choosePath, editorTo, saved } from './flow-util.mjs';
 const LIVE = process.argv[2];
 const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'test-output/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
@@ -46,16 +46,15 @@ async function visit(p, name, shots) { // the whole visit, with no internet
     await tap(`welcome-room-${room}`); await tap('open-room'); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
     await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
     await prep(p, 'option-x'); const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(p, 300);
-    await tap('panel-done'); await s(p, 900);
+    await saved(p); await s(p, 400);
     const a = await p.evaluate(() => window.__agneya.audit()); check(a.outsideChanged === 0 && a.insideChanged > 0, `${name} ${room}: ${JSON.stringify(a)}`);
     if (room !== 'living-01') await backTo('welcome-room-living-01');
   }
   await choosePath(p, 'wall-1', ['type-wallpaper', 'variant-botanical'], { save: false }); await editorTo(p, 'wall-1', 'colour');
-  if (await p.locator('[data-testid=colour-wallpaper_green]').count()) await tap('colour-wallpaper_green'); await s(p, 700);
   const imgs = await p.evaluate(async () => { const out = []; for (const i of document.querySelectorAll('.editor img')) { if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; }); if (!i.naturalWidth) out.push(i.src); } for (const c of document.querySelectorAll('.grid .flat')) { const m = /url\("([^"]+)"\)/.exec(c.style.background || c.style.backgroundImage); if (m) { const r = await fetch(m[1]).catch(() => null); if (!r?.ok) out.push(m[1]); } } return out; });
   check(!imgs.length, `${name}: pictures missing offline: ${imgs.slice(0, 3)}`);
   if (shots) await p.screenshot({ path: OUT + `offline-${name}-room.png` });
-  await tap('panel-done'); await p.waitForSelector('.editor', { state: 'detached' }); await tap('top-share'); await p.waitForSelector('.qr svg'); check(await p.locator('.qr svg').count() === 1, `${name}: QR offline`);
+  if (await p.locator('[data-testid=colour-wallpaper_green]').count()) await tap('colour-wallpaper_green'); await saved(p); await tap('top-share'); await p.waitForSelector('.qr svg'); check(await p.locator('.qr svg').count() === 1, `${name}: QR offline`);
   if (shots) await p.screenshot({ path: OUT + `offline-${name}-takehome.png` });
   // PDF viewer (its own file) and a refresh in the middle of a visit
   await tap('finish-close'); await s(p, 400); await p.reload(); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await s(p, 500);

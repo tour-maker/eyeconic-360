@@ -1,7 +1,7 @@
 // Quick check at 390x844 and 1440x900: Preview button, icon-only photo buttons, the object picker window, 2-line tile
 // names, and several uploaded photos with names.   node tests/smoke-ui.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, saved } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../test-output/', import.meta.url).pathname, FIX = new URL('./fixtures/', import.meta.url).pathname;
 const problems = [], check = (ok, m) => { if (!ok) problems.push(m); };
@@ -24,7 +24,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // auto versions: Save makes the next version, Undo removes it, a change from an older version goes on top
   const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
   check(await vers() === 'V1 V2*' && !(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), `${n}: start ${await vers()}`);
-  const pick = async () => { await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile'); await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(250); for (let k = 0; k < 6 && await p.locator('[data-testid=panel-done]').isDisabled(); k++) { await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(250); } await p.click('[data-testid=panel-done]'); await s(700); };
+  const pick = async () => { await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile'); await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await saved(p); await s(300); };
   await pick(); check(await vers() === 'V1 V2 V3*', `${n}: after save ${await vers()}`);
   await p.click('[data-testid=undo-toast-btn]'); await s(500); check(await vers() === 'V1 V2*', `${n}: after undo ${await vers()}`);
   await p.click('[data-testid=ver-1]'); await s(500); await pick(); check(await vers() === 'V1 V2 V3*', `${n}: change from V1 ${await vers()}`);

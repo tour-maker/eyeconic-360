@@ -76,14 +76,14 @@ for (const t of cat.types) {
   await v1.evaluate((id) => window.__agneya.store.getState().select(id), OBJECT);
   await settle(v1, 600);
   await v1.click(`[data-testid=type-${t.id}]`); await settle(v1, 300);
-  if (await v1.getAttribute('.grid', 'data-step') === 'type') await v1.click('[data-testid=step-next]');
+  if (await v1.getAttribute('.grid', 'data-step') === 'type') await v1.locator('.grid .tile.on').first().click().catch(() => {});
   for (const v of vs) {
     await v1.click('[data-testid=step-variant]'); await settle(v1, 300);
     await v1.click(`[data-testid=variant-${v.id}]`);
     await settle(v1, 400);
-    if (await v1.getAttribute('.grid', 'data-step') === 'variant') await v1.click('[data-testid=step-next]');
+    if (await v1.getAttribute('.grid', 'data-step') === 'variant') await v1.locator('.grid .tile.on').first().click().catch(() => {});
     await settle(v1, 300);
-    if (await v1.getAttribute('.grid', 'data-step') === 'finish') { await v1.locator('.grid .tile').first().click(); await settle(v1, 200); await v1.click('[data-testid=step-next]'); await settle(v1, 300); }
+    if (await v1.getAttribute('.grid', 'data-step') === 'finish') { await v1.locator('.grid .tile').first().click(); await settle(v1, 200); await v1.locator('.grid .tile.on').first().click().catch(() => {}); await settle(v1, 300); }
     const chips = await v1.$$eval('.grid .tile', (els) => els.map((e) => ({ name: e.querySelector('.nm').firstChild.textContent, style: e.querySelector('.flat')?.getAttribute('style') ?? '' })));
     for (const c of v.palette.filter((x) => x.previewApproved)) {
       const chip = chips.find((x) => x.name === c.name);

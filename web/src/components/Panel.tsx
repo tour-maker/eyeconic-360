@@ -3,7 +3,7 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, type StudioData } from '../data';
+import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, VariantOption } from '../types';
@@ -166,13 +166,31 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
     gridRef.current?.scrollTo({ top: 0 });
   }, [at, step]);
 
+  // a pick shows its tick for a moment, then moves on: the next step, or (on the last step) saves and closes
+  const latest = useRef({ steps, sel, complete });
+  latest.current = { steps, sel, complete };
+  const busy = useRef(false);
   const pick = (oid: string) => {
-    if (chosenId(step) === oid) { if (at < steps.length - 1) setStepAt(at + 1); return; }
+    if (busy.current) return;
+    const last = at >= steps.length - 1;
+    if (chosenId(step) === oid) {
+      if (last) { save(sel); return; } // unchanged: just closes
+      setStepAt(at + 1); return;
+    }
     setHist((h) => [...h, sel]);
-    if (step === 'type') setSel(oid.startsWith('product:') ? { product: oid.slice(8) } : { type: oid });
-    else if (step === 'variant') setSel({ ...sel, variant: oid, surface: undefined, colour: undefined });
-    else if (step === 'finish') setSel({ ...sel, surface: oid, colour: undefined });
-    else setSel({ ...sel, colour: oid });
+    let next: Choice;
+    if (step === 'type') next = oid.startsWith('product:') ? { product: oid.slice(8) } : { type: oid };
+    else if (step === 'variant') next = { ...sel, variant: oid, surface: undefined, colour: undefined };
+    else if (step === 'finish') next = { ...sel, surface: oid, colour: undefined };
+    else next = { ...sel, colour: oid };
+    setSel(next);
+    busy.current = true;
+    window.setTimeout(() => {
+      busy.current = false;
+      const L = latest.current;
+      if (at < L.steps.length - 1) setStepAt(at + 1);
+      else if (L.complete) save(L.sel);
+    }, 250);
   };
   const undo = () => {
     let next: Choice;
@@ -182,15 +200,15 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
   };
   const close = (then?: () => void) => { setOut(true); window.setTimeout(() => { if (s().chooser) useStore.setState({ selectedId: null }); else s().select(null); then?.(); }, 230); };
   const label = nameOf(data, assets, id, areaLabel);
-  const save = () => {
-    const c: Choice = { ...sel };
+  const save = (from: Choice = sel) => {
+    const c: Choice = { ...from };
     if (c.type === own?.id) delete c.type;
     (Object.keys(c) as (keyof Choice)[]).forEach((k) => c[k] === undefined && delete c[k]);
     const before = JSON.stringify(start ?? {});
     close(() => {
       if (JSON.stringify(c) === before) return;
       s().setChoice(id, isEmpty(c) ? undefined : c, `${id}:save`);
-      s().notify(`${label} → ${shortChoice(c, data, own?.id)}`, true);
+      s().notify(`${label} → ${fullLine(c, data, own?.id)}`, true);
     });
   };
   const draftForGoes: Choice = { ...sel, type: sel.type === own?.id ? undefined : sel.type };
@@ -217,7 +235,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
         })}
       </div>
       {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
-      <div className="grid" ref={gridRef} data-step={step}>
+      <div className="grid stepin" key={step} ref={gridRef} data-step={step}>
         {opts.map((o) => {
           const on = chosenId(step) === o.id;
           const tid = step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
@@ -231,8 +249,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
       {obj && complete && <GoesWith assets={assets} data={data} objectId={obj.id} current={draftForGoes} roomChoices={roomChoices} />}
       <div className="foot">
         <button className="ib" onClick={() => setStepAt(at - 1)} aria-label="Previous step" disabled={at === 0} data-testid="step-back"><Ic n="prev" /></button>
-        <button className="savep" onClick={save} disabled={!complete} data-testid="panel-done">Save</button>
-        <button className="ib dark" onClick={() => setStepAt(at + 1)} aria-label="Next step" disabled={!(step && has(step) && at < steps.length - 1)} data-testid="step-next"><Ic n="next" /></button>
+
       </div>
     </div>
   );
