@@ -1,0 +1,24 @@
+FILE                                              RESULT                          TARGET / REASON
+Kitchen/Bar-stool/Backless/_variant.jpg           match                           Kitchen › Bar stool › Backless (variant image)
+Kitchen/Bar-stool/Low-back/_variant.jpg           match                           Kitchen › Bar stool › Low back (variant image)
+Kitchen/Bar-stool/Modern/_variant.jpg             match                           Kitchen › Bar stool › Modern (variant image)
+Kitchen/Bar-stool/Swivel/_variant.jpg             match                           Kitchen › Bar stool › Swivel (variant image)
+Kitchen/Bar-stool/_type.jpg                       match                           Kitchen › Bar stool (type image)
+Kitchen/Countertop/Granite/_variant.jpg           match                           Kitchen › Countertop › Granite (variant image)
+Kitchen/Countertop/Marble/_variant.jpg            match                           Kitchen › Countertop › Marble (variant image)
+Kitchen/Countertop/Quartz/_variant.jpg            match                           Kitchen › Countertop › Quartz (variant image)
+Kitchen/Countertop/Solid-surface/_variant.jpg     match                           Kitchen › Countertop › Solid surface (variant image)
+Kitchen/Countertop/_type.jpg                      match                           Kitchen › Countertop (type image)
+Kitchen/Fridge/Double-door/_variant.jpg           match                           Kitchen › Fridge › Double door (variant image)
+Kitchen/Fridge/French-door/_variant.jpg           match                           Kitchen › Fridge › French door (variant image)
+Kitchen/Fridge/Side-by-side/_variant.jpg          match                           Kitchen › Fridge › Side by side (variant image)
+Kitchen/Fridge/_type.jpg                          match                           Kitchen › Fridge (type image)
+Kitchen/Kitchen-cabinets/Base/_variant.jpg        match                           Kitchen › Kitchen cabinets › Base (variant image)
+Kitchen/Kitchen-cabinets/Handleless/_variant.jpg  match                           Kitchen › Kitchen cabinets › Handleless (variant image)
+Kitchen/Kitchen-cabinets/Shaker/_variant.jpg      match                           Kitchen › Kitchen cabinets › Shaker (variant image)
+Kitchen/Kitchen-cabinets/Tall-unit/_variant.jpg   match                           Kitchen › Kitchen cabinets › Tall unit (variant image)
+Kitchen/Kitchen-cabinets/Wall/_variant.jpg        match                           Kitchen › Kitchen cabinets › Wall (variant image)
+Kitchen/Kitchen-cabinets/_type.jpg                match                           Kitchen › Kitchen cabinets (type image)
+
+20 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.

@@ -10,8 +10,8 @@ Updated automatically after every image import.
 | [Bedroom](04-bedroom.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Curtains & rugs](05-curtains-and-rugs.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Electric](06-electric.md) | 0 | 1 | 0 | 1 | 1 | To do |
-| [Kitchen](07-kitchen.md) | 4 | 17 | 0 | 21 | 3 | To do |
+| [Kitchen](07-kitchen.md) | 0 | 1 | 0 | 1 | 1 | To do |
 | [Bathroom](08-bathroom.md) | 4 | 14 | 0 | 18 | 2 | To do |
 | [Ceiling](09-ceiling.md) | 3 | 8 | 0 | 11 | 2 | To do |
 | [Decor](10-decor.md) | 4 | 15 | 0 | 19 | 2 | To do |
-| **Total** | **15** | **55** | **0** | **70** | **10** | **5 of 10 done** |
+| **Total** | **11** | **39** | **0** | **50** | **8** | **5 of 10 done** |
