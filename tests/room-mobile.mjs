@@ -122,9 +122,9 @@ check(await vers() === 'V1 V2 V3*', `no V3 after save: ${await vers()}`);
 
 // compare: V2 vs V3, never the same on both sides
 await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpfull'); await p.waitForTimeout(1200);
-const b = await p.inputValue('[data-testid=cmp-b]'), a = await p.inputValue('[data-testid=cmp-a]');
+const b = await p.getAttribute('[data-testid=cmp-b]', 'data-value'), a = await p.getAttribute('[data-testid=cmp-a]', 'data-value');
 check(a !== b, 'same version both sides');
-const disabledSame = await p.$eval('[data-testid=cmp-b]', (s, av) => [...s.options].find((o) => o.value === av)?.disabled, a);
+await p.click('[data-testid=cmp-b]'); await p.waitForSelector('[data-testid=cmp-menu]'); const disabledSame = await p.locator(`[data-testid=cmp-opt-${a}]`).isDisabled(); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
 check(disabledSame, 'after-version not disabled in before picker');
 check((await p.locator('.cmpbox img').count()) === 2, 'compare images missing');
 await shot(p, '09-compare');

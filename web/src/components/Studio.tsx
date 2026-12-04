@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, looksFor, slotChanges, type StudioData } from '../data';
+import { choiceThumb, fullLine, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
 import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
@@ -300,22 +300,77 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     shotOf(assets, data, of(sel.a), drawn).then((a) => live && setSrc((s) => ({ ...s, a })));
     return () => { live = false; };
   }, [sel.a, sel.b]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pick = (k: 'a' | 'b', other: 'a' | 'b') => (
-    <select value={sel[k]} onChange={(e) => setSel({ ...sel, [k]: e.target.value })} aria-label={k === 'b' ? 'Before version' : 'After version'} data-testid={`cmp-${k}`}>
-      {opts.map((o) => <option key={o.v} value={o.v} disabled={sel[other] === o.v}>{o.n}</option>)}
-    </select>
+  // our own version menu (a short bottom sheet on phones): thumbnail, V-number, what changed; newest on top
+  const [menu, setMenu] = useState<null | { k: 'a' | 'b'; x: number; y: number }>(null);
+  const [focus, setFocus] = useState(0);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const root = useRef<HTMLDivElement>(null);
+  const own = (oid: string) => data.typeOf(assets.room.id, oid)?.id;
+  const catOf = (oid: string) => { const c = data.categoryOf(assets.room.id, oid); return c && ['floor', 'wall', 'ceiling'].includes(c.id) ? c.name : nameOf(data, assets, oid, drawn?.find((d) => d.id === oid)?.label); };
+  const what = (v: string) => {
+    if (v === 'now') return 'Not saved yet';
+    const i = +v; if (!i) return 'Original';
+    const lab = versions[i].label; if (lab && lab !== 'Saved') return lab;
+    const a = versions[i - 1].choices, b = versions[i].choices;
+    const diff = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    if (!diff.length) return 'Saved';
+    const d = diff[0], t = `${catOf(d)} · ${b[d] ? shortChoice(b[d], data, own(d)) : 'Original'}`;
+    return diff.length > 1 ? `${t} +${diff.length - 1}` : t;
+  };
+  const rows = [...opts].reverse();
+  const openMenu = (k: 'a' | 'b', el: HTMLElement) => {
+    const r0 = root.current!.getBoundingClientRect(), r1 = el.getBoundingClientRect();
+    setMenu({ k, x: r1.left + r1.width / 2 - r0.left, y: r1.bottom - r0.top + 6 });
+    setFocus(Math.max(0, rows.findIndex((o) => o.v === sel[k])));
+    rows.forEach((o) => { if (!thumbs[o.v]) shotOf(assets, data, of(o.v), drawn).then((u) => setThumbs((t) => ({ ...t, [o.v]: u }))); });
+  };
+  const choose = (v: string) => { if (!menu || sel[menu.k === 'a' ? 'b' : 'a'] === v) return; setSel({ ...sel, [menu.k]: v }); setMenu(null); };
+  useEffect(() => {
+    if (!menu) return;
+    const other = sel[menu.k === 'a' ? 'b' : 'a'];
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); setMenu(null); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setFocus((f) => { let n = f; for (let k = 0; k < rows.length; k++) { n = (n + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; if (rows[n].v !== other) break; } return n; });
+      } else if (e.key === 'Enter') { e.preventDefault(); choose(rows[focus].v); }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (k: 'a' | 'b') => (
+    <button className="vpill" onClick={(e) => (menu?.k === k ? setMenu(null) : openMenu(k, e.currentTarget))} aria-haspopup="listbox" aria-expanded={menu?.k === k}
+      aria-label={`${k === 'b' ? 'Before' : 'After'} version: ${opts.find((o) => o.v === sel[k])?.n}`} data-value={sel[k]} data-testid={`cmp-${k}`}>
+      {opts.find((o) => o.v === sel[k])?.n}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
   );
   return (
-    <div className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
+    <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
       <div className="top"><span style={{ width: 38 }} /><span className="title" style={{ color: '#fff' }}><span>Compare</span></span>
         <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-close"><Ic n="x" /></button></div>
       <div className="cmpbox" style={{ ['--x' as string]: `${x}%` }}>
         {src.b && <img src={src.b} alt="Before" />}{src.a && <img className="aft" src={src.a} alt="After" />}
         <span className="ln" /><span className="hd"><Ic n="lr" s={16} /></span>
         <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label="Slide to compare" />
-        <span className="vsel b"><small>Before</small>{pick('b', 'a')}</span><span className="vsel a"><small>After</small>{pick('a', 'b')}</span>
+        <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span>
       </div>
       <p className="cmpnote">Drag left and right to compare · a version can’t be on both sides</p>
+      {menu && (
+        <div className="vmwrap" onPointerDown={(e) => { if (e.target === e.currentTarget) setMenu(null); }} data-testid="cmp-menu-wrap">
+          <div className="vmenu" role="listbox" aria-label={menu.k === 'b' ? 'Before version' : 'After version'} style={{ ['--mx' as string]: `${menu.x}px`, ['--my' as string]: `${menu.y}px` }} data-testid="cmp-menu">
+            {rows.map((o, i) => {
+              const other = sel[menu.k === 'a' ? 'b' : 'a'] === o.v, on = sel[menu.k] === o.v;
+              return (
+                <button key={o.v} role="option" aria-selected={on} aria-disabled={other} disabled={other} className={`vrow${on ? ' on' : ''}${i === focus ? ' kb' : ''}`} onClick={() => choose(o.v)} onPointerEnter={() => !other && setFocus(i)} data-testid={`cmp-opt-${o.v}`}>
+                  {thumbs[o.v] ? <img src={thumbs[o.v]} alt="" /> : <span className="vth" />}
+                  <span className="vt"><b>{o.n}</b><span>{what(o.v)}</span></span>
+                  {other ? <em>{menu.k === 'b' ? 'On After' : 'On Before'}</em> : on ? <svg className="ck" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
