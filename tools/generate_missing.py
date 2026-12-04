@@ -257,9 +257,11 @@ def make(it, fix='', steps=STEPS, dest=None):
         except cf_flux.CFError as e:
             spend(cost if e.status == 200 else 0)
             if '4006' in e.text or 'allocation' in e.text.lower() or e.status == 429 and 'daily' in e.text.lower():
-                u, day = usage(); u[day] = DAILY_CAP; USAGE.write_text(json.dumps(u, indent=1))   # Cloudflare says today's free use is gone
-                wait_for_allowance(cost)
-                continue
+                # Cloudflare says the free allowance is used up. Its reset is not exactly 00:00 UTC
+                # (seen still blocked after midnight), so check again every 30 minutes. Never paid.
+                print('Cloudflare free allowance used up; checking again in 30 min', flush=True)
+                time.sleep(1800)
+                return make(it, fix, steps, dest)
             if e.status in (429, 500, 502, 503, 504) and attempt < 3:
                 time.sleep(20 * (attempt + 1)); continue
             raise
