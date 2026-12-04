@@ -1,0 +1,23 @@
+FILE                                            RESULT                          TARGET / REASON
+Electric/AC/Cassette/_variant.jpg               match                           Electric › AC › Cassette (variant image)
+Electric/AC/Ducted/_variant.jpg                 match                           Electric › AC › Ducted (variant image)
+Electric/AC/_type.jpg                           match                           Electric › AC (type image)
+Electric/Ceiling-fan/3-blade/_variant.jpg       match                           Electric › Ceiling fan › 3 blade (variant image)
+Electric/Ceiling-fan/4-blade/_variant.jpg       match                           Electric › Ceiling fan › 4 blade (variant image)
+Electric/Ceiling-fan/BLDC/_variant.jpg          match                           Electric › Ceiling fan › BLDC (variant image)
+Electric/Ceiling-fan/With-light/_variant.jpg    match                           Electric › Ceiling fan › With light (variant image)
+Electric/Ceiling-fan/_type.jpg                  match                           Electric › Ceiling fan (type image)
+Electric/Chandelier/Classic/_variant.jpg        match                           Electric › Chandelier › Classic (variant image)
+Electric/Chandelier/Crystal/_variant.jpg        match                           Electric › Chandelier › Crystal (variant image)
+Electric/Chandelier/Globe-cluster/_variant.jpg  match                           Electric › Chandelier › Globe cluster (variant image)
+Electric/Chandelier/Linear/_variant.jpg         match                           Electric › Chandelier › Linear (variant image)
+Electric/Chandelier/Modern/_variant.jpg         match                           Electric › Chandelier › Modern (variant image)
+Electric/Chandelier/Tiered/_variant.jpg         match                           Electric › Chandelier › Tiered (variant image)
+Electric/Chandelier/_type.jpg                   match                           Electric › Chandelier (type image)
+Electric/Pendant/Cluster/_variant.jpg           match                           Electric › Pendant › Cluster (variant image)
+Electric/Pendant/Dome/_variant.jpg              match                           Electric › Pendant › Dome (variant image)
+Electric/Pendant/Single/_variant.jpg            match                           Electric › Pendant › Single (variant image)
+Electric/Pendant/_type.jpg                      match                           Electric › Pendant (type image)
+
+19 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
