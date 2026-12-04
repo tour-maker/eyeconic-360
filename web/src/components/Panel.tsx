@@ -3,13 +3,13 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, type StudioData } from '../data';
+import { choiceThumb, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
-import { ChoicePic, nameOf } from './Studio';
+import { nameOf } from './Studio';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -53,7 +53,16 @@ export function Panel({ assets, data }: Props) {
   return null;
 }
 
-/** A category with more than one object: which one? */
+/** Crop of the photo around an object as it looks now (the drawn composite), or the original photo. */
+function cropOf(assets: RoomAssets, o: RoomObject): string {
+  const src = (document.querySelector('[data-testid=composite]') as HTMLCanvasElement | null) ?? assets.base;
+  const [x, y, w, h] = o.bbox, [RW, RH] = assets.room.size;
+  const cw = Math.min(RW, RH, Math.max(w, h) * 1.15), sx = Math.min(RW - cw, Math.max(0, x + w / 2 - cw / 2)), sy = Math.min(RH - cw, Math.max(0, y + h / 2 - cw / 2));
+  const c = document.createElement('canvas'); c.width = c.height = 360;
+  try { c.getContext('2d')!.drawImage(src, sx, sy, cw, cw, 0, 0, 360, 360); return c.toDataURL('image/jpeg', 0.82); } catch { return ''; }
+}
+
+/** A category with more than one object: the editor window with one tile per object; a tile opens its editor. */
 function Chooser({ assets, data, catId }: Props & { catId: string }) {
   const room = assets.room;
   const choices = useStore((s) => s.choices[room.id]) ?? {};
@@ -61,24 +70,28 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
   const [out, setOut] = useState(false);
   const cat = data.dataset.categories.find((c) => c.id === catId);
   const objects = data.objectsOf(room).filter((o) => data.categoryOf(room.id, o.id)?.id === catId);
+  const [pics, setPics] = useState<Record<string, string>>({});
+  useEffect(() => { setPics(Object.fromEntries(objects.map((o) => [o.id, cropOf(assets, o)]))); }, [assets, catId, JSON.stringify(choices)]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { setOut(true); window.setTimeout(() => s().select(null), 230); };
+  const head = objects[0] && pics[objects[0].id];
   return (
-    <div className={`layer${out ? ' out' : ''}`}>
-      <div className="dim" onClick={close} />
-      <div className="sheet" role="dialog" aria-label={cat?.name} data-testid="panel" data-state="chooser">
-        <div className="sh"><b>{cat?.name ?? 'Choose'}</b><button className="x" onClick={close} aria-label="Close"><Ic n="x" s={16} /></button></div>
-        <div className="list">
-          {objects.map((o) => {
-            const own = data.typeOf(room.id, o.id)?.id;
-            return (
-              <div className="lr" key={o.id}>
-                <ChoicePic c={choices[o.id] ?? (own ? { type: own } : undefined)} data={data} own={own} />
-                <div className="t"><b>{o.label}</b>{choices[o.id] ? fullLine(choices[o.id], data, own) : 'Original'}</div>
-                <button className="ib" onClick={() => s().select(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`}><Ic n="pen" s={16} /></button>
-              </div>
-            );
-          })}
-        </div>
+    <div className={`editor${out ? ' out' : ''}`} role="dialog" aria-label={cat?.name} data-testid="panel" data-state="chooser">
+      <div className="top">
+        <button className="ib" onClick={close} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
+        <span className="title">{head && <img src={head} alt="" />}<span>{cat?.name ?? 'Choose'}</span></span>
+        <span style={{ width: 38 }} />
+      </div>
+      <p className="lbl pad" style={{ padding: '0 12px' }}>Choose what to change</p>
+      <div className="grid" data-step="object">
+        {objects.map((o) => {
+          const own = data.typeOf(room.id, o.id)?.id;
+          return (
+            <button key={o.id} className="tile" onClick={() => s().select(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`}>
+              {pics[o.id] ? <img src={pics[o.id]} alt="" /> : <img alt="" />}
+              <span className="nm">{o.label}<em>{choices[o.id] ? shortChoice(choices[o.id], data, own) : 'Original'}</em></span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -167,7 +180,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
     else { next = { ...sel }; if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]]; }
     setSel(next);
   };
-  const close = (then?: () => void) => { setOut(true); window.setTimeout(() => { s().select(null); then?.(); }, 230); };
+  const close = (then?: () => void) => { setOut(true); window.setTimeout(() => { if (s().chooser) useStore.setState({ selectedId: null }); else s().select(null); then?.(); }, 230); };
   const label = nameOf(data, assets, id, areaLabel);
   const save = () => {
     const c: Choice = { ...sel };

@@ -33,14 +33,14 @@ const roomCache = new Map<string, Promise<RoomAssets>>();
 const roomJsonCache = new Map<string, Promise<Room>>();
 
 /** A visitor's own photo or brochure page, kept only in this browser tab. */
-export function setCustomAssets(a: RoomAssets | null) {
-  const old = roomCache.get('custom');
-  roomCache.delete('custom');
-  roomJsonCache.delete('custom');
+export function setCustomAssets(a: RoomAssets | null, id = 'custom') {
+  const old = roomCache.get(id);
+  roomCache.delete(id);
+  roomJsonCache.delete(id);
   old?.then((o) => o !== a && URL.revokeObjectURL(o.photo.src)).catch(() => {});
   if (!a) return;
-  roomCache.set('custom', Promise.resolve(a));
-  roomJsonCache.set('custom', Promise.resolve(a.room));
+  roomCache.set(id, Promise.resolve(a));
+  roomJsonCache.set(id, Promise.resolve(a.room));
 }
 
 /** Just the room description (small), used for design links without loading photos. */

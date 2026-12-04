@@ -5,7 +5,7 @@ import { layerSpecs, maskForDrawn } from '../layers';
 export { layerSpecs, maskForDrawn };
 import { composite, pixelAudit } from '../render/compositor';
 import type { StudioData } from '../data';
-import { useStore, type Stroke } from '../store';
+import { isCustom, useStore, type Stroke } from '../store';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -46,7 +46,7 @@ export function Stage({ assets, data }: Props) {
       // the photo fills its box (object-fit: cover, as in the prototype); a custom photo being drawn on shows whole
       // tablets and computers show the whole photo; phones fill the box
       const big = matchMedia('(min-width: 760px) and (min-height: 561px)').matches;
-      const scale = useStore.getState().roomId === 'custom' || big ? contain : Math.max(r.width / W, r.height / H);
+      const scale = isCustom(useStore.getState().roomId) || big ? contain : Math.max(r.width / W, r.height / H);
       const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
       setFit({ scale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h });
     };
@@ -325,7 +325,7 @@ export function Stage({ assets, data }: Props) {
           </button>
         </div>
       )}
-      {!drawMode && !compare && room.id === 'custom' && !drawn.length && (
+      {!drawMode && !compare && isCustom(room.id) && !drawn.length && (
         <div className="draw-hint" data-testid="draw-hint">
           <span>Draw around anything to change it</span>
           <button className="pill primary" onClick={() => setDrawMode(true)} data-testid="start-drawing">Start drawing</button>

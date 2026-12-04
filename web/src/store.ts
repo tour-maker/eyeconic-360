@@ -25,6 +25,9 @@ interface Step { roomId: string; items: { objectId: string; before: Choice | und
 export interface LastChange { roomId: string; objectId: string; ids: string[]; at: number; kind: 'set' | 'undo'; text?: string }
 
 /** details -> how to start -> choose a room -> design (take home is a sheet over it) */
+/** The visitor's own photos: room ids custom, custom-2, custom-3 … */
+export const isCustom = (id: string | null | undefined) => !!id && (id === 'custom' || id.startsWith('custom-'));
+
 export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room';
 /** A saved version of a room's design (V1 original, V2 the theme, then the visitor's saves). */
 export interface Version { label: string; choices: Record<string, Choice> }
@@ -102,6 +105,10 @@ interface State {
   setDrawTool(t: DrawTool): void;
   /** open the visitor's own image (already registered in the loader as room "custom") */
   openCustom(name: string): void;
+  /** open several of the visitor's own photos (ids custom, custom-2, …), the first one on screen */
+  openCustoms(list: { id: string; name: string; thumb?: string }[]): void;
+  /** small pictures of the visitor's own photos (kept in this tab only) */
+  customThumbs: Record<string, string>;
   setTakeHome(on: boolean): void;
   notify(msg: string, undo?: boolean): void;
   /** replace the room's choices with a version's, as one undo step */
@@ -121,6 +128,7 @@ export const useStore = create<State>((set, get) => ({
   selectedId: null,
   category: null,
   chooser: null,
+  customThumbs: {},
   steps: {},
   requests: {},
   lastChange: null,
@@ -153,9 +161,9 @@ export const useStore = create<State>((set, get) => ({
   init: (data, rooms, roomId, choices) =>
     set((s) => ({
       data,
-      rooms: [...rooms, ...s.rooms.filter((r) => r.id === 'custom')],
+      rooms: [...rooms, ...s.rooms.filter((r) => isCustom(r.id))],
       roomId: roomId ?? (s.screen === 'room' && s.roomId ? s.roomId : rooms[0]?.id ?? ''),
-      choices: { ...choices, ...(s.choices.custom ? { custom: s.choices.custom } : {}) },
+      choices: { ...choices, ...Object.fromEntries(Object.entries(s.choices).filter(([k]) => isCustom(k))) },
       ready: true,
       screen: roomId || s.screen === 'room' ? 'room' : s.screen,
     })),
@@ -227,23 +235,31 @@ export const useStore = create<State>((set, get) => ({
     set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false });
   },
   setDrawTool: (drawTool) => set({ drawTool }),
-  openCustom: (name) =>
-    set((s) => ({
-      rooms: [...s.rooms.filter((r) => r.id !== 'custom'), { id: 'custom', name }],
-      roomId: 'custom',
-      screen: 'room',
-      selectedId: null,
-      category: null,
-      compare: false,
-      drawMode: false,
-      choices: { ...s.choices, custom: {} },
-      drawn: { ...s.drawn, custom: [] },
-      undo: s.undo.filter((u) => u.roomId !== 'custom'),
-      redo: [],
-      versions: { ...s.versions, custom: [{ label: 'Original', choices: {} }] },
-      verCur: { ...s.verCur, custom: 0 },
-      pendingLook: false,
-    })),
+  openCustom: (name) => get().openCustoms([{ id: 'custom', name }]),
+  openCustoms: (list) =>
+    set((s) => {
+      const strip = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => !isCustom(k)));
+      const each = <T,>(v: () => T) => Object.fromEntries(list.map((r) => [r.id, v()]));
+      return {
+        rooms: [...s.rooms.filter((r) => !isCustom(r.id)), ...list.map(({ id, name }) => ({ id, name }))],
+        customThumbs: Object.fromEntries(list.map((r) => [r.id, r.thumb ?? ''])),
+        roomId: list[0].id,
+        screen: 'room',
+        selectedId: null,
+        chooser: null,
+        category: null,
+        compare: false,
+        drawMode: false,
+        choices: { ...strip(s.choices), ...each(() => ({})) },
+        drawn: { ...strip(s.drawn), ...each(() => []) },
+        undo: s.undo.filter((u) => !isCustom(u.roomId)),
+        redo: [],
+        versions: { ...strip(s.versions), ...each(() => [{ label: 'Original', choices: {} }]) },
+        verCur: { ...strip(s.verCur), ...each(() => 0) },
+        requests: strip(s.requests),
+        pendingLook: false,
+      };
+    }),
   setCompare: (on) => set({ compare: on, drawMode: false }),
   setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
   setTakeHome: (on) => set({ takeHome: on }),
@@ -267,7 +283,8 @@ export const useStore = create<State>((set, get) => ({
     saveLead(null);
     set((s) => ({
       lead: null,
-      rooms: s.rooms.filter((r) => r.id !== 'custom'),
+      rooms: s.rooms.filter((r) => !isCustom(r.id)),
+      customThumbs: {},
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
       category: null,

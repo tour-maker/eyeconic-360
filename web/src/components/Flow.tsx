@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { DATA, loadRoomJson } from '../loader';
 import { choiceOf, choiceThumb, looksFor } from '../data';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
-import { useStore } from '../store';
+import { isCustom, useStore } from '../store';
 import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
@@ -106,7 +106,7 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
   const roomId = useStore((s) => s.roomId);
   const data = useStore((s) => s.data);
-  const kinds = data?.dataset.roomKinds ?? rooms.filter((r) => r.id !== 'custom').map((r) => ({ id: r.id, name: r.name, room: r.id as string | null, categories: [] }));
+  const kinds = data?.dataset.roomKinds ?? rooms.filter((r) => !isCustom(r.id)).map((r) => ({ id: r.id, name: r.name, room: r.id as string | null, categories: [] }));
   const pick = (id: string) => useStore.setState({ roomId: id, screen: 'setup', selectedId: null, chooser: null, category: null });
   return (
     <>
@@ -134,7 +134,7 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const s = useStore();
   const data = s.data;
   const [room, setRoom] = useState<Room | null>(null);
-  useEffect(() => { let live = true; if (s.roomId && s.roomId !== 'custom') loadRoomJson(s.roomId).then((r) => live && setRoom(r)).catch(() => {}); return () => { live = false; }; }, [s.roomId]);
+  useEffect(() => { let live = true; if (s.roomId && !isCustom(s.roomId)) loadRoomJson(s.roomId).then((r) => live && setRoom(r)).catch(() => {}); return () => { live = false; }; }, [s.roomId]);
   const looks: Look[] = data && room ? looksFor(data, room) : [];
   const look = looks.find((l) => l.id === s.look) ?? looks[0];
   const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');

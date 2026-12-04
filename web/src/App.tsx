@@ -120,7 +120,7 @@ export function App() {
             stage={<Suspense fallback={<Loading retry={retry} />}><Stage assets={assets} data={data} /></Suspense>}
             editor={<Suspense fallback={null}><Panel assets={assets} data={data} /></Suspense>} />
         ) : (
-          <><RoomTop title={roomId === 'custom' ? 'Your photo' : roomName} /><div className="photo" data-testid="stage-loading"><Loading retry={retry} /></div></>
+          <><RoomTop title={roomName} /><div className="photo" data-testid="stage-loading"><Loading retry={retry} /></div></>
         )}
       </Suspense>
     </Shell>

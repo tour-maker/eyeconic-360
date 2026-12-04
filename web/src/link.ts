@@ -47,15 +47,17 @@ function decodeValue(room: Room, objectId: string, value: string, data: StudioDa
   return isEmpty(choice) ? null : choice;
 }
 
+const isCustom = (id: string) => id === 'custom' || id.startsWith('custom-');
+
 export async function encodeDesign(
   currentRoomId: string,
   choices: Record<string, Record<string, Choice>>,
   data: StudioData,
 ): Promise<string> {
   // a visitor's own photo stays on their device, so it is never part of a link
-  if (currentRoomId === 'custom') return '/';
+  if (isCustom(currentRoomId)) return '/';
   const parts: string[] = [];
-  const roomIds = [currentRoomId, ...Object.keys(choices).filter((r) => r !== currentRoomId && r !== 'custom')];
+  const roomIds = [currentRoomId, ...Object.keys(choices).filter((r) => r !== currentRoomId && !isCustom(r))];
   for (const roomId of roomIds) {
     const entries = Object.entries(choices[roomId] ?? {});
     if (!entries.length) continue;

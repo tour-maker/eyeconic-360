@@ -17,9 +17,44 @@ export function CustomCard() {
   const [error, setError] = useState<string | null>(null);
   const [pdf, setPdf] = useState<PdfDoc | null>(null);
 
+  const [named, setNamed] = useState<HTMLCanvasElement[] | null>(null);
   const open = async (canvas: HTMLCanvasElement, name: string) => {
     setCustomAssets(await makeCustomAssets(canvas, name));
     openCustom(name);
+  };
+  /** every photo becomes its own room: custom, custom-2, … with the visitor's names */
+  const openAll = async (canvases: HTMLCanvasElement[], names: string[]) => {
+    setBusy('Opening your photos');
+    try {
+      const list = [];
+      for (let i = 0; i < canvases.length; i++) {
+        const id = i ? `custom-${i + 1}` : 'custom';
+        const t = document.createElement('canvas'), k = 120 / Math.max(canvases[i].width, canvases[i].height);
+        t.width = Math.round(canvases[i].width * k); t.height = Math.round(canvases[i].height * k);
+        t.getContext('2d')!.drawImage(canvases[i], 0, 0, t.width, t.height);
+        setCustomAssets(await makeCustomAssets(canvases[i], names[i], id), id);
+        list.push({ id, name: names[i], thumb: t.toDataURL('image/jpeg', 0.8) });
+      }
+      setNamed(null);
+      useStore.getState().openCustoms(list);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  };
+
+  const onPhotos = async (files: File[]) => {
+    if (!files.length) return;
+    setError(null);
+    for (const f of files) { const problem = checkFile(f, 'photo'); if (problem) return setError(problem); }
+    setBusy(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
+    try {
+      const list: HTMLCanvasElement[] = [];
+      for (const f of files.slice(0, 8)) list.push(await photoToCanvas(f));
+      setNamed(list);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+      if (photoRef.current) photoRef.current.value = '';
+    }
   };
 
   const onFile = async (kind: Kind, file: File | undefined) => {
@@ -44,14 +79,55 @@ export function CustomCard() {
     <>
       <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
         <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
-        <div className="tx"><b>Upload your photo</b><p className="sub">{busy ?? 'Your file stays on this device'}</p></div>
+        <div className="tx"><b>Upload your photos</b><p className="sub">{busy ?? 'Your file stays on this device'}</p></div>
       </button>
       {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
-      <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => onFile('photo', e.target.files?.[0])} data-testid="file-photo" />
+      <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />
       {/* brochures: not offered on the start screen any more (kept for links and tests) */}
       <input ref={pdfRef} type="file" hidden accept="application/pdf,.pdf" onChange={(e) => onFile('pdf', e.target.files?.[0])} data-testid="file-pdf" />
+      {named && createPortal(<NameRooms photos={named} busy={!!busy} onClose={() => setNamed(null)} onUse={(names) => openAll(named, names)} />, document.getElementById('app') ?? document.body)}
       {pdf && createPortal(<PdfPicker doc={pdf} onClose={() => setPdf(null)} onUse={async (c) => { setPdf(null); await open(c, 'Your brochure'); }} />, document.body)}
     </>
+  );
+}
+
+const QUICK = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Hall'];
+
+/** Same name twice gets a number: Bedroom, Bedroom 2. */
+export function uniqueNames(names: string[]) {
+  const seen: Record<string, number> = {};
+  return names.map((n, i) => {
+    const base = n.trim() || `Room ${i + 1}`, k = base.toLowerCase();
+    seen[k] = (seen[k] ?? 0) + 1;
+    return seen[k] > 1 ? `${base} ${seen[k]}` : base;
+  });
+}
+
+/** After upload: one row per photo with quick names and a free text name. */
+function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement[]; busy: boolean; onClose(): void; onUse(names: string[]): void }) {
+  const [srcs] = useState(() => photos.map((c) => { const t = document.createElement('canvas'), k = 200 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d')!.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.8); }));
+  const [names, setNames] = useState(() => photos.map((_, i) => `Room ${i + 1}`));
+  const set = (i: number, v: string) => setNames((n) => n.map((x, j) => (j === i ? v : x)));
+  return (
+    <div className="layer">
+      <div className="dim" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-label="Name your rooms" data-testid="name-rooms" style={{ maxHeight: '92%', display: 'flex', flexDirection: 'column' }}>
+        <div className="sh"><b>Name your {photos.length > 1 ? 'rooms' : 'room'}</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
+        <div className="names">
+          {photos.map((_, i) => (
+            <div className="nr" key={i}>
+              <img src={srcs[i]} alt="" />
+              <div className="nf">
+                <div className="chips">{QUICK.map((q) => <button key={q} className={names[i] === q ? 'on' : ''} onClick={() => set(i, q)} data-testid={`name-${i}-${q.toLowerCase().replace(/ /g, '-')}`}>{q}</button>)}</div>
+                <input value={names[i]} maxLength={40} onChange={(e) => set(i, e.target.value)} aria-label={`Name of photo ${i + 1}`} placeholder="e.g. Guest bedroom" data-testid={`name-${i}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="note" style={{ margin: '0 0 10px' }}>Your photos stay on this device.</p>
+        <button className="btn pri" disabled={busy} onClick={() => onUse(uniqueNames(names))} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
+      </div>
+    </div>
   );
 }
 

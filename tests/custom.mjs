@@ -80,6 +80,7 @@ for (const [name, opts] of [
 
   // ---- phone photo ----
   await p.setInputFiles('[data-testid=file-photo]', FIX + 'phone-photo.jpg');
+  await p.waitForSelector('[data-testid=names-continue]'); await p.click('[data-testid=names-continue]');
   await p.waitForSelector('[data-testid=tool-draw]');
   await p.waitForFunction(() => window.__agneya?.audit); await settle(p, 500);
   const size = await p.evaluate(() => window.__agneya.store.getState().roomId);

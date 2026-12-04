@@ -97,7 +97,7 @@ export function cropCanvas(src: HTMLCanvasElement, crop: { x: number; y: number;
 }
 
 /** Build the same room data the studio uses for its own rooms, from a canvas, with no ready objects. */
-export async function makeCustomAssets(canvas: HTMLCanvasElement, name: string): Promise<RoomAssets> {
+export async function makeCustomAssets(canvas: HTMLCanvasElement, name: string, id = CUSTOM_ID): Promise<RoomAssets> {
   const w = canvas.width, h = canvas.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const photoPixels = ctx.getImageData(0, 0, w, h);
@@ -110,6 +110,6 @@ export async function makeCustomAssets(canvas: HTMLCanvasElement, name: string):
   const photo = new Image();
   photo.src = URL.createObjectURL(blob);
   await photo.decode();
-  const room: Room = { id: CUSTOM_ID, name, photo: photo.src, size: [w, h], objects: [] };
+  const room: Room = { id, name, photo: photo.src, size: [w, h], objects: [] };
   return { room, photo, photoPixels, base, masks: new Map(), patches: new Map() };
 }

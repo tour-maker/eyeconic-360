@@ -9,7 +9,7 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
-import { useStore, type Version } from '../store';
+import { isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
@@ -38,14 +38,14 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'leave' | 'compare' | 'exit' | { switchTo: number };
+type Ov = null | 'prompt' | 'all' | 'leave' | 'compare' | 'exit' | 'rooms' | { switchTo: number };
 
 /** Header while the room is still loading. */
 export function RoomTop({ title, img }: { title: string; img?: string }) {
   const s = useStore();
   return (
     <div className="top">
-      <button className="ib" onClick={() => s.go(s.lead ? (s.roomId === 'custom' ? 'how' : 'setup') : 'details')} aria-label="Back" data-testid="back"><Ic n="back" /></button>
+      <button className="ib" onClick={() => s.go(s.lead ? (isCustom(s.roomId) ? 'how' : 'setup') : 'details')} aria-label="Back" data-testid="back"><Ic n="back" /></button>
       <span className="title">{img && <img src={img} alt="" />}<span>{title}</span></span>
       <span style={{ width: 38 }} />
     </div>
@@ -65,8 +65,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const [ov, setOv] = useState<Ov>(null);
   const { out, close } = useCloser();
   const [draft, setDraft] = useState('');
-  const custom = roomId === 'custom';
+  const custom = isCustom(roomId);
   const editing = !!(s.selectedId || s.chooser);
+  const myRooms = s.rooms.filter((r) => isCustom(r.id));
 
   // first visit (a design link, or after a reload): V1 is the original photo
   useEffect(() => {
@@ -116,6 +117,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   };
   const edit = (oid: string) => { setOv(null); s.select(oid); };
 
+  // AI preview of the room with the chosen designs: no AI service is connected for visitors yet (and none offline)
+  const preview = () => s.notify('AI preview is coming soon');
+
   const compare = () => {
     if (versions.length < 2 && !dirty) { setOv(null); s.notify('Make a change first, then compare.'); return; }
     setOv('compare');
@@ -125,7 +129,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     <>
       <div className="top">
         <button className="ib" onClick={() => (dirty ? setOv('leave') : leaveTo())} aria-label="Back" data-testid="back"><Ic n="back" /></button>
-        <span className="title"><img src={custom ? assets.photo.src : `${DATA}/rooms/${roomId}/thumb.webp`} alt="" /><span>{custom ? 'Your photo' : roomLabel(kind?.id ?? '', rooms.find((r) => r.id === roomId)?.name ?? room.name)}</span></span>
+        {(() => {
+          const title = <><img src={custom ? assets.photo.src : `${DATA}/rooms/${roomId}/thumb.webp`} alt="" /><span>{custom ? (rooms.find((r) => r.id === roomId)?.name ?? 'Your photo') : roomLabel(kind?.id ?? '', rooms.find((r) => r.id === roomId)?.name ?? room.name)}</span></>;
+          return custom && myRooms.length > 1
+            ? <button className="title sw" onClick={() => setOv('rooms')} aria-label="Switch room" data-testid="room-switch">{title}<Ic n="M7 10l5 5 5-5" s={14} /></button>
+            : <span className="title">{title}</span>;
+        })()}
         <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button>
       </div>
       <div className="vers" data-testid="versions">
@@ -139,12 +148,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {stage}
         <div className="ov">
           {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
-          <button onClick={compare} data-testid="tool-compare"><Ic n="cmp" s={15} />Compare</button>
-          <button onClick={() => { setDraft(''); setOv('prompt'); }} data-testid="prompt-open"><Ic n="pen" s={15} />Edit</button>
+          <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>
+          <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>Your designs<span data-testid="strip-count">{n}</span></b>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</div>
+        <div className="eh"><b>Your designs<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />Preview</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot or a category below'}</span>}
           {changed.map((oid) => (
@@ -209,6 +218,19 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
         <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
         <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved to your design'); }} data-testid="prompt-generate">Save request</button>
+      </div>,
+    );
+    if (ov === 'rooms') return wrap(
+      <div className="sheet" role="dialog" aria-label="Your rooms" data-testid="rooms-sheet">
+        <div className="sh"><b>Your rooms</b>{X}</div>
+        <div className="list">
+          {myRooms.map((r) => (
+            <button className="lr" key={r.id} onClick={() => { setOv(null); if (r.id !== roomId) s.setRoom(r.id); }} data-testid={`room-${r.id}`} style={{ width: '100%', textAlign: 'left' }}>
+              {s.customThumbs[r.id] ? <img src={s.customThumbs[r.id]} alt="" style={{ width: 46, height: 46, borderRadius: 10, objectFit: 'cover' }} /> : <span className="hexpic" />}
+              <div className="t"><b>{r.name}</b>{r.id === roomId ? 'On screen' : `${Object.keys(s.choices[r.id] ?? {}).length} changes`}</div>
+            </button>
+          ))}
+        </div>
       </div>,
     );
     if (ov === 'all') return wrap(
@@ -376,7 +398,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
         <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
       </div>
-      {assets.room.id === 'custom' && <p className="note">Your photo stays on this device: the link opens the studio.</p>}
+      {isCustom(assets.room.id) && <p className="note">Your photo stays on this device: the link opens the studio.</p>}
     </div>
   );
 }
