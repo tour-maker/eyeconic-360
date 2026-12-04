@@ -25580,7 +25580,7 @@
               "id": "wall-hung",
               "name": "Wall hung",
               "spec": "Wall hung · concealed tank",
-              "preview": "",
+              "preview": "previews/wc/wall-hung.webp?v=6b124926",
               "palette": [
                 {
                   "id": "white",
@@ -25775,13 +25775,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "floor-mounted",
               "name": "Floor mounted",
               "spec": "Floor mounted · one piece",
-              "preview": "",
+              "preview": "previews/wc/floor-mounted.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -25967,13 +25968,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "smart",
               "name": "Smart",
               "spec": "Smart · bidet seat",
-              "preview": "",
+              "preview": "previews/wc/smart.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26159,10 +26161,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/wc.webp?v=6b124926",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wc, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -26184,7 +26187,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "wash-basin",
@@ -26194,7 +26198,7 @@
               "id": "counter-top",
               "name": "Counter top",
               "spec": "Counter top · vessel",
-              "preview": "",
+              "preview": "previews/wash-basin/counter-top.webp?v=6b124926",
               "palette": [
                 {
                   "id": "white",
@@ -26341,13 +26345,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "under-counter",
               "name": "Under counter",
               "spec": "Under counter · flush",
-              "preview": "",
+              "preview": "previews/wash-basin/under-counter.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26485,13 +26490,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "pedestal",
               "name": "Pedestal",
               "spec": "Pedestal · classic",
-              "preview": "",
+              "preview": "previews/wash-basin/pedestal.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26629,13 +26635,14 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "wall-hung",
               "name": "Wall hung",
               "spec": "Wall hung · compact",
-              "preview": "",
+              "preview": "previews/wash-basin/wall-hung.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26773,10 +26780,11 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/wash-basin.webp?v=6b124926",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wash basin, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -26798,7 +26806,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "shower",
@@ -26808,7 +26817,7 @@
               "id": "rain-shower",
               "name": "Rain shower",
               "spec": "Rain shower · 300 mm",
-              "preview": "",
+              "preview": "previews/shower/rain-shower.webp?v=6b124926",
               "palette": [
                 {
                   "id": "brass",
@@ -26895,13 +26904,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "hand-shower",
               "name": "Hand shower",
               "spec": "Hand shower · with rail",
-              "preview": "",
+              "preview": "previews/shower/hand-shower.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "metal"
@@ -26978,13 +26988,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "shower-panel",
               "name": "Shower panel",
               "spec": "Shower panel · multi-jet",
-              "preview": "",
+              "preview": "previews/shower/shower-panel.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "metal"
@@ -27061,13 +27072,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "glass-enclosure",
               "name": "Glass enclosure",
               "spec": "Glass enclosure · 8 mm",
-              "preview": "",
+              "preview": "previews/shower/glass-enclosure.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "metal"
@@ -27144,10 +27156,11 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/shower.webp?v=6b124926",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} shower, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -27169,7 +27182,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "bathroom-tiles",
@@ -27179,7 +27193,7 @@
               "id": "wall",
               "name": "Wall",
               "spec": "Wall · 300 × 600 mm",
-              "preview": "",
+              "preview": "previews/bathroom-tiles/wall.webp?v=6b124926",
               "palette": [
                 {
                   "id": "bathroom_tiles_white_subway",
@@ -27429,13 +27443,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "floor",
               "name": "Floor",
               "spec": "Floor · anti-skid",
-              "preview": "",
+              "preview": "previews/bathroom-tiles/floor.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "stone",
@@ -27663,13 +27678,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "feature",
               "name": "Feature",
               "spec": "Feature · decor tile",
-              "preview": "",
+              "preview": "previews/bathroom-tiles/feature.webp?v=6b124926",
               "palette": [],
               "libraries": [
                 "stone",
@@ -27897,10 +27913,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/bathroom-tiles.webp?v=6b124926",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} bathroom tiles, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -27922,7 +27939,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         }
       ],
       "archived": [

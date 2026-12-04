@@ -1,0 +1,22 @@
+FILE                                            RESULT                          TARGET / REASON
+Bathroom/Bathroom-tiles/Feature/_variant.jpg    match                           Bathroom › Bathroom tiles › Feature (variant image)
+Bathroom/Bathroom-tiles/Floor/_variant.jpg      match                           Bathroom › Bathroom tiles › Floor (variant image)
+Bathroom/Bathroom-tiles/Wall/_variant.jpg       match                           Bathroom › Bathroom tiles › Wall (variant image)
+Bathroom/Bathroom-tiles/_type.jpg               match                           Bathroom › Bathroom tiles (type image)
+Bathroom/Shower/Glass-enclosure/_variant.jpg    match                           Bathroom › Shower › Glass enclosure (variant image)
+Bathroom/Shower/Hand-shower/_variant.jpg        match                           Bathroom › Shower › Hand shower (variant image)
+Bathroom/Shower/Rain-shower/_variant.jpg        match                           Bathroom › Shower › Rain shower (variant image)
+Bathroom/Shower/Shower-panel/_variant.jpg       match                           Bathroom › Shower › Shower panel (variant image)
+Bathroom/Shower/_type.jpg                       match                           Bathroom › Shower (type image)
+Bathroom/WC/Floor-mounted/_variant.jpg          match                           Bathroom › WC › Floor mounted (variant image)
+Bathroom/WC/Smart/_variant.jpg                  match                           Bathroom › WC › Smart (variant image)
+Bathroom/WC/Wall-hung/_variant.jpg              match                           Bathroom › WC › Wall hung (variant image)
+Bathroom/WC/_type.jpg                           match                           Bathroom › WC (type image)
+Bathroom/Wash-basin/Counter-top/_variant.jpg    match                           Bathroom › Wash basin › Counter top (variant image)
+Bathroom/Wash-basin/Pedestal/_variant.jpg       match                           Bathroom › Wash basin › Pedestal (variant image)
+Bathroom/Wash-basin/Under-counter/_variant.jpg  match                           Bathroom › Wash basin › Under counter (variant image)
+Bathroom/Wash-basin/Wall-hung/_variant.jpg      match                           Bathroom › Wash basin › Wall hung (variant image)
+Bathroom/Wash-basin/_type.jpg                   match                           Bathroom › Wash basin (type image)
+
+18 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
