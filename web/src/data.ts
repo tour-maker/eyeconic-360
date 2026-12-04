@@ -1,5 +1,5 @@
 // Studio data: products (catalogue.json) + structure (dataset.json), with quick lookups.
-import type { Catalogue, Choice, Colour, DataCategory, DataType, Dataset, RoomObject, SurfaceFinish, Variant, VariantOption, Field, RoomKind, Room, OptionGroupId } from './types';
+import type { Catalogue, Choice, Colour, DataCategory, DataType, Dataset, RoomObject, SurfaceFinish, Variant, VariantOption, Field, RoomKind, Room, OptionGroupId, SlotChoice, Look } from './types';
 import { materialFor, swatchUrl } from './swatch';
 
 export interface StudioData {
@@ -19,6 +19,10 @@ export interface StudioData {
   kindOf(roomId: string): RoomKind | undefined;
   /** the room's objects whose category fits that kind of room */
   objectsOf(room: Room): RoomObject[];
+  /** where looks and suggestions land: floor / wall / ceiling for surfaces, else the object's own type */
+  slotOf(roomId: string, objectId: string): string | undefined;
+  /** "Floor", "Walls", "Sofa" */
+  slotName(slot: string): string;
 }
 
 export function typesOf(c: DataCategory): DataType[] {
@@ -68,6 +72,11 @@ export function buildData(catalogue: Catalogue, dataset: Dataset): StudioData {
       return [own, ...more.filter((t) => t.id !== own.id)];
     },
     kindOf,
+    slotOf: (roomId, objectId) => {
+      const s = surfaceCat(objectId);
+      return s && dataset.objectMap[roomId]?.[objectId] ? s : typeOf(roomId, objectId)?.id;
+    },
+    slotName: (slot) => ({ floor: 'Floor', wall: 'Walls', ceiling: 'Ceiling' } as Record<string, string>)[slot] ?? cat(slot)?.name ?? types.get(slot)?.name ?? slot,
     objectsOf: (room) => {
       const k = kindOf(room.id);
       return k ? room.objects.filter((o) => k.categories.includes(categoryOf(room.id, o.id)?.id ?? '')) : room.objects;
@@ -115,6 +124,8 @@ export const groupOptions = (t: DataType, v: Variant): VariantOption[] => (t.opt
 export const groupName = (d: Dataset, g: OptionGroupId | 'none') => (g === 'none' ? '' : d.optionGroups.find((x) => x.id === g)?.name ?? g);
 
 export const fieldsOf = (t: DataType, v: Variant): Field[] => [...t.fields, ...(v.extraFields ?? [])];
+/** Fields a visitor may see: marked "show to visitors", and never a price (prices are for the team only). */
+export const visitorFields = (t: DataType, v: Variant): Field[] => fieldsOf(t, v).filter((f) => f.show && f.kind !== 'price');
 /** "600 × 1200 mm", "₹85,000", "Yes" */
 export function fieldText(f: Field, value: unknown): string {
   if (value === undefined || value === null || value === '') return '';
@@ -176,4 +187,106 @@ export function typePreview(type: DataType, libraryOf: Map<string, string>, size
   const v = type.variants[0];
   if (!v) return { src: swatchUrl({ material: 'paint', hex: '#B8AE9F', seed: type.id, size }), placeholder: true };
   return variantPreview(type, v, libraryOf, undefined, size);
+}
+
+// ---------- looks, suggestions and the visitor's design list ----------
+
+/** The visitor-facing choice for an object from a slot choice (the type is left out when it is the object's own). */
+export function choiceOf(sc: SlotChoice, ownTypeId?: string): Choice {
+  const c: Choice = {};
+  if (sc.type && sc.type !== ownTypeId) c.type = sc.type;
+  if (sc.variant) c.variant = sc.variant;
+  if (sc.surface) c.surface = sc.surface;
+  if (sc.colour) c.colour = sc.colour;
+  return c;
+}
+/** Same type, variant, finish and colour (ready options and notes are not part of a slot choice). */
+export function sameChoice(a: Choice | undefined, b: Choice, ownTypeId?: string): boolean {
+  const ta = a?.type ?? ownTypeId, tb = b.type ?? ownTypeId;
+  return !!a && ta === tb && a.variant === b.variant && a.surface === b.surface && a.colour === b.colour && !a.product;
+}
+
+/** Objects of a room in a slot that may take this choice (its type must be one the object offers). */
+export function slotTargets(data: StudioData, room: Room, sc: SlotChoice): RoomObject[] {
+  return data.objectsOf(room).filter((o) => data.slotOf(room.id, o.id) === sc.slot && data.typesFor(room.id, o.id).some((t) => t.id === sc.type));
+}
+/** objectId -> choice for every object a look or suggestion changes. */
+export function slotChanges(data: StudioData, room: Room, items: SlotChoice[]): Record<string, Choice> {
+  const out: Record<string, Choice> = {};
+  for (const sc of items) for (const o of slotTargets(data, room, sc)) out[o.id] = choiceOf(sc, data.typeOf(room.id, o.id)?.id);
+  return out;
+}
+/** Is this look what the room shows now (every object it touches still has its choice)? */
+export function lookIsOn(data: StudioData, room: Room, look: Look, choices: Record<string, Choice>): boolean {
+  const ch = slotChanges(data, room, look.items);
+  const ids = Object.keys(ch);
+  return ids.length > 0 && ids.every((id) => sameChoice(choices[id], ch[id], data.typeOf(room.id, id)?.id));
+}
+/** Looks that change something in this room. */
+export const looksFor = (data: StudioData, room: Room): Look[] => (data.dataset.looks ?? []).filter((l) => Object.keys(slotChanges(data, room, l.items)).length > 0);
+
+/** Up to 2 "Goes well with" suggestions after a choice: the colour's own list, else the variant's. Only what the room has and does not show yet. */
+export function suggestionsFor(data: StudioData, room: Room, objectId: string, c: Choice | undefined, choices: Record<string, Choice>): SlotChoice[] {
+  if (!c || (!c.variant && !c.colour)) return [];
+  const t = data.types.get(c.type ?? data.typeOf(room.id, objectId)?.id ?? '');
+  if (!t) return [];
+  const v = t.variants.find((x) => x.id === c.variant);
+  const colour = c.colour ? optionsFor(t, c.variant).colours.find((k) => k.id === c.colour) : undefined;
+  const rules = colour?.goesWith?.length ? colour.goesWith : v?.goesWith ?? [];
+  const mine = data.slotOf(room.id, objectId);
+  return rules
+    .filter((r) => r.slot !== mine)
+    .filter((r) => {
+      const ch = slotChanges(data, room, [r]);
+      const ids = Object.keys(ch);
+      return ids.length > 0 && !ids.every((id) => sameChoice(choices[id], ch[id], data.typeOf(room.id, id)?.id));
+    })
+    .slice(0, 2);
+}
+
+/** "Italian marble · Statuario white": short, for the island and the design strip. */
+export function shortChoice(c: Choice | undefined, data: StudioData, ownTypeId?: string): string {
+  if (isEmpty(c)) return 'Original';
+  const x = c!;
+  if (x.product) return describe(x, data, ownTypeId);
+  const t = data.types.get(x.type ?? ownTypeId ?? '');
+  const v = t?.variants.find((y) => y.id === x.variant);
+  const parts: string[] = [];
+  if (v && t) parts.push(`${v.name} ${t.name.toLowerCase()}`.replace(/^(.)/, (m) => m.toUpperCase()));
+  else if (x.type && t) parts.push(t.name);
+  if (x.colour) parts.push(data.colours.get(x.colour)?.name ?? x.colour);
+  else if (x.surface && !parts.length) parts.push(data.surfaces.get(x.surface)?.name ?? x.surface);
+  if (!parts.length) return describe(x, data, ownTypeId);
+  return parts.join(' · ');
+}
+/** "Marble · Italian · Polished · Statuario white": type, variant, finish and colour, for the design list. */
+export function fullLine(c: Choice | undefined, data: StudioData, ownTypeId?: string): string {
+  if (isEmpty(c)) return 'Original';
+  const x = c!;
+  const parts: string[] = [];
+  if (x.product) parts.push(data.catalogue.products.find((p) => p.id === x.product)?.name ?? x.product);
+  const t = data.types.get(x.type ?? ownTypeId ?? '');
+  if (t && !x.product) parts.push(t.name);
+  if (x.variant) parts.push(t?.variants.find((y) => y.id === x.variant)?.name ?? x.variant);
+  if (x.surface) parts.push(data.surfaces.get(x.surface)?.name ?? x.surface);
+  if (x.colour) parts.push(data.colours.get(x.colour)?.name ?? x.colour);
+  if (x.note || x.refName) parts.push(x.note ? `Custom: ${x.note}` : 'Custom: reference photo');
+  return parts.join(' · ');
+}
+/** Picture of a choice: the colour's image, else the variant's, else the type's; or a plain colour. */
+export function choiceThumb(c: Choice | undefined, data: StudioData, ownTypeId?: string): { src?: string; hex?: string; placeholder?: boolean } {
+  if (!c) return {};
+  const t = data.types.get(c.type ?? ownTypeId ?? '');
+  const hex = c.colour ? data.colours.get(c.colour)?.hex : undefined;
+  if (!t) return { hex };
+  const v = t.variants.find((y) => y.id === c.variant);
+  const colour = c.colour ? optionsFor(t, c.variant).colours.find((k) => k.id === c.colour) : undefined;
+  if (colour?.preview && !colour.previewPlaceholder) return { src: previewSrc(colour.preview) };
+  if (v) {
+    const p = variantPreview(t, v, data.libraryOf, undefined, 160);
+    if (!p.placeholder) return { src: p.src };
+  }
+  if (hex) return { hex };
+  const p = v ? variantPreview(t, v, data.libraryOf, undefined, 160) : typePreview(t, data.libraryOf, 160);
+  return { src: p.src, placeholder: p.placeholder };
 }

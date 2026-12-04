@@ -93,7 +93,7 @@ for (const [name, opts] of [
   await p.waitForFunction(() => window.__agneya?.audit); await settle(p, 500);
   const size = await p.evaluate(() => window.__agneya.store.getState().roomId);
   check(size === 'custom', `${name}: custom room not open`);
-  check(await p.locator('.pin').count() === 0, `${name}: pins shown on own photo`);
+  check(await p.locator('.pin:not(.off)').count() === 0, `${name}: pins shown on own photo`);
   check(await p.locator('[data-testid=draw-hint]').count() === 1, `${name}: draw hint missing`);
   await p.screenshot({ path: OUT + `${name}-7-own-photo.png` });
   // wall: outline

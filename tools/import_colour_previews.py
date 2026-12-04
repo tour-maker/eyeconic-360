@@ -137,6 +137,7 @@ def main(argv):
         c['preview'] = f'{rel}?v={stamp}'
         c['previewApproved'] = approve
         c.pop('previewPlaceholder', None)
+        c.pop('previewBad', None)
     text = json.dumps(d, indent=2, ensure_ascii=False) + '\n'
     for p in DATA:
         p.write_text(text)

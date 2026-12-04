@@ -2,10 +2,10 @@
 // Desktop: in the right column. Tablet: right drawer in landscape, bottom sheet in portrait. Phone: bottom sheet
 // (peek / half / full). It stays mounted, so rotating keeps the open object, the step and the scroll.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { describe, fieldText, fieldsOf, groupName, optionsFor, previewSrc, readyOptions, typePreview, variantPreview, type StudioData } from '../data';
+import { choiceThumb, describe, fieldText, groupName, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, visitorFields, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
-import type { Choice, Colour, DataType, RoomObject, Variant, VariantOption } from '../types';
+import type { Choice, Colour, DataType, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 import { LineIcon } from './CategoryBar';
 
@@ -111,7 +111,7 @@ export function Panel({ assets, data }: Props) {
 
   const handle = <SheetHandle snap={snap} setSnap={setSnap} onClose={() => select(null)} />;
   let body: ReactNode = null;
-  if (obj || area) body = <Steps key={(obj?.id ?? area!.id)} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} current={(selectedId && choices[selectedId]) || {}} />;
+  if (obj || area) body = <Steps key={(obj?.id ?? area!.id)} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} current={(selectedId && choices[selectedId]) || {}} roomChoices={choices} />;
   else if (chooser) body = <Chooser data={data} roomId={room.id} objects={room.objects.filter((o) => data.categoryOf(room.id, o.id)?.id === chooser)} choices={choices} catId={chooser} />;
 
   return (
@@ -152,7 +152,7 @@ function Chooser({ data, roomId, objects, choices, catId }: { data: StudioData; 
 
 const X = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>;
 
-function Steps({ assets, data, obj, areaId, areaLabel, current }: { assets: RoomAssets; data: StudioData; obj?: RoomObject; areaId?: string; areaLabel?: string; current: Choice }) {
+function Steps({ assets, data, obj, areaId, areaLabel, current, roomChoices }: { assets: RoomAssets; data: StudioData; obj?: RoomObject; areaId?: string; areaLabel?: string; current: Choice; roomChoices: Record<string, Choice> }) {
   const room = assets.room;
   const id = (obj?.id ?? areaId)!;
   const select = useStore((s) => s.select);
@@ -293,6 +293,7 @@ function Steps({ assets, data, obj, areaId, areaLabel, current }: { assets: Room
         )}
       </div>
       <footer className="panel-foot">
+        {obj && tab === 'options' && <GoesWith assets={assets} data={data} objectId={obj.id} current={current} roomChoices={roomChoices} />}
         {Object.keys(current).length > 0 ? <button className="text-btn" onClick={() => update({}, 'original')} data-testid="show-original">Original</button> : <span />}
         <span className="foot-end">
           <button className="pill" onClick={() => (tab === 'options' && at > 0 ? go(steps[at - 1].id) : select(null))} data-testid="step-back">Back</button>
@@ -312,9 +313,9 @@ function Preview({ src, placeholder, category }: { src: string; placeholder: boo
   );
 }
 
-/** Admin fields marked "show to visitors". */
+/** Admin fields marked "show to visitors". Never a price: prices are for the team only. */
 function Specs({ type, v }: { type: DataType; v: Variant }) {
-  const rows = fieldsOf(type, v).filter((f) => f.show).map((f) => [f.label, fieldText(f, v.fields[f.id])] as const).filter(([, t]) => t);
+  const rows = visitorFields(type, v).map((f) => [f.label, fieldText(f, v.fields[f.id])] as const).filter(([, t]) => t);
   if (!rows.length) return null;
   return <span className="specs" data-testid="specs">{rows.map(([l, t]) => <span key={l}><span className="meta">{l}</span> {t}</span>)}</span>;
 }
@@ -344,5 +345,33 @@ function CustomTab({ current, update }: { current: Choice; update(c: Choice, wha
       <button className="btn primary" disabled={(text.trim() || undefined) === current.note} onClick={() => { update({ ...current, note: text.trim() || undefined }, 'custom-note'); useStore.getState().notify('Saved with your design'); }} data-testid="custom-save">Save request</button>
       <p className="meta">Our designer sees your request with your design. The photo does not change yet.</p>
     </section>
+  );
+}
+
+/** "Goes well with": up to 2 matching choices for other parts of the room (rules set per variant or colour in the admin). */
+function GoesWith({ assets, data, objectId, current, roomChoices }: { assets: RoomAssets; data: StudioData; objectId: string; current: Choice; roomChoices: Record<string, Choice> }) {
+  const room = { ...assets.room, objects: data.objectsOf(assets.room) };
+  const list = suggestionsFor(data, room, objectId, current, roomChoices);
+  if (!list.length) return null;
+  const apply = (sc: SlotChoice) => {
+    const short = shortChoice({ type: sc.type, variant: sc.variant, surface: sc.surface, colour: sc.colour }, data);
+    useStore.getState().applyMany(slotChanges(data, room, [sc]), `goes:${sc.slot}`, `${data.slotName(sc.slot)} → ${short}`);
+  };
+  return (
+    <div className="goes" data-testid="goes-with">
+      <span className="eyebrow">Goes well with</span>
+      <div className="goes-list">
+        {list.map((sc) => {
+          const c: Choice = { type: sc.type, variant: sc.variant, surface: sc.surface, colour: sc.colour };
+          const pic = choiceThumb(c, data);
+          return (
+            <button key={sc.slot} className="goes-item" onClick={() => apply(sc)} data-testid={`goes-${sc.slot}`}>
+              <span className="goes-pic">{pic.src ? <img src={pic.src} alt="" /> : <i style={pic.hex ? { background: pic.hex } : undefined} />}</span>
+              <span className="goes-text"><b>{data.slotName(sc.slot)}</b><span>{shortChoice(c, data)}</span></span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -26,6 +26,7 @@ const STEP = [[/^(option-|type-)/, 'type'], [/^variant-/, 'variant'], [/^surface
 const shown = (p, id) => p.locator(`[data-testid="${id}"]`).first().isVisible().catch(() => false);
 export async function prep(p, id) {
   if (await shown(p, id)) return;
+  if (/^(tool-save|design-compare|dr-)/.test(id) && await shown(p, 'design-strip')) { await p.locator('[data-testid=design-strip]').click(); await p.waitForTimeout(350); return; }
   if (MENU.test(id) && await shown(p, 'island')) { await p.locator('[data-testid=island]').click(); await p.waitForTimeout(350); return; }
   const s = STEP.find(([re]) => re.test(id));
   if (s && await p.locator(`[data-testid=step-${s[1]}]`).count()) {

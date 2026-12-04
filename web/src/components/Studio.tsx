@@ -2,12 +2,12 @@
 // category dock. One structure for every screen; CSS decides portrait, landscape and desktop, so rotating keeps
 // everything where it was.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { describe, type StudioData } from '../data';
+import { choiceThumb, fullLine, lookIsOn, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
-import { useStore } from '../store';
+import { useStore, type Step4 } from '../store';
+import type { Choice, DataCategory, Look } from '../types';
 import { LineIcon } from './CategoryBar';
 import { Dots } from './Flow';
-import { swatchOf } from '../swatchOf';
 
 const CheckIcon = ({ size = 14 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -44,9 +44,12 @@ export function Island({ assets, data, rooms }: { assets: RoomAssets | null; dat
 
   useEffect(() => {
     if (!last || !assets || last.roomId !== assets.room.id || Date.now() - last.at > 1500) return;
-    const c = choices[last.roomId]?.[last.objectId];
-    const who = nameOf(data, assets, last.objectId, drawn?.find((d) => d.id === last.objectId)?.label);
-    setMsg(`${who} → ${c ? describe(c, data, data.typeOf(last.roomId, last.objectId)?.id) : 'Original'}`);
+    if (last.text) setMsg(last.text);
+    else {
+      const c = choices[last.roomId]?.[last.objectId];
+      const who = nameOf(data, assets, last.objectId, drawn?.find((d) => d.id === last.objectId)?.label);
+      setMsg(`${who} → ${shortChoice(c, data, data.typeOf(last.roomId, last.objectId)?.id)}`);
+    }
     const t = window.setTimeout(() => setMsg(null), 2000);
     return () => window.clearTimeout(t);
   }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,9 +76,9 @@ export function Island({ assets, data, rooms }: { assets: RoomAssets | null; dat
           <span className="isl-room">{room?.name}</span>
           {count > 0 && <span className="isl-count" data-testid="island-count">{count}</span>}
         </span>
-        <span className="isl-msg" ref={said} role="status" aria-live="polite" data-testid="island-msg"><CheckIcon /><span>{msg ?? ''}</span></span>
+        <span className="isl-msg" ref={said} role="status" aria-live="polite" data-testid="island-msg"><span>{msg ?? ''}</span>{msg && <CheckIcon />}</span>
       </button>
-      {open && <IslandMenu rooms={rooms} close={() => setOpen(false)} />}
+      {open ? <IslandMenu rooms={rooms} close={() => setOpen(false)} /> : assets && <UndoToast assets={assets} data={data} />}
     </div>
   );
 }
@@ -140,82 +143,200 @@ export function PromptBox() {
   );
 }
 
-/** "Your selection": every change as a chip. Tap to edit, x to remove. */
-export function Selection({ assets, data }: { assets: RoomAssets; data: StudioData }) {
+/** "Floor changed · Undo" for 4 s after each change (not after an undo). */
+function UndoToast({ assets, data }: { assets: RoomAssets; data: StudioData }) {
+  const last = useStore((s) => s.lastChange);
+  const undoStep = useStore((s) => s.undoStep);
+  const drawn = useStore((s) => s.drawn[assets.room.id]);
+  const [show, setShow] = useState<string | null>(null);
+  useEffect(() => {
+    if (!last || last.kind !== 'set' || last.roomId !== assets.room.id || Date.now() - last.at > 1500) return;
+    setShow(last.text?.startsWith('Look: ') ? `${last.text.slice(6)} look applied`
+      : last.ids.length > 1 ? `${last.ids.length} changes` : `${nameOf(data, assets, last.objectId, drawn?.find((d) => d.id === last.objectId)?.label)} changed`);
+    const t = window.setTimeout(() => setShow(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!show) return null;
+  return (
+    <div className="undo-toast glass" role="status" data-testid="undo-toast">
+      <span>{show}</span><span aria-hidden="true">·</span>
+      <button onClick={() => { undoStep(); setShow(null); }} data-testid="undo-toast-btn">Undo</button>
+    </div>
+  );
+}
+
+/** Picture of a choice: an image, or a plain colour circle. */
+function ChoicePic({ c, data, own, size = 44 }: { c?: Choice; data: StudioData; own?: string; size?: number }) {
+  const t = choiceThumb(c, data, own);
+  return t.src ? <img src={t.src} alt="" width={size} height={size} /> : <i style={t.hex ? { background: t.hex } : undefined} />;
+}
+
+/** Under the photo: the hint before any change, then the "Your design" strip (last change, count). Tap: the list. */
+export function DesignStrip({ assets, data }: { assets: RoomAssets; data: StudioData }) {
   const roomId = assets.room.id;
   const choices = useStore((s) => s.choices[roomId]);
   const drawn = useStore((s) => s.drawn[roomId]);
   const requests = useStore((s) => s.requests[roomId]);
-  const select = useStore((s) => s.select);
-  const setChoice = useStore((s) => s.setChoice);
-  const removeRequest = useStore((s) => s.removeRequest);
-  const setTakeHome = useStore((s) => s.setTakeHome);
+  const last = useStore((s) => s.lastChange);
+  const setOpen = useStore((s) => s.setDesignOpen);
   const list = Object.entries(choices ?? {});
   const n = list.length + (requests?.length ?? 0);
-  const x = <Line d="M7 7l10 10M17 7L7 17" size={16} />;
+  if (!n) return <p className="meta side-hint" data-testid="side-hint">{roomId === 'custom' ? 'Draw around anything to change it.' : 'Tap a red dot, or pick a category below'}</p>;
+  const lastId = last?.roomId === roomId && choices?.[last.objectId] ? last.objectId : list[list.length - 1]?.[0];
+  const own = lastId ? data.typeOf(roomId, lastId)?.id : undefined;
+  const lookText = last?.roomId === roomId && last.kind === 'set' && last.text?.startsWith('Look: ') ? last.text : null;
+  const text = lookText ?? (lastId ? `${nameOf(data, assets, lastId, drawn?.find((d) => d.id === lastId)?.label)} → ${shortChoice(choices![lastId], data, own)}` : `Request: ${requests![requests!.length - 1]}`);
   return (
-    <section className="selection" data-testid="selection">
-      <header>
-        <h3 className="eyebrow">Your selection{n ? ` · ${n}` : ''}</h3>
-        <button className="pill primary" onClick={() => setTakeHome(true)} data-testid="tool-save">Take home</button>
-      </header>
-      {n === 0 ? (
-        <p className="meta" data-testid="side-hint">{roomId === 'custom' ? 'Draw around anything to change it.' : 'Tap a pin on the photo, or a category below.'}</p>
-      ) : (
-        <div className="sel-chips">
-          {list.map(([oid, c]) => {
-            const label = nameOf(data, assets, oid, drawn?.find((d) => d.id === oid)?.label);
-            const hex = swatchOf(c, data);
-            return (
-              <span className="sel-chip" key={oid}>
-                <button className="sel-main" onClick={() => select(oid)} data-testid={`sel-${oid}`}>
-                  <i style={hex ? { background: hex } : undefined} aria-hidden="true" />
-                  <b>{label}</b><span>{describe(c, data, data.typeOf(roomId, oid)?.id)}</span>
-                </button>
-                <button className="sel-x" onClick={() => setChoice(oid, undefined, `${oid}:remove`)} aria-label={`Remove ${label}`} data-testid={`sel-x-${oid}`}>{x}</button>
-              </span>
-            );
-          })}
-          {(requests ?? []).map((r, i) => (
-            <span className="sel-chip request" key={`r${i}`}>
-              <span className="sel-main"><Line d={PENCIL} size={14} /><b>Request</b><span>{r}</span></span>
-              <button className="sel-x" onClick={() => removeRequest(i)} aria-label="Remove request" data-testid={`req-x-${i}`}>{x}</button>
-            </span>
-          ))}
-        </div>
-      )}
-    </section>
+    <button className="strip glass" onClick={() => setOpen(true)} aria-label={`Your design: ${n} ${n === 1 ? 'change' : 'changes'}. Open the list`} data-testid="design-strip">
+      <span className="strip-thumb">{lastId ? <ChoicePic c={choices![lastId]} data={data} own={own} /> : <Line d={PENCIL} size={18} />}</span>
+      <span className="strip-text"><b>Your design</b><span data-testid="strip-last">{text}</span></span>
+      <span className="strip-count" data-testid="strip-count">{n}</span>
+      <Line d="M9 6l6 6-6 6" size={18} />
+    </button>
   );
 }
 
-/** Glass dock of this room's categories; the open one has a red dot. */
+const stepOf = (c: Choice): Step4 => (c.colour ? 'colour' : c.surface ? 'finish' : c.variant ? 'variant' : 'type');
+
+/** "Your design (N)": every choice with its picture; pencil opens that panel at that choice, x removes it. */
+export function DesignSheet({ assets, data }: { assets: RoomAssets; data: StudioData }) {
+  const roomId = assets.room.id;
+  const open = useStore((s) => s.designOpen);
+  const choices = useStore((s) => s.choices[roomId]);
+  const drawn = useStore((s) => s.drawn[roomId]);
+  const requests = useStore((s) => s.requests[roomId]);
+  const s = useStore.getState;
+  const list = Object.entries(choices ?? {});
+  const n = list.length + (requests?.length ?? 0);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && s().setDesignOpen(false);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && !n) s().setDesignOpen(false); }, [open, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!open) return null;
+  const close = () => s().setDesignOpen(false);
+  const x = <Line d="M7 7l10 10M17 7L7 17" size={18} />;
+  return (
+    <div className="sheet-backdrop design-backdrop" onClick={close}>
+      <div className="sheet design-sheet" role="dialog" aria-modal="true" aria-labelledby="design-title" onClick={(e) => e.stopPropagation()} data-testid="design-sheet">
+        <header className="design-head">
+          <h2 id="design-title" className="serif-sm">Your design ({n})</h2>
+          <button className="icon-btn" onClick={close} aria-label="Close" data-testid="design-close">{x}</button>
+        </header>
+        <ul className="design-list">
+          {list.map(([oid, c]) => {
+            const own = data.typeOf(roomId, oid)?.id;
+            const label = nameOf(data, assets, oid, drawn?.find((d) => d.id === oid)?.label);
+            const cat = data.categoryOf(roomId, oid)?.name ?? label;
+            return (
+              <li className="design-row" key={oid} data-testid={`dr-${oid}`}>
+                <span className="dr-img"><ChoicePic c={c} data={data} own={own} size={56} /></span>
+                <span className="dr-text"><b>{cat}{label !== cat && <small> · {label}</small>}</b><span>{fullLine(c, data, own)}</span></span>
+                <button className="dr-btn" aria-label={`Change ${label}`} onClick={() => { close(); s().setStep(oid, stepOf(c)); s().select(oid); }} data-testid={`dr-edit-${oid}`}><Line d={PENCIL} /></button>
+                <button className="dr-btn" aria-label={`Remove ${label}`} onClick={() => s().setChoice(oid, undefined, `${oid}:remove`)} data-testid={`dr-x-${oid}`}>{x}</button>
+              </li>
+            );
+          })}
+          {(requests ?? []).map((r, i) => (
+            <li className="design-row request" key={`r${i}`} data-testid={`dr-req-${i}`}>
+              <span className="dr-img"><Line d={PENCIL} size={22} /></span>
+              <span className="dr-text"><b>Your request</b><span>{r}</span></span>
+              <span />
+              <button className="dr-btn" aria-label="Remove request" onClick={() => s().removeRequest(i)} data-testid={`req-x-${i}`}>{x}</button>
+            </li>
+          ))}
+        </ul>
+        <footer className="design-actions">
+          <button className="btn" disabled={!list.length} onClick={() => { close(); s().select(null); s().setCompare(true); }} data-testid="design-compare">Compare</button>
+          <button className="btn primary" onClick={() => { close(); s().setTakeHome(true); }} data-testid="tool-save">Take home</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** A ready look's icon: its colours as four quarters. */
+function LookIcon({ look, data }: { look: Look; data: StudioData }) {
+  const hexes = look.items.map((i) => (i.colour && data.colours.get(i.colour)?.hex) || '#C9BFAF').slice(0, 4);
+  while (hexes.length < 4) hexes.push(hexes[hexes.length - 1] ?? '#C9BFAF');
+  return <span className="look-icon" aria-hidden="true" style={{ background: `conic-gradient(${hexes.map((h, i) => `${h} ${i * 25}% ${(i + 1) * 25}%`).join(', ')})` }} />;
+}
+
+/** Glass dock: ready looks first, then the room's categories (phones held upright: 4 and More). Changed ones have a red dot. */
 export function Dock({ assets, data }: { assets: RoomAssets; data: StudioData }) {
   const room = assets.room;
   const category = useStore((s) => s.category);
   const selectedId = useStore((s) => s.selectedId);
+  const choices = useStore((s) => s.choices[room.id]) ?? {};
   const notify = useStore((s) => s.notify);
+  const [more, setMore] = useState(false);
   const objects = data.objectsOf(room);
   const kind = data.kindOf(room.id);
-  const cats = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
+  const all = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
+  const has = (c: DataCategory) => objects.some((o) => data.categoryOf(room.id, o.id)?.id === c.id);
+  const cats = [...all.filter(has), ...all.filter((c) => !has(c))]; // what the room has comes first
+  const looks = looksFor(data, room);
   const activeCat = category ?? (selectedId ? data.categoryOf(room.id, selectedId)?.id : null);
   if (room.id === 'custom') return null;
+  const openCat = (c: DataCategory) => {
+    setMore(false);
+    const mine = objects.filter((o) => data.categoryOf(room.id, o.id)?.id === c.id);
+    if (!mine.length) return notify(`No ${c.name.toLowerCase()} to change in this room yet`);
+    if (mine.length === 1) useStore.setState({ category: c.id, chooser: null, selectedId: mine[0].id, drawMode: false, snap: 'half', designOpen: false });
+    else useStore.getState().setChooser(c.id);
+  };
+  const applyLook = (l: Look) => {
+    const s = useStore.getState();
+    s.select(null);
+    if (lookIsOn(data, room, l, choices)) return notify(`The ${l.name} look is on. Change any item you like.`);
+    s.applyMany(slotChanges(data, room, l.items), `look:${l.id}`, `Look: ${l.name}`);
+  };
+  const item = (c: DataCategory, extra: boolean, prefix = 'cat') => {
+    const mine = objects.filter((o) => data.categoryOf(room.id, o.id)?.id === c.id);
+    const changed = mine.some((o) => choices[o.id]);
+    return (
+      <button key={c.id} className={`dock-item${activeCat === c.id ? ' active' : ''}${mine.length ? '' : ' empty'}${changed ? ' changed' : ''}${extra ? ' extra' : ''}`} aria-pressed={activeCat === c.id} data-testid={`${prefix}-${c.id}`}
+        title={mine.length ? `${c.name}: ${mine.length} in this room` : `${c.name}: none in this room`} onClick={() => openCat(c)}>
+        <LineIcon name={c.icon} size={22} />
+        <span>{c.name}</span>
+        {changed && <span className="sr-only"> (changed)</span>}
+      </button>
+    );
+  };
   return (
-    <nav className="dock glass" aria-label="Categories" data-testid="dock">
-      {cats.map((c) => {
-        const mine = objects.filter((o) => data.categoryOf(room.id, o.id)?.id === c.id);
-        return (
-          <button key={c.id} className={`dock-item${activeCat === c.id ? ' active' : ''}${mine.length ? '' : ' empty'}`} aria-pressed={activeCat === c.id} data-testid={`cat-${c.id}`}
-            title={mine.length ? `${c.name}: ${mine.length} in this room` : `${c.name}: none in this room`}
-            onClick={() => {
-              if (!mine.length) return notify(`No ${c.name.toLowerCase()} to change in this room yet`);
-              if (mine.length === 1) useStore.setState({ category: c.id, chooser: null, selectedId: mine[0].id, drawMode: false, snap: 'half' });
-              else useStore.getState().setChooser(c.id);
-            }}>
-            <LineIcon name={c.icon} size={22} />
-            <span>{c.name}</span>
+    <>
+      <nav className="dock glass" aria-label="Looks and categories" data-testid="dock">
+        {looks.map((l) => {
+          const on = lookIsOn(data, room, l, choices);
+          return (
+            <button key={l.id} className={`dock-item look${on ? ' on' : ''}`} aria-pressed={on} onClick={() => applyLook(l)} data-testid={`look-${l.id}`} title={`${l.name} look: ${l.items.map((i) => data.slotName(i.slot)).join(', ')}`}>
+              <LookIcon look={l} data={data} />
+              <span>{l.name}</span>
+            </button>
+          );
+        })}
+        {looks.length > 0 && <span className="dock-sep" aria-hidden="true" />}
+        {cats.map((c, i) => item(c, i >= 4))}
+        {cats.length > 4 && (
+          <button className={`dock-item dock-more${cats.slice(4).some((c) => objects.some((o) => data.categoryOf(room.id, o.id)?.id === c.id && choices[o.id])) ? ' changed' : ''}`} onClick={() => setMore(true)} aria-expanded={more} data-testid="dock-more">
+            <Line d="M5 12h.01M12 12h.01M19 12h.01" size={22} />
+            <span>More</span>
           </button>
-        );
-      })}
-    </nav>
+        )}
+      </nav>
+      {more && (
+        <div className="sheet-backdrop" onClick={() => setMore(false)}>
+          <div className="sheet more-sheet" role="dialog" aria-modal="true" aria-label="All categories" onClick={(e) => e.stopPropagation()} data-testid="more-sheet">
+            <header className="design-head">
+              <h2 className="serif-sm">All categories</h2>
+              <button className="icon-btn" onClick={() => setMore(false)} aria-label="Close"><Line d="M7 7l10 10M17 7L7 17" size={18} /></button>
+            </header>
+            <div className="more-grid">{cats.map((c) => item(c, false, 'more'))}</div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

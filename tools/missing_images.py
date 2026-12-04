@@ -2,7 +2,7 @@
 
     python3 tools/missing_images.py      # also runs by itself after every image import
 
-A placeholder, or a path whose file is gone, counts as missing. A variant that only borrows a colour's image counts too.
+A placeholder, an image marked bad in the admin's Review mode, or a path whose file is gone, counts as missing. A variant that only borrows a colour's image counts too.
 Every path is checked with the import matcher to lead back to exactly that item. Hidden colours and archived types are left out.
 """
 import json, pathlib, re, sys
@@ -16,7 +16,7 @@ BATCH = 10
 
 def real(x):
     p = (x.get('preview') or '').split('?')[0]
-    return bool(p) and not x.get('previewPlaceholder') and (CAT / p).exists()
+    return bool(p) and not x.get('previewPlaceholder') and not x.get('previewBad') and (CAT / p).exists()
 
 
 def slug(s, lower=False):

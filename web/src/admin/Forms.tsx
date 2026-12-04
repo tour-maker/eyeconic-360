@@ -1,4 +1,5 @@
 // Side-panel forms for a Type, a Variant and its Material & colour lists: image, AI prompt, fields, options, colours.
+import { GoesWithEdit } from './Looks';
 import { useEffect, useState } from 'react';
 import { cropImgStyle } from '../crop';
 import { fieldsOf, fillPrompt, groupName, groupOptions, promptOf, typePreview, variantPreview, previewSrc } from '../data';
@@ -58,7 +59,9 @@ function FieldDefs({ list, taken, title, set }: { list: Field[]; taken: string[]
               <select value={f.unit ?? 'cm'} onChange={(e) => edit(i, { unit: e.target.value })} aria-label="Unit">{['mm', 'cm', 'ft'].map((u) => <option key={u}>{u}</option>)}</select>
             </>}
             {f.kind === 'select' && <input key={f.id} defaultValue={(f.options ?? []).join(', ')} placeholder="Options, separated by commas" aria-label="Options" onBlur={(e) => edit(i, { options: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />}
-            <label className="check"><input type="checkbox" checked={f.show} onChange={(e) => edit(i, { show: e.target.checked })} data-testid={`show-${f.id}`} />Show to visitors</label>
+            {f.kind === 'price'
+              ? <label className="check locked" title="Prices are for the team only and are never shown to visitors"><input type="checkbox" checked={false} disabled data-testid={`show-${f.id}`} />Show to visitors: off (internal only)</label>
+              : <label className="check"><input type="checkbox" checked={f.show} onChange={(e) => edit(i, { show: e.target.checked })} data-testid={`show-${f.id}`} />Show to visitors</label>}
           </div>
         </div>
       ))}
@@ -187,6 +190,9 @@ export function ColoursForm({ d, mutate, libraryOf, busy, onPreview, t, v }: For
             <details className="row-prompt"><summary data-testid="colour-prompt">AI prompt{c.prompt ? ' · own' : ''}</summary>
               <PromptEdit d={d} level="Colour" t={t} v={v} c={c} set={(s) => editColour(i, (y) => { if (s) y.prompt = s; else delete y.prompt; }, false)} />
             </details>
+            <details className="row-prompt"><summary data-testid="colour-goes">Goes well with{c.goesWith?.length ? ` · ${c.goesWith.length}` : ''}</summary>
+              <GoesWithEdit d={d} level="colour" list={c.goesWith} set={(l) => editColour(i, (y) => { if (l) y.goesWith = l; else delete y.goesWith; }, false)} />
+            </details>
           </Row>;
         })}
       </ol>
@@ -280,6 +286,7 @@ export function VariantForm(p: FormProps & { typeId: string; variantId: string; 
       <PromptEdit d={d} level="Variant" t={t} v={v} set={(s) => edit((y) => { if (s) y.prompt = s; else delete y.prompt; })} />
       <FieldValues t={t} v={v} set={(id, val) => edit((y) => { if (val === undefined) delete y.fields[id]; else y.fields[id] = val; })} />
       <FieldDefs title="Fields for this variant only" list={v.extraFields ?? []} taken={t.fields.map((f) => f.id)} set={(l) => edit((y) => { y.extraFields = l; })} />
+      <GoesWithEdit d={d} level="variant" list={v.goesWith} set={(l) => edit((y) => { if (l) y.goesWith = l; else delete y.goesWith; })} />
       <OptionsForm {...p} t={t} v={v} />
       <ColoursForm {...p} t={t} v={v} />
       <div className="row"><button className="abtn danger" disabled={t.variants.length < 2} title={t.variants.length < 2 ? 'A type needs at least one variant' : ''} onClick={() => {

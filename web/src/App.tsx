@@ -8,7 +8,8 @@ import { layerSpecs } from './layers';
 const studio = () => import('./components/Studio');
 const Island = lazy(() => studio().then((m) => ({ default: m.Island })));
 const PromptBox = lazy(() => studio().then((m) => ({ default: m.PromptBox })));
-const Selection = lazy(() => studio().then((m) => ({ default: m.Selection })));
+const DesignStrip = lazy(() => studio().then((m) => ({ default: m.DesignStrip })));
+const DesignSheet = lazy(() => studio().then((m) => ({ default: m.DesignSheet })));
 const Dock = lazy(() => studio().then((m) => ({ default: m.Dock })));
 const Stage = lazy(() => import('./components/Stage').then((m) => ({ default: m.Stage })));
 const Panel = lazy(() => import('./components/Panel').then((m) => ({ default: m.Panel })));
@@ -134,13 +135,14 @@ export function App() {
       </section>
       <aside className="side" data-testid="side">
         <Suspense fallback={null}>
+          {ready && <DesignStrip assets={assets} data={data} />}
           <PromptBox />
-          {ready && <Selection assets={assets} data={data} />}
           {ready && <Dock assets={assets} data={data} />}
         </Suspense>
         {ready && custom && <p className="meta custom-note" data-testid="custom-bar">Draw around anything to change it. Your file stays on this device.</p>}
       </aside>
       {ready && <Suspense fallback={null}><Panel assets={assets} data={data} /></Suspense>}
+      {ready && <Suspense fallback={null}><DesignSheet assets={assets} data={data} /></Suspense>}
       {ready && <TakeHome assets={assets} data={data} />}
       <Toast />
     </div>

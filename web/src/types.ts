@@ -11,7 +11,19 @@ export interface Catalogue {
 }
 
 /** A colour of one variant. preview = square image path under /studio/catalogue/ (empty: a placeholder is drawn). */
-export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean; prompt?: string; aliases?: string[] }
+export interface Colour { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean; previewBad?: boolean; prompt?: string; aliases?: string[]; goesWith?: Suggestion[] }
+
+/**
+ * Where a look or a suggestion applies in a room: a surface category (floor, wall, ceiling) or an object type (sofa, curtains).
+ * Every object of the room in that slot gets the choice.
+ */
+export type Slot = string;
+/** One choice for a slot: type, variant, finish and colour (all from the dataset). */
+export interface SlotChoice { slot: Slot; type: string; variant?: string; surface?: string; colour?: string }
+/** "Goes well with": shown to visitors after they choose this variant or colour. */
+export type Suggestion = SlotChoice;
+/** A ready look: several slots set together (Modern, Royal ...). */
+export interface Look { id: string; name: string; items: SlotChoice[] }
 export type OptionGroupId = 'finish' | 'fabric' | 'material';
 /** One finish, fabric or material of a variant. */
 export interface VariantOption { id: string; name: string; hex: string; preview?: string; previewPlaceholder?: boolean; previewApproved?: boolean }
@@ -21,7 +33,7 @@ export interface OptionGroup { id: OptionGroupId; name: string; options: Library
 export type FieldKind = 'text' | 'number' | 'dimensions' | 'select' | 'yesno' | 'price';
 export interface Field {
   id: string; label: string; kind: FieldKind;
-  /** shown on the visitor's option card */
+  /** shown on the visitor's option card (never for a price: prices are internal only) */
   show: boolean;
   unit?: string;
   /** select */ options?: string[];
@@ -39,6 +51,10 @@ export interface Variant {
   previewPlaceholder?: boolean;
   /** an admin approved this preview: bulk generation never replaces it */
   previewApproved?: boolean;
+  /** marked bad in Review mode: listed for ChatGPT, counts as missing */
+  previewBad?: boolean;
+  /** "Goes well with" suggestions after this variant is chosen (a colour's own list wins) */
+  goesWith?: Suggestion[];
   /** finishes, fabrics and materials; the type's optionGroup decides which list is used */
   options: Partial<Record<OptionGroupId, VariantOption[]>>;
   /** AI prompt; missing = the type's */
@@ -64,7 +80,7 @@ export interface DataType {
   /** field templates, inherited by every variant */
   fields: Field[];
   aliases?: string[];
-  preview: string; previewPlaceholder?: boolean; previewApproved?: boolean;
+  preview: string; previewPlaceholder?: boolean; previewApproved?: boolean; previewBad?: boolean;
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
 export interface DataCategory {
@@ -85,6 +101,8 @@ export interface Dataset {
   categories: DataCategory[];
   /** roomId -> objectId -> type id */
   objectMap: Record<string, Record<string, string>>;
+  /** ready looks, first items of the visitor's dock */
+  looks?: Look[];
 }
 
 export interface RoomOption {

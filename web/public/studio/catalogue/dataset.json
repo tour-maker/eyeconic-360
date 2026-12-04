@@ -1117,7 +1117,23 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "goesWith": [
+                {
+                  "slot": "wall",
+                  "type": "paint",
+                  "variant": "satin",
+                  "surface": "matt",
+                  "colour": "greige"
+                },
+                {
+                  "slot": "ceiling",
+                  "type": "false-ceiling",
+                  "variant": "cove-lit",
+                  "surface": "matt",
+                  "colour": "false_ceiling_white"
+                }
+              ]
             },
             {
               "id": "indian",
@@ -1292,7 +1308,23 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "goesWith": [
+                {
+                  "slot": "wall",
+                  "type": "panelling",
+                  "variant": "moulded",
+                  "surface": "satin",
+                  "colour": "panelling_beige"
+                },
+                {
+                  "slot": "curtains",
+                  "type": "curtains",
+                  "variant": "blackout",
+                  "surface": "velvet",
+                  "colour": "curtains_emerald"
+                }
+              ]
             }
           ],
           "preview": "previews/marble/italian.webp?v=6b106735",
@@ -1746,6 +1778,22 @@
                   "name": "Wenge",
                   "hex": "#3A2B24",
                   "preview": ""
+                }
+              ],
+              "goesWith": [
+                {
+                  "slot": "wall",
+                  "type": "texture-paint",
+                  "variant": "limewash",
+                  "surface": "textured",
+                  "colour": "texture_paint_clay"
+                },
+                {
+                  "slot": "ceiling",
+                  "type": "wooden-ceiling",
+                  "variant": "slats",
+                  "surface": "natural",
+                  "colour": "oak"
                 }
               ]
             }
@@ -2688,14 +2736,46 @@
                   "name": "Sage",
                   "hex": "#A3AD95",
                   "preview": "previews/paint/matt/sage.webp?v=6b10fffd",
-                  "previewApproved": true
+                  "previewApproved": true,
+                  "goesWith": [
+                    {
+                      "slot": "sofa",
+                      "type": "sofa",
+                      "variant": "3-seater",
+                      "surface": "boucle",
+                      "colour": "ivory_boucle"
+                    },
+                    {
+                      "slot": "curtains",
+                      "type": "curtains",
+                      "variant": "sheer",
+                      "surface": "linen",
+                      "colour": "ivory"
+                    }
+                  ]
                 },
                 {
                   "id": "terracotta",
                   "name": "Terracotta",
                   "hex": "#A0624A",
                   "preview": "previews/paint/matt/terracotta.webp?v=6b10fffd",
-                  "previewApproved": true
+                  "previewApproved": true,
+                  "goesWith": [
+                    {
+                      "slot": "sofa",
+                      "type": "sofa",
+                      "variant": "3-seater",
+                      "surface": "linen",
+                      "colour": "grey_linen"
+                    },
+                    {
+                      "slot": "floor",
+                      "type": "wooden-flooring",
+                      "variant": "herringbone",
+                      "surface": "natural",
+                      "colour": "oak"
+                    }
+                  ]
                 }
               ],
               "libraries": [
@@ -7118,7 +7198,23 @@
                   "name": "Emerald velvet",
                   "hex": "#1F5A45",
                   "preview": "previews/sofa/3-seater/emerald_velvet.webp?v=6b110f9b",
-                  "previewApproved": true
+                  "previewApproved": true,
+                  "goesWith": [
+                    {
+                      "slot": "curtains",
+                      "type": "curtains",
+                      "variant": "blackout",
+                      "surface": "linen",
+                      "colour": "curtains_beige"
+                    },
+                    {
+                      "slot": "wall",
+                      "type": "paint",
+                      "variant": "matt",
+                      "surface": "matt",
+                      "colour": "warm_white"
+                    }
+                  ]
                 }
               ],
               "libraries": [
@@ -35776,6 +35872,172 @@
         "curtain",
         "electric",
         "artifacts"
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "id": "modern",
+      "name": "Modern",
+      "items": [
+        {
+          "slot": "floor",
+          "type": "marble",
+          "variant": "italian",
+          "surface": "polished",
+          "colour": "statuario_white"
+        },
+        {
+          "slot": "wall",
+          "type": "paint",
+          "variant": "satin",
+          "surface": "matt",
+          "colour": "greige"
+        },
+        {
+          "slot": "sofa",
+          "type": "sofa",
+          "variant": "l-shape",
+          "surface": "velvet",
+          "colour": "navy_velvet"
+        },
+        {
+          "slot": "curtains",
+          "type": "curtains",
+          "variant": "sheer",
+          "surface": "linen",
+          "colour": "curtains_white"
+        },
+        {
+          "slot": "ceiling",
+          "type": "false-ceiling",
+          "variant": "cove-lit",
+          "surface": "matt",
+          "colour": "false_ceiling_white"
+        }
+      ]
+    },
+    {
+      "id": "royal",
+      "name": "Royal",
+      "items": [
+        {
+          "slot": "floor",
+          "type": "marble",
+          "variant": "book-matched",
+          "surface": "polished",
+          "colour": "calacatta_gold"
+        },
+        {
+          "slot": "wall",
+          "type": "panelling",
+          "variant": "moulded",
+          "surface": "satin",
+          "colour": "panelling_beige"
+        },
+        {
+          "slot": "sofa",
+          "type": "sofa",
+          "variant": "chesterfield",
+          "surface": "velvet",
+          "colour": "emerald_velvet"
+        },
+        {
+          "slot": "curtains",
+          "type": "curtains",
+          "variant": "blackout",
+          "surface": "velvet",
+          "colour": "curtains_emerald"
+        },
+        {
+          "slot": "ceiling",
+          "type": "false-ceiling",
+          "variant": "coffered",
+          "surface": "matt",
+          "colour": "false_ceiling_white_2"
+        }
+      ]
+    },
+    {
+      "id": "minimal",
+      "name": "Minimal",
+      "items": [
+        {
+          "slot": "floor",
+          "type": "vitrified-tile",
+          "variant": "800-x-1600",
+          "surface": "matt",
+          "colour": "vitrified_tile_light_grey"
+        },
+        {
+          "slot": "wall",
+          "type": "paint",
+          "variant": "matt",
+          "surface": "matt",
+          "colour": "warm_white"
+        },
+        {
+          "slot": "sofa",
+          "type": "sofa",
+          "variant": "3-seater",
+          "surface": "linen",
+          "colour": "grey_linen"
+        },
+        {
+          "slot": "curtains",
+          "type": "curtains",
+          "variant": "sheer",
+          "surface": "linen",
+          "colour": "ivory"
+        },
+        {
+          "slot": "ceiling",
+          "type": "plain-ceiling",
+          "variant": "flat",
+          "surface": "matt",
+          "colour": "plain_ceiling_white"
+        }
+      ]
+    },
+    {
+      "id": "warm",
+      "name": "Warm",
+      "items": [
+        {
+          "slot": "floor",
+          "type": "wooden-flooring",
+          "variant": "herringbone",
+          "surface": "natural",
+          "colour": "oak"
+        },
+        {
+          "slot": "wall",
+          "type": "texture-paint",
+          "variant": "limewash",
+          "surface": "textured",
+          "colour": "texture_paint_clay"
+        },
+        {
+          "slot": "sofa",
+          "type": "sofa",
+          "variant": "3-seater",
+          "surface": "boucle",
+          "colour": "ivory_boucle"
+        },
+        {
+          "slot": "curtains",
+          "type": "curtains",
+          "variant": "double",
+          "surface": "linen",
+          "colour": "curtains_beige"
+        },
+        {
+          "slot": "ceiling",
+          "type": "wooden-ceiling",
+          "variant": "slats",
+          "surface": "natural",
+          "colour": "oak"
+        }
       ]
     }
   ]

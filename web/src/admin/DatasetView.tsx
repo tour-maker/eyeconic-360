@@ -1,6 +1,8 @@
 // Dataset view: Category -> Type -> Variant -> Finish -> Colours, one box per level, laid out left to right.
 // Category and Type boxes collapse/expand. Click a box to edit it in the side panel.
 // At most 4 types per category; extra types live in category.archived and can be restored.
+import { LooksForm } from './Looks';
+import { ReviewMode } from './Review';
 import type { Edge } from '@xyflow/react';
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
@@ -43,12 +45,13 @@ type Sel =
   | { kind: 'type'; t: string }
   | { kind: 'variant'; t: string; v: string }
   | { kind: 'studio' }
+  | { kind: 'looks' }
   | { kind: 'finish'; t: string; v: string }
   | { kind: 'colours'; t: string; v: string }
   | null;
 
 const selId = (s: Sel) =>
-  !s || s.kind === 'studio' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
+  !s || s.kind === 'studio' || s.kind === 'looks' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
 
 interface ViewProps {
   d: Dataset;
@@ -130,6 +133,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState<{ done: number; total: number; failed: number; label: string; phase: 'making' | 'saving' } | null>(null);
   const [dialog, setDialog] = useState(false);
+  const [review, setReview] = useState(false);
   /** images made in a bulk run, shown before they are saved */
   const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
   const stopBulk = useRef(false);
@@ -413,6 +417,8 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             <button className="abtn" onClick={() => setDialog(true)} data-testid="generate-all">Generate missing…</button>
           )}
           <button className="abtn" onClick={() => setSel({ kind: 'studio' })} data-testid="studio-prompt-open">AI prompt</button>
+          <button className="abtn" onClick={() => setSel({ kind: 'looks' })} data-testid="looks-open">Ready looks</button>
+          <button className="abtn" onClick={() => setReview(true)} data-testid="review-open">Review images</button>
           <span className="status">{!ai && !bulk ? 'No AI key yet: placeholders shown · ' : ''}{dirty ? 'Unsaved changes' : storage === 'readonly' ? 'Read only on the live site' : 'All changes saved'}</span>
           <button className="abtn" onClick={download}>Download JSON</button>
           <button className="abtn primary" onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving' : 'Save'}</button>
@@ -430,6 +436,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           </div>
         )}
       </Canvas>
+      {review && <ReviewMode d={d} setD={setD} setDirty={setDirty} storage={storage} notify={notify} onClose={() => setReview(false)} />}
       {dialog && <BulkDialog d={d} ai={ai} onClose={() => setDialog(false)} onStart={runBulk} />}
       {sel && (
         <aside className="drawer" data-testid="drawer" key={selId(sel)}>
@@ -438,6 +445,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t && closedTypes.has(t.id)) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })}  />}
           {sel.kind === 'studio' && <StudioForm d={d} mutate={mutate} />}
+          {sel.kind === 'looks' && <LooksForm d={d} mutate={mutate} />}
           {(sel.kind === 'colours' || sel.kind === 'finish') && <MaterialForm {...formProps} at={sel.kind} typeId={sel.t} variantId={sel.v} />}
         </aside>
       )}

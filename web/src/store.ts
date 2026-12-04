@@ -19,7 +19,10 @@ export type DrawTool = 'outline' | 'brush';
 
 export type Step4 = 'type' | 'variant' | 'finish' | 'colour';
 
-interface Step { roomId: string; objectId: string; before: Choice | undefined; after: Choice | undefined; label: string }
+/** One undo step: one object, or several at once (a ready look, a suggestion). */
+interface Step { roomId: string; items: { objectId: string; before: Choice | undefined; after: Choice | undefined }[]; label: string; text?: string }
+/** The last change, for the island ("Floor -> Italian marble"), the design strip and the undo toast. */
+export interface LastChange { roomId: string; objectId: string; ids: string[]; at: number; kind: 'set' | 'undo'; text?: string }
 
 /** details -> how to start -> choose a room -> design (take home is a sheet over it) */
 export type Screen = 'details' | 'how' | 'rooms' | 'room';
@@ -38,7 +41,9 @@ interface State {
   /** room-wide requests typed in the prompt box (saved with the lead until AI is connected) */
   requests: Record<string, string[]>;
   /** the last change, for the island ("Floor -> Marble · Indian") */
-  lastChange: { roomId: string; objectId: string; at: number } | null;
+  lastChange: LastChange | null;
+  /** "Your design" sheet */
+  designOpen: boolean;
   /** bottom sheet height */
   snap: 'peek' | 'half' | 'full';
   theme: Theme;
@@ -76,6 +81,9 @@ interface State {
   removeRequest(i: number): void;
   setTheme(t: Theme): void;
   setChoice(objectId: string, choice: Choice | undefined, label: string): void;
+  /** change several objects in one undo step; text is what the island says ("Look: Modern") */
+  applyMany(changes: Record<string, Choice | undefined>, label: string, text?: string): void;
+  setDesignOpen(on: boolean): void;
   undoStep(): void;
   redoStep(): void;
   addDrawn(area: DrawnArea): void;
@@ -103,6 +111,7 @@ export const useStore = create<State>((set, get) => ({
   steps: {},
   requests: {},
   lastChange: null,
+  designOpen: false,
   snap: 'half',
   theme: initialTheme(),
   screen: loadLead() ? 'how' : 'details',
@@ -132,12 +141,12 @@ export const useStore = create<State>((set, get) => ({
       screen: roomId || s.screen === 'room' ? 'room' : s.screen,
     })),
   start: (roomId) => set({ roomId, screen: 'room', selectedId: null, category: null, chooser: null }),
-  go: (screen) => set({ screen, selectedId: null, takeHome: false, compare: false, drawMode: false }),
+  go: (screen) => set({ screen, selectedId: null, takeHome: false, compare: false, drawMode: false, designOpen: false }),
   setLead: (lead) => {
     saveLead(lead);
     set({ lead, screen: 'how', visitorId: lead.id });
   },
-  setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
+  setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false, designOpen: false, lastChange: null }),
   select: (id) => set({ selectedId: id, drawMode: false, ...(id ? { snap: 'half' as const } : { chooser: null, category: null }) }),
   setSnap: (snap) => set({ snap }),
   setCategory: (id) => set({ category: id, selectedId: null }),
@@ -149,36 +158,49 @@ export const useStore = create<State>((set, get) => ({
     localStorage.setItem('theme', theme);
     set({ theme });
   },
-  setChoice: (objectId, choice, label) => {
+  setChoice: (objectId, choice, label) => get().applyMany({ [objectId]: choice }, label),
+  applyMany: (changes, label, text) => {
     const { roomId, choices, undo, log } = get();
     const room = { ...(choices[roomId] ?? {}) };
-    const before = room[objectId];
-    if (choice && !isEmpty(choice)) room[objectId] = choice;
-    else delete room[objectId];
+    const items = Object.entries(changes).map(([objectId, choice]) => {
+      const before = room[objectId];
+      if (choice && !isEmpty(choice)) room[objectId] = choice;
+      else delete room[objectId];
+      return { objectId, before, after: choice };
+    });
+    if (!items.length) return;
+    const ids = items.map((i) => i.objectId);
     set({
       choices: { ...choices, [roomId]: room },
-      undo: [...undo, { roomId, objectId, before, after: choice, label }].slice(-200),
+      undo: [...undo, { roomId, items, label, text }].slice(-200),
       redo: [],
       log: { ...log, [roomId]: [...(log[roomId] ?? []), label] },
-      lastChange: { roomId, objectId, at: Date.now() },
+      lastChange: { roomId, objectId: ids[ids.length - 1], ids, at: Date.now(), kind: 'set', text },
     });
   },
+  setDesignOpen: (designOpen) => set({ designOpen, ...(designOpen ? { selectedId: null, chooser: null, category: null } : {}) }),
   undoStep: () => {
     const { undo, redo, choices } = get();
     const step = undo[undo.length - 1];
     if (!step) return;
     const room = { ...(choices[step.roomId] ?? {}) };
-    if (step.before) room[step.objectId] = step.before;
-    else delete room[step.objectId];
-    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId, lastChange: { roomId: step.roomId, objectId: step.objectId, at: Date.now() } });
+    for (const it of step.items) {
+      if (it.before) room[it.objectId] = it.before;
+      else delete room[it.objectId];
+    }
+    const ids = step.items.map((i) => i.objectId);
+    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId,
+      lastChange: { roomId: step.roomId, objectId: ids[ids.length - 1], ids, at: Date.now(), kind: 'undo', text: step.text && 'Undone' } });
   },
   redoStep: () => {
     const { undo, redo, choices } = get();
     const step = redo[redo.length - 1];
     if (!step) return;
     const room = { ...(choices[step.roomId] ?? {}) };
-    if (step.after) room[step.objectId] = step.after;
-    else delete room[step.objectId];
+    for (const it of step.items) {
+      if (it.after && !isEmpty(it.after)) room[it.objectId] = it.after;
+      else delete room[it.objectId];
+    }
     set({ choices: { ...choices, [step.roomId]: room }, redo: redo.slice(0, -1), undo: [...undo, step], roomId: step.roomId });
   },
   addDrawn: (area) => {
@@ -220,6 +242,7 @@ export const useStore = create<State>((set, get) => ({
       steps: {},
       requests: {},
       lastChange: null,
+      designOpen: false,
       choices: {},
       drawn: {},
       undo: [],

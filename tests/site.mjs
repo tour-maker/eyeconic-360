@@ -63,7 +63,7 @@ async function checkLabels(page, label) {
   await roomReady(p);
   const t = await p.evaluate(() => window.__agneya.roomOpenMs);
   results.push({ step: 'desktop: room open after Start', renderMs: Math.round(t) });
-  check((await p.textContent('[data-testid=side-hint]')).includes('Tap a pin on the photo'), 'empty state text missing');
+  check((await p.textContent('[data-testid=side-hint]')).includes('Tap a red dot, or pick a category below'), 'empty state text missing');
   check(await p.locator('[data-testid=panel][data-open=true]').count() === 0, 'panel open before any tap');
   check(await p.locator('.pin-label').count() === 0, 'labels open before any hover');
   // hover shows the rising label

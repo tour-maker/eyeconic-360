@@ -146,6 +146,7 @@ function checkDataset(d: any) {
     for (const f of list ?? []) {
       if (!f.id || !f.label) fail(`A field of ${where} has no name.`);
       if (!KINDS.has(f.kind)) fail(`Field "${f.label}" of ${where} has an unknown kind.`);
+      if (f.kind === 'price') f.show = false; // prices are internal: never shown to visitors
       if (ids.has(f.id)) fail(`${where} has two fields with the id "${f.id}".`);
       ids.add(f.id);
     }
