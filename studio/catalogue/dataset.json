@@ -31145,7 +31145,7 @@
               "id": "framed-print",
               "name": "Framed print",
               "spec": "Framed print · A1",
-              "preview": "",
+              "preview": "previews/wall-art/framed-print.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31392,13 +31392,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "canvas",
               "name": "Canvas",
               "spec": "Canvas · gallery wrap",
-              "preview": "",
+              "preview": "previews/wall-art/canvas.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31645,13 +31646,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "mirror-art",
               "name": "Mirror art",
               "spec": "Mirror art · decorative",
-              "preview": "",
+              "preview": "previews/wall-art/mirror-art.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31898,13 +31900,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "metal-art",
               "name": "Metal art",
               "spec": "Metal art · cut panel",
-              "preview": "",
+              "preview": "previews/wall-art/metal-art.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "metal",
@@ -32151,13 +32154,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "painting",
               "name": "Painting",
               "spec": "Painting · framed canvas",
-              "preview": "",
+              "preview": "previews/wall-art/painting.webp?v=6b124965",
               "palette": [
                 {
                   "id": "wall_art_abstract_neutral",
@@ -32195,10 +32199,11 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/wall-art.webp?v=6b124965",
           "optionGroup": "none",
           "roomPrompt": "a {variant} wall art, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -32220,7 +32225,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "decor",
@@ -32230,7 +32236,7 @@
               "id": "cushions",
               "name": "Cushions",
               "spec": "Cushions · 45 cm",
-              "preview": "",
+              "preview": "previews/decor/cushions.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -32501,13 +32507,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "vases",
               "name": "Vases",
               "spec": "Vases · ceramic",
-              "preview": "",
+              "preview": "previews/decor/vases.webp?v=6b124965",
               "palette": [
                 {
                   "id": "terracotta",
@@ -32787,13 +32794,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "sculpture",
               "name": "Sculpture",
               "spec": "Sculpture · tabletop",
-              "preview": "",
+              "preview": "previews/decor/sculpture.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -33064,13 +33072,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "throw",
               "name": "Throw",
               "spec": "Throw · knitted",
-              "preview": "",
+              "preview": "previews/decor/throw.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -33341,10 +33350,11 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/decor.webp?v=6b124965",
           "optionGroup": "none",
           "roomPrompt": "a {variant} decor, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -33366,7 +33376,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "mandir-unit",
@@ -33376,7 +33387,7 @@
               "id": "wall-mounted",
               "name": "Wall mounted",
               "spec": "Wall mounted · compact",
-              "preview": "",
+              "preview": "previews/mandir-unit/wall-mounted.webp?v=6b124965",
               "palette": [
                 {
                   "id": "teak",
@@ -33604,13 +33615,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "floor-standing",
               "name": "Floor standing",
               "spec": "Floor standing · with doors",
-              "preview": "",
+              "preview": "previews/mandir-unit/floor-standing.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "wood",
@@ -33835,13 +33847,14 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "jaali-door",
               "name": "Jaali door",
               "spec": "Jaali door · carved",
-              "preview": "",
+              "preview": "previews/mandir-unit/jaali-door.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "wood",
@@ -34066,10 +34079,11 @@
                   "hex": "#2A2A2B",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/mandir-unit.webp?v=6b124965",
           "optionGroup": "material",
           "roomPrompt": "a {variant} mandir unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -34091,7 +34105,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         },
         {
           "id": "indoor-plant",
@@ -34101,7 +34116,7 @@
               "id": "floor-plant",
               "name": "Floor plant",
               "spec": "Floor plant · large pot",
-              "preview": "",
+              "preview": "previews/indoor-plant/floor-plant.webp?v=6b124965",
               "palette": [
                 {
                   "id": "indoor_plant_monstera",
@@ -34253,13 +34268,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "table-plant",
               "name": "Table plant",
               "spec": "Table plant · small pot",
-              "preview": "",
+              "preview": "previews/indoor-plant/table-plant.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "paint"
@@ -34396,13 +34412,14 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             },
             {
               "id": "hanging",
               "name": "Hanging",
               "spec": "Hanging · macramé",
-              "preview": "",
+              "preview": "previews/indoor-plant/hanging.webp?v=6b124965",
               "palette": [],
               "libraries": [
                 "paint"
@@ -34539,10 +34556,11 @@
                   "hex": "#6F7254",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": false
             }
           ],
-          "preview": "",
+          "preview": "previews/indoor-plant.webp?v=6b124965",
           "optionGroup": "none",
           "roomPrompt": "a {variant} indoor plant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -34564,7 +34582,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "previewApproved": false
         }
       ],
       "archived": [

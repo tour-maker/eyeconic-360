@@ -13,5 +13,5 @@ Updated automatically after every image import.
 | [Kitchen](07-kitchen.md) | 0 | 1 | 0 | 1 | 1 | To do |
 | [Bathroom](08-bathroom.md) | 0 | 0 | 0 | 0 | 0 | Done |
 | [Ceiling](09-ceiling.md) | 0 | 0 | 0 | 0 | 0 | Done |
-| [Decor](10-decor.md) | 4 | 15 | 0 | 19 | 2 | To do |
-| **Total** | **4** | **17** | **0** | **21** | **4** | **7 of 10 done** |
+| [Decor](10-decor.md) | 0 | 0 | 0 | 0 | 0 | Done |
+| **Total** | **0** | **2** | **0** | **2** | **2** | **8 of 10 done** |

@@ -1,0 +1,23 @@
+FILE                                           RESULT                          TARGET / REASON
+Decor/Decor/Cushions/_variant.jpg              match                           Decor › Decor › Cushions (variant image)
+Decor/Decor/Sculpture/_variant.jpg             match                           Decor › Decor › Sculpture (variant image)
+Decor/Decor/Throw/_variant.jpg                 match                           Decor › Decor › Throw (variant image)
+Decor/Decor/Vases/_variant.jpg                 match                           Decor › Decor › Vases (variant image)
+Decor/Decor/_type.jpg                          match                           Decor › Decor (type image)
+Decor/Indoor-plant/Floor-plant/_variant.jpg    match                           Decor › Indoor plant › Floor plant (variant image)
+Decor/Indoor-plant/Hanging/_variant.jpg        match                           Decor › Indoor plant › Hanging (variant image)
+Decor/Indoor-plant/Table-plant/_variant.jpg    match                           Decor › Indoor plant › Table plant (variant image)
+Decor/Indoor-plant/_type.jpg                   match                           Decor › Indoor plant (type image)
+Decor/Mandir-unit/Floor-standing/_variant.jpg  match                           Decor › Mandir unit › Floor standing (variant image)
+Decor/Mandir-unit/Jaali-door/_variant.jpg      match                           Decor › Mandir unit › Jaali door (variant image)
+Decor/Mandir-unit/Wall-mounted/_variant.jpg    match                           Decor › Mandir unit › Wall mounted (variant image)
+Decor/Mandir-unit/_type.jpg                    match                           Decor › Mandir unit (type image)
+Decor/Wall-art/Canvas/_variant.jpg             match                           Decor › Wall art › Canvas (variant image)
+Decor/Wall-art/Framed-print/_variant.jpg       match                           Decor › Wall art › Framed print (variant image)
+Decor/Wall-art/Metal-art/_variant.jpg          match                           Decor › Wall art › Metal art (variant image)
+Decor/Wall-art/Mirror-art/_variant.jpg         match                           Decor › Wall art › Mirror art (variant image)
+Decor/Wall-art/Painting/_variant.jpg           match                           Decor › Wall art › Painting (variant image)
+Decor/Wall-art/_type.jpg                       match                           Decor › Wall art (type image)
+
+19 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
