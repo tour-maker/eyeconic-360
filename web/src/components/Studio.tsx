@@ -1,343 +1,343 @@
-// The room screen around the photo: the island pill (room, changes, menu), the prompt box, "Your selection" and the
-// category dock. One structure for every screen; CSS decides portrait, landscape and desktop, so rotating keeps
-// everything where it was.
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+// The room screen (markup and classes from eyeconic360-mobile-prototype.html): header, versions row, the photo with
+// pins and Compare / Edit, "Your designs", and the category bar. Popups: compare (full screen), describe a change,
+// your designs, save-before-leaving, open another version, and finish (QR, WhatsApp, copy link, new visitor).
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, lookIsOn, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
-import type { RoomAssets } from '../loader';
-import { useStore, type Step4 } from '../store';
-import type { Choice, DataCategory, Look } from '../types';
+import { choiceThumb, fullLine, looksFor, slotChanges, type StudioData } from '../data';
+import { encodeDesign } from '../link';
+import { DATA, type RoomAssets } from '../loader';
+import { layerSpecs } from '../layers';
+import { composite } from '../render/compositor';
+import { useStore, type Version } from '../store';
+import type { Choice, DataCategory } from '../types';
 import { LineIcon } from './CategoryBar';
-import { Dots } from './Flow';
-
-const CheckIcon = ({ size = 14 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-);
-const Line = ({ d, size = 20 }: { d: string; size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-);
-const PENCIL = 'M4 20l4-1L18.5 8.5a2.1 2.1 0 00-3-3L5 16l-1 4z';
+import { Ic, roomLabel } from './Flow';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
-function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
+export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
   const o = assets.room.objects.find((x) => x.id === objectId);
   if (!o) return drawnLabel ?? 'Drawn area';
   const c = data.categoryOf(assets.room.id, objectId);
   return ['floor', 'wall', 'ceiling'].includes(c?.id ?? '') ? c!.name : o.label;
 }
 
-export { swatchOf } from '../swatchOf';
-
-/** Island: logo, room and number of changes. On each change it opens for 2 s ("Floor -> Marble · Indian"). Tap: menu. */
-export function Island({ assets, data, rooms }: { assets: RoomAssets | null; data: StudioData; rooms: { id: string; name: string }[] }) {
-  const roomId = useStore((s) => s.roomId);
-  const choices = useStore((s) => s.choices);
-  const requests = useStore((s) => s.requests);
-  const last = useStore((s) => s.lastChange);
-  const drawn = useStore((s) => s.drawn[roomId]);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const idle = useRef<HTMLSpanElement>(null);
-  const said = useRef<HTMLSpanElement>(null);
-  const [w, setW] = useState({ idle: 160, msg: 220 });
-  const room = rooms.find((r) => r.id === roomId);
-  const count = Object.keys(choices[roomId] ?? {}).length + (requests[roomId]?.length ?? 0);
-
-  useEffect(() => {
-    if (!last || !assets || last.roomId !== assets.room.id || Date.now() - last.at > 1500) return;
-    if (last.text) setMsg(last.text);
-    else {
-      const c = choices[last.roomId]?.[last.objectId];
-      const who = nameOf(data, assets, last.objectId, drawn?.find((d) => d.id === last.objectId)?.label);
-      setMsg(`${who} → ${shortChoice(c, data, data.typeOf(last.roomId, last.objectId)?.id)}`);
-    }
-    const t = window.setTimeout(() => setMsg(null), 2000);
-    return () => window.clearTimeout(t);
-  }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useLayoutEffect(() => {
-    setW({ idle: idle.current?.offsetWidth ?? 160, msg: said.current?.offsetWidth ?? 220 });
-  }, [msg, count, room?.name]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => { if (!(e.target as Element).closest?.('.island-wrap')) setOpen(false); };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('pointerdown', close);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
-  }, [open]);
-
-  const width = Math.min(msg ? w.msg : w.idle, (typeof innerWidth === 'number' ? innerWidth : 400) - 120);
-  return (
-    <div className={`island-wrap${open ? ' open' : ''}`}>
-      <button className={`island${msg ? ' talking' : ''}`} style={{ ['--half' as string]: Math.round(width / 2) }} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${room?.name ?? 'Room'}, ${count} changes. Menu`} data-testid="island">
-        <span className="isl-bg" aria-hidden="true"><i className="cap l" /><i className="mid" /><i className="cap r" /></span>
-        <span className="isl-idle" ref={idle}>
-          <img src="/brand/360eye-logo.svg" alt="" width="14" height="20" />
-          <span className="isl-room">{room?.name}</span>
-          {count > 0 && <span className="isl-count" data-testid="island-count">{count}</span>}
-        </span>
-        <span className="isl-msg" ref={said} role="status" aria-live="polite" data-testid="island-msg"><span>{msg ?? ''}</span>{msg && <CheckIcon />}</span>
-      </button>
-      {open ? <IslandMenu rooms={rooms} close={() => setOpen(false)} /> : assets && <UndoToast assets={assets} data={data} />}
-    </div>
-  );
-}
-
-function IslandMenu({ rooms, close }: { rooms: { id: string; name: string }[]; close(): void }) {
-  const s = useStore();
-  const act = (fn: () => void) => () => { close(); fn(); };
-  return (
-    <div className="island-menu glass" role="menu" data-testid="island-menu">
-      <Dots step={4} />
-      <div className="menu-rooms">
-        {rooms.map((r) => {
-          const n = Object.keys(s.choices[r.id] ?? {}).length;
-          return (
-            <button key={r.id} role="menuitem" className={r.id === s.roomId ? 'active' : ''} aria-current={r.id === s.roomId} onClick={act(() => s.setRoom(r.id))} data-testid={`room-${r.id}`}>
-              <span>{r.name}</span>{n > 0 && <span className="isl-count">{n}</span>}
-            </button>
-          );
-        })}
-        <button role="menuitem" className="quiet" onClick={act(() => s.go('rooms'))} data-testid="menu-rooms">All rooms</button>
-      </div>
-      <div className="menu-actions">
-        <button role="menuitem" onClick={act(() => s.setCompare(!s.compare))} disabled={!Object.keys(s.choices[s.roomId] ?? {}).length} data-testid="menu-compare"><Line d="M12 3v18M5 6h4v12H5zM15 6h4v12h-4z" />Before / after</button>
-        <button role="menuitem" onClick={act(() => s.setTakeHome(true))} data-testid="top-share"><Line d="M12 15V3m0 0L8 7m4-4l4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />Take home</button>
-        <button role="menuitem" onClick={act(() => s.setTheme(s.theme === 'dark' ? 'light' : 'dark'))} data-testid="theme"><Line d={s.theme === 'dark' ? 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 100-8 4 4 0 000 8z' : 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z'} />{s.theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-        <button role="menuitem" onClick={act(() => window.dispatchEvent(new CustomEvent('eye:new-visitor')))} data-testid="tool-new"><Line d="M12 5v14M5 12h14" />New visitor</button>
-      </div>
-    </div>
-  );
-}
-
-/** "Describe a change…": saved with the design (and the lead) until AI previews are connected. Online only. */
-export function PromptBox() {
-  const [text, setText] = useState('');
-  const [online, setOnline] = useState(navigator.onLine);
-  const [wide, setWide] = useState(false);
-  const addRequest = useStore((s) => s.addRequest);
-  const notify = useStore((s) => s.notify);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const on = () => setOnline(navigator.onLine);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', on);
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
-  }, []);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t || !online) return;
-    addRequest(t);
-    setText('');
-    setWide(false);
-    notify('Saved with your design. AI previews are coming soon.');
-  };
-  return (
-    <form className={`prompt glass${wide ? ' wide' : ''}`} onSubmit={submit} data-testid="prompt">
-      <button type="button" className="prompt-pencil" aria-label="Describe a change" onClick={() => { setWide(true); setTimeout(() => input.current?.focus(), 50); }} data-testid="prompt-open"><Line d={PENCIL} /></button>
-      <Line d={PENCIL} size={18} />
-      <input ref={input} value={text} maxLength={300} placeholder="Describe a change…" onChange={(e) => setText(e.target.value)} aria-label="Describe a change" data-testid="prompt-text" enterKeyHint="send" />
-      <button className="pill primary" type="submit" disabled={!online || !text.trim()} title={online ? '' : 'Needs internet'} data-testid="prompt-generate">{online ? 'Generate' : 'Online only'}</button>
-    </form>
-  );
-}
-
-/** "Floor changed · Undo" for 4 s after each change (not after an undo). */
-function UndoToast({ assets, data }: { assets: RoomAssets; data: StudioData }) {
-  const last = useStore((s) => s.lastChange);
-  const undoStep = useStore((s) => s.undoStep);
-  const drawn = useStore((s) => s.drawn[assets.room.id]);
-  const [show, setShow] = useState<string | null>(null);
-  useEffect(() => {
-    if (!last || last.kind !== 'set' || last.roomId !== assets.room.id || Date.now() - last.at > 1500) return;
-    setShow(last.text?.startsWith('Look: ') ? `${last.text.slice(6)} look applied`
-      : last.ids.length > 1 ? `${last.ids.length} changes` : `${nameOf(data, assets, last.objectId, drawn?.find((d) => d.id === last.objectId)?.label)} changed`);
-    const t = window.setTimeout(() => setShow(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!show) return null;
-  return (
-    <div className="undo-toast glass" role="status" data-testid="undo-toast">
-      <span>{show}</span><span aria-hidden="true">·</span>
-      <button onClick={() => { undoStep(); setShow(null); }} data-testid="undo-toast-btn">Undo</button>
-    </div>
-  );
-}
-
-/** Picture of a choice: an image, or a plain colour circle. */
-function ChoicePic({ c, data, own, size = 44 }: { c?: Choice; data: StudioData; own?: string; size?: number }) {
+/** Picture of a choice: an image, or a plain colour. */
+export function ChoicePic({ c, data, own, size = 46 }: { c?: Choice; data: StudioData; own?: string; size?: number }) {
   const t = choiceThumb(c, data, own);
-  return t.src ? <SmallImg src={t.src} size={size} alt="" width={size} height={size} /> : <i style={t.hex ? { background: t.hex } : undefined} />;
+  return t.src ? <SmallImg src={t.src} size={size} alt="" /> : <span className="hexpic" style={{ background: t.hex ?? 'var(--surface2)' }} aria-hidden="true" />;
 }
 
-/** Under the photo: the hint before any change, then the "Your design" strip (last change, count). Tap: the list. */
-export function DesignStrip({ assets, data }: { assets: RoomAssets; data: StudioData }) {
-  const roomId = assets.room.id;
-  const choices = useStore((s) => s.choices[roomId]);
-  const drawn = useStore((s) => s.drawn[roomId]);
-  const requests = useStore((s) => s.requests[roomId]);
-  const last = useStore((s) => s.lastChange);
-  const setOpen = useStore((s) => s.setDesignOpen);
-  const list = Object.entries(choices ?? {});
-  const n = list.length + (requests?.length ?? 0);
-  if (!n) return <p className="meta side-hint" data-testid="side-hint">{roomId === 'custom' ? 'Draw around anything to change it.' : 'Tap a red dot, or pick a category below'}</p>;
-  const lastId = last?.roomId === roomId && choices?.[last.objectId] ? last.objectId : list[list.length - 1]?.[0];
-  const own = lastId ? data.typeOf(roomId, lastId)?.id : undefined;
-  const lookText = last?.roomId === roomId && last.kind === 'set' && last.text?.startsWith('Look: ') ? last.text : null;
-  const text = lookText ?? (lastId ? `${nameOf(data, assets, lastId, drawn?.find((d) => d.id === lastId)?.label)} → ${shortChoice(choices![lastId], data, own)}` : `Request: ${requests![requests!.length - 1]}`);
+const BRAND = '360Eye';
+const key = (c: Record<string, Choice> | undefined) => JSON.stringify(Object.keys(c ?? {}).sort().map((k) => [k, c![k]]));
+
+/** Closing animation, then the change (the prototype's closeOut: 230 ms). */
+function useCloser() {
+  const [out, setOut] = useState(false);
+  const close = (then: () => void) => { setOut(true); window.setTimeout(() => { then(); setOut(false); }, 230); };
+  return { out, close };
+}
+
+type Ov = null | 'prompt' | 'all' | 'leave' | 'compare' | 'exit' | { switchTo: number };
+
+/** Header while the room is still loading. */
+export function RoomTop({ title, img }: { title: string; img?: string }) {
+  const s = useStore();
   return (
-    <button className="strip glass" onClick={() => setOpen(true)} aria-label={`Your design: ${n} ${n === 1 ? 'change' : 'changes'}. Open the list`} data-testid="design-strip">
-      <span className="strip-thumb">{lastId ? <ChoicePic c={choices![lastId]} data={data} own={own} /> : <Line d={PENCIL} size={18} />}</span>
-      <span className="strip-text"><b>Your design</b><span data-testid="strip-last">{text}</span></span>
-      <span className="strip-count" data-testid="strip-count">{n}</span>
-      <Line d="M9 6l6 6-6 6" size={18} />
-    </button>
+    <div className="top">
+      <button className="ib" onClick={() => s.go(s.lead ? (s.roomId === 'custom' ? 'how' : 'setup') : 'details')} aria-label="Back" data-testid="back"><Ic n="back" /></button>
+      <span className="title">{img && <img src={img} alt="" />}<span>{title}</span></span>
+      <span style={{ width: 38 }} />
+    </div>
   );
 }
 
-const stepOf = (c: Choice): Step4 => (c.colour ? 'colour' : c.surface ? 'finish' : c.variant ? 'variant' : 'type');
+export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: RoomAssets; data: StudioData; rooms: { id: string; name: string }[]; stage: ReactNode; editor: ReactNode }) {
+  const room = assets.room;
+  const roomId = room.id;
+  const s = useStore();
+  const choices = s.choices[roomId] ?? {};
+  const requests = s.requests[roomId] ?? [];
+  const drawn = s.drawn[roomId] ?? [];
+  const versions: Version[] = s.versions[roomId] ?? [{ label: 'Original', choices: {} }];
+  const cur = Math.min(s.verCur[roomId] ?? 0, versions.length - 1);
+  const dirty = key(choices) !== key(versions[cur]?.choices);
+  const [ov, setOv] = useState<Ov>(null);
+  const { out, close } = useCloser();
+  const [draft, setDraft] = useState('');
+  const custom = roomId === 'custom';
+  const editing = !!(s.selectedId || s.chooser);
 
-/** "Your design (N)": every choice with its picture; pencil opens that panel at that choice, x removes it. */
-export function DesignSheet({ assets, data }: { assets: RoomAssets; data: StudioData }) {
-  const roomId = assets.room.id;
-  const open = useStore((s) => s.designOpen);
-  const choices = useStore((s) => s.choices[roomId]);
-  const drawn = useStore((s) => s.drawn[roomId]);
-  const requests = useStore((s) => s.requests[roomId]);
-  const s = useStore.getState;
-  const list = Object.entries(choices ?? {});
-  const n = list.length + (requests?.length ?? 0);
+  // first visit (a design link, or after a reload): V1 is the original photo
   useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && s().setDesignOpen(false);
+    if (!useStore.getState().versions[roomId]) useStore.setState((st) => ({ versions: { ...st.versions, [roomId]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [roomId]: 0 } }));
+  }, [roomId]);
+  // the theme picked on the size + theme screen becomes V2
+  useEffect(() => {
+    const st = useStore.getState();
+    if (!st.pendingLook || st.roomId !== roomId) return;
+    const look = looksFor(data, room).find((l) => l.id === st.look);
+    useStore.setState({ pendingLook: false });
+    if (!look) return;
+    st.applyMany(slotChanges(data, room, look.items), `look:${look.id}`, `Look: ${look.name}`);
+    useStore.getState().saveVersion(look.name);
+  }, [roomId, s.pendingLook]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && ov) close(() => setOv(null)); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open && !n) s().setDesignOpen(false); }, [open, n]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!open) return null;
-  const close = () => s().setDesignOpen(false);
-  const x = <Line d="M7 7l10 10M17 7L7 17" size={18} />;
-  return (
-    <div className="sheet-backdrop design-backdrop" onClick={close}>
-      <div className="sheet design-sheet" role="dialog" aria-modal="true" aria-labelledby="design-title" onClick={(e) => e.stopPropagation()} data-testid="design-sheet">
-        <header className="design-head">
-          <h2 id="design-title" className="serif-sm">Your design ({n})</h2>
-          <button className="icon-btn" onClick={close} aria-label="Close" data-testid="design-close">{x}</button>
-        </header>
-        <ul className="design-list">
-          {list.map(([oid, c]) => {
-            const own = data.typeOf(roomId, oid)?.id;
-            const label = nameOf(data, assets, oid, drawn?.find((d) => d.id === oid)?.label);
-            const cat = data.categoryOf(roomId, oid)?.name ?? label;
-            return (
-              <li className="design-row" key={oid} data-testid={`dr-${oid}`}>
-                <span className="dr-img"><ChoicePic c={c} data={data} own={own} size={56} /></span>
-                <span className="dr-text"><b>{cat}{label !== cat && <small> · {label}</small>}</b><span>{fullLine(c, data, own)}</span></span>
-                <button className="dr-btn" aria-label={`Change ${label}`} onClick={() => { close(); s().setStep(oid, stepOf(c)); s().select(oid); }} data-testid={`dr-edit-${oid}`}><Line d={PENCIL} /></button>
-                <button className="dr-btn" aria-label={`Remove ${label}`} onClick={() => s().setChoice(oid, undefined, `${oid}:remove`)} data-testid={`dr-x-${oid}`}>{x}</button>
-              </li>
-            );
-          })}
-          {(requests ?? []).map((r, i) => (
-            <li className="design-row request" key={`r${i}`} data-testid={`dr-req-${i}`}>
-              <span className="dr-img"><Line d={PENCIL} size={22} /></span>
-              <span className="dr-text"><b>Your request</b><span>{r}</span></span>
-              <span />
-              <button className="dr-btn" aria-label="Remove request" onClick={() => s().removeRequest(i)} data-testid={`req-x-${i}`}>{x}</button>
-            </li>
-          ))}
-        </ul>
-        <footer className="design-actions">
-          <button className="btn" disabled={!list.length} onClick={() => { close(); s().select(null); s().setCompare(true); }} data-testid="design-compare">Compare</button>
-          <button className="btn primary" onClick={() => { close(); s().setTakeHome(true); }} data-testid="tool-save">Take home</button>
-        </footer>
-      </div>
-    </div>
-  );
-}
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
-/** A ready look's icon: its colours as four quarters. */
-function LookIcon({ look, data }: { look: Look; data: StudioData }) {
-  const hexes = look.items.map((i) => (i.colour && data.colours.get(i.colour)?.hex) || '#C9BFAF').slice(0, 4);
-  while (hexes.length < 4) hexes.push(hexes[hexes.length - 1] ?? '#C9BFAF');
-  return <span className="look-icon" aria-hidden="true" style={{ background: `conic-gradient(${hexes.map((h, i) => `${h} ${i * 25}% ${(i + 1) * 25}%`).join(', ')})` }} />;
-}
+  const closeOv = () => close(() => setOv(null));
+  const loadVersion = (i: number) => { s.loadChoices(versions[i].choices, `version:${i + 1}`); useStore.setState((st) => ({ verCur: { ...st.verCur, [roomId]: i } })); };
+  const leaveTo = () => s.go(custom ? 'how' : 'setup');
+  const own = (oid: string) => data.typeOf(roomId, oid)?.id;
+  const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
+  const catName = (oid: string) => data.categoryOf(roomId, oid)?.name ?? label(oid);
 
-/** Glass dock: ready looks first, then the room's categories (phones held upright: 4 and More). Changed ones have a red dot. */
-export function Dock({ assets, data }: { assets: RoomAssets; data: StudioData }) {
-  const room = assets.room;
-  const category = useStore((s) => s.category);
-  const selectedId = useStore((s) => s.selectedId);
-  const choices = useStore((s) => s.choices[room.id]) ?? {};
-  const notify = useStore((s) => s.notify);
-  const [more, setMore] = useState(false);
+  // most recent first (from the undo history)
+  const order: string[] = [];
+  for (let i = s.undo.length - 1; i >= 0; i--) for (const it of s.undo[i].items) if (s.undo[i].roomId === roomId && !order.includes(it.objectId)) order.push(it.objectId);
+  const changed = Object.keys(choices).sort((a, b) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9));
+  const n = changed.length + requests.length;
+
+  // categories: everything this kind of room offers, what the room has first; badge = changed objects
   const objects = data.objectsOf(room);
-  const kind = data.kindOf(room.id);
+  const kind = data.kindOf(roomId);
   const all = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
-  const has = (c: DataCategory) => objects.some((o) => data.categoryOf(room.id, o.id)?.id === c.id);
-  const cats = [...all.filter(has), ...all.filter((c) => !has(c))]; // what the room has comes first
-  const looks = looksFor(data, room);
-  const activeCat = category ?? (selectedId ? data.categoryOf(room.id, selectedId)?.id : null);
-  if (room.id === 'custom') return null;
+  const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
+  const cats = [...all.filter((c) => mineOf(c).length), ...all.filter((c) => !mineOf(c).length)];
   const openCat = (c: DataCategory) => {
-    setMore(false);
-    const mine = objects.filter((o) => data.categoryOf(room.id, o.id)?.id === c.id);
-    if (!mine.length) return notify(`No ${c.name.toLowerCase()} to change in this room yet`);
-    if (mine.length === 1) useStore.setState({ category: c.id, chooser: null, selectedId: mine[0].id, drawMode: false, snap: 'half', designOpen: false });
-    else useStore.getState().setChooser(c.id);
+    const mine = mineOf(c);
+    if (!mine.length) return s.notify(`No ${c.name.toLowerCase()} to change in this room yet`);
+    if (mine.length === 1) s.select(mine[0].id);
+    else s.setChooser(c.id);
   };
-  const applyLook = (l: Look) => {
-    const s = useStore.getState();
-    s.select(null);
-    if (lookIsOn(data, room, l, choices)) return notify(`The ${l.name} look is on. Change any item you like.`);
-    s.applyMany(slotChanges(data, room, l.items), `look:${l.id}`, `Look: ${l.name}`);
+  const edit = (oid: string) => { setOv(null); s.select(oid); };
+
+  const compare = () => {
+    if (versions.length < 2 && !dirty) { setOv(null); s.notify('Make a change first, then compare.'); return; }
+    setOv('compare');
   };
-  const item = (c: DataCategory, extra: boolean, prefix = 'cat') => {
-    const mine = objects.filter((o) => data.categoryOf(room.id, o.id)?.id === c.id);
-    const changed = mine.some((o) => choices[o.id]);
-    return (
-      <button key={c.id} className={`dock-item${activeCat === c.id ? ' active' : ''}${mine.length ? '' : ' empty'}${changed ? ' changed' : ''}${extra ? ' extra' : ''}`} aria-pressed={activeCat === c.id} data-testid={`${prefix}-${c.id}`}
-        title={mine.length ? `${c.name}: ${mine.length} in this room` : `${c.name}: none in this room`} onClick={() => openCat(c)}>
-        <LineIcon name={c.icon} size={22} />
-        <span>{c.name}</span>
-        {changed && <span className="sr-only"> (changed)</span>}
-      </button>
-    );
-  };
+
   return (
     <>
-      <nav className="dock glass" aria-label="Looks and categories" data-testid="dock">
-        {looks.map((l) => {
-          const on = lookIsOn(data, room, l, choices);
-          return (
-            <button key={l.id} className={`dock-item look${on ? ' on' : ''}`} aria-pressed={on} onClick={() => applyLook(l)} data-testid={`look-${l.id}`} title={`${l.name} look: ${l.items.map((i) => data.slotName(i.slot)).join(', ')}`}>
-              <LookIcon look={l} data={data} />
-              <span>{l.name}</span>
+      <div className="top">
+        <button className="ib" onClick={() => (dirty ? setOv('leave') : leaveTo())} aria-label="Back" data-testid="back"><Ic n="back" /></button>
+        <span className="title"><img src={custom ? assets.photo.src : `${DATA}/rooms/${roomId}/thumb.webp`} alt="" /><span>{custom ? 'Your photo' : roomLabel(kind?.id ?? '', rooms.find((r) => r.id === roomId)?.name ?? room.name)}</span></span>
+        <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button>
+      </div>
+      <div className="vers" data-testid="versions">
+        {versions.map((v, i) => (
+          <button key={i} className={i === cur && !dirty ? 'on' : ''} title={v.label} onClick={() => { if (i === cur && !dirty) return; if (dirty) setOv({ switchTo: i }); else loadVersion(i); }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
+        ))}
+        {dirty && <><button className="on" aria-current="true" data-testid="ver-now">Now</button>
+          <button className="save" onClick={() => { s.saveVersion('Saved'); s.notify(`Saved as V${versions.length + 1}`); }} data-testid="ver-save">+ Save V{versions.length + 1}</button></>}
+      </div>
+      <div className="photo">
+        {stage}
+        <div className="ov">
+          {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
+          <button onClick={compare} data-testid="tool-compare"><Ic n="cmp" s={15} />Compare</button>
+          <button onClick={() => { setDraft(''); setOv('prompt'); }} data-testid="prompt-open"><Ic n="pen" s={15} />Edit</button>
+        </div>
+      </div>
+      <div className="edits" data-testid="design-strip">
+        <div className="eh"><b>Your designs<span data-testid="strip-count">{n}</span></b>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</div>
+        <div className="row">
+          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a red dot or a category below'}</span>}
+          {changed.map((oid) => (
+            <button key={oid} className="chip" onClick={() => s.select(oid)} data-testid={`chip-${oid}`}>
+              <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()}
             </button>
-          );
-        })}
-        {looks.length > 0 && <span className="dock-sep" aria-hidden="true" />}
-        {cats.map((c, i) => item(c, i >= 4))}
-        {cats.length > 4 && (
-          <button className={`dock-item dock-more${cats.slice(4).some((c) => objects.some((o) => data.categoryOf(room.id, o.id)?.id === c.id && choices[o.id])) ? ' changed' : ''}`} onClick={() => setMore(true)} aria-expanded={more} data-testid="dock-more">
-            <Line d="M5 12h.01M12 12h.01M19 12h.01" size={22} />
-            <span>More</span>
-          </button>
-        )}
-      </nav>
-      {more && (
-        <div className="sheet-backdrop" onClick={() => setMore(false)}>
-          <div className="sheet more-sheet" role="dialog" aria-modal="true" aria-label="All categories" onClick={(e) => e.stopPropagation()} data-testid="more-sheet">
-            <header className="design-head">
-              <h2 className="serif-sm">All categories</h2>
-              <button className="icon-btn" onClick={() => setMore(false)} aria-label="Close"><Line d="M7 7l10 10M17 7L7 17" size={18} /></button>
-            </header>
-            <div className="more-grid">{cats.map((c) => item(c, false, 'more'))}</div>
-          </div>
+          ))}
+          {requests.map((r, i) => <button key={`r${i}`} className="chip" onClick={() => setOv('all')}>✏️ {r.slice(0, 24)}{r.length > 24 ? '…' : ''}</button>)}
+        </div>
+      </div>
+      {!custom && (
+        <nav className="catbar" aria-label="Categories" data-testid="dock">
+          {cats.map((c) => {
+            const k = mineOf(c).filter((o) => choices[o.id]).length;
+            return (
+              <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={`${c.name}: ${mineOf(c).length} in this room`}>
+                <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      {editor}
+      {ov && overlay(ov, out)}
+      {s.toast && !ov && !editing && (
+        <div className="toast" role="status" data-testid="undo-toast"><span>{s.toast}</span>
+          {s.toastUndo && <button onClick={() => { s.undoStep(); useStore.setState({ toast: null, toastUndo: false }); }} data-testid="undo-toast-btn">Undo</button>}
         </div>
       )}
     </>
   );
+
+  function overlay(ov: Exclude<Ov, null>, out: boolean) {
+    const wrap = (inner: ReactNode, card = false) => (
+      <div className={`layer${out ? ' out' : ''}`} style={card ? { justifyContent: 'center' } : undefined}>
+        <div className="dim" onClick={closeOv} />{inner}
+      </div>
+    );
+    const X = <button className="x" onClick={closeOv} aria-label="Close" data-testid="design-close"><Ic n="x" s={16} /></button>;
+    if (ov === 'prompt') return wrap(
+      <div className="sheet" role="dialog" aria-label="Describe a change" data-testid="prompt">
+        <div className="sh"><b>Describe a change</b>{X}</div>
+        <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
+        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
+        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved to your design'); }} data-testid="prompt-generate">Save request</button>
+      </div>,
+    );
+    if (ov === 'all') return wrap(
+      <div className="sheet" role="dialog" aria-label="Your designs" data-testid="design-sheet">
+        <div className="sh"><b>Your designs ({n})</b>{X}</div>
+        <div className="list">
+          {changed.map((oid) => (
+            <div className="lr" key={oid} data-testid={`dr-${oid}`}>
+              <ChoicePic c={choices[oid]} data={data} own={own(oid)} />
+              <div className="t"><b>{catName(oid)}{label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div>
+              <button className="ib" onClick={() => edit(oid)} aria-label={`Change ${label(oid)}`} data-testid={`dr-edit-${oid}`}><Ic n="pen" s={16} /></button>
+              <button className="ib" onClick={() => { s.setChoice(oid, undefined, `${oid}:remove`); s.notify(`${catName(oid)} back to original`, true); }} aria-label={`Remove ${label(oid)}`} data-testid={`dr-x-${oid}`}><Ic n="x" s={16} /></button>
+            </div>
+          ))}
+          {requests.map((r, i) => (
+            <div className="lr" key={`r${i}`} data-testid={`dr-req-${i}`}>
+              <span className="ib" style={{ width: 46, height: 46, borderRadius: 10 }}><Ic n="pen" /></span>
+              <div className="t"><b>Your request</b>{r}</div><span style={{ width: 34 }} />
+              <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request" data-testid={`req-x-${i}`}><Ic n="x" s={16} /></button>
+            </div>
+          ))}
+          {!n && <p className="sub" style={{ padding: '10px 0' }}>No designs yet.</p>}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button className="btn sec" onClick={compare} data-testid="design-compare">Compare</button>
+          <button className="btn pri" onClick={() => setOv('exit')} data-testid="tool-save">Finish</button>
+        </div>
+      </div>,
+    );
+    if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
+    if (ov === 'leave') return wrap(
+      <div className="card" role="dialog" aria-label="Save your changes?" data-testid="leave-card">
+        <b style={{ fontSize: 15 }}>Save your changes?</b><p className="sub" style={{ margin: '4px 0 14px' }}>You changed this room since V{cur + 1}.</p>
+        <div className="stack">
+          <button className="btn pri" onClick={() => { s.saveVersion('Saved'); setOv(null); leaveTo(); }} data-testid="leave-save">Save as V{versions.length + 1}</button>
+          <button className="btn sec" onClick={() => { loadVersion(cur); setOv(null); leaveTo(); }} data-testid="leave-discard">Discard changes</button>
+          <button className="btn" onClick={closeOv} style={{ height: 36, fontWeight: 500, color: 'var(--muted)' }} data-testid="leave-keep">Keep editing</button>
+        </div>
+      </div>, true,
+    );
+    if (typeof ov === 'object') {
+      const i = ov.switchTo;
+      return wrap(
+        <div className="card" role="dialog" aria-label={`Open V${i + 1}?`} data-testid="switch-card">
+          <b style={{ fontSize: 15 }}>Open V{i + 1}?</b><p className="sub" style={{ margin: '4px 0 14px' }}>Your current changes aren’t saved yet.</p>
+          <div className="stack">
+            <button className="btn pri" onClick={() => { s.saveVersion('Saved'); loadVersion(i); setOv(null); }} data-testid="sw-save">Save as V{versions.length + 1}, then open</button>
+            <button className="btn sec" onClick={() => { loadVersion(i); setOv(null); }} data-testid="sw-discard">Discard and open V{i + 1}</button>
+            <button className="btn" onClick={closeOv} style={{ height: 36, fontWeight: 500, color: 'var(--muted)' }}>Cancel</button>
+          </div>
+        </div>, true,
+      );
+    }
+    return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
+  }
 }
+
+/** Composite a set of choices into an image (for compare). Cached per design. */
+const shots = new Map<string, Promise<string>>();
+function shotOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
+  const k = `${assets.room.id}|${key(choices)}|${drawn?.length ?? 0}`;
+  if (!shots.has(k)) {
+    if (!Object.keys(choices).length) { shots.set(k, Promise.resolve(assets.photo.src)); return shots.get(k)!; }
+    const [W, H] = assets.room.size;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    shots.set(k, composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])).then(() => new Promise<string>((ok) => c.toBlob((b) => ok(b ? URL.createObjectURL(b) : c.toDataURL('image/jpeg', 0.9)), 'image/jpeg', 0.9))));
+  }
+  return shots.get(k)!;
+}
+
+function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: { assets: RoomAssets; data: StudioData; versions: Version[]; cur: number; dirty: boolean; choices: Record<string, Choice>; out: boolean; onClose(): void }) {
+  const drawn = useStore((s) => s.drawn[assets.room.id]);
+  const opts = versions.map((_, i) => ({ v: String(i), n: `V${i + 1}` }));
+  if (dirty) opts.push({ v: 'now', n: 'Now' });
+  const [sel, setSel] = useState(() => {
+    const last = String(versions.length - 1);
+    const p = dirty ? { b: last, a: 'now' } : { b: String(Math.max(0, cur - 1)), a: String(cur) };
+    if (p.a === p.b) p.b = p.a === '0' ? '1' : '0';
+    return p;
+  });
+  const [x, setX] = useState(50);
+  const [src, setSrc] = useState<{ b?: string; a?: string }>({});
+  const of = (k: string) => (k === 'now' ? choices : versions[+k]?.choices ?? {});
+  useEffect(() => {
+    let live = true;
+    shotOf(assets, data, of(sel.b), drawn).then((b) => live && setSrc((s) => ({ ...s, b })));
+    shotOf(assets, data, of(sel.a), drawn).then((a) => live && setSrc((s) => ({ ...s, a })));
+    return () => { live = false; };
+  }, [sel.a, sel.b]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (k: 'a' | 'b', other: 'a' | 'b') => (
+    <select value={sel[k]} onChange={(e) => setSel({ ...sel, [k]: e.target.value })} aria-label={k === 'b' ? 'Before version' : 'After version'} data-testid={`cmp-${k}`}>
+      {opts.map((o) => <option key={o.v} value={o.v} disabled={sel[other] === o.v}>{o.n}</option>)}
+    </select>
+  );
+  return (
+    <div className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
+      <div className="top"><span style={{ width: 38 }} /><span className="title" style={{ color: '#fff' }}><span>Compare</span></span>
+        <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-close"><Ic n="x" /></button></div>
+      <div className="cmpbox" style={{ ['--x' as string]: `${x}%` }}>
+        {src.b && <img src={src.b} alt="Before" />}{src.a && <img className="aft" src={src.a} alt="After" />}
+        <span className="ln" /><span className="hd"><Ic n="lr" s={16} /></span>
+        <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label="Slide to compare" />
+        <span className="vsel b"><small>Before</small>{pick('b', 'a')}</span><span className="vsel a"><small>After</small>{pick('a', 'b')}</span>
+      </div>
+      <p className="cmpnote">Drag left and right to compare · a version can’t be on both sides</p>
+    </div>
+  );
+}
+
+function QrCode({ text }: { text: string }) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return <div className="qr" role="img" aria-label="QR code of your design link" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
+}
+
+/** Finish this visit: QR and link to the design, WhatsApp to the client, copy, new visitor. */
+function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioData; onClose(): void }) {
+  const choices = useStore((s) => s.choices);
+  const lead = useStore((s) => s.lead);
+  const [link, setLink] = useState('');
+  const [copied, setCopied] = useState(false);
+  const t = useRef(0);
+  useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + p)); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data]);
+  const first = lead?.name.split(' ')[0] ?? '';
+  const wa = () => {
+    const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design: ${link}`;
+    window.open(`https://wa.me/${lead?.phone ? `91${lead.phone}` : ''}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); } catch { useStore.getState().notify('Could not copy. Long-press the link to copy it.'); return; }
+    setCopied(true);
+    t.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="sheet" style={{ textAlign: 'center' }} role="dialog" aria-label="Finish this visit" data-testid="takehome">
+      <div className="sh"><b>Finish this visit</b><button className="x" onClick={onClose} aria-label="Close" data-testid="finish-close"><Ic n="x" s={16} /></button></div>
+      <p className="sub" style={{ margin: '-4px 0 0' }}>Share {first || 'the client'}’s design. They scan or open the link.</p>
+      {link ? <QrCode text={link} /> : <div className="qr" />}
+      <div className="link" data-testid="design-link">{link}</div>
+      <div className="stack">
+        <button className="btn pri" onClick={wa} disabled={!link} data-testid="share"><Ic n="wa" s={17} />Send to client on WhatsApp</button>
+        <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
+        <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
+      </div>
+      {assets.room.id === 'custom' && <p className="note">Your photo stays on this device: the link opens the studio.</p>}
+    </div>
+  );
+}
+

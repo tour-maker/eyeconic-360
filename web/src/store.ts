@@ -25,7 +25,9 @@ interface Step { roomId: string; items: { objectId: string; before: Choice | und
 export interface LastChange { roomId: string; objectId: string; ids: string[]; at: number; kind: 'set' | 'undo'; text?: string }
 
 /** details -> how to start -> choose a room -> design (take home is a sheet over it) */
-export type Screen = 'details' | 'how' | 'rooms' | 'room';
+export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room';
+/** A saved version of a room's design (V1 original, V2 the theme, then the visitor's saves). */
+export interface Version { label: string; choices: Record<string, Choice> }
 
 interface State {
   data: StudioData | null;
@@ -64,6 +66,14 @@ interface State {
   drawTool: DrawTool;
   takeHome: boolean;
   toast: string | null;
+  /** the toast carries an Undo button (undoes the last step) */
+  toastUndo: boolean;
+  /** room size and theme (ready look id) picked before the room opens; the theme is applied once the room loads */
+  size: 'Small' | 'Medium' | 'Large';
+  look: string | null;
+  pendingLook: boolean;
+  versions: Record<string, Version[]>;
+  verCur: Record<string, number>;
   /** true once a design link in the URL has been read */
   ready: boolean;
 
@@ -93,7 +103,10 @@ interface State {
   /** open the visitor's own image (already registered in the loader as room "custom") */
   openCustom(name: string): void;
   setTakeHome(on: boolean): void;
-  notify(msg: string): void;
+  notify(msg: string, undo?: boolean): void;
+  /** replace the room's choices with a version's, as one undo step */
+  loadChoices(target: Record<string, Choice>, label: string): void;
+  saveVersion(label: string): void;
   newVisitor(): void;
 }
 
@@ -128,6 +141,12 @@ export const useStore = create<State>((set, get) => ({
   drawTool: 'outline',
   takeHome: false,
   toast: null,
+  toastUndo: false,
+  size: 'Medium',
+  look: null,
+  pendingLook: false,
+  versions: {},
+  verCur: {},
   ready: false,
 
   // a visitor may tap Start (or open their own photo) before the data arrives: keep what they chose
@@ -221,14 +240,28 @@ export const useStore = create<State>((set, get) => ({
       drawn: { ...s.drawn, custom: [] },
       undo: s.undo.filter((u) => u.roomId !== 'custom'),
       redo: [],
+      versions: { ...s.versions, custom: [{ label: 'Original', choices: {} }] },
+      verCur: { ...s.verCur, custom: 0 },
+      pendingLook: false,
     })),
   setCompare: (on) => set({ compare: on, drawMode: false }),
   setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
   setTakeHome: (on) => set({ takeHome: on }),
-  notify: (msg) => {
+  notify: (msg, undo = false) => {
     window.clearTimeout(toastTimer);
-    set({ toast: msg });
-    toastTimer = window.setTimeout(() => set({ toast: null }), 3200);
+    set({ toast: msg, toastUndo: undo });
+    toastTimer = window.setTimeout(() => set({ toast: null, toastUndo: false }), undo ? 4000 : 3200);
+  },
+  loadChoices: (target, label) => {
+    const now = get().choices[get().roomId] ?? {};
+    const changes: Record<string, Choice | undefined> = {};
+    for (const k of new Set([...Object.keys(now), ...Object.keys(target)])) if (JSON.stringify(now[k]) !== JSON.stringify(target[k])) changes[k] = target[k];
+    if (Object.keys(changes).length) get().applyMany(changes, label);
+  },
+  saveVersion: (label) => {
+    const { roomId, versions, verCur, choices } = get();
+    const list = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) } }];
+    set({ versions: { ...versions, [roomId]: list }, verCur: { ...verCur, [roomId]: list.length - 1 } });
   },
   newVisitor: () => {
     saveLead(null);
@@ -253,6 +286,11 @@ export const useStore = create<State>((set, get) => ({
       compare: false,
       drawMode: false,
       takeHome: false,
+      versions: {},
+      verCur: {},
+      look: null,
+      pendingLook: false,
+      size: 'Medium' as const,
       screen: 'details',
     }));
   },

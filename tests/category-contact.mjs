@@ -73,23 +73,24 @@ for (const t of cat.types) {
   await v1.goto(BASE + '/living');
   await v1.waitForSelector('[data-testid=composite]');
   await settle(v1, 900);
-  await v1.click(`[data-testid=hotspot-${OBJECT}]`);
+  await v1.evaluate((id) => window.__agneya.store.getState().select(id), OBJECT);
   await settle(v1, 600);
+  await v1.click(`[data-testid=type-${t.id}]`); await settle(v1, 300);
+  if (await v1.getAttribute('.grid', 'data-step') === 'type') await v1.click('[data-testid=step-next]');
   for (const v of vs) {
+    await v1.click('[data-testid=step-variant]'); await settle(v1, 300);
     await v1.click(`[data-testid=variant-${v.id}]`);
-    await settle(v1, 600);
-    await prep(v1, 'colour-?');
-    const chips = await v1.$$eval('.swatches .swatch', (els) => els.map((e) => ({ name: e.querySelector('.meta').textContent, style: e.querySelector('.chip').getAttribute('style') })));
+    await settle(v1, 400);
+    if (await v1.getAttribute('.grid', 'data-step') === 'variant') await v1.click('[data-testid=step-next]');
+    await settle(v1, 300);
+    if (await v1.getAttribute('.grid', 'data-step') === 'finish') { await v1.locator('.grid .tile').first().click(); await settle(v1, 200); await v1.click('[data-testid=step-next]'); await settle(v1, 300); }
+    const chips = await v1.$$eval('.grid .tile', (els) => els.map((e) => ({ name: e.querySelector('.nm').firstChild.textContent, style: e.querySelector('.flat')?.getAttribute('style') ?? '' })));
     for (const c of v.palette.filter((x) => x.previewApproved)) {
       const chip = chips.find((x) => x.name === c.name);
       check(chip && chip.style.includes(`${c.id}.webp`), `visitor ${t.name} › ${v.name} › ${c.name}: ${chip?.style}`);
     }
-    const block = v1.locator('.step', { has: v1.locator('.swatches') });
-    await block.scrollIntoViewIfNeeded();
     await settle(v1, 300);
-    await block.screenshot({ path: `${OUT}visitor/${String(++m).padStart(2, '0')}-${t.id}--${v.id}.png` });
-    await v1.click(`[data-testid=variant-${v.id}]`); // back to no variant
-    await settle(v1, 300);
+    await v1.locator('.grid').screenshot({ path: `${OUT}visitor/${String(++m).padStart(2, '0')}-${t.id}--${v.id}.png` });
   }
   await v1.close();
 }

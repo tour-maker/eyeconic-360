@@ -1,143 +1,171 @@
-// Steps before the room: 1 your details, 2 how to start, 3 choose a room. 4 is the room, 5 take home.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { DATA } from '../loader';
+// Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
+// choose a room -> room size and theme. Then the room screen (Studio.tsx).
+import { useEffect, useState, type FormEvent } from 'react';
+import { DATA, loadRoomJson } from '../loader';
+import { choiceOf, choiceThumb, looksFor } from '../data';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { useStore } from '../store';
+import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
+import { SmallImg } from './SmallImg';
 
-const STEPS = ['Your details', 'How to start', 'Choose a room', 'Design', 'Take home'];
-
-export function Dots({ step }: { step: number }) {
+const PATHS: Record<string, string> = {
+  back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
+  pen: 'M4 20l4-1 10-10-3-3L5 16l-1 4z', undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2', x: 'M6 6l12 12M18 6L6 18',
+  prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', up: 'M12 16V4M7 9l5-5 5 5M5 20h14', lr: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
+  wa: 'M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1z', copy: 'M8 8h12v12H8zM16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3', plus: 'M12 5v14M5 12h14',
+};
+/** The prototype's 24 px line icons (stroke 1.7). */
+export function Ic({ n, s = 18 }: { n: keyof typeof PATHS | string; s?: number }) {
   return (
-    <ol className="dots" aria-label={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]}`} data-testid="progress" data-step={step}>
-      {STEPS.map((s, i) => <li key={s} className={i + 1 === step ? 'now' : i + 1 < step ? 'done' : ''} aria-current={i + 1 === step ? 'step' : undefined}><span className="sr">{s}</span></li>)}
-    </ol>
+    <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[n] ?? n} />
+    </svg>
   );
 }
 
 export function BackButton({ onClick, label = 'Back' }: { onClick(): void; label?: string }) {
+  return <button className="ib" onClick={onClick} aria-label={label} data-testid="back"><Ic n="back" /></button>;
+}
+
+/** Top bar: back, title (with a small round picture), and a spacer or a button on the right. */
+export function Top({ back, title, img, right }: { back?: () => void; title: string; img?: string; right?: React.ReactNode }) {
   return (
-    <button className="back-btn" onClick={onClick} data-testid="back">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <span>{label}</span>
-    </button>
+    <div className="top">
+      {back ? <BackButton onClick={back} /> : <span style={{ width: 38 }} />}
+      <span className="title">{img && <img src={img} alt="" />}<span>{title}</span></span>
+      {right ?? <span style={{ width: 38 }} />}
+    </div>
   );
 }
 
-function Head({ step, back }: { step: number; back?: () => void }) {
-  return (
-    <header className="flow-top">
-      <span className="flow-left">{back ? <BackButton onClick={back} /> : <><img src="/brand/360eye-logo.svg" alt="" width="25" height="36" /><span className="brand-name">360Eye</span></>}</span>
-      <Dots step={step} />
-      <span />
-    </header>
-  );
-}
+/** The room's name as set in the admin (the dataset's room kinds). */
+export const roomLabel = (_id: string, name: string) => name;
 
 export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const screen = useStore((s) => s.screen);
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => { top.current?.scrollTo(0, 0); }, [screen]);
-  return (
-    <main className="welcome flow" data-testid="welcome" data-screen={screen} ref={top}>
-      {screen === 'details' ? <Details /> : screen === 'how' ? <How rooms={rooms} /> : <Rooms rooms={rooms} />}
-    </main>
-  );
+  if (screen === 'details') return <Details />;
+  if (screen === 'how') return <How rooms={rooms} />;
+  if (screen === 'setup') return <Setup rooms={rooms} />;
+  return <Rooms rooms={rooms} />;
 }
 
 function Details() {
   const lead = useStore((s) => s.lead);
   const [v, setV] = useState({ name: lead?.name ?? '', phone: lead?.phone ?? '', email: lead?.email ?? '', consent: !!lead });
-  const [tried, setTried] = useState(false);
-  const errors = {
-    name: nameOk(v.name) ? '' : 'Please enter your name.',
-    phone: phoneOk(v.phone) ? '' : 'Enter a 10-digit Indian mobile number.',
-    email: emailOk(v.email) ? '' : 'Enter a valid email address.',
-    consent: v.consent ? '' : 'Please tick this so we can contact you about your design.',
-  };
+  const [err, setErr] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setTried(true);
-    const bad = (Object.keys(errors) as (keyof typeof errors)[]).find((k) => errors[k]);
-    if (bad) { document.getElementById(`f-${bad}`)?.focus(); return; }
+    const bad = !nameOk(v.name) ? ['name', 'Please enter your name.'] : !phoneOk(v.phone) ? ['phone', 'Please enter a 10-digit mobile number.']
+      : !emailOk(v.email) ? ['email', 'Please enter a valid email.'] : !v.consent ? ['consent', 'Please tick the box to continue.'] : null;
+    if (bad) { setErr(bad[1]); document.getElementById(`f-${bad[0]}`)?.focus(); return; }
+    setErr('');
     const s = useStore.getState();
     const now = new Date().toISOString();
     const l = { id: s.lead?.id ?? s.visitorId, name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email.trim().toLowerCase(), consent: true as const, createdAt: s.lead?.createdAt ?? now, updatedAt: now, room: s.lead?.room ?? '', choices: s.lead?.choices ?? [] };
     keepLead(l);
     s.setLead(l);
   };
-  const field = (k: 'name' | 'phone' | 'email', label: string, props: Record<string, string>) => (
-    <label className={`ff${tried && errors[k] ? ' bad' : ''}`}>
-      <span>{label}</span>
-      <input id={`f-${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} aria-invalid={tried && !!errors[k]} aria-describedby={`e-${k}`} data-testid={`lead-${k}`} {...props} />
-      <span className="ff-err" id={`e-${k}`} role={tried && errors[k] ? 'alert' : undefined}>{tried ? errors[k] : ''}</span>
-    </label>
-  );
   return (
-    <>
-      <Head step={1} />
-      <div className="details-grid">
-        <section className="welcome-hero">
-          <p className="eyebrow">Interior studio</p>
-          <h1>Design your home</h1>
-          <p className="lead">Tap anything in a real room and see it change. First, tell us who we are designing for.</p>
-        </section>
-        <form className="details" onSubmit={submit} noValidate data-testid="details-form">
-          {field('name', 'Your name', { type: 'text', autoComplete: 'name' })}
-          {field('phone', 'Mobile number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '98765 43210' })}
-          {field('email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email', placeholder: 'you@example.com' })}
-          <label className={`consent${tried && errors.consent ? ' bad' : ''}`}>
-            <input id="f-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />
-            <span>Agneya / 360Eye may contact me about my design.</span>
-          </label>
-          <span className="ff-err" role={tried && errors.consent ? 'alert' : undefined}>{tried ? errors.consent : ''}</span>
-          <button className="btn primary large" type="submit" data-testid="lead-continue">Continue</button>
-          <p className="meta">We use your details only to contact you about this design.</p>
-        </form>
-      </div>
-    </>
+    <div className="scr" data-testid="welcome" data-screen="details">
+      <form className="pad" style={{ paddingTop: 28 }} onSubmit={submit} noValidate data-testid="details-form">
+        <h1>Your details</h1><p className="sub">So we can send you your design</p>
+        <div style={{ height: 16 }} />
+        <label className="field"><input id="f-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete="name" onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
+        <label className="field"><input id="f-phone" placeholder="Mobile number" aria-label="Mobile number" inputMode="numeric" type="tel" value={v.phone} autoComplete="tel"
+          onChange={(e) => setV({ ...v, phone: e.target.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10) })} data-testid="lead-phone" /></label>
+        <label className="field"><input id="f-email" placeholder="Email" aria-label="Email" type="email" value={v.email} autoComplete="email" onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
+        <label className="check"><input id="f-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />360Eye may contact me about my design</label>
+        <p className="err" role={err ? 'alert' : undefined} data-testid="lead-error">{err}</p>
+        <button className="btn pri" type="submit" data-testid="lead-continue">Continue</button>
+      </form>
+    </div>
   );
 }
 
 function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
+  const lead = useStore((s) => s.lead);
   return (
     <>
-      <Head step={2} back={() => go('details')} />
-      <section className="flow-title"><p className="eyebrow">Step 2</p><h1>How do you want to start?</h1></section>
-      <section className="welcome-rooms two">
-        <button className="room-card" onClick={() => go('rooms')} data-testid="how-demo">
-          <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" width="800" height="600" />
-          <span className="room-card-text"><span className="room-card-name">Try a demo room</span><span className="meta">Ready in seconds</span></span>
+      <Top back={() => go('details')} title="Start" />
+      <div className="scr pad" data-testid="welcome" data-screen="how">
+        <h1 style={{ fontSize: 16 }}>How do you want to start?</h1>
+        <p className="sub" style={{ marginBottom: 12 }}>Hi {lead?.name.split(' ')[0] ?? 'there'}, pick one</p>
+        <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
+          <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
+          <div className="tx"><b>Try a demo room</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
         <CustomCard />
-      </section>
+      </div>
     </>
   );
 }
 
 function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
-  const start = useStore((s) => s.start);
+  const roomId = useStore((s) => s.roomId);
   const data = useStore((s) => s.data);
   const kinds = data?.dataset.roomKinds ?? rooms.filter((r) => r.id !== 'custom').map((r) => ({ id: r.id, name: r.name, room: r.id as string | null, categories: [] }));
+  const pick = (id: string) => useStore.setState({ roomId: id, screen: 'setup', selectedId: null, chooser: null, category: null });
   return (
     <>
-      <Head step={3} back={() => go('how')} />
-      <section className="flow-title"><p className="eyebrow">Step 3</p><h1>Choose a room</h1></section>
-      <section className="welcome-rooms" aria-label="Rooms">
-        {kinds.map((k, i) => k.room && rooms.some((r) => r.id === k.room) ? (
-          <button key={k.id} className="room-card" onClick={() => start(k.room!)} data-testid={`welcome-room-${k.room}`} style={{ animationDelay: `${i * 60}ms` }}>
-            <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" width="800" height="600" loading="lazy" decoding="async" />
-            <span className="room-card-text"><span className="room-card-name">{k.name}</span><span className="meta">Ready</span></span>
-          </button>
-        ) : (
-          <div key={k.id} className="room-card soon" aria-disabled="true" data-testid={`soon-${k.id}`}>
-            <span className="soon-face"><span className="soon-tag">Coming soon</span></span>
-            <span className="room-card-text"><span className="room-card-name">{k.name}</span><span className="meta">Photo on its way</span></span>
-          </div>
-        ))}
-      </section>
+      <Top back={() => go('how')} title="Choose a room" />
+      <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="rooms">
+        <div className="rooms" aria-label="Rooms">
+          {kinds.map((k) => k.room && rooms.some((r) => r.id === k.room) ? (
+            <button key={k.id} className={`rc${roomId === k.room ? ' on' : ''}`} onClick={() => pick(k.room!)} data-testid={`welcome-room-${k.room}`}>
+              <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" loading="lazy" decoding="async" /><span>{roomLabel(k.id, k.name)}</span>
+            </button>
+          ) : (
+            <button key={k.id} className="rc" disabled aria-disabled="true" data-testid={`soon-${k.id}`}>
+              <span>{roomLabel(k.id, k.name)} · coming soon</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const SIZES = ['Small', 'Medium', 'Large'] as const;
+
+function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
+  const s = useStore();
+  const data = s.data;
+  const [room, setRoom] = useState<Room | null>(null);
+  useEffect(() => { let live = true; if (s.roomId && s.roomId !== 'custom') loadRoomJson(s.roomId).then((r) => live && setRoom(r)).catch(() => {}); return () => { live = false; }; }, [s.roomId]);
+  const looks: Look[] = data && room ? looksFor(data, room) : [];
+  const look = looks.find((l) => l.id === s.look) ?? looks[0];
+  const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');
+  const img = `${DATA}/rooms/${s.roomId}/thumb.webp`;
+  const open = () => {
+    // a fresh start in this room: V1 the original, V2 the theme (applied once the room has loaded)
+    useStore.setState((st) => ({
+      look: look?.id ?? null, pendingLook: !!look,
+      choices: { ...st.choices, [st.roomId]: {} },
+      versions: { ...st.versions, [st.roomId]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [st.roomId]: 0 },
+      undo: st.undo.filter((u) => u.roomId !== st.roomId), redo: [],
+    }));
+    s.start(s.roomId);
+  };
+  const thumb = (l: Look) => (data ? choiceThumb(choiceOf(l.items[0]), data).src : undefined);
+  return (
+    <>
+      <Top back={() => s.go('rooms')} title={name} img={img} />
+      <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
+        <img className="hero" src={img} alt="" />
+        <p className="lbl">Room size</p>
+        <div className="seg" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+          {SIZES.map((z) => <button key={z} className={s.size === z ? 'on' : ''} onClick={() => useStore.setState({ size: z })} data-testid={`size-${z.toLowerCase()}`}>{z}</button>)}
+        </div>
+        {looks.length > 0 && <p className="lbl">Theme</p>}
+        <div className="themes">
+          {looks.map((l) => <button key={l.id} className={look?.id === l.id ? 'on' : ''} onClick={() => useStore.setState({ look: l.id })} data-testid={`theme-${l.id}`}>{thumb(l) ? <SmallImg src={thumb(l)!} size={120} alt="" /> : <img alt="" />}{l.name}</button>)}
+        </div>
+        <button className="btn pri" onClick={open} data-testid="open-room">Open {name.toLowerCase()}</button>
+        <p className="note" style={{ textAlign: 'center' }}>{s.size} size{look ? ` · ${look.name} theme` : ''}</p>
+      </div>
     </>
   );
 }

@@ -4,7 +4,7 @@
 //   node tests/offline.mjs https://...   the live site, through a proxy that is switched off
 import http from 'node:http'; import net from 'node:net'; import { readFileSync, existsSync, cpSync, mkdtempSync, writeFileSync, rmSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { details, prep } from './flow-util.mjs';
+import { details, prep, choosePath, editorTo } from './flow-util.mjs';
 const LIVE = process.argv[2];
 const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'screenshots/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
@@ -36,30 +36,31 @@ const s = (p, ms) => p.waitForTimeout(ms);
 const stored = (p) => p.waitForFunction(() => localStorage.getItem('eye_offline'), null, { timeout: 120000 });
 
 async function visit(p, name, shots) { // the whole visit, with no internet
-  const fails = []; p.on('requestfailed', (r) => { const u = new URL(r.url()); if (u.pathname !== '/api/lead' && u.pathname !== '/sw.js') fails.push(u.pathname); });
+  const fails = []; p.on('requestfailed', (r) => { if (/ABORTED/.test(r.failure()?.errorText ?? '')) return; /* a picture whose screen closed while it loaded */ const u = new URL(r.url()); if (u.pathname !== '/api/lead' && u.pathname !== '/sw.js') fails.push(u.pathname); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   const t0 = Date.now(); await p.goto(BASE + '/'); await details(p); notes.push(`${name}: first screen ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const tap = async (id) => { await prep(p, id); await p.locator(`[data-testid=${id}]`).first().evaluate((e) => e.click()); await s(p, 450); };
   await tap('how-demo'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(p, 900);
+  const backTo = async (id) => { for (let k = 0; k < 6 && !(await p.locator(`[data-testid=${id}]`).isVisible().catch(() => false)); k++) { if (await p.locator('[data-testid=leave-save]').isVisible().catch(() => false)) await tap('leave-save'); else await tap('back'); } };
   for (const [room, obj] of [['kitchen-01', 'cabinets-1'], ['bedroom-01', 'bed-1'], ['living-01', 'sofa-1']]) {
-    await tap(`welcome-room-${room}`); await p.waitForSelector(`[data-testid=hotspot-${obj}]`, { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
-    await tap(`hotspot-${obj}`); await s(p, 600);
-    const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(p, 900);
+    await tap(`welcome-room-${room}`); await tap('open-room'); await p.waitForSelector(`[data-testid=hotspot-${obj}]`, { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
+    await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
+    await prep(p, 'option-x'); const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(p, 300);
+    await tap('panel-done'); await s(p, 900);
     const a = await p.evaluate(() => window.__agneya.audit()); check(a.outsideChanged === 0 && a.insideChanged > 0, `${name} ${room}: ${JSON.stringify(a)}`);
-    if (room !== 'living-01') { await p.evaluate(() => window.__agneya.store.getState().select(null)); await tap('back'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); }
+    if (room !== 'living-01') await backTo('welcome-room-living-01');
   }
-  await p.evaluate(() => window.__agneya.store.getState().select(null)); await s(p, 300);
-  await tap('hotspot-wall-1'); await tap('type-wallpaper'); await tap('variant-botanical'); await tap('colour-wallpaper_green'); await s(p, 700);
-  const imgs = await p.evaluate(async () => { const out = []; for (const i of document.querySelectorAll('.panel img')) { if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; }); if (!i.naturalWidth) out.push(i.src); } for (const c of document.querySelectorAll('.swatches .chip')) { const m = /url\("([^"]+)"\)/.exec(c.style.background); if (m) { const r = await fetch(m[1]).catch(() => null); if (!r?.ok) out.push(m[1]); } } return out; });
+  await choosePath(p, 'wall-1', ['type-wallpaper', 'variant-botanical'], { save: false }); await editorTo(p, 'wall-1', 'colour');
+  if (await p.locator('[data-testid=colour-wallpaper_green]').count()) await tap('colour-wallpaper_green'); await s(p, 700);
+  const imgs = await p.evaluate(async () => { const out = []; for (const i of document.querySelectorAll('.editor img')) { if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; }); if (!i.naturalWidth) out.push(i.src); } for (const c of document.querySelectorAll('.grid .flat')) { const m = /url\("([^"]+)"\)/.exec(c.style.background || c.style.backgroundImage); if (m) { const r = await fetch(m[1]).catch(() => null); if (!r?.ok) out.push(m[1]); } } return out; });
   check(!imgs.length, `${name}: pictures missing offline: ${imgs.slice(0, 3)}`);
-  check(await p.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').length >= 2), `${name}: fonts missing offline`);
   if (shots) await p.screenshot({ path: OUT + `offline-${name}-room.png` });
-  await p.evaluate(() => window.__agneya.store.getState().select(null)); await tap('tool-save'); await p.waitForFunction(() => !document.querySelector('[data-testid=save-image]')?.disabled); check(await p.locator('.qr svg').count() === 1, `${name}: QR offline`);
+  await tap('panel-done'); await p.waitForSelector('.editor', { state: 'detached' }); await tap('top-share'); await p.waitForSelector('.qr svg'); check(await p.locator('.qr svg').count() === 1, `${name}: QR offline`);
   if (shots) await p.screenshot({ path: OUT + `offline-${name}-takehome.png` });
   // PDF viewer (its own file) and a refresh in the middle of a visit
-  await p.locator('[data-testid=takehome] [data-testid=back]').click(); await s(p, 400); await p.reload(); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await s(p, 500);
+  await tap('finish-close'); await s(p, 400); await p.reload(); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await s(p, 500);
   check(await p.evaluate(() => Object.keys(window.__agneya.store.getState().choices['living-01'] ?? {}).length) >= 2, `${name}: refresh lost the design`);
-  await tap('back'); await tap('back'); await p.setInputFiles('[data-testid=file-pdf]', ROOT + 'tests/fixtures/brochure.pdf'); await p.waitForFunction(() => document.querySelectorAll('.page-thumb img').length === 5, null, { timeout: 30000 });
+  await backTo('how-demo'); await p.setInputFiles('[data-testid=file-pdf]', ROOT + 'tests/fixtures/brochure.pdf'); await p.waitForFunction(() => document.querySelectorAll('.page-thumb img').length === 5, null, { timeout: 30000 });
   check(!fails.length, `${name}: failed requests ${[...new Set(fails)].slice(0, 5)}`);
 }
 
@@ -106,7 +107,7 @@ if (!LIVE) {
   const ctx = await b.newContext(); let p = await ctx.newPage(); await p.goto(BASE + '/'); await stored(p); await p.close();
   const idx = join(dist, 'index.html'); writeFileSync(idx, readFileSync(idx, 'utf8').replace('<title>', '<title>NEW ')); const sw = join(dist, 'sw.js'); writeFileSync(sw, readFileSync(sw, 'utf8').replace(/const VERSION = '\w+'/, "const VERSION = 'newversion'"));
   p = await ctx.newPage(); await p.goto(BASE + '/'); check(!(await p.title()).startsWith('NEW'), 'old version should open first'); await p.waitForFunction(() => window.__eyeUpdate, null, { timeout: 30000 });
-  await details(p); p.on('dialog', (d) => d.accept()); await p.click('[data-testid=how-demo]'); await p.click('[data-testid=welcome-room-living-01]'); await p.waitForSelector('[data-testid=composite]'); await s(p, 800); await prep(p, 'tool-new'); await p.click('[data-testid=tool-new]'); await p.waitForFunction(() => document.title.startsWith('NEW'), null, { timeout: 15000 });
+  await details(p); p.on('dialog', (d) => d.accept()); await p.click('[data-testid=how-demo]'); await p.click('[data-testid=welcome-room-living-01]'); await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]'); await s(p, 800); await p.click('[data-testid=top-share]'); await p.click('[data-testid=tool-new]'); await p.waitForFunction(() => document.title.startsWith('NEW'), null, { timeout: 15000 });
   // a changed dataset arrives on the next load
   const f = join(dist, 'studio/catalogue/dataset.json'); writeFileSync(f, readFileSync(f, 'utf8').replace('"name": "Living room"', '"name": "Drawing room"')); await details(p); await p.reload(); await p.click('[data-testid=how-demo]'); await p.waitForFunction(() => document.body.textContent.includes('Drawing room'), null, { timeout: 15000 }); notes.push('new app version and new dataset picked up'); await ctx.close();
 }

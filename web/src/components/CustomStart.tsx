@@ -1,10 +1,11 @@
-// Welcome-screen card "Use your own": a phone photo, or a page of a PDF brochure (pick a page, then crop the room).
+// Start-screen card "Upload your photo" (a PDF brochure page still works through the hidden input).
 // Everything happens in this browser; the file is never uploaded.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { checkFile, cropCanvas, makeCustomAssets, openPdf, photoToCanvas, type Kind, type PdfDoc } from '../custom';
 import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
+import { Ic } from './Flow';
 
 type Rect = { x: number; y: number; w: number; h: number }; // fractions of the page
 
@@ -40,27 +41,17 @@ export function CustomCard() {
   };
 
   return (
-    <div className="room-card custom-card" data-testid="custom-card">
-      <div className="custom-face">
-        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-          <path d="M4 7h3l2-2h6l2 2h3v12H4zM12 16.5a4 4 0 100-8 4 4 0 000 8z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-        </svg>
-        <p className="custom-lead">A phone photo of your room, or a page from a brochure.</p>
-        <div className="custom-actions">
-          <button className="btn" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="upload-photo">Upload a photo</button>
-          <button className="btn" onClick={() => pdfRef.current?.click()} disabled={!!busy} data-testid="upload-pdf">Upload a brochure</button>
-        </div>
-        <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => onFile('photo', e.target.files?.[0])} data-testid="file-photo" />
-        <input ref={pdfRef} type="file" hidden accept="application/pdf,.pdf" onChange={(e) => onFile('pdf', e.target.files?.[0])} data-testid="file-pdf" />
-        {busy && <p className="meta" role="status">{busy}</p>}
-        {error && <p className="custom-error" role="alert" data-testid="custom-error">{error}</p>}
-      </div>
-      <span className="room-card-text">
-        <span className="room-card-name">Use your own</span>
-        <span className="meta">Your file stays on this device</span>
-      </span>
+    <>
+      <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
+        <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
+        <div className="tx"><b>Upload your photo</b><p className="sub">{busy ?? 'Your file stays on this device'}</p></div>
+      </button>
+      {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
+      <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => onFile('photo', e.target.files?.[0])} data-testid="file-photo" />
+      {/* brochures: not offered on the start screen any more (kept for links and tests) */}
+      <input ref={pdfRef} type="file" hidden accept="application/pdf,.pdf" onChange={(e) => onFile('pdf', e.target.files?.[0])} data-testid="file-pdf" />
       {pdf && createPortal(<PdfPicker doc={pdf} onClose={() => setPdf(null)} onUse={async (c) => { setPdf(null); await open(c, 'Your brochure'); }} />, document.body)}
-    </div>
+    </>
   );
 }
 

@@ -3,7 +3,7 @@
 // Needs the dev server (npm run dev). Usage: node tests/admin-floor.mjs [baseUrl]
 import { readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { adapt, prep } from './flow-util.mjs';
+import { adapt, editorTo } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
 const OUT = ROOT + 'screenshots/';
@@ -59,13 +59,10 @@ const v = adapt(await ctx.newPage());
 await v.goto(BASE + '/living');
 await v.waitForSelector('[data-testid=composite]');
 await settle(v, 1000);
-await v.click('[data-testid=hotspot-floor-1]');
-await settle(v, 700);
-await prep(v, 'variant-?');
-const tiles = await v.$$eval('.variant-tile', (els) => els.map((e) => `${e.querySelector('.card-name').textContent}:${e.querySelector('.preview').classList.contains('placeholder') ? 'placeholder' : 'image'}`));
+await editorTo(v, 'floor-1', 'variant');
+const tiles = await v.$$eval('.grid .tile', (els) => els.map((e) => `${e.querySelector('.nm').firstChild.textContent}:${e.classList.contains('ph') ? 'placeholder' : 'image'}`));
 console.log('visitor carpet tiles:', tiles.join(' | '));
 check(tiles.filter((t) => t.endsWith(':image')).length === 5, 'visitor should show all 5 carpet images (Runner has one now)');
-await v.$eval('.variant-tiles', (e) => e.closest('.step').scrollIntoView({ block: 'start' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-14-visitor-carpet-previews.png' });
 await browser.close();

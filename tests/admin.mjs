@@ -4,7 +4,7 @@
 // Usage: node tests/admin.mjs [baseUrl]   (password read from web/.env, never printed)
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { adapt, prep } from './flow-util.mjs';
+import { adapt, editorTo } from './flow-util.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
@@ -173,19 +173,16 @@ await v.goto(BASE + '/living');
 await v.waitForSelector('[data-testid=composite]');
 await v.waitForFunction(() => window.__agneya?.audit);
 await settle(v, 900);
-await v.click('[data-testid=hotspot-floor-1]');
-await settle(v, 600);
-await prep(v, 'variant-?'); // the panel shows one step at a time
-const tiles = await v.$$eval('.variant-tile img', (els) => els.map((e) => e.complete && e.naturalWidth > 0));
+await editorTo(v, 'floor-1', 'type');
+check(await v.locator('.grid .tile img').count() >= 4, 'visitor type preview missing');
+await editorTo(v, 'floor-1', 'variant'); // the editor shows one step at a time
+await v.waitForFunction(() => [...document.querySelectorAll('.grid .tile img')].every((e) => e.complete), null, { timeout: 15000 }).catch(() => {});
+const tiles = await v.$$eval('.grid .tile img', (els) => els.map((e) => e.complete && e.naturalWidth > 0));
 check(tiles.length === 5 && tiles.every(Boolean), `visitor variant tiles: ${tiles}`);
-await prep(v, 'type-?');
-check(await v.locator('.type-chip img').count() >= 4, 'visitor type preview missing');
 await v.click('[data-testid=variant-rug]');
 await settle(v, 500);
 const a = await v.evaluate(() => window.__agneya.audit());
 check(a.outsideChanged === 0, `visitor: ${a.outsideChanged} pixels changed outside`);
-await prep(v, 'variant-?');
-await v.$eval('.variant-tiles', (e) => e.closest('.step').scrollIntoView({ block: 'start' }));
 await settle(v, 300);
 await v.screenshot({ path: OUT + 'admin-7-visitor-type-tiles.png' });
 

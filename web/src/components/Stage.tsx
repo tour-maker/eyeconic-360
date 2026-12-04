@@ -6,7 +6,6 @@ import { layerSpecs, maskForDrawn } from '../layers';
 export { layerSpecs, maskForDrawn };
 import { composite, pixelAudit } from '../render/compositor';
 import { describe, type StudioData } from '../data';
-import { LineIcon } from './CategoryBar';
 import { useStore, type Stroke } from '../store';
 
 interface Props { assets: RoomAssets; data: StudioData }
@@ -28,20 +27,13 @@ export function Stage({ assets, data }: Props) {
   const drawTool = useStore((s) => s.drawTool);
   const setDrawTool = useStore((s) => s.setDrawTool);
   const setDrawMode = useStore((s) => s.setDrawMode);
-  const setCompare = useStore((s) => s.setCompare);
-  const undoStep = useStore((s) => s.undoStep);
-  const canUndo = useStore((s) => s.undo.length > 0);
-  const changed = Object.keys(choices ?? {}).length > 0;
-  const [peek, setPeek] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [cur, setCur] = useState<Stroke | null>(null);
   const [brush, setBrush] = useState(36); // brush diameter on screen, px
   const [fit, setFit] = useState({ scale: 0, x: 0, y: 0, w: 0, h: 0 });
-  const [sliding, setSliding] = useState(false);
   const [view, setView] = useState({ zoom: 1, px: 0, py: 0 });
   const [slider, setSlider] = useState(0.5);
   const [points, setPoints] = useState<[number, number][]>([]);
-  const [hoverId, setHoverId] = useState<string | null>(null);
   const fadeRef = useRef<HTMLCanvasElement>(null);
   const drawnFor = useRef<RoomAssets | null>(null);
 
@@ -52,8 +44,8 @@ export function Stage({ assets, data }: Props) {
     const update = () => {
       const r = el.getBoundingClientRect();
       const contain = Math.min(r.width / W, r.height / H);
-      const fill = matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
-      const scale = fill ? Math.max(contain, Math.min(r.height / H, r.width / (W * 0.64))) : contain;
+      // the photo fills its box (object-fit: cover, as in the prototype); a custom photo being drawn on shows whole
+      const scale = useStore.getState().roomId === 'custom' ? contain : Math.max(r.width / W, r.height / H);
       const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
       setFit({ scale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h });
     };
@@ -241,14 +233,8 @@ export function Stage({ assets, data }: Props) {
     zoomAt(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
   };
   const onCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) pinch.current = null; drag.current = null; };
-  // before / after: a tap switches the slider on or off; holding shows the original until you let go;
-  // holding and sliding moves the line under the finger, and letting go shows the new design again
-  const hold = useRef<{ timer: number; x: number; y: number; slide: boolean } | null>(null);
-  const skipClick = useRef(false);
-  // the line is in frame pixels; the original photo is cut at the same place in photo pixels
+  const showCompare = compare;
   const cut = Math.min(1, Math.max(0, (slider * fw - view.px) / (W * scale)));
-  const showCompare = compare || sliding;
-  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   const selMask = selectedId
     ? assets.masks.get(selectedId) ?? (() => { const d = drawn.find((a) => a.id === selectedId); return d ? maskForDrawn(assets, d) : null; })()
@@ -269,10 +255,10 @@ export function Stage({ assets, data }: Props) {
         onScroll={(e) => { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; }}
       >
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
-          <canvas ref={canvasRef} width={W} height={H} className="photo" data-testid="composite" aria-label={`${room.name} photo`} />
-          <canvas ref={fadeRef} width={W} height={H} className="photo fade-old" aria-hidden="true" />
-          {(showCompare || peek) && (
-            <img src={assets.photo.src} className="photo before" alt="Original photo" style={{ clipPath: peek ? 'none' : `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} data-testid={peek ? 'peek' : undefined} />
+          <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
+          <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
+          {showCompare && (
+            <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
           )}
           {selMask && !showCompare && (
             <canvas
@@ -313,12 +299,10 @@ export function Stage({ assets, data }: Props) {
             py={view.py}
             fw={fw}
             fh={fh}
-            hoverId={hoverId}
-            setHoverId={setHoverId}
           />
         )}
         {showCompare && (
-          <div className={`compare-ui${sliding ? ' sliding' : ''}`} data-testid="compare-ui">
+          <div className="compare-ui">
             <div className="compare-line" style={{ left: `${slider * 100}%` }}><span className="compare-knob" /></div>
             <span className="compare-label left">Before</span>
             <span className="compare-label right">After</span>
@@ -329,52 +313,6 @@ export function Stage({ assets, data }: Props) {
             />
           </div>
         )}
-        {!drawMode && (
-          <div className="photo-tools" onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onWheel={stop}>
-            <button className={`tool glass${compare ? ' active' : ''}${peek || sliding ? ' holding' : ''}`} disabled={!changed} aria-pressed={compare} data-testid="tool-compare"
-              aria-label="Before and after. Hold to see the original, or hold and slide across the photo"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                if (!changed) return;
-                skipClick.current = false;
-                (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-                hold.current = { timer: window.setTimeout(() => setPeek(true), 280), x: e.clientX, y: e.clientY, slide: false };
-              }}
-              onPointerMove={(e) => {
-                const h = hold.current;
-                if (!h) return;
-                if (!h.slide && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { h.slide = true; window.clearTimeout(h.timer); setPeek(false); setSliding(true); }
-                if (h.slide) { const r = frameRef.current!.getBoundingClientRect(); setSlider(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); }
-              }}
-              onPointerUp={(e) => {
-                e.stopPropagation();
-                const h = hold.current;
-                hold.current = null;
-                if (!h) return;
-                window.clearTimeout(h.timer);
-                if (h.slide) { setSliding(false); skipClick.current = true; }
-                else if (peek) { setPeek(false); skipClick.current = true; }
-              }}
-              onPointerCancel={() => { if (hold.current) window.clearTimeout(hold.current.timer); hold.current = null; setPeek(false); setSliding(false); }}
-              onPointerLeave={() => { const h = hold.current; if (h && !h.slide) { window.clearTimeout(h.timer); hold.current = null; setPeek(false); } }}
-              onClick={(e) => { if (skipClick.current && e.detail !== 0) { skipClick.current = false; return; } setCompare(!compare); }}
-              onContextMenu={(e) => e.preventDefault()}>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v18M5 6h4v12H5zM15 6h4v12h-4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <button className="tool glass" onClick={undoStep} disabled={!canUndo} aria-label="Undo" data-testid="tool-undo">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <button className="tool glass" onClick={() => setDrawMode(true)} aria-label="Draw around something" data-testid="tool-draw">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20l4-1L18.5 8.5a2.1 2.1 0 00-3-3L5 16l-1 4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            {view.zoom > 1 && (
-              <button className="tool glass" onClick={() => setView(home())} aria-label="Whole photo" data-testid="reset-zoom">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
-            )}
-          </div>
-        )}
-        {peek && <span className="peek-label glass" aria-hidden="true">Original</span>}
       </div>
       {drawMode && (
         <div className="draw-help" data-testid="draw-help">
@@ -407,28 +345,9 @@ export function Stage({ assets, data }: Props) {
   );
 }
 
-// ---------- Pins (style C): small red pin; a hairline rises and a label card fades in ----------
-const CARD_W = 208, CARD_H = 56, LINE = 44, EDGE = 8;
-type Rect = { x: number; y: number; w: number; h: number };
-const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-/** Where a label goes: up by default, down near the top edge or to avoid another open label; shifted sideways at the edges. */
-function placeLabel(x: number, y: number, fw: number, fh: number, taken: Rect[]) {
-  let left = x - CARD_W / 2;
-  if (left < EDGE) left = Math.max(EDGE, x - 20);
-  if (left + CARD_W > fw - EDGE) left = Math.min(fw - EDGE - CARD_W, x + 20 - CARD_W);
-  left = Math.max(EDGE, left);
-  const up: Rect = { x: left, y: y - LINE - CARD_H, w: CARD_W, h: CARD_H };
-  const down: Rect = { x: left, y: y + LINE, w: CARD_W, h: CARD_H };
-  const fitsUp = up.y >= EDGE, fitsDown = down.y + down.h <= fh - EDGE;
-  const freeUp = !taken.some((t) => hits(t, up)), freeDown = !taken.some((t) => hits(t, down));
-  const dir: 'up' | 'down' = fitsUp && freeUp ? 'up' : fitsDown && freeDown ? 'down' : fitsUp ? 'up' : 'down';
-  return { dir, rect: dir === 'up' ? up : down };
-}
-
-function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
+// ---------- Pins: the prototype's dots (red, green once changed) ----------
+function Pins({ assets, data, scale, px, py, fw, fh }: {
   assets: RoomAssets; data: StudioData; scale: number; px: number; py: number; fw: number; fh: number;
-  hoverId: string | null; setHoverId(id: string | null): void;
 }) {
   const room = { ...assets.room, objects: data.objectsOf(assets.room) };
   // a pin sits on its hotspot, nudged inside so it is never cut in half; when the frame cuts the hotspot off but part of
@@ -448,23 +367,9 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
   const selectedId = useStore((s) => s.selectedId);
   const category = useStore((s) => s.category);
   const select = useStore((s) => s.select);
-  const fine = typeof matchMedia !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  // phones and tablets: only the selected label; desktop: the selected one plus the one under the mouse or keyboard focus
-  const open = [selectedId, fine ? hoverId : null].filter((v, i, a): v is string => !!v && a.indexOf(v) === i);
-  const taken: Rect[] = [];
-  const labels = open.flatMap((id) => {
-    const o = room.objects.find((x) => x.id === id);
-    const at = o && placeOf(o);
-    if (!o || !at) return [];
-    const [x, y] = at;
-    const p = placeLabel(x, y, fw, fh, taken);
-    taken.push(p.rect);
-    return [{ o, x, y, ...p }];
-  });
-
   return (
     <div className="pins" key={room.id}>
-      {room.objects.map((o, i) => {
+      {room.objects.map((o) => {
         // off-screen pins stay mounted (hidden) so they do not replay the pop-in when the photo moves back
         const at = placeOf(o);
         const [x, y] = at ?? [0, 0];
@@ -473,43 +378,18 @@ function Pins({ assets, data, scale, px, py, fw, fh, hoverId, setHoverId }: {
         return (
           <button
             key={o.id}
-            className={`pin${selectedId === o.id ? ' active' : ''}${choices?.[o.id] ? ' changed' : ''}${dim ? ' dim' : ''}${at ? '' : ' off'}`}
-            style={{ left: x, top: y, animationDelay: `${i * 40}ms` }}
+            className={`pin${choices?.[o.id] ? ' done' : ''}${selectedId === o.id ? ' active' : ''}${dim ? ' dim' : ''}${at ? '' : ' off'}`}
+            style={{ left: x, top: y }}
             aria-hidden={!at || undefined}
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverId(o.id)}
-            onPointerLeave={(e) => e.pointerType === 'mouse' && setHoverId(null)}
-            onFocus={() => setHoverId(o.id)}
-            onBlur={() => setHoverId(null)}
             onClick={() => select(o.id)}
             aria-label={`${o.label}: ${describe(choices?.[o.id], data, data.typeOf(room.id, o.id)?.id)}`}
             aria-pressed={selectedId === o.id}
             data-testid={`hotspot-${o.id}`}
           >
-            <span className="pin-dot">
-              {choices?.[o.id] && (
-                <span className="pin-tick" aria-hidden="true">
-                  <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </span>
-              )}
-            </span>
+            <i />
           </button>
-        );
-      })}
-      {labels.map(({ o, x, y, dir, rect }) => {
-        const cat = data.categoryOf(room.id, o.id);
-        return (
-          <div key={o.id} className={`pin-label ${dir}`} aria-hidden="true" data-testid={`label-${o.id}`}>
-            <span className="pin-line" style={{ left: x, top: dir === 'up' ? y - LINE : y, height: LINE }} />
-            <span className="pin-card" style={{ left: rect.x, top: rect.y, width: CARD_W }}>
-              <span className="pin-icon"><LineIcon name={cat?.icon ?? 'all'} size={14} /></span>
-              <span className="pin-text">
-                <span className="pin-name">{o.label}</span>
-                <span className="pin-choice">{describe(choices?.[o.id], data, data.typeOf(room.id, o.id)?.id)}</span>
-              </span>
-            </span>
-          </div>
         );
       })}
     </div>

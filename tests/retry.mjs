@@ -37,7 +37,7 @@ for (const [size, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); await p.goto(BASE + '/'); await toRooms(p); await p.waitForTimeout(500);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 600, downloadThroughput: 25e3, uploadThroughput: 10e3 });
   const t = Date.now(); let asked = 0; p.on('request', (r) => { if (/bedroom-01\/photo/.test(r.url())) asked++; });
-  await p.click('[data-testid=welcome-room-bedroom-01]'); check(await p.textContent('[data-testid=loading]').then((x) => /Loading…/.test(x)), `${size}: no Loading… on slow`);
+  await p.click('[data-testid=welcome-room-bedroom-01]'); await p.click('[data-testid=open-room]'); check(await p.textContent('[data-testid=loading]').then((x) => /Loading…/.test(x)), `${size}: no Loading… on slow`);
   await p.waitForSelector('[data-testid=composite]', { timeout: 90000 }); check(asked === 1, `${size}: slow photo asked ${asked} times`); notes.push(`${size}: 200 kbit/s room opened in ${((Date.now() - t) / 1000).toFixed(0)} s, not cut off`); await ctx.close();
 }
 await b.close(); for (const n of notes) console.log('·', n);

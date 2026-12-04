@@ -2,7 +2,7 @@
 // Run after importing at least Marble › Italian › Statuario white (tools/import_colour_previews.py).
 import { readFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { adapt, prep } from './flow-util.mjs';
+import { adapt, editorTo } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const ROOT = new URL('../', import.meta.url).pathname;
 const OUT = ROOT + 'screenshots/';
@@ -68,12 +68,9 @@ await v.route('**/studio/catalogue/dataset.json*', async (route) => {
 await v.goto(BASE + '/living');
 await v.waitForSelector('[data-testid=composite]');
 await settle(v, 900);
-await v.click('[data-testid=hotspot-floor-1]');
-await settle(v, 600);
-await prep(v, 'colour-?');
-const first = await v.$eval('.swatches .swatch .chip', (e) => e.getAttribute('style'));
+await editorTo(v, 'floor-1', 'colour');
+const first = await v.$eval('.grid .tile .flat', (e) => e.getAttribute('style'));
 check(/statuario_white\.webp/.test(first), `visitor swatch style: ${first}`);
-await v.$eval('.swatches', (e) => e.scrollIntoView({ block: 'center' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-20-visitor-colour-swatch.png' });
 }

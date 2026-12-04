@@ -1,4 +1,4 @@
-// Screenshots of the room screen at 5 sizes, light and dark: idle, panel open. Usage: node tests/ui-shots.mjs [baseUrl]
+// Screenshots of the room screen at 5 sizes, light and dark: idle, editor open. Usage: node tests/ui-shots.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
@@ -21,7 +21,7 @@ for (const theme of ['light', 'dark']) for (const [w, h, touch] of sizes) {
   const r = await p.evaluate(() => { const img = document.querySelector('[data-testid=composite]'); const f = img?.getBoundingClientRect(); return f && { fw: f.width, fh: f.height, nw: img.naturalWidth || img.width, nh: img.naturalHeight || img.height, sw: document.documentElement.scrollWidth, ww: innerWidth }; });
   if (r && Math.abs(r.fw / r.fh - r.nw / r.nh) > 0.02) problems.push(`${tag}: photo stretched ${JSON.stringify(r)}`);
   if (r && r.sw > r.ww + 1) problems.push(`${tag}: page scrolls sideways`);
-  await p.click('[data-testid=dock] .dock-item[data-testid^=cat-]:not(.empty)');
+  await p.locator('.catbar .cat').first().click();
   await p.waitForTimeout(700);
   await p.screenshot({ path: `${OUT}${tag}-2-panel.png` });
   await ctx.close();
