@@ -18062,7 +18062,7 @@
               "id": "split",
               "name": "Split",
               "spec": "Split · 1.5 ton",
-              "preview": "",
+              "preview": "previews/ac/split.webp?v=6b124d35",
               "palette": [
                 {
                   "id": "white",
@@ -18240,7 +18240,8 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "cassette",
@@ -22107,7 +22108,7 @@
               "id": "single-door",
               "name": "Single door",
               "spec": "Single door · 190 L",
-              "preview": "",
+              "preview": "previews/fridge/single-door.webp?v=6b124d35",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22178,7 +22179,8 @@
                   "hex": "#B7C2A8",
                   "preview": ""
                 }
-              ]
+              ],
+              "previewApproved": true
             },
             {
               "id": "double-door",
@@ -31145,7 +31147,7 @@
               "id": "framed-print",
               "name": "Framed print",
               "spec": "Framed print · A1",
-              "preview": "previews/wall-art/framed-print.webp?v=6b124965",
+              "preview": "previews/wall-art/framed-print.webp?v=6b124d35",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31393,13 +31395,13 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true
             },
             {
               "id": "canvas",
               "name": "Canvas",
               "spec": "Canvas · gallery wrap",
-              "preview": "previews/wall-art/canvas.webp?v=6b124965",
+              "preview": "previews/wall-art/canvas.webp?v=6b124d35",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31647,7 +31649,7 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true
             },
             {
               "id": "mirror-art",
@@ -34275,7 +34277,7 @@
               "id": "table-plant",
               "name": "Table plant",
               "spec": "Table plant · small pot",
-              "preview": "previews/indoor-plant/table-plant.webp?v=6b124965",
+              "preview": "previews/indoor-plant/table-plant.webp?v=6b124d35",
               "palette": [],
               "libraries": [
                 "paint"
@@ -34413,7 +34415,7 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true
             },
             {
               "id": "hanging",

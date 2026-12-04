@@ -129,6 +129,9 @@ def main():
             '| Category | Types | Variants | Colours | Images left | Batches left | Status |', '|---|---|---|---|---|---|---|',
             *[f'| [{a}]({f}.md) | {x} | {y} | {z} | {i} | {n} | {"To do" if i else "Done"} |' for a, f, x, y, z, i, n in rows],
             f'| **Total** | **{t[0]}** | **{t[1]}** | **{t[2]}** | **{t[3]}** | **{t[4]}** | **{sum(not r[5] for r in rows)} of {len(rows)} done** |']
+    log = out / 'import-log.md'   # hand-kept list of what each import added; kept across rebuilds
+    if log.exists():
+        prog += ['', log.read_text().strip()]
     (out / 'PROGRESS.md').write_text('\n'.join(prog) + '\n')
     (ROOT / 'MISSING-IMAGES.md').write_text('# Missing images\n\nNow one file per category: see [missing/PROGRESS.md](missing/PROGRESS.md).\n')
     print(f'{t[3]} images missing in {t[4]} batches (missing/PROGRESS.md updated)')

@@ -1,0 +1,9 @@
+FILE                                         RESULT                          TARGET / REASON
+Decor/Indoor-plant/Table-plant/_variant.jpg  match                           Decor › Indoor plant › Table plant (variant image)
+Decor/Wall-art/Canvas/_variant.jpg           match                           Decor › Wall art › Canvas (variant image)
+Decor/Wall-art/Framed-print/_variant.jpg     match                           Decor › Wall art › Framed print (variant image)
+Electric/AC/Split/_variant.jpg               match                           Electric › AC › Split (variant image)
+Kitchen/Fridge/Single-door/_variant.jpg      match                           Kitchen › Fridge › Single door (variant image)
+
+5 matched, 0 unmatched or skipped.
+Dry run: nothing saved. Run again with --apply to save the matched images.
