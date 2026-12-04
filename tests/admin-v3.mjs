@@ -26,7 +26,7 @@ await post({ ...good, updatedAt: '2026-12-03T10:01:00Z', choices: ['old'] }); //
 await post({ ...good, id: 's_20261203_test2', name: 'Second', phone: '9123456780' });
 check((await fetch(BASE + '/api/lead')).status >= 400, 'GET /api/lead should not work');
 
-await p.goto(BASE + '/admin'); await p.fill('[data-testid=password]', PW); await p.click('[data-testid=login]'); await p.waitForSelector('[data-testid=node-variant]'); await s(1200);
+await p.goto(BASE + '/admin?open=all'); await p.fill('[data-testid=password]', PW); await p.click('[data-testid=login]'); await p.waitForSelector('[data-testid=node-variant]'); await s(1200);
 const d0 = data();
 const titles = await p.$$eval('[data-testid=node-variant] .node-title', (e) => e.map((x) => x.textContent));
 check(titles.includes('Marble · Italian') && titles.includes('Sofa · 3 seater'), 'variant titles miss the type');

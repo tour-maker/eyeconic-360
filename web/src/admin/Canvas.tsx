@@ -1,6 +1,6 @@
 // Shared node canvas: dark dotted grid, pan/zoom, minimap, controls. Opens zoomed on the first block.
 import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Edge } from '@xyflow/react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { nodeTypes, type CardNode, type ColumnNode } from './Card';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -43,15 +43,22 @@ function Flow({ nodes, edges, first, firstRect, panOnScroll, onNodeClick, onPane
   }, [focus?.key]);
   // keep React Flow's own node state so it can measure cards (needed by the minimap)
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<AnyNode>(nodes);
-  // keep each box's measured size across updates, so React Flow never hides boxes while it re-measures
-  useEffect(
-    () =>
-      setRfNodes((prev) => {
-        const seen = new Map(prev.map((n) => [n.id, n.measured]));
-        return nodes.map((n) => (seen.get(n.id) ? { ...n, measured: seen.get(n.id) } : n));
-      }),
-    [nodes, setRfNodes],
-  );
+  // keep each box's measured size across updates, so React Flow never hides boxes while it re-measures; a box whose
+  // object did not change keeps React Flow's own copy, so it does not re-render
+  const given = useRef(new Map<string, AnyNode>());
+  useEffect(() => {
+    const before = given.current; // read now: the updater below runs later, after given.current has moved on
+    given.current = new Map(nodes.map((n) => [n.id, n]));
+    setRfNodes((prev) => {
+      const old = new Map(prev.map((n) => [n.id, n]));
+      return nodes.map((n) => {
+        const o = old.get(n.id);
+        if (!o) return n;
+        if (before.get(n.id) === n) return o;
+        return o.measured ? ({ ...n, measured: o.measured } as AnyNode) : n;
+      });
+    });
+  }, [nodes, setRfNodes]);
   return (
     <div className="canvas" data-testid={testId}>
       <ReactFlow

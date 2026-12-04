@@ -3,7 +3,7 @@
 // Checks: one category/type at a time, count + cost shown before starting, progress bar, Stop,
 // one save (one commit) per run, approved previews never regenerated.
 // Writes real files: reset studio/catalogue/dataset.json and studio/catalogue/previews/ afterwards.
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:5173';
@@ -18,6 +18,13 @@ const dataset = () => JSON.parse(readFileSync(ROOT + 'studio/catalogue/dataset.j
 const marbleOf = (d) => d.categories.find((c) => c.id === 'floor').types.find((t) => t.id === 'granite');
 const needs = (x) => !x.previewApproved && (!x.preview || !!x.previewPlaceholder);
 const missingIn = (t) => [t, ...t.variants, ...t.variants.flatMap((v) => v.palette)].filter(needs).length;
+// Granite has all its images now: in the throwaway copy only, clear them so there is something to generate
+if (ROOT.includes('eye-copy')) {
+  const d0 = dataset();
+  for (const x of (({ variants }) => [marbleOf(d0), ...variants, ...variants.flatMap((v) => v.palette)])(marbleOf(d0))) { delete x.preview; delete x.previewApproved; delete x.previewPlaceholder; }
+  const text = JSON.stringify(d0, null, 2) + '\n';
+  for (const f of ['studio/catalogue/dataset.json', 'web/public/studio/catalogue/dataset.json']) writeFileSync(ROOT + f, text);
+}
 const START = missingIn(marbleOf(dataset()));
 
 const browser = await chromium.launch();
@@ -26,7 +33,7 @@ p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 const calls = [];
 p.on('request', (r) => { const m = /\/api\/admin\/([a-z-]+)/.exec(r.url()); if (m && r.method() === 'POST') calls.push(m[1]); });
 
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?open=all');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-type]');

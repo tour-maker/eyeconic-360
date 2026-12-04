@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?open=all');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-variant]');
@@ -37,7 +37,7 @@ for (const v of m.variants) {
   const got = v.palette.map((c) => (v.id === 'indian' ? `${c.name} ${c.hex}` : c.name)).join(', ');
   check(got === want[v.id], `marble ${v.name}: ${got}`);
 }
-check(await p.locator('[data-testid=node-variant][data-title="Polished"] .thumb-tag').textContent() === 'Colour image', 'Polished box should show its colour image');
+check(await p.locator('[data-testid=node-variant][data-title="Polished"] .thumb-tag').textContent() === 'Approved', 'Granite Polished has its own approved image now');
 for (let i = 0; i < 2; i++) { await p.$eval('[data-testid=node-type][data-title="Granite"] [data-testid=node-toggle]', (e) => e.click()); await settle(p, 500); }
 await settle(p, 500);
 await p.screenshot({ path: OUT + 'admin-18-granite.png' });

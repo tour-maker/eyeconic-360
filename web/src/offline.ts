@@ -1,6 +1,7 @@
 // Everything the visitor site needs with no internet: the app (stored by the service worker) and the studio data
 // (dataset, rooms, approved previews), downloaded once here. Used by the visitor page after it loads, and by /admin.
 import { typesOf } from './data';
+import { thumbOf } from './components/SmallImg';
 import type { Dataset, Room } from './types';
 
 const DATA = 'eye-data', DONE = 'eye_offline';
@@ -39,9 +40,16 @@ export async function offlineFiles(read: Reader = json): Promise<string[]> {
   for (const c of d.categories)
     for (const t of typesOf(c))
       for (const x of [t, ...t.variants, ...t.variants.flatMap((v) => v.palette), ...t.variants.flatMap((v) => Object.values(v.options).flatMap((l) => l ?? []))])
-        if (x.preview && !x.previewPlaceholder) out.add(base + x.preview);
+        if (x.preview && !x.previewPlaceholder) {
+          out.add(base + x.preview);
+          const t = thumbOf(base + x.preview); // small version (optional: an image saved since the last thumbnail run has none)
+          if (t) out.add(t);
+        }
   return [...out];
 }
+
+/** Thumbnails are optional: a missing one falls back to the full image, which is stored. */
+const optional = (f: string) => f.includes('/previews/_t/');
 
 /** Download every file. `force` fetches all again; otherwise only what is missing. Old files are removed at the end. */
 export async function downloadAll(onProgress: (done: number, total: number) => void = () => {}, force = false): Promise<OfflineStatus> {
@@ -62,7 +70,7 @@ export async function downloadAll(onProgress: (done: number, total: number) => v
         if (!r) throw new Error();
         const size = (await r.clone().arrayBuffer()).byteLength; // awaited first: several downloads run at once
         bytes += size;
-      } catch { failed.push(f); }
+      } catch { if (!optional(f)) failed.push(f); }
       onProgress(++done, files.length);
     }
   };
@@ -83,7 +91,7 @@ export async function checkOffline(): Promise<{ app: boolean; missing: number; t
   try {
     const files = await offlineFiles(async (u) => { const r = await c.match(new URL(u, location.origin).href); if (!r) throw new Error(u); return r.json(); });
     const have = new Set((await c.keys()).map((k) => k.url));
-    return { app, missing: files.filter((f) => !have.has(new URL(f, location.origin).href)).length, total: files.length };
+    return { app, missing: files.filter((f) => !optional(f) && !have.has(new URL(f, location.origin).href)).length, total: files.length };
   } catch { return { app, missing: 1, total: 1 }; }
 }
 

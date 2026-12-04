@@ -164,6 +164,21 @@ const under44 = (p) => p.$$eval('.dock-item, .strip, .dr-btn, .undo-toast button
   check((await under44(p)).length === 0, `landscape under 44 px: ${await under44(p)}`);
   await ctx.close();
 }
+// ---------- slow devices: solid glass (forced here; on a real device it switches on low memory / low frame rate) ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await stubLeads(ctx);
+  const p = await ctx.newPage();
+  await p.goto(BASE + '/'); await p.waitForSelector('[data-testid=details-form]');
+  const auto = await p.evaluate(() => window.__agneya.glass?.mode);
+  check(auto === 'blur', `fast test browser got ${auto} glass`);
+  await p.goto(BASE + '/?glass=solid'); await toRooms(p);
+  await p.click('[data-testid=welcome-room-living-01]'); await p.waitForSelector('.pin:not(.off)');
+  const bf = await p.$$eval('.glass', (els) => els.map((e) => getComputedStyle(e).backdropFilter || getComputedStyle(e).webkitBackdropFilter));
+  check(bf.length > 0 && bf.every((x) => !x || x === 'none'), `solid glass still blurs: ${bf}`);
+  await p.screenshot({ path: OUT + '390x844-8-solid-glass.png' });
+  await ctx.close();
+}
 await browser.close();
 console.log(fails.length ? `FAIL (${fails.length})\n` + fails.join('\n') : 'room-mobile ok');
 process.exit(fails.length ? 1 : 0);

@@ -2,6 +2,7 @@
 // category dock. One structure for every screen; CSS decides portrait, landscape and desktop, so rotating keeps
 // everything where it was.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { SmallImg } from './SmallImg';
 import { choiceThumb, fullLine, lookIsOn, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
@@ -168,7 +169,7 @@ function UndoToast({ assets, data }: { assets: RoomAssets; data: StudioData }) {
 /** Picture of a choice: an image, or a plain colour circle. */
 function ChoicePic({ c, data, own, size = 44 }: { c?: Choice; data: StudioData; own?: string; size?: number }) {
   const t = choiceThumb(c, data, own);
-  return t.src ? <img src={t.src} alt="" width={size} height={size} /> : <i style={t.hex ? { background: t.hex } : undefined} />;
+  return t.src ? <SmallImg src={t.src} size={size} alt="" width={size} height={size} /> : <i style={t.hex ? { background: t.hex } : undefined} />;
 }
 
 /** Under the photo: the hint before any change, then the "Your design" strip (last change, count). Tap: the list. */

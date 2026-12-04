@@ -2,6 +2,7 @@
 // Desktop: in the right column. Tablet: right drawer in landscape, bottom sheet in portrait. Phone: bottom sheet
 // (peek / half / full). It stays mounted, so rotating keeps the open object, the step and the scroll.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SmallImg } from './SmallImg';
 import { choiceThumb, describe, fieldText, groupName, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, visitorFields, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
@@ -308,7 +309,7 @@ function Steps({ assets, data, obj, areaId, areaLabel, current, roomChoices }: {
 function Preview({ src, placeholder, category }: { src: string; placeholder: boolean; category?: string }) {
   return (
     <span className={`preview${placeholder ? ' placeholder' : ''}`}>
-      <img src={src} alt="" style={placeholder ? undefined : cropImgStyle(category, 1)} />
+      <SmallImg src={src} size={120} alt="" style={placeholder ? undefined : cropImgStyle(category, 1)} />
     </span>
   );
 }
@@ -366,7 +367,7 @@ function GoesWith({ assets, data, objectId, current, roomChoices }: { assets: Ro
           const pic = choiceThumb(c, data);
           return (
             <button key={sc.slot} className="goes-item" onClick={() => apply(sc)} data-testid={`goes-${sc.slot}`}>
-              <span className="goes-pic">{pic.src ? <img src={pic.src} alt="" /> : <i style={pic.hex ? { background: pic.hex } : undefined} />}</span>
+              <span className="goes-pic">{pic.src ? <SmallImg src={pic.src} size={48} alt="" /> : <i style={pic.hex ? { background: pic.hex } : undefined} />}</span>
               <span className="goes-text"><b>{data.slotName(sc.slot)}</b><span>{shortChoice(c, data)}</span></span>
             </button>
           );

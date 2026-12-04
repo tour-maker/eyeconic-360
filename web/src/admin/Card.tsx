@@ -1,6 +1,6 @@
 // One node card for both canvases: coloured top strip, badge, thumbnail, title, grey subtitle, dots left/right.
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 
 export interface CardData extends Record<string, unknown> {
   strip: string;
@@ -75,7 +75,7 @@ export function Card({ data, selected }: NodeProps<CardNode>) {
   );
 }
 
-export const nodeTypes = { card: Card, column: Column };
+export const nodeTypes = { card: memo(Card), column: memo(Column) };
 
 /** Row of colour swatches used as a thumbnail. */
 export function SwatchStrip({ hexes }: { hexes: string[] }) {

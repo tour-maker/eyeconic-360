@@ -17,6 +17,15 @@ await p.goto(BASE + '/admin');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=review-open]');
+// one column open at a time: Floor first; a chip opens that column and closes the others
+await p.waitForTimeout(800);
+const openCols = () => p.$$eval('[data-testid=node-cat] [data-testid=node-toggle][aria-expanded=true]', (els) => els.map((e) => e.closest('[data-testid=node-cat]').dataset.title));
+check(JSON.stringify(await openCols()) === '["Floor"]', `open at start: ${await openCols()}`);
+check(await p.locator('.react-flow__node').count() < 150, `${await p.locator('.react-flow__node').count()} boxes drawn at start`);
+await p.click('[data-testid=chip-wall]'); await p.waitForTimeout(900);
+check(JSON.stringify(await openCols()) === '["Wall"]', `open after the Wall chip: ${await openCols()}`);
+check(await p.locator('[data-testid=node-type][data-title="Paint"]').count() === 1 && await p.locator('[data-testid=node-type][data-title="Marble"]').count() === 0, 'Wall types not shown / Floor types still shown');
+await p.screenshot({ path: ROOT + 'screenshots/admin-33-one-column.png' });
 const ds = () => p.evaluate(async () => (await (await fetch('/api/admin/dataset')).json()));
 const nodes = (d) => d.categories.flatMap((c) => [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types)].flatMap((t) => [[c.id, t.id, t], ...t.variants.flatMap((v) => [[c.id, `${t.id}/${v.id}`, v], ...v.palette.map((k) => [c.id, `${t.id}/${v.id}/${k.id}`, k])])]));
 const waiting = (n) => n.preview && !n.previewPlaceholder && !n.previewApproved;

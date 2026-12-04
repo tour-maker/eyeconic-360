@@ -267,7 +267,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .flow-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; }
 .flow-left { display: flex; align-items: center; gap: 12px; }
 .dots { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; align-items: center; }
-.dots li { position: relative; width: 8px; height: 8px; border-radius: 4px; background: var(--line-strong); transition: width 240ms ease, background 240ms ease; }
+.dots li { position: relative; width: 8px; height: 8px; border-radius: 4px; background: var(--line-strong); transition: background 240ms ease; }
 .dots li.done { background: var(--ink); opacity: 0.55; }
 .dots li.now { width: 26px; background: var(--red); }
 .back-btn { display: inline-flex; align-items: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px 0 6px; font-weight: 500; border-radius: 22px; }
@@ -344,6 +344,12 @@ ul { list-style: none; margin: 0; padding: 0; }
   .glass, .isl-bg i, .sheet { background: rgba(247, 245, 241, 0.92) !important; }
   :root[data-theme='dark'] .glass, :root[data-theme='dark'] .isl-bg i, :root[data-theme='dark'] .sheet { background: rgba(27, 27, 30, 0.94) !important; }
 }
+/* slow devices (src/glass.ts): solid panels, no blur */
+:root[data-glass='solid'] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-glass='solid'] .glass, :root[data-glass='solid'] .isl-bg i, :root[data-glass='solid'] .sheet, :root[data-glass='solid'] .details, :root[data-glass='solid'] .draw-help, :root[data-glass='solid'] .draw-hint, :root[data-glass='solid'] .panel-foot { background: rgba(247, 245, 241, 0.96) !important; }
+:root[data-glass='solid'][data-theme='dark'] .glass, :root[data-glass='solid'][data-theme='dark'] .isl-bg i, :root[data-glass='solid'][data-theme='dark'] .sheet, :root[data-glass='solid'][data-theme='dark'] .details, :root[data-glass='solid'][data-theme='dark'] .draw-help, :root[data-glass='solid'][data-theme='dark'] .draw-hint, :root[data-glass='solid'][data-theme='dark'] .panel-foot { background: rgba(27, 27, 30, 0.96) !important; }
+:root[data-glass='solid'] .toast { background: rgba(28, 28, 30, 0.92) !important; }
+:root[data-glass='solid'] .ambient { display: none; }
 
 .studio { position: fixed; inset: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overflow: clip; padding: var(--st) var(--sr) var(--sb) var(--sl); font-size: 17px; background: var(--bg); color: var(--ink); }
 .ambient { position: absolute; inset: -12%; background: center / cover no-repeat; filter: blur(60px) saturate(1.35); opacity: 0.34; transform: translateZ(0) scale(1.05); pointer-events: none; }

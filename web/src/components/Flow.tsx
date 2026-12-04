@@ -128,7 +128,7 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
       <section className="welcome-rooms" aria-label="Rooms">
         {kinds.map((k, i) => k.room && rooms.some((r) => r.id === k.room) ? (
           <button key={k.id} className="room-card" onClick={() => start(k.room!)} data-testid={`welcome-room-${k.room}`} style={{ animationDelay: `${i * 60}ms` }}>
-            <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" width="800" height="600" />
+            <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" width="800" height="600" loading="lazy" decoding="async" />
             <span className="room-card-text"><span className="room-card-name">{k.name}</span><span className="meta">Ready</span></span>
           </button>
         ) : (

@@ -142,6 +142,9 @@ def main(argv):
     for p in DATA:
         p.write_text(text)
     print(f"Saved {len(matched)} previews ({'Approved' if approve else 'not approved: review them in the admin'}) and dataset.json.")
+    # small thumbnails for the website and admin (needs cwebp; skipped with a note if it is missing)
+    import subprocess
+    subprocess.run([sys.executable, '-I', str(pathlib.Path(__file__).with_name('make_thumbs.py'))], check=False)
     import missing_images  # keep missing/*.md and PROGRESS.md up to date
     missing_images.main()
 

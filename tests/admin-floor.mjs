@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?open=all');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-type]');
@@ -38,7 +38,7 @@ for (const t of ['Marble', 'Granite']) {
 }
 const vars = await p.$$eval('[data-testid=node-variant]', (els) => els.map((e) => `${e.dataset.title}: ${e.querySelector('.thumb-tag')?.textContent}`));
 console.log('variants:', vars.join(' | '));
-check(vars.includes('Polished: Colour image'), 'Granite Polished should show its colour image');
+check(vars.includes('Polished: Approved'), 'Granite Polished has its own approved image now');
 for (const v of ['Italian', 'Indian', 'Book-matched'])
   check(vars.includes(`${v}: Approved`), `${v} not Approved`);
 check(await broken() === 0, 'broken images after expanding');
@@ -64,7 +64,7 @@ await settle(v, 700);
 await prep(v, 'variant-?');
 const tiles = await v.$$eval('.variant-tile', (els) => els.map((e) => `${e.querySelector('.card-name').textContent}:${e.querySelector('.preview').classList.contains('placeholder') ? 'placeholder' : 'image'}`));
 console.log('visitor carpet tiles:', tiles.join(' | '));
-check(tiles.filter((t) => t.endsWith(':image')).length === 4, 'visitor should show 4 carpet images (Runner has none yet)');
+check(tiles.filter((t) => t.endsWith(':image')).length === 5, 'visitor should show all 5 carpet images (Runner has one now)');
 await v.$eval('.variant-tiles', (e) => e.closest('.step').scrollIntoView({ block: 'start' }));
 await settle(v, 400);
 await v.screenshot({ path: OUT + 'admin-14-visitor-carpet-previews.png' });

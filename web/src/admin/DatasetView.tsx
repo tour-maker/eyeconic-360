@@ -1,13 +1,16 @@
 // Dataset view: Category -> Type -> Variant -> Finish -> Colours, one box per level, laid out left to right.
-// Category and Type boxes collapse/expand. Click a box to edit it in the side panel.
+// One category column is open at a time (the others show only their category box); types collapse/expand.
+// Click a box to edit it in the side panel. The canvas redraws 300 ms after typing stops, and boxes that did not
+// change keep their old objects, so only the edited box re-renders.
 // At most 4 types per category; extra types live in category.archived and can be restored.
 import { LooksForm } from './Looks';
 import { ReviewMode } from './Review';
 import type { Edge } from '@xyflow/react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
 import { groupName, groupOptions, typePreview, variantPreview } from '../data';
 import { cropImgStyle } from '../crop';
+import { SmallImg } from '../components/SmallImg';
 import type { DataCategory, DataType, Dataset, Variant } from '../types';
 import { api, savedMessage, type Storage } from './api';
 import { MaterialForm, StudioForm, TypeForm, VariantForm } from './Forms';
@@ -126,7 +129,19 @@ const SECONDS_PER_IMAGE = 8; // with 3 at a time
 export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: ViewProps) {
   const [saving, setSaving] = useState(false);
   const [sel, setSel] = useState<Sel>(null);
-  const [closedCats, setClosedCats] = useState<Set<string>>(new Set());
+  /** the one open category column (others are collapsed to their category box) */
+  // ?open=all shows every column (slower; for checking the whole dataset), ?open=<category id> starts on that column
+  const [allMode] = useState(() => new URLSearchParams(location.search).get('open') === 'all');
+  const [openCats, setOpenCats] = useState<Set<string>>(() => {
+    const q = new URLSearchParams(location.search).get('open');
+    if (q === 'all') return new Set(d.categories.map((c) => c.id));
+    const first = q && d.categories.some((c) => c.id === q) ? q : d.categories[0]?.id;
+    return new Set(first ? [first] : []);
+  });
+  /** after opening a column, move to it once the new layout is known */
+  const [goCat, setGoCat] = useState<string | null>(null);
+  /** the canvas follows the dataset 300 ms after the last change (typing in a form does not redraw on every key) */
+  const dc = useDebounced(d, 300);
   /** types are expanded by default; this holds the collapsed ones */
   const [closedTypes, setClosedTypes] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState<{ key: number; ids?: string[]; rect?: Rect }>();
@@ -240,29 +255,34 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     }
   };
 
+  /** open one column (closing the others, unless ?open=all) and move to it */
+  const openColumn = (id: string) => { setOpenCats((s) => (allMode ? new Set(s).add(id) : new Set([id]))); setGoCat(id); };
   const toggleCat = (id: string) => {
-    const open = closedCats.has(id);
-    setClosedCats((s) => { const n = new Set(s); if (open) n.delete(id); else n.add(id); return n; });
-    const c = d.categories.find((x) => x.id === id);
-    // jump to the top of that column (its new width is known after the next layout)
-    const col = cols.find((x) => x.id === id);
-    if (c && col) setFocus({ key: Date.now(), rect: topOf(col.x - G.pad, 1400) });
+    if (act.current.openCats.has(id)) setOpenCats((s) => { const n = new Set(s); n.delete(id); return n; });
+    else openColumn(id);
   };
   const toggleType = (t: DataType, force?: boolean) => {
+    const closedTypes = act.current.closedTypes;
     const open = force ?? closedTypes.has(t.id);
     setClosedTypes((s) => { const n = new Set(s); if (open) n.delete(t.id); else n.add(t.id); return n; });
     if (open && !force) setFocus({ key: Date.now(), ids: [`type:${t.id}`, ...t.variants.flatMap((v) => [`var:${t.id}/${v.id}`, `fin:${t.id}/${v.id}`, `col:${t.id}/${v.id}`])] });
     if (!open) setFocus({ key: Date.now(), ids: [`type:${t.id}`] });
   };
 
+  // node callbacks read the latest state through this ref, so unchanged boxes can be reused as they are
+  const act = useRef({ openCats, closedTypes, toggleCat, toggleType });
+  act.current = { openCats, closedTypes, toggleCat, toggleType };
+  const prevNodes = useRef(new Map<string, { sig: string; node: CardNode | ColumnNode }>());
+
   const { nodes, edges, cols, firstRect } = useMemo(() => {
+    const d = dc;
     const nodes: (CardNode | ColumnNode)[] = [];
     const edges: Edge[] = [];
     const cols: Col[] = [];
     let x0 = 0;
     for (const c of d.categories) {
       const types = activeTypes(c);
-      const catOpen = !closedCats.has(c.id);
+      const catOpen = openCats.has(c.id);
       const first = nodes.length;
       // the category box is the column title; types hang off a line on its left (gutter), so edges never cross boxes
       nodes.push({
@@ -271,7 +291,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           kind: 'cat', strip: STRIP.category, badge: 'CATEGORY', title: c.name, inputs: false, height: H.cat,
           subtitle: `${types.length} of ${MAX_TYPES} types${c.archived?.length ? ` · ${c.archived.length} archived` : ''}`,
           thumb: <div className="icon-tile"><LineIcon name={c.icon} size={28} /></div>,
-          toggle: { open: catOpen, onClick: () => toggleCat(c.id), label: `${catOpen ? 'Collapse' : 'Expand'} ${c.name}` },
+          toggle: { open: catOpen, onClick: () => act.current.toggleCat(c.id), label: `${catOpen ? 'Collapse' : 'Expand'} ${c.name}` },
           outputs: catOpen && types.length > 0, outPos: 'bottom', outLeft: G.indent / 2,
         },
       });
@@ -289,7 +309,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
               subtitle: plural(t.variants.length, 'variant'),
               thumb: <Thumb src={localPreviews[t.id] ?? tp.src} crop={!tp.placeholder || !!localPreviews[t.id]} category={c.id} />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
               onEdit: () => setSel({ kind: 'type', t: t.id }), key: t.id,
-              toggle: t.variants.length ? { open: tOpen, onClick: () => toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
+              toggle: t.variants.length ? { open: tOpen, onClick: () => act.current.toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
               outputs: tOpen && t.variants.length > 0, outPos: 'bottom',
             },
           });
@@ -367,9 +387,25 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     const two = cols.slice(0, 2);
     const right = two.length ? two[two.length - 1].x + two[two.length - 1].width : NODE_W;
     const firstRect = topOf(-G.pad, right + 2 * G.pad);
-    return { nodes, edges, cols, firstRect };
+    // keep the old object of every box whose content did not change (React Flow then skips it)
+    const next = new Map<string, { sig: string; node: CardNode | ColumnNode }>();
+    const kept = nodes.map((n) => {
+      const sig = JSON.stringify(n, (k, v) => (k === '_owner' || k === '_store' || k === 'ref' ? undefined : v));
+      const old = prevNodes.current.get(n.id);
+      const node = old && old.sig === sig ? old.node : n;
+      next.set(n.id, { sig, node });
+      return node;
+    });
+    prevNodes.current = next;
+    return { nodes: kept, edges, cols, firstRect };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, closedCats, closedTypes, busy, libraryOf, localPreviews]);
+  }, [dc, openCats, closedTypes, busy, libraryOf, localPreviews]);
+  useEffect(() => {
+    if (!goCat) return;
+    const col = cols.find((x) => x.id === goCat);
+    setGoCat(null);
+    if (col) setFocus({ key: Date.now(), rect: topOf(col.x - G.pad, Math.max(col.width + 2 * G.pad, 1400)) });
+  }, [cols, goCat]);
 
   const onNode = (id: string) => {
     const i = id.indexOf(':');
@@ -406,11 +442,12 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     setSel({ kind: 'category', cat: id });
   };
   const sid = selId(sel);
+  const shown = useMemo(() => nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n)), [nodes, sid]);
   const formProps = { d, mutate, notify, libraryOf, busy, onPreview: tryPreview, onApprove: approve };
 
   return (
     <div className="view">
-      <Canvas nodes={nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n))} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
+      <Canvas nodes={shown} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
         <div className="canvas-bar">
           <button className="abtn" onClick={addCategory} data-testid="add-category">Add category</button>
           {!bulk && (
@@ -423,7 +460,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
           <button className="abtn" onClick={download}>Download JSON</button>
           <button className="abtn primary" onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving' : 'Save'}</button>
         </div>
-        <ColumnChips cols={cols} onPick={(col) => setFocus({ key: Date.now(), rect: topOf(col.x - G.pad, Math.max(col.width + 2 * G.pad, 1400)) })} />
+        <ColumnChips cols={cols} onPick={(col) => openColumn(col.id)} />
         <ColumnHeaders cols={cols} />
         {bulk && (
           <div className="bulk" role="status" data-testid="bulk-progress">
@@ -631,7 +668,24 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
 function Thumb({ src, crop, category }: { src: string; crop: boolean; category: string }) {
   return (
     <span className="thumb-crop">
-      <img src={src} alt="" style={crop ? cropImgStyle(category, 16 / 10) : undefined} />
+      <SmallImg src={src} size={0} alt="" style={crop ? cropImgStyle(category, 16 / 10) : undefined} />
     </span>
   );
+}
+
+/** The value; a change right after another one (typing) waits until changes pause for `ms`. A single change shows at once. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  const last = useRef(0);
+  useEffect(() => {
+    if (Object.is(v, value)) return;
+    const now = performance.now();
+    const quiet = now - last.current > ms;
+    last.current = now;
+    if (quiet) { setV(value); return; }
+    const t = window.setTimeout(() => setV(value), ms);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, ms]);
+  return v;
 }

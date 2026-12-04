@@ -21,7 +21,7 @@ const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 p.on('console', (m) => m.type() === 'error' && !/401|Please log in/.test(m.text()) && problems.push(`console: ${m.text()}`));
 
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?open=all');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=dataset-canvas] .react-flow__node');
@@ -99,6 +99,7 @@ const ai = await p.evaluate(async () => (await (await fetch('/api/admin/session'
 notes.push(`AI key set: ${ai ? 'yes' : 'no (Generate makes a placeholder swatch)'}`);
 check(await p.locator('.node [data-testid^=gen-], .node [data-testid^=up-]').count() === 0, 'Generate / Upload buttons still on boxes');
 await p.$eval('[data-testid="edit-marble/european"]', (e) => e.click());
+p.once('dialog', (dl) => dl.accept()); // European has an approved image now: "Replace it?" -> yes (in the copy)
 await p.click('[data-testid=drawer-generate]');
 await p.waitForSelector('.admin-toast', { timeout: 60000 }); await p.waitForSelector('.admin-toast.ok', { timeout: 60000 });
 const genFile = ROOT + 'studio/catalogue/previews/marble/european.webp';
