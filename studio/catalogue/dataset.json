@@ -29909,7 +29909,7 @@
               "id": "flat",
               "name": "Flat",
               "spec": "Flat · painted plaster",
-              "preview": "previews/plain-ceiling/flat.webp?v=6b12492f",
+              "preview": "previews/plain-ceiling/flat.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "warm_white",
@@ -30062,10 +30062,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/plain-ceiling/flat.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/plain-ceiling.webp?v=6b12492f",
+          "preview": "previews/plain-ceiling.webp?v=6b13c062",
           "aliases": [
             "Plain"
           ],
@@ -30091,7 +30092,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/plain-ceiling.swatch.webp?v=6b13c063"
         },
         {
           "id": "false-ceiling",
@@ -30101,7 +30103,7 @@
               "id": "gypsum",
               "name": "Gypsum",
               "spec": "Gypsum · board",
-              "preview": "previews/false-ceiling/gypsum.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/gypsum.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30300,13 +30302,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/gypsum.swatch.webp?v=6b13c063"
             },
             {
               "id": "pop",
               "name": "POP",
               "spec": "POP · plaster of Paris",
-              "preview": "previews/false-ceiling/pop.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/pop.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30505,13 +30508,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/pop.swatch.webp?v=6b13c063"
             },
             {
               "id": "cove-lit",
               "name": "Cove-lit",
               "spec": "Cove-lit · hidden LED",
-              "preview": "previews/false-ceiling/cove-lit.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/cove-lit.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "warm_white",
@@ -30719,13 +30723,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/cove-lit.swatch.webp?v=6b13c063"
             },
             {
               "id": "coffered",
               "name": "Coffered",
               "spec": "Coffered · recessed grid",
-              "preview": "previews/false-ceiling/coffered.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/coffered.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "false_ceiling_white_2",
@@ -30939,10 +30944,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/coffered.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/false-ceiling.webp?v=6b12492f",
+          "preview": "previews/false-ceiling.webp?v=6b13c062",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} false ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -30965,7 +30971,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/false-ceiling.swatch.webp?v=6b13c063"
         },
         {
           "id": "wooden-ceiling",
@@ -30975,7 +30982,7 @@
               "id": "slats",
               "name": "Slats",
               "spec": "Slats · linear",
-              "preview": "previews/wooden-ceiling/slats.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/slats.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "oak",
@@ -31062,13 +31069,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/slats.swatch.webp?v=6b13c063"
             },
             {
               "id": "planks",
               "name": "Planks",
               "spec": "Planks · tongue and groove",
-              "preview": "previews/wooden-ceiling/planks.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/planks.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31152,13 +31160,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/planks.swatch.webp?v=6b13c063"
             },
             {
               "id": "beams",
               "name": "Beams",
               "spec": "Beams · exposed",
-              "preview": "previews/wooden-ceiling/beams.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/beams.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31242,10 +31251,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/beams.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/wooden-ceiling.webp?v=6b12492f",
+          "preview": "previews/wooden-ceiling.webp?v=6b13c062",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wooden ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -31268,7 +31278,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wooden-ceiling.swatch.webp?v=6b13c063"
         }
       ],
       "archived": []
