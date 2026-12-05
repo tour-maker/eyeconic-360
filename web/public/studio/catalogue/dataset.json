@@ -442,7 +442,7 @@
               "id": "600-x-600",
               "name": "600 x 600",
               "spec": "600 × 600 mm · double charged",
-              "preview": "previews/vitrified-tile/600-x-600.webp?v=6b106735",
+              "preview": "previews/vitrified-tile/600-x-600.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "vitrified_tile_grey",
@@ -525,7 +525,7 @@
               "id": "800-x-800",
               "name": "800 x 800",
               "spec": "800 × 800 mm · glazed vitrified",
-              "preview": "previews/vitrified-tile/800-x-800.webp?v=6b11c4c9",
+              "preview": "previews/vitrified-tile/800-x-800.webp?v=6b13b410",
               "palette": [],
               "libraries": [
                 "stone"
@@ -657,7 +657,7 @@
               "id": "600-x-1200",
               "name": "600 x 1200",
               "spec": "600 × 1200 mm · plank format",
-              "preview": "previews/vitrified-tile/600-x-1200.webp?v=6b11c4c9",
+              "preview": "previews/vitrified-tile/600-x-1200.webp?v=6b13b410",
               "palette": [],
               "libraries": [
                 "stone"
@@ -789,7 +789,7 @@
               "id": "800-x-1600",
               "name": "800 x 1600",
               "spec": "800 × 1600 mm · slab look",
-              "preview": "previews/vitrified-tile/800-x-1600.webp?v=6b106735",
+              "preview": "previews/vitrified-tile/800-x-1600.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "vitrified_tile_glossy_white",
@@ -872,7 +872,7 @@
               "id": "wood-look-plank",
               "name": "Wood-look plank",
               "spec": "Wood-look plank · natural oak tone",
-              "preview": "previews/vitrified-tile/wood-look-plank.webp?v=6b106735",
+              "preview": "previews/vitrified-tile/wood-look-plank.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "oak",
@@ -1016,7 +1016,7 @@
               ]
             }
           ],
-          "preview": "previews/vitrified-tile/600-x-600.webp?v=6b106735",
+          "preview": "previews/vitrified-tile.webp?v=6b13b410",
           "previewApproved": true,
           "optionGroup": "finish",
           "roomPrompt": "a {variant} vitrified tile, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -1067,7 +1067,7 @@
               "id": "italian",
               "name": "Italian",
               "spec": "Italian · Statuario look",
-              "preview": "previews/marble/italian.webp?v=6b106735",
+              "preview": "previews/marble/italian.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "statuario_white",
@@ -1139,7 +1139,7 @@
               "id": "indian",
               "name": "Indian",
               "spec": "Indian · Makrana white",
-              "preview": "previews/marble/indian.webp?v=6b106735",
+              "preview": "previews/marble/indian.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "makrana_white",
@@ -1202,7 +1202,7 @@
               "id": "european",
               "name": "European",
               "spec": "European · Carrara look",
-              "preview": "previews/marble/european.webp?v=6b11c4c9",
+              "preview": "previews/marble/european.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "carrara_white",
@@ -1258,7 +1258,7 @@
               "id": "book-matched",
               "name": "Book-matched",
               "spec": "Book-matched · mirrored veins",
-              "preview": "previews/marble/book-matched.webp?v=6b106735",
+              "preview": "previews/marble/book-matched.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "calacatta_gold",
@@ -1327,7 +1327,7 @@
               ]
             }
           ],
-          "preview": "previews/marble/italian.webp?v=6b106735",
+          "preview": "previews/marble.webp?v=6b13b410",
           "previewApproved": true,
           "optionGroup": "finish",
           "roomPrompt": "a {variant} marble, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -1378,7 +1378,7 @@
               "id": "laminate",
               "name": "Laminate",
               "spec": "Laminate · 8 mm, AC4",
-              "preview": "previews/wooden-flooring/laminate.webp?v=6b106735",
+              "preview": "previews/wooden-flooring/laminate.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "oak",
@@ -1490,7 +1490,7 @@
               "id": "engineered",
               "name": "Engineered",
               "spec": "Engineered · oak top layer",
-              "preview": "previews/wooden-flooring/engineered.webp?v=6b106735",
+              "preview": "previews/wooden-flooring/engineered.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "oak",
@@ -1590,7 +1590,7 @@
               "id": "solid-wood",
               "name": "Solid wood",
               "spec": "Solid wood · 18 mm plank",
-              "preview": "previews/wooden-flooring/solid-wood.webp?v=6b11c4c9",
+              "preview": "previews/wooden-flooring/solid-wood.webp?v=6b13b410",
               "palette": [],
               "libraries": [
                 "wood"
@@ -1686,7 +1686,7 @@
               "id": "herringbone",
               "name": "Herringbone",
               "spec": "Herringbone · oak blocks",
-              "preview": "previews/wooden-flooring/herringbone.webp?v=6b106735",
+              "preview": "previews/wooden-flooring/herringbone.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "oak",
@@ -1798,7 +1798,7 @@
               ]
             }
           ],
-          "preview": "previews/wooden-flooring/laminate.webp?v=6b106735",
+          "preview": "previews/wooden-flooring.webp?v=6b13b410",
           "previewApproved": true,
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wooden flooring, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -1831,7 +1831,7 @@
               "id": "polished",
               "name": "Polished",
               "spec": "Polished · mirror shine",
-              "preview": "previews/granite/polished.webp?v=6b11c4c9",
+              "preview": "previews/granite/polished.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "black_galaxy",
@@ -1882,7 +1882,7 @@
               "id": "flamed",
               "name": "Flamed",
               "spec": "Flamed · rough, anti-skid",
-              "preview": "previews/granite/flamed.webp?v=6b11c4c9",
+              "preview": "previews/granite/flamed.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "black_galaxy",
@@ -1939,7 +1939,7 @@
               "id": "leather",
               "name": "Leather",
               "spec": "Leather · soft satin texture",
-              "preview": "previews/granite/leather.webp?v=6b11c4c9",
+              "preview": "previews/granite/leather.webp?v=6b13b410",
               "palette": [
                 {
                   "id": "black_galaxy",
@@ -1993,7 +1993,7 @@
               "previewApproved": true
             }
           ],
-          "preview": "previews/granite/polished/black_galaxy.webp?v=m1",
+          "preview": "previews/granite.webp?v=6b13b410",
           "previewApproved": true,
           "optionGroup": "finish",
           "roomPrompt": "a {variant} granite, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
