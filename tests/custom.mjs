@@ -1,6 +1,7 @@
 // "Use your own" end to end at 4 sizes: phone photo and a 5-page brochure PDF, draw (outline + brush),
 // change, compare, save and share; pixels outside drawn areas must not change.
 // Usage: ../.venv-ai/bin/python tests/make_fixtures.py && node tests/custom.mjs [baseUrl]
+// the local test server has no AI service: its 500 for /api/generate is expected (the app falls back to the instant preview)
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 // our own server only: the lead, and (since the AI history feature) a copy of an uploaded photo + the visitor's history;
 // a brochure PDF is never sent, and nothing goes to any other address
@@ -65,7 +66,7 @@ for (const [name, opts] of [
   const uploads = [];
   p.on('request', (r) => { if (r.method() !== 'GET' && !OUR_API.test(r.url())) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
-  p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
+  p.on('console', (m) => m.type() === 'error' && !/\/api\/generate/.test(m.location()?.url ?? '') && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
   await details(p);
   await p.waitForSelector('[data-testid=custom-card]'); await settle(p, 800);
@@ -119,7 +120,7 @@ for (const [name, opts] of [
   p = await ctx.newPage();
   p.on('request', (r) => { if (r.method() !== 'GET' && !OUR_API.test(r.url())) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
-  p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
+  p.on('console', (m) => m.type() === 'error' && !/\/api\/generate/.test(m.location()?.url ?? '') && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
   await details(p);
   await p.waitForSelector('[data-testid=custom-card]');

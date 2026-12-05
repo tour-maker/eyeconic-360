@@ -1,5 +1,6 @@
 // End-to-end check of the static site at 4 sizes: the category bar opens the editor, Save changes only the chosen object's
 // pixels, design links (new and old) restore the same design, compare, finish link.  Usage: node tests/site.mjs [baseUrl]
+// the local test server has no AI service: its 500 for /api/generate is expected (the app falls back to the instant preview)
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms, openRoom, choosePath, editorTo, saved } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
@@ -13,7 +14,7 @@ const norm = (j) => JSON.stringify(JSON.parse(j), (k, v) => (v && typeof v === '
 
 function watch(page, name) {
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
+  page.on('console', (m) => m.type() === 'error' && !/\/api\/generate/.test(m.location()?.url ?? '') && problems.push(`${name}: ${m.text()}`));
 }
 async function roomReady(page) {
   await page.waitForSelector('[data-testid=composite]');

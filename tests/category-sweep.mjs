@@ -43,7 +43,7 @@ for (const [vp, opts] of [['phone-390', { ...devices['iPhone 13'], defaultBrowse
       // the title right away and after the pictures arrive: the same (no flicker to another title)
       const t0 = await p.locator('.editor .top .title span').last().textContent().catch(() => null);
       await s(900);
-      const toast = await p.locator('.toast').textContent().catch(() => '');
+      const toast = (await p.locator('.toast').allTextContents()).join(' | '); // an Undo message can show at the same time
       if (!(await p.locator('.editor').count())) { notes.push(`${c}: nothing to change here (${(toast ?? '').trim()})`); check(/No .* to change/.test(toast ?? ''), `${c}: button did nothing and said nothing`); continue; }
       const state = await p.getAttribute('.editor', 'data-state');
       const t1 = await p.locator('.editor .top .title span').last().textContent();
@@ -83,7 +83,9 @@ for (const [vp, opts] of [['phone-390', { ...devices['iPhone 13'], defaultBrowse
           const stp = await p.getAttribute('.editor .grid', 'data-step');
           steps.push(stp);
           await s(600);
-          const bad = await p.$$eval('.editor .grid .tile', (e) => e.filter((t) => { const i = t.querySelector('img'); const sw = t.querySelector('.hexpic, .sw, [style*=background]'); return !(i ? i.complete && i.naturalWidth > 0 : sw); }).length);
+          const bad = await p.$$eval('.editor .grid .tile', (e) => e.filter((t) => { const i = t.querySelector('img'); const sw = t.querySelector('.hexpic, .sw, [style*=background]'); const cv = t.querySelector('canvas'); // ready-made looks are drawn on a canvas
+            const drawn = cv && cv.width > 0 && cv.getContext('2d').getImageData(cv.width / 2 | 0, cv.height / 2 | 0, 1, 1).data[3] > 0;
+            return !(i ? i.complete && i.naturalWidth > 0 : sw || drawn); }).length);
           check(bad === 0, `${co}: ${bad} tile(s) without a picture on step ${stp}`);
           const names = await p.$$eval('.editor .grid .tile .nm', (e) => e.filter((x) => !x.textContent.trim()).length);
           check(names === 0, `${co}: ${names} tile(s) without a name on step ${stp}`);
