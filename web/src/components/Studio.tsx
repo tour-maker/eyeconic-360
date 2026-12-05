@@ -42,7 +42,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'ai';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'ai' | 'mark';
 const NO_AI: import('../aiClient').AiGen[] = [];
 const MODEL_NAMES: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2' };
 
@@ -70,6 +70,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const dirty = key(choices) !== key(versions[cur]?.choices);
   const aiList = s.ai[roomId] ?? NO_AI;
   const [ov, setOv] = useState<Ov>(null);
+  const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
   const [draft, setDraft] = useState('');
   const custom = isCustom(roomId);
@@ -123,7 +124,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
   const cats = [...all.filter((c) => mineOf(c).length), ...all.filter((c) => !mineOf(c).length)];
   const openCat = (c: DataCategory) => {
-    if (custom) { s.setDrawCat({ id: c.id, name: c.name }); s.setDrawMode(true); return; }   // own photo: draw the part first, then pick its item
+    if (custom) { setMarkCat(c); setOv('mark'); return; }   // own photo: change all of it, or (optionally) mark one part
     const mine = mineOf(c);
     if (!mine.length) return s.notify(`No ${c.name.toLowerCase()} to change in this room yet`);
     if (mine.length === 1) s.select(mine[0].id);
@@ -241,6 +242,17 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); s.saveVersion('Request'); setOv(null); s.notify(`Request saved as V${versions.length + 1}`); }} data-testid="prompt-generate">Save request</button>
       </div>,
     );
+    if (ov === 'mark' && markCat) {
+      const all = drawn.find((d) => d.whole && d.cat === markCat.id);
+      return wrap(
+        <div className="sheet" role="dialog" aria-label={markCat.name} data-testid="mark-sheet">
+          <div className="sh"><b>{markCat.name}</b>{X}</div>
+          <p className="note" style={{ margin: '4px 0 12px' }}>Change everything of this kind in your photo, or mark just one part (for example one chair).</p>
+          <button className="btn pri" data-testid="mark-all" onClick={() => { setOv(null); if (all) s.select(all.id); else s.addDrawn({ id: `area-${drawn.length + 1}`, label: `All ${markCat.name}`, cat: markCat.id, whole: true }); }}>Change all {markCat.name.toLowerCase()}</button>
+          <button className="btn sec" style={{ marginTop: 8 }} data-testid="mark-one" onClick={() => { setOv(null); s.setDrawCat({ id: markCat.id, name: markCat.name }); s.setDrawMode(true); }}>Mark just one part</button>
+        </div>,
+      );
+    }
     if (ov === 'rooms') return wrap(
       <div className="sheet" role="dialog" aria-label="Your rooms" data-testid="rooms-sheet">
         <div className="sh"><b>Your rooms</b>{X}</div>

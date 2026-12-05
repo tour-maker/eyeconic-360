@@ -19,6 +19,7 @@ export const MAX_MASK = 2 * 1024 * 1024;
 
 /** A drawn area: decode the PNG (base64 or data URL), size-limit it, check it is a readable image. */
 async function readMask(s) {
+  if (s.area?.whole) return null;                       // no outline: everything of this kind
   const raw = String(s.area?.mask ?? '').replace(/^data:image\/png;base64,/, '');
   if (!raw || raw.length > MAX_MASK * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(raw)) throw bad('The area you drew could not be read.');
   const mask = Buffer.from(raw, 'base64');
@@ -32,11 +33,15 @@ async function areaEdit(s, index) {
   const colourName = name(s.colourName);
   if (!colourName) throw bad('Pick a colour for the area you drew.');
   const mask = await readMask(s);
+  if (!mask) throw bad('Pick an item, or draw the part you want to change.');
   return {
     mode: 'area', areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
     colourName, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
   };
 }
+
+const WHOLE = { floor: 'floor', wall: 'walls', ceiling: 'ceiling' };
+const wholeLabel = (v) => WHOLE[v.category] ?? `${v.type_name} (every one in the room)`;
 
 export async function resolveSelections(sql, room, all) {
   if (!Array.isArray(all) || !all.length) throw bad('Choose at least one item.');
@@ -56,7 +61,7 @@ export async function resolveSelections(sql, room, all) {
   const seen = new Set();
   let drawn = 0;
   for (const s of selections) {
-    const zone = s?.area ? { id: `area:${++drawn}`, label: name(s.area.label, 40) || `Drawn area ${drawn}`, areaMask: await readMask(s) } : s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
+    const zone = s?.area ? { id: `area:${++drawn}`, label: name(s.area.label, 40) || `Drawn area ${drawn}`, areaMask: await readMask(s), whole: !!s.area.whole } : s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
     const byId = UUID.test(String(s?.variantId));
     const byName = s?.variantId === undefined && SLUG.test(String(s?.type)) && SLUG.test(String(s?.variant));
     if ((s?.zoneId !== undefined && !UUID.test(String(s.zoneId))) || (!byId && !byName) || (s.colourId && !UUID.test(String(s.colourId)))) throw bad('A selection is not valid.');
@@ -100,8 +105,8 @@ export async function resolveSelections(sql, room, all) {
     const colourName = col?.name ?? (p.colourName || undefined), hex = col?.hex ?? p.hex ?? undefined;
     if (mode === 'recolour' && !colourName) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
     const e = {
-      zoneId: p.zone.areaMask ? null : p.zone.id, areaMask: p.zone.areaMask, variantId: v.variant_id, colourId: col?.id ?? null,
-      label: p.zone.label || p.zone.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
+      zoneId: p.zone.areaMask || p.zone.whole ? null : p.zone.id, areaMask: p.zone.areaMask, variantId: v.variant_id, colourId: col?.id ?? null,
+      label: p.zone.whole ? wholeLabel(v) : p.zone.label || p.zone.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
       colourName, hex, finishName: p.finish || undefined, sizeL: v.size_l, sizeB: v.size_b, sizeH: v.size_h,
       template: typeof v.type_info?.prompt === 'string' && v.type_info.prompt.trim() ? v.type_info.prompt.trim().slice(0, 600) : null,
       mode, refKey,
