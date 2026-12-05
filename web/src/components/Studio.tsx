@@ -9,7 +9,7 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
-import { isCustom, useStore, type Version } from '../store';
+import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
@@ -76,15 +76,17 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   useEffect(() => {
     if (!useStore.getState().versions[roomId]) useStore.setState((st) => ({ versions: { ...st.versions, [roomId]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [roomId]: 0 } }));
   }, [roomId]);
-  // the theme picked on the size + theme screen becomes V2
+  // the theme picked on the size + theme screen is part of the starting look: V1 = the photo with the theme.
+  // No undo step and no V2: V2 is made by the visitor's first change.
   useEffect(() => {
     const st = useStore.getState();
     if (!st.pendingLook || st.roomId !== roomId) return;
     const look = looksFor(data, room).find((l) => l.id === st.look);
     useStore.setState({ pendingLook: false });
     if (!look) return;
-    st.applyMany(slotChanges(data, room, look.items), `look:${look.id}`, `Look: ${look.name}`);
-    useStore.getState().saveVersion(look.name);
+    const start: Record<string, Choice> = {};
+    for (const [oid, c] of Object.entries(slotChanges(data, room, look.items))) if (c) start[oid] = c;
+    useStore.setState((x) => ({ choices: { ...x.choices, [roomId]: start }, versions: { ...x.versions, [roomId]: [{ label: look.name, choices: start }] }, verCur: { ...x.verCur, [roomId]: 0 } }));
   }, [roomId, s.pendingLook]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // every saved change (editor Save, remove, goes-with, a design link) becomes the next version: V2, V3, …
@@ -126,8 +128,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // AI preview of the room with the chosen designs: no AI service is connected for visitors yet (and none offline)
   const preview = () => s.notify('AI preview is coming soon');
 
+  // compare needs two versions: V1 and at least one change
+  const canCompare = versions.length > 1 || dirty;
   const compare = () => {
-    if (versions.length < 2 && !dirty) { setOv(null); s.notify('Make a change first, then compare.'); return; }
+    if (!canCompare) { setOv(null); s.notify('Make a change first, then compare.'); return; }
     setOv('compare');
   };
 
@@ -153,7 +157,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {stage}
         <div className="ov">
           {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
-          <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>
+          {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>
       </div>
@@ -260,7 +264,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {!n && <p className="sub" style={{ padding: '10px 0' }}>No designs yet.</p>}
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button className="btn sec" onClick={compare} data-testid="design-compare">Compare</button>
+          <button className="btn sec" onClick={compare} disabled={!canCompare} title={canCompare ? undefined : 'Make a change first'} data-testid="design-compare">{canCompare ? 'Compare' : 'Make a change first'}</button>
           <button className="btn pri" onClick={() => setOv('exit')} data-testid="tool-save">Finish</button>
         </div>
       </div>,
@@ -417,7 +421,7 @@ export async function downloadDesign(assets: RoomAssets, data: StudioData, choic
 }
 
 /** The visitor's first name (empty before the details screen and after New visitor). */
-export const firstOf = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] ?? '';
+export const firstOf = firstName;
 
 /** The link the visitor takes home opens the design page: s=1, and the first name only (never phone or email). */
 export const shareLink = (path: string, first: string) => (path === '/' ? path : `${path}${path.includes('?') ? '&' : '?'}s=1${first ? `&n=${encodeURIComponent(first.slice(0, 20))}` : ''}`);

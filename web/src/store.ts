@@ -24,11 +24,14 @@ interface Step { roomId: string; items: { objectId: string; before: Choice | und
 /** The visitor's own photos: room ids custom, custom-2, custom-3 … */
 export const isCustom = (id: string | null | undefined) => !!id && (id === 'custom' || id.startsWith('custom-'));
 
+/** The visitor's first name, first letter capitalised ("harsh dave" -> "Harsh"); '' when there is none. */
+export const firstName = (name?: string | null) => { const f = (name ?? '').trim().split(/\s+/)[0] ?? ''; return f ? f.charAt(0).toLocaleUpperCase() + f.slice(1) : ''; };
+
 /** Same choices, whatever the key order. */
 export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify(Object.keys(c ?? {}).sort().map((k) => [k, c![k]]));
 
 export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
-/** A saved version of a room's design (V1 original, V2 the theme, then the visitor's saves). */
+/** A saved version of a room's design (V1 the photo with the chosen theme, then V2, V3… the visitor's changes). */
 export interface Version { label: string; choices: Record<string, Choice> }
 
 interface State {

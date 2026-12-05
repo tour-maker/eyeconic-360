@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { DATA, loadRoomJson } from '../loader';
 import { choiceOf, choiceThumb, looksFor } from '../data';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
-import { isCustom, useStore } from '../store';
+import { firstName, isCustom, useStore } from '../store';
 import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
@@ -42,7 +42,7 @@ export function Top({ back, title, img, right }: { back?: () => void; title: str
 
 /** The room's name as set in the admin (the dataset's room kinds). */
 export const roomLabel = (_id: string, name: string) => name;
-const first = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] ?? '';
+const first = firstName;
 
 export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const screen = useStore((s) => s.screen);
@@ -144,7 +144,7 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');
   const img = `${DATA}/rooms/${s.roomId}/thumb.webp`;
   const open = () => {
-    // a fresh start in this room: V1 the original, V2 the theme (applied once the room has loaded)
+    // a fresh start in this room: V1 = the original photo with the theme (applied once the room has loaded)
     useStore.setState((st) => ({
       look: look?.id ?? null, pendingLook: !!look,
       choices: { ...st.choices, [st.roomId]: {} },
