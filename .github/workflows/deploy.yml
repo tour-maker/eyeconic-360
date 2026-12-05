@@ -1,0 +1,60 @@
+# Every push to main that changes the website or server code builds it and deploys it to the VPS
+# (https://studio.360eye.tech). Catalogue data (studio/, web/public/studio) is NOT deployed from git:
+# it lives in Supabase and on the VPS. See README "Studio on the VPS".
+# Secrets (GitHub > Settings > Secrets and variables > Actions): VPS_HOST, VPS_SSH_KEY, VPS_KNOWN_HOSTS.
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '!web/public/studio/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: web
+
+      - name: Build site and server
+        run: npm run build && npm run build:server
+        working-directory: web
+
+      - name: Deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # the key can only run /usr/local/bin/eyeconic-deploy on the VPS: it swaps the build in,
+          # restarts the studio and rolls back if the health check fails
+          tar -C web -cf - dist dist-server | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$VPS_HOST" deploy
+
+      - name: Check the live site
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://studio.360eye.tech/healthz) && [ "$code" = 200 ] && exit 0
+            sleep 3
+          done
+          echo "Live site did not answer 200"; exit 1

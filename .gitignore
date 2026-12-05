@@ -13,3 +13,4 @@ imports/
 # test screenshots go to a temporary folder that is never committed
 test-output/
 screenshots/
+web/dist-server/

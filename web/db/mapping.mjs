@@ -13,7 +13,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v)
 
 // ---------- images ----------
 /** An item's preview fields -> an images row (or null) and whatever could not go in the row. */
-function imageOf(item, kind, images) {
+function imageOf(item, kind, images, idFor, key) {
   const p = item.preview;
   if (!p) {
     // flags without a picture: keep them so nothing is lost
@@ -22,7 +22,7 @@ function imageOf(item, kind, images) {
   }
   const m = /^([^?]*)\?v=([^&]*)$/.exec(p);
   const row = {
-    id: randomUUID(),
+    id: idFor(key + '#img'),
     storage_key: m ? m[1] : p,
     version: m ? m[2] : null,
     kind,
@@ -95,13 +95,14 @@ function fieldsFromColumns(row, templates, brandName) {
 }
 
 // ---------- dataset -> rows ----------
-export function toRows(d) {
+export function toRows(d, existing = new Map()) {
+  const idFor = (key) => existing.get(key) ?? randomUUID();
   if (d.version < 3) throw new Error('dataset.json must be version 3.');
   const rows = Object.fromEntries(TABLES.map((t) => [t, []]));
   const brands = new Map();
   const brandId = (name) => {
     const k = name.toLowerCase();
-    if (!brands.has(k)) { const b = { id: randomUUID(), name }; brands.set(k, b); rows.brands.push(b); }
+    if (!brands.has(k)) { const b = { id: idFor('brand:' + k), name }; brands.set(k, b); rows.brands.push(b); }
     return brands.get(k).id;
   };
 
@@ -109,25 +110,28 @@ export function toRows(d) {
 
   d.categories.forEach((c, ci) => {
     if (c.groups) throw new Error(`Category ${c.id} uses "groups", which the import does not handle.`);
-    const cat = { id: randomUUID(), slug: c.id, name: c.name, icon: c.icon ?? null, sort_order: ci,
+    const catKey = 'cat:' + c.id;
+    const cat = { id: idFor(catKey), slug: c.id, name: c.name, icon: c.icon ?? null, sort_order: ci,
       additional_info: omit(c, ['id', 'name', 'icon', 'types', 'archived']) };
     rows.categories.push(cat);
 
     const lists = [['active', c.types ?? []], ['archived', c.archived ?? []]];
     let ti = 0;
     for (const [status, list] of lists) for (const t of list) {
-      const img = imageOf(t, 'product', rows.images);
-      const type = { id: randomUUID(), category_id: cat.id, slug: t.id, name: t.name, image_id: img.image_id,
+      const typeKey = `${catKey}/type:${t.id}`;
+      const img = imageOf(t, 'product', rows.images, idFor, typeKey);
+      const type = { id: idFor(typeKey), category_id: cat.id, slug: t.id, name: t.name, image_id: img.image_id,
         option_group: t.optionGroup ?? null, status, sort_order: ti++,
         additional_info: { ...omit(t, ['id', 'name', 'variants', 'optionGroup', ...IMAGE_FLAGS]), ...img.keep } };
       rows.types.push(type);
 
       (t.variants ?? []).forEach((v, vi) => {
-        const vimg = imageOf(v, 'product', rows.images);
+        const varKey = `${typeKey}/var:${v.id}`;
+        const vimg = imageOf(v, 'product', rows.images, idFor, varKey);
         const templates = [...(t.fields ?? []), ...(v.extraFields ?? [])];
         const { cols, rest } = columnsFromFields(v.fields ?? {}, templates, brandId);
-        const variant = { id: randomUUID(), type_id: type.id, slug: v.id, name: v.name, spec: v.spec ?? '',
-          ...cols, image_id: vimg.image_id, product_id: null, sort_order: vi,
+        const variant = { id: idFor(varKey), type_id: type.id, slug: v.id, name: v.name, spec: v.spec ?? '',
+          ...cols, image_id: vimg.image_id, sort_order: vi, // product_id has no place in dataset.json: never overwritten
           additional_info: {
             ...omit(v, ['id', 'name', 'spec', 'options', 'palette', 'archivedColours', 'fields', ...IMAGE_FLAGS]),
             fields: rest,
@@ -138,16 +142,18 @@ export function toRows(d) {
 
         let ci2 = 0;
         for (const [cstatus, clist] of [['active', v.palette ?? []], ['hidden', v.archivedColours ?? []]]) for (const col of clist) {
-          const cimg = imageOf(col, 'product', rows.images);
-          rows.colours.push({ id: randomUUID(), variant_id: variant.id, slug: col.id, name: col.name, hex: col.hex,
+          const colKey = `${varKey}/${cstatus === 'hidden' ? 'hid' : 'col'}:${col.id}`;
+          const cimg = imageOf(col, 'product', rows.images, idFor, colKey);
+          rows.colours.push({ id: idFor(colKey), variant_id: variant.id, slug: col.id, name: col.name, hex: col.hex,
             image_id: cimg.image_id, status: cstatus, sort_order: ci2++,
             additional_info: { ...omit(col, ['id', 'name', 'hex', ...IMAGE_FLAGS]), ...cimg.keep } });
         }
 
         let oi = 0;
         for (const [group, opts] of Object.entries(v.options ?? {})) for (const o of opts) {
-          const oimg = imageOf(o, 'product', rows.images);
-          rows.variant_options.push({ id: randomUUID(), variant_id: variant.id, option_group: group, slug: o.id,
+          const optKey = `${varKey}/opt:${group}:${o.id}`;
+          const oimg = imageOf(o, 'product', rows.images, idFor, optKey);
+          rows.variant_options.push({ id: idFor(optKey), variant_id: variant.id, option_group: group, slug: o.id,
             name: o.name, hex: o.hex ?? null, image_id: oimg.image_id, sort_order: oi++,
             additional_info: { ...omit(o, ['id', 'name', 'hex', ...IMAGE_FLAGS]), ...oimg.keep } });
         }
@@ -212,7 +218,22 @@ export function fromRows(rows) {
     };
   });
 
-  const settings = Object.fromEntries(rows.settings.map((s) => [s.key, s.value]));
+  const settings = Object.fromEntries(rows.settings.filter((s) => !s.key.startsWith('_')).map((s) => [s.key, s.value]));
   const { version, finishes, palettes, ...rest } = settings;
   return { version, finishes, palettes, categories, ...rest };
+}
+
+/** natural key -> id for rows already in the database, so a save keeps ids and only changes what changed. */
+export function keyIndex(rows) {
+  const m = new Map();
+  const cat = new Map(), type = new Map(), variant = new Map();
+  const img = new Map(rows.images.map((i) => [i.id, i]));
+  const own = (key, r) => { m.set(key, r.id); if (r.image_id && img.has(r.image_id)) m.set(key + '#img', r.image_id); };
+  for (const r of rows.brands) m.set('brand:' + r.name.toLowerCase(), r.id);
+  for (const r of rows.categories) { const k = 'cat:' + r.slug; cat.set(r.id, k); m.set(k, r.id); }
+  for (const r of rows.types) { const k = `${cat.get(r.category_id)}/type:${r.slug}`; type.set(r.id, k); own(k, r); }
+  for (const r of rows.variants) { const k = `${type.get(r.type_id)}/var:${r.slug}`; variant.set(r.id, k); own(k, r); }
+  for (const r of rows.colours) own(`${variant.get(r.variant_id)}/${r.status === 'hidden' ? 'hid' : 'col'}:${r.slug}`, r);
+  for (const r of rows.variant_options) own(`${variant.get(r.variant_id)}/opt:${r.option_group}:${r.slug}`, r);
+  return m;
 }
