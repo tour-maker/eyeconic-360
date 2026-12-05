@@ -31,6 +31,8 @@ export async function openRoom(p, id = 'living-01') {
 const STEP = [[/^(option-|type-)/, 'type'], [/^variant-/, 'variant'], [/^surface-/, 'finish'], [/^colour-/, 'colour']];
 const shown = (p, id) => p.locator(`[data-testid="${id}"]`).first().isVisible().catch(() => false);
 export async function prep(p, id) {
+  // Compare needs a saved version: pending changes are generated first (only Generate preview makes versions)
+  if (id === 'tool-compare' && await shown(p, 'generate')) { await p.locator('[data-testid=generate]').click(); await p.waitForTimeout(600); }
   if (await shown(p, id)) return;
   if (/^(tool-save|design-compare|dr-)/.test(id) && await shown(p, 'design-all')) { await p.locator('[data-testid=design-all]').click(); await p.waitForTimeout(400); return; }
   const s = STEP.find(([re]) => re.test(id));
@@ -57,6 +59,10 @@ export async function choosePath(p, objectId, ids, { save = true } = {}) {
     await p.locator(`[data-testid="${id}"]`).first().click(); await p.waitForTimeout(450);
   }
   if (save) await saved(p);
+}
+/** Generate preview: the pending changes become one new version. */
+export async function generate(p) {
+  await p.locator('[data-testid=generate]').click(); await p.waitForSelector('[data-testid=generate]', { state: 'detached' }); await p.waitForTimeout(300);
 }
 /** Wait until the editor has saved and closed; if it is still open, take the ticked (or first) tile on each step. */
 export async function saved(p) {

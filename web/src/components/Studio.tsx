@@ -40,7 +40,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave';
 
 /** Header while the room is still loading. */
 export function RoomTop({ title, img }: { title: string; img?: string }) {
@@ -72,9 +72,13 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const myRooms = s.rooms.filter((r) => isCustom(r.id));
   const mine = firstOf(s.lead?.name) ? `${firstOf(s.lead?.name)}’s designs` : 'Your designs';
 
-  // first visit (a design link, or after a reload): V1 is the original photo
+  // first visit (a design link, or after a reload): V1 is the original photo; a design from a link is V2
   useEffect(() => {
-    if (!useStore.getState().versions[roomId]) useStore.setState((st) => ({ versions: { ...st.versions, [roomId]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [roomId]: 0 } }));
+    const st = useStore.getState();
+    if (st.versions[roomId]) return;
+    const now = st.choices[roomId] ?? {};
+    const list: Version[] = [{ label: 'Original', choices: {} }, ...(Object.keys(now).length ? [{ label: 'Your design', choices: { ...now } }] : [])];
+    useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: list }, verCur: { ...x.verCur, [roomId]: list.length - 1 } }));
   }, [roomId]);
   // the theme picked on the size + theme screen is part of the starting look: V1 = the photo with the theme.
   // No undo step and no V2: V2 is made by the visitor's first change.
@@ -89,8 +93,23 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     useStore.setState((x) => ({ choices: { ...x.choices, [roomId]: start }, versions: { ...x.versions, [roomId]: [{ label: look.name, choices: start }] }, verCur: { ...x.verCur, [roomId]: 0 } }));
   }, [roomId, s.pendingLook]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // every saved change (editor Save, remove, goes-with, a design link) becomes the next version: V2, V3, …
-  useEffect(() => { if (dirty) useStore.getState().saveVersion('Saved'); }, [dirty, key(choices)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // edits, removals and cancels are pending changes on top of the current version; only Generate preview makes a version
+  const base = versions[cur]?.choices ?? {};
+  const pending = [...new Set([...Object.keys(choices), ...Object.keys(base)])].filter((k) => JSON.stringify(choices[k]) !== JSON.stringify(base[k])).length;
+  const [busy, setBusy] = useState(false);
+  const generate = async () => {
+    if (!pending || busy) return;
+    setBusy(true);
+    // AI render when one is connected; until then the preview is the composite on screen
+    try { await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ }
+    useStore.getState().generateVersion('');
+    setBusy(false);
+    s.notify(`Saved as V${useStore.getState().versions[roomId]?.length ?? versions.length + 1}`);
+  };
+  const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
+  // leaving (Back, another room, another version) with pending changes asks first
+  const after = useRef<null | (() => void)>(null);
+  const guard = (then: () => void) => { if (!pending) return then(); after.current = then; setOv('leave'); };
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && ov) close(() => setOv(null)); };
@@ -99,8 +118,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const closeOv = () => close(() => setOv(null));
-  const loadVersion = (i: number) => { s.loadChoices(versions[i].choices, `version:${i + 1}`); useStore.setState((st) => ({ verCur: { ...st.verCur, [roomId]: i } })); };
-  const leaveTo = () => s.go(custom ? 'how' : 'setup');
+  const loadVersion = (i: number) => guard(() => s.openVersion(i));
+  const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
   const catName = (oid: string) => data.categoryOf(roomId, oid)?.name ?? label(oid);
@@ -125,11 +144,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   };
   const edit = (oid: string) => { setOv(null); s.select(oid); };
 
-  // AI preview of the room with the chosen designs: no AI service is connected for visitors yet (and none offline)
-  const preview = () => s.notify('AI preview is coming soon');
-
   // compare needs two versions: V1 and at least one change
-  const canCompare = versions.length > 1 || dirty;
+  const canCompare = versions.length > 1;
   const compare = () => {
     if (!canCompare) { setOv(null); s.notify('Make a change first, then compare.'); return; }
     setOv('compare');
@@ -160,9 +176,15 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>
+        {pending > 0 && !s.compare && !s.drawMode && (
+          <div className="gen" data-testid="pending">
+            <button className="go" onClick={generate} disabled={busy} data-testid="generate"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}<small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small></button>
+            <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>
+          </div>
+        )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />Preview</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below'}</span>}
           {changed.map((oid) => (
@@ -226,15 +248,26 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         <div className="sh"><b>Describe a change</b>{X}</div>
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
         <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
-        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); s.saveVersion('Request'); setOv(null); s.notify(`Request saved as V${versions.length + 1}`); }} data-testid="prompt-generate">Save request</button>
+        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved with your design'); }} data-testid="prompt-generate">Save request</button>
       </div>,
+    );
+    if (ov === 'leave') return wrap(
+      <div className="sheet" role="dialog" aria-label="Unsaved changes" data-testid="leave">
+        <div className="sh"><b>You have {pending} unsaved {pending === 1 ? 'change' : 'changes'}</b>{X}</div>
+        <p className="sub" style={{ margin: '-4px 0 12px' }}>Save them as a new version before you go?</p>
+        <div className="stack">
+          <button className="btn pri" onClick={async () => { const t = after.current; setOv(null); await generate(); t?.(); }} data-testid="leave-generate">Generate preview</button>
+          <button className="btn sec" onClick={() => { const t = after.current; setOv(null); s.discardPending(); t?.(); }} data-testid="leave-discard">Discard</button>
+          <button className="btn sec" onClick={() => { after.current = null; closeOv(); }} data-testid="leave-keep">Keep editing</button>
+        </div>
+      </div>, true,
     );
     if (ov === 'rooms') return wrap(
       <div className="sheet" role="dialog" aria-label="Your rooms" data-testid="rooms-sheet">
         <div className="sh"><b>Your rooms</b>{X}</div>
         <div className="list">
           {myRooms.map((r) => (
-            <button className="lr" key={r.id} onClick={() => { setOv(null); if (r.id !== roomId) s.setRoom(r.id); }} data-testid={`room-${r.id}`} style={{ width: '100%', textAlign: 'left' }}>
+            <button className="lr" key={r.id} onClick={() => { setOv(null); if (r.id !== roomId) guard(() => s.setRoom(r.id)); }} data-testid={`room-${r.id}`} style={{ width: '100%', textAlign: 'left' }}>
               {s.customThumbs[r.id] ? <img src={s.customThumbs[r.id]} alt="" style={{ width: 46, height: 46, borderRadius: 10, objectFit: 'cover' }} /> : <span className="hexpic" />}
               <div className="t"><b>{r.name}</b>{r.id === roomId ? 'On screen' : `${Object.keys(s.choices[r.id] ?? {}).length} changes`}</div>
             </button>

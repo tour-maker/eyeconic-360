@@ -1,4 +1,4 @@
-// The room photo: composite canvas with a 300 ms crossfade, no pins, selection outline, compare slider, draw tool, zoom/pan.
+// The room photo: composite canvas with a 300 ms crossfade, no pins and no selection marking (the photo shows only the image), compare slider, draw tool, zoom/pan.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoomAssets } from '../loader';
 import { layerSpecs, maskForDrawn } from '../layers';
@@ -237,10 +237,6 @@ export function Stage({ assets, data }: Props) {
   const showCompare = compare;
   const cut = Math.min(1, Math.max(0, (slider * fw - view.px) / (W * scale)));
 
-  const selMask = selectedId
-    ? assets.masks.get(selectedId) ?? (() => { const d = drawn.find((a) => a.id === selectedId); return d ? maskForDrawn(assets, d) : null; })()
-    : null;
-
   return (
     <div ref={wrapRef} className={`stage${drawMode ? ' drawing' : ''}`} data-testid="stage">
       <div
@@ -260,18 +256,6 @@ export function Stage({ assets, data }: Props) {
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
-          )}
-          {selMask && !showCompare && (
-            <canvas
-              className="outline"
-              style={{ left: selMask.x - 6, top: selMask.y - 6 }}
-              ref={(c) => {
-                if (!c) return;
-                c.width = selMask.outline.width;
-                c.height = selMask.outline.height;
-                c.getContext('2d')!.drawImage(selMask.outline, 0, 0);
-              }}
-            />
           )}
           {drawMode && drawTool === 'brush' && (strokes.length > 0 || cur) && (
             <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} data-testid="brush-preview">

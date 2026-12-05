@@ -41,8 +41,14 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768], [768, 1024]]) {
   }
   await p.evaluate(() => { const s = window.__agneya.store.getState(); s.addRequest('Please make the whole wall behind the sofa a very warm sage green with a thin brass inlay line and a long floating oak shelf'); });
   await p.waitForTimeout(600);
+  // the changes are pending until Generate preview (floating, bottom centre of the photo, inside it)
+  check(await p.locator('[data-testid^=ver-]').count() === 1, `${name}: an edit made a version`);
+  const gb = await p.locator('[data-testid=pending]').boundingBox(), ph = await p.locator('#app.room>.photo').boundingBox();
+  check(gb && ph && gb.x >= ph.x && gb.x + gb.width <= ph.x + ph.width && Math.abs(gb.x + gb.width / 2 - (ph.x + ph.width / 2)) < 4, `${name}: Generate preview not centred on the photo`);
+  await p.screenshot({ path: `${OUT}room-column-${name}-pending.png` });
+  await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached' }); await p.waitForTimeout(400);
   const after = await p.locator('[data-testid^=ver-]').count();
-  check(after >= 2, `${name}: no V2 after a change (${after})`);
+  check(after === 2, `${name}: Generate preview should make exactly V2 (${after})`);
   check(await p.locator('[data-testid=tool-compare]').count() === 1, `${name}: Compare not shown after a change`);
   const n = await p.locator('.elist .lr').count();
   check(n >= 6, `${name}: only ${n} designs listed`);
@@ -58,8 +64,8 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768], [768, 1024]]) {
         if (q.right > r.right + 1 || q.left < r.left - 1) { out.push(`${sel} ${e.tagName.toLowerCase()}.${e.className || ''} ${e.getAttribute('data-testid') ?? ''} sticks out (${Math.round(q.left)}–${Math.round(q.right)} vs ${Math.round(r.left)}–${Math.round(r.right)})`); break; }
       }
     }
-    const pv = document.querySelector('[data-testid=ai-preview]'), t = document.querySelector('[data-testid=design-strip] .eh b');
-    if (pv && t && Math.abs(pv.getBoundingClientRect().top - t.getBoundingClientRect().top) > 14) out.push('Preview is not next to the title');
+    if (document.querySelector('[data-testid=ai-preview]')) out.push('the old Preview button is still in Your designs');
+    if (document.querySelector('.photo canvas.outline')) out.push('a selection outline is drawn on the photo');
     const cats = document.querySelector('#app.room>.catbar');
     const cols = cats ? getComputedStyle(cats).gridTemplateColumns.split(' ').length : 0;
     const colW = document.querySelector('#app.room>.edits')?.getBoundingClientRect().width ?? 0;

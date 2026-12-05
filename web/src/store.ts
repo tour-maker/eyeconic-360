@@ -111,6 +111,12 @@ interface State {
   /** replace the room's choices with a version's, as one undo step */
   loadChoices(target: Record<string, Choice>, label: string): void;
   saveVersion(label: string): void;
+  /** Generate preview: the pending changes become one new version (V2, V3…) */
+  generateVersion(label?: string): void;
+  /** show a saved version (its choices, no pending changes) */
+  openVersion(i: number): void;
+  /** throw away the pending changes: back to the current version */
+  discardPending(): void;
   newVisitor(): void;
 }
 
@@ -194,20 +200,16 @@ export const useStore = create<State>((set, get) => ({
     });
   },
   undoStep: () => {
-    const { undo, redo, choices, versions, verCur } = get();
+    const { undo, redo, choices } = get();
     const step = undo[undo.length - 1];
     if (!step) return;
     const room = { ...(choices[step.roomId] ?? {}) };
-    // the change made the newest version: undo removes that version too, and shows the version it goes back to
-    let list = versions[step.roomId] ?? [];
-    if (list.length > 1 && verKey(list[list.length - 1].choices) === verKey(room)) list = list.slice(0, -1);
+    // undo takes back the last pending change only: saved versions are never touched (Generate preview clears the history)
     for (const it of step.items) {
       if (it.before) room[it.objectId] = it.before;
       else delete room[it.objectId];
     }
-    const at = list.map((v) => verKey(v.choices)).lastIndexOf(verKey(room));
-    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId,
-      versions: { ...versions, [step.roomId]: list }, verCur: { ...verCur, [step.roomId]: at >= 0 ? at : Math.max(0, list.length - 1) } });
+    set({ choices: { ...choices, [step.roomId]: room }, undo: undo.slice(0, -1), redo: [...redo, step], roomId: step.roomId });
   },
   redoStep: () => {
     const { undo, redo, choices } = get();
@@ -263,6 +265,19 @@ export const useStore = create<State>((set, get) => ({
     for (const k of new Set([...Object.keys(now), ...Object.keys(target)])) if (JSON.stringify(now[k]) !== JSON.stringify(target[k])) changes[k] = target[k];
     if (Object.keys(changes).length) get().applyMany(changes, label);
   },
+  generateVersion: (label = '') => {
+    get().saveVersion(label);
+    // the pending changes are now a version: undo starts again from here
+    set((s) => ({ undo: s.undo.filter((u) => u.roomId !== s.roomId), redo: s.redo.filter((u) => u.roomId !== s.roomId) }));
+  },
+  openVersion: (i) => {
+    const { roomId, versions, verCur, choices, undo, redo } = get();
+    const v = (versions[roomId] ?? [])[i];
+    if (!v) return;
+    set({ choices: { ...choices, [roomId]: { ...v.choices } }, verCur: { ...verCur, [roomId]: i },
+      undo: undo.filter((u) => u.roomId !== roomId), redo: redo.filter((u) => u.roomId !== roomId), selectedId: null, chooser: null });
+  },
+  discardPending: () => get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)),
   saveVersion: (label) => {
     const { roomId, versions, verCur, choices } = get();
     let list = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) } }];
