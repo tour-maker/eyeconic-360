@@ -41,7 +41,7 @@ for (const [vp, opts] of SIZES.filter(([n]) => !only || only.includes(n))) {
       return { out, room: !!room };
     }, roomId);
     const cats = await p.$$eval('.catbar [data-testid^=cat-]', (e) => e.map((x) => ({ id: x.dataset.testid.slice(4), name: x.textContent.replace(/\d+$/, '').trim() })));
-    check(cats.length >= 5, `${n}: only ${cats.length} category buttons`);
+    check(cats.length >= 3, `${n}: only ${cats.length} category buttons`);   // a demo room shows what its photo has (kitchen: floor, wall, ceiling, kitchen)
     for (const cat of cats) {
       const c = `${n} › ${cat.name}`;
       const btn = `[data-testid=cat-${cat.id}]`;

@@ -42,21 +42,110 @@ Checked on a phone (390 px) and a computer (1440 px), plus tablet sizes, using t
 - **Stale test:** `tests/smoke-ui.mjs` still expected the old AI button. It now checks that visitors see no AI or model button.
 - **Layout test:** `tests/layouts.mjs` now expects the 40% right column.
 
-## Not finished
+# Production stabilisation pass (6 Dec 2026)
 
-- **Tests not re-run on the final code:**
-  - `offline.mjs` timed out on its last run (TimeoutError). This is not confirmed as a bug in the app. Offline Generate preview itself passed in `generate-preview.mjs`.
-  - Stopped on request before re-checking: `category-sweep.mjs` and the admin tests.
-- **Passed on the final code:** smoke-ui, room-mobile, room-column, compare-menu, flow, rotate, names-shared, layouts, generate-preview.
-- **The 500 error in `site.mjs` and `custom.mjs`:** this is **local only, not live**.
-  - The local test server has no AI service, so `/api/generate/providers` answers 500. The app then correctly uses the instant preview.
-  - Live, studio.360eye.tech answers 200 (the AI works there).
-  - eyeconic360.vercel.app answers 404 (no AI, so visitors get the instant preview with a message).
-  - To do: make those two tests ignore that one expected 500.
-- **Category sweep (`tests/category-sweep.mjs`):** it ran once, on a build that was replaced partway through. Its results are **not confirmed**:
-  - **"Breadcrumb not marked current" (about 56 lines):** caused by a mistake in the test, since fixed. This is not an app bug.
-  - **"3 tiles without a picture on the type step" (11 objects on desktop):** needs a look. These may be tiles with no catalogue picture yet, or the check ran before the pictures loaded.
-  - **"Button did nothing and said nothing":** Electric and Ceiling in kitchen-01; Floor and Ceiling in bedroom-01. These rooms may have nothing of that kind. The "nothing to change here" message may have disappeared before the check read it. Needs a look.
-  - **Phone results:** cut off from the saved output.
-  - The sweep needs one clean re-run on the final build.
-- **Not yet tested by hand:** Finish (QR, WhatsApp, copy, save image) and New visitor. Only the existing `flow.mjs` / `site.mjs` checks cover these.
+Each bug: what, where, cause, fix, and the automated test that now guards it.
+
+### 6. Floor (and other category) menus did not open
+- **What:** in the Master bedroom, Floor and Ceiling did nothing except a brief "No floor to change in this room yet" message. Kitchen: Ceiling and Electric did the same.
+- **Where:** category bar, demo rooms bedroom-01 and kitchen-01, every screen size.
+- **Cause:** the room data had no outline for the bedroom floor and ceiling or the kitchen ceiling (both photos clearly show them), and the bar showed every category of the room kind, even ones with nothing in the photo.
+- **Fix:**
+  - Added outlines for the bedroom floor (balcony behind the glass excluded), the bedroom ceiling and the kitchen ceiling. They were cut with the same on-device model the rooms were built with (SAM 2), with 3 quick looks each, and added to the dataset's object map.
+  - A demo room's bar now shows only categories its photo has, so every button opens something. Own photos still show them all, because the visitor draws the part.
+- **Test:** `category-sweep.mjs` (every button in every room opens an editor or picker) and `flow.mjs` (each room's bar = its kind's categories that the photo has; living and bedroom must have Floor and Ceiling).
+
+### 7. Wrong pictures in the Finish and Colour steps
+- **What:**
+  - In the Colour step, the colours of a variant without its own colours showed photos of other variants, under its name. For example, "Grey · 800 x 800" showed a 600 x 600 tile, and "800 x 800" offered oak planks. This affected 35 types (about 90 variants).
+  - After a ready-made look (e.g. "Ivory boucle 3-seater"), the Colour step offered every sofa's colours, including L-shape photos.
+  - The Finish step showed plain colour boxes instead of pictures.
+- **Where:** editor, Colour and Finish steps, every category.
+- **Cause:**
+  - A variant whose colours were archived falls back to the type's colours, and their pictures belong to the other variants.
+  - A ready look has no variant set.
+  - Finish options have no pictures, so the panel drew a flat box.
+- **Fix:**
+  - A borrowed colour now shows the chosen variant drawn in that colour.
+  - A ready look's colour step offers only its own variant's colours, found from the look's colour.
+  - Finish tiles show the chosen variant's picture with the finish's look (sheen for gloss/polished, flat for matt/honed, grain for textured, lines for brushed).
+  - Fabric and material options (linen, velvet, leather, wood, metal, glass…) show a drawn sample of that material.
+- **Test:** `category-sweep.mjs` fails if a Colour step mixes pictures of different variants or a Finish tile is a plain box.
+
+### 8. The editor hid the photo
+- **What:** on phones (upright and on their side) the editor covered the whole screen. On an upright tablet it covered almost all of the photo. Visitors could not see their pick land.
+- **Where:** room screen, 390x844, 844x390 and 768x1024.
+- **Cause:** a full-screen editor carried over from the first phone prototype.
+- **Fix:**
+  - Upright phones and tablets: the photo shrinks to the top part and the editor starts right under it (measured, so notches don't matter). Phones show 3 tiles per row.
+  - Phones on their side: the editor takes over the right column.
+  - Tablets on their side and desktops are unchanged (side drawer).
+- **Test:** `layout-rules.mjs` (photo at least 90% free and 140 px high with the editor or picker open, at all 5 sizes), `layouts.mjs` and `room-mobile.mjs`.
+
+### 9. Drawing on your own photo
+- **What:**
+  - The Draw and "Describe a change" buttons stayed on the photo while drawing, so a tap near the corner opened "Describe a change" over the drawing.
+  - The drawing toolbar was too wide for a phone, so its close button was cut off.
+  - The hint said "Tap around the edge" for every part.
+  - The room screen gave two different first steps.
+- **Where:** own-photo rooms, all sizes, mostly phones.
+- **Fix:**
+  - The photo buttons hide while drawing.
+  - The toolbar is compact, with 44 px buttons.
+  - The hint has its own line and names the part: "Draw around the floor: tap its corners" (brush: "Paint over the floor, then Done").
+  - The room hint says "Tap a category below, then draw around it".
+- **Test:** `layout-rules.mjs` (hint text, no photo buttons while drawing, toolbar fits) and `custom.mjs`.
+
+### 10. Missing database settings: 500 errors
+- **What:** without the teammate's server settings (`DATABASE_URL` etc.), the AI model list, history and room saving answered with 500 errors, and the app logged failed requests on every visit.
+- **Where:** `web/api/generate.ts`, `history.ts` and `rooms.ts`, on any server without the database (this Mac, a static copy).
+- **Fix:**
+  - Without a database the server answers calmly: no AI models (`ready:false`), no earlier work, and "Saving rooms is not set up on this server" (503).
+  - The app asks once whether the AI backend is there (`backendReady`). Without it, it skips photo uploads and history and Generate preview makes the instant preview with a message.
+  - With the database present, nothing changes.
+- **Test:** `generate-preview.mjs`, `offline.mjs`, `site.mjs` and `custom.mjs` (no unexpected failed requests). The teammate's backend tests `generate`, `history`, `rooms`, `zones` and `prompt` pass.
+
+### 11. Touch targets under 44 px and a cut-off sheet
+- **What:** many buttons were too small to tap reliably on touch screens: the Back, Close and Undo icons (38 px), the Finish close (32 px), design chips (30 px), "View all" (16 px high), the edit and remove icons in the designs list (34 px), and the breadcrumbs (42 px). On a phone on its side, "Copy link" ran off the bottom of the Finish sheet.
+- **Fix:**
+  - Each one got an invisible tap area of at least 44 x 44 px; the look is unchanged. Neighbours share gaps, and the Back button's area grows upward so it doesn't steal taps from the version buttons below.
+  - Sheets scroll on phones held sideways.
+- **Test:** `layout-rules.mjs` (every visible button ≥ 44 px to tap on touch screens, nothing cut off, no overlaps, no sideways scroll, at 5 sizes and on 7 screens) and `room-mobile.mjs`.
+
+### 12. Rotating lost the tile scroll position
+- **What:** on a tablet, turning it sideways and back put the tiles back at the top.
+- **Cause:** sideways all tiles fit, so the browser reset the scroll, and nothing remembered the visitor's place.
+- **Fix:** the editor remembers where the visitor scrolled and puts it back after any size change, when there's room.
+- **Test:** `rotate.mjs`.
+
+### 13. Visitor variant details lost (found by the admin tests)
+- **What:** the admin's variant fields marked "show to visitors" (size, thickness…) no longer appeared on the visitor's variant tiles.
+- **Cause:** lost when the visitor app was rebuilt from the prototype on 4 Dec.
+- **Fix:** the variant tile's line shows those fields (e.g. "1200 × 600 mm · 18 mm"), and never the private ones (brand, price).
+- **Test:** `admin-v3.mjs` (passes again).
+
+### 14. Tests that no longer matched the app (not app bugs)
+- `admin-review.mjs`: every picture is now approved, so Review mode had nothing to review. In its throwaway copy the test now sends 4 Floor pictures back to "waiting" first.
+- `admin-colours.mjs`: it expected a colour photo borrowed from another variant (bug #7). It now opens the variant that owns the colour.
+- `offline.mjs`: the one "is the AI here?" check is now an allowed, silent request when offline, like history.
+- `finish.mjs` (new): Finish at 5 sizes, for demo rooms and own photos. It checks the QR code, the link opening the design, WhatsApp to the visitor's number with the link, Copy link (reads the clipboard), Save image (a real JPG of 200–400 KB) and New visitor (everything cleared).
+
+## Status of this pass
+
+All tests pass on the final build (6 Dec, 01:40), against a local copy of the real server running **without** the teammate's database settings:
+
+- **Visitor (15):**
+  - smoke-ui, room-mobile, room-column, compare-menu, flow, site, custom, rotate, names-shared, layouts, generate-preview, retry and offline.
+  - New: layout-rules and finish.
+- **Category sweep:** every category button in living-01, kitchen-01 and bedroom-01, at 390x844, 844x390, 768x1024, 1024x768 and 1440x900. Every object of every picker, all four steps, the pictures per step, breadcrumbs, back arrow, undo, Your designs, edit, remove and badges.
+- **Layout rules and Finish:** checked at all 5 sizes, demo room and own photo.
+- **Admin (7):** admin, admin-v3 (incl. leads list + CSV), admin-review, admin-layout, admin-floor, admin-colours and admin-bulk. All run in a throwaway copy.
+- **Teammate's backend (5):** generate, history, rooms, zones and prompt.
+
+**Needs the teammate (studio.360eye.tech):**
+- The new bedroom floor and ceiling and the kitchen ceiling are room data (`web/public/studio/rooms/…`, plus 3 lines in the dataset's object map). The VPS deploy skips `web/public/studio` and reads the dataset from Supabase. So to get them live there, he needs to:
+  - copy the room folders;
+  - run `cd web && node db/import.mjs --apply --replace` and `node db/upload-images.mjs --apply`.
+- Everything else in the app deploys automatically.
+
+**Settings on this Mac:** only `ADMIN_PASSWORD`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` and `META_API_KEY` are set. Missing are `DATABASE_URL`, `S3_*`, `ROOM_TOKEN_SECRET`, `GEMINI_KEY`, `AI_IMAGE_KEY`, `LEADS_*`, `ADMIN_SECRET` and `GITHUB_TOKEN`. The visitor app works without them: no 500s, no blank screens, and the instant preview instead of AI.

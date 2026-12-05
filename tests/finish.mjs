@@ -18,8 +18,9 @@ async function finish(p, ctx, tag) {
   check(/^https?:\/\/.+/.test(link), `${tag}: no design link "${link}"`);
   // WhatsApp: to the visitor's number, with the link
   const [wa] = await Promise.all([p.waitForEvent('popup'), p.click('[data-testid=share]')]);
-  const u = new URL(wa.url().startsWith('https://wa.me') ? wa.url() : decodeURIComponent(wa.url()).replace(/^.*?(https:\/\/wa\.me)/, '$1'));
-  check(u.pathname.includes('919876543210') && (u.searchParams.get('text') ?? '').includes(link), `${tag}: WhatsApp ${wa.url().slice(0, 120)}`);
+  // wa.me forwards to api.whatsapp.com/send?phone=…&text=… : either way the number and the link must be there
+  const u = new URL(wa.url()), phone = u.searchParams.get('phone') ?? u.pathname.replace(/\D/g, ''), text = u.searchParams.get('text') ?? '';
+  check(phone === '919876543210' && text.includes(link), `${tag}: WhatsApp ${wa.url().slice(0, 120)}`);
   await wa.close();
   // Copy link
   await p.click('[data-testid=copy-link]'); await s(300);
@@ -29,9 +30,11 @@ async function finish(p, ctx, tag) {
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('[data-testid=save-image]')]);
   const file = await dl.path(), head = readFileSync(file).subarray(0, 4).toString('hex');
   check(statSync(file).size > 30000 && /^(89504e47|ffd8ff)/.test(head) && /\.(png|jpe?g)$/i.test(dl.suggestedFilename()), `${tag}: saved image ${dl.suggestedFilename()} ${statSync(file).size} bytes`);
-  // the link opens the same design for the client
-  const q = await ctx.newPage(); await q.goto(link); await q.waitForSelector('[data-testid=composite], .shared, [data-screen=shared]', { timeout: 20000 }).catch(() => null);
-  check(!(await q.locator('[data-testid=details-form]').count()), `${tag}: the client link asks for details`);
+  // the link opens the same design for the client; an own photo is never in the link (privacy): it opens the studio, as the sheet says
+  const own = tag.includes('own');
+  if (own) check((await p.textContent('[data-testid=takehome]')).includes('Your photo is not part of the link'), `${tag}: no note that the photo is not in the link`);
+  const q = await ctx.newPage(); q.on('pageerror', (e) => problems.push(`${tag} link: ${e.message}`)); await q.goto(link); await q.waitForTimeout(2500);
+  if (!own) check(!(await q.locator('[data-testid=details-form]').count()) && await q.locator('[data-testid=composite], canvas, img').count() > 0, `${tag}: the client link does not show the design`);
   await q.close();
   notes.push(`${tag}: link, WhatsApp, copy, ${dl.suggestedFilename()} (${Math.round(statSync(file).size / 1024)} KB)`);
   return link;

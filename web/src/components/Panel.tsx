@@ -119,12 +119,15 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const type = data.types.get(sel.type ?? '') ?? own;
   const crop = type && data.categoryOfType.get(type.id);
   const products = obj ? readyOptions(obj).flatMap((o) => { const p = data.catalogue.products.find((x) => x.id === o.product); return p ? [{ p, patch: o.patch }] : []; }) : [];
-  const offered = type ? optionsFor(type, sel.variant) : null;
+  // a ready look is one variant in one colour (its "finish" is the colour id): its colour step offers that variant's colours only,
+  // not every variant's (BUG-REPORT.md #7: L-shape colours under a 3-seater look)
+  const lookVariant = sel.product && type ? (() => { const f = data.catalogue.products.find((x) => x.id === sel.product)?.finish; return (type.variants.find((v) => v.palette.some((c) => c.id === f)) ?? type.variants.find((v) => v.archivedColours?.some((c) => c.id === f)))?.id; })() : undefined;   // a current colour first, an archived one only if nothing else has it
+  const offered = type ? optionsFor(type, sel.variant ?? lookVariant) : null;
   const libFinish = data.dataset.optionGroups.find((g) => g.id === 'finish')?.options ?? [];
   const surfaces: VariantOption[] = offered ? offered.options : libFinish.map((o) => ({ id: o.id, name: o.name, hex: o.hex }));
   const group = type ? groupName(data.dataset, type.optionGroup) || 'Finish' : 'Finish';
   const colours: Colour[] = offered ? offered.colours : ['paint', 'wood', 'stone', 'fabric', 'metal'].flatMap((p) => data.dataset.palettes.find((x) => x.id === p)?.colours ?? []);
-  const variant = type?.variants.find((v) => v.id === sel.variant);
+  const variant = type?.variants.find((v) => v.id === (sel.variant ?? lookVariant));
 
   const steps: Step4[] = [];
   if (type || types.length) steps.push('type');
