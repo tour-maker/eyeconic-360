@@ -12141,7 +12141,7 @@
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "previews/bedside-table/floating.webp?v=6b13c50b",
+              "preview": "previews/bedside-table/floating.webp?v=6b13c676",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12420,7 +12420,7 @@
                 }
               ],
               "previewApproved": true,
-              "swatch": "previews/bedside-table/floating.swatch.webp?v=6b13c50d"
+              "swatch": "previews/bedside-table/floating.swatch.webp?v=6b13c677"
             },
             {
               "id": "drawer",
