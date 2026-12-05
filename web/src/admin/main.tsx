@@ -11,6 +11,9 @@ import { OfflineButton } from './OfflineButton';
 import { Logo } from '../components/Logo';
 import { PipelineView } from './PipelineView';
 
+/** the models in db/providers (a model shows to the server only when its key is set) */
+const AI_MODELS: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2', grok: 'Grok (Higgsfield)' };
+
 const STORAGE_TEXT: Record<Storage, string> = {
   local: 'Saving to the database',
   github: 'Saving to GitHub main',
@@ -82,6 +85,15 @@ function Admin() {
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
         </nav>
         <div className="admin-end">
+          {dataset && (
+            // the AI model for the visitor's Generate preview (visitors never see a model choice); saved with the dataset
+            <label className="ai-model" title="Model used by Generate preview. Save the dataset to apply.">AI model
+              <select value={dataset.ai?.default ?? 'muse'} data-testid="admin-ai-model"
+                onChange={(e) => { const m = e.target.value; const enabled = [...new Set([...(dataset.ai?.enabled ?? ['muse', 'nano-banana-2']), m])]; setDataset({ ...dataset, ai: { default: m, enabled } }); setDirty(true); notify('AI model changed. Save the dataset to use it.'); }}>
+                {Object.entries(AI_MODELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+          )}
           <OfflineButton notify={notify} />
           <span className={`store-badge ${storage}`}>{STORAGE_TEXT[storage]}</span>
           <button className="abtn" onClick={async () => { if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); }}>Log out</button>

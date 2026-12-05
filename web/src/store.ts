@@ -33,7 +33,7 @@ export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify
 
 export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 /** A saved version of a room's design (V1 the photo with the chosen theme, then V2, V3… the visitor's changes). */
-export interface Version { label: string; choices: Record<string, Choice> }
+export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string }
 
 interface State {
   data: StudioData | null;
@@ -120,7 +120,7 @@ interface State {
   loadChoices(target: Record<string, Choice>, label: string): void;
   saveVersion(label: string): void;
   /** Generate preview: the pending changes become one new version (V2, V3…) */
-  generateVersion(label?: string): void;
+  generateVersion(label?: string, ai?: string): void;
   /** show a saved version (its choices, no pending changes) */
   openVersion(i: number): void;
   /** throw away the pending changes: back to the current version */
@@ -278,8 +278,9 @@ export const useStore = create<State>((set, get) => ({
     for (const k of new Set([...Object.keys(now), ...Object.keys(target)])) if (JSON.stringify(now[k]) !== JSON.stringify(target[k])) changes[k] = target[k];
     if (Object.keys(changes).length) get().applyMany(changes, label);
   },
-  generateVersion: (label = '') => {
+  generateVersion: (label = '', ai) => {
     get().saveVersion(label);
+    if (ai) set((s) => { const list = [...(s.versions[s.roomId] ?? [])]; list[list.length - 1] = { ...list[list.length - 1], ai }; return { versions: { ...s.versions, [s.roomId]: list } }; });
     // the pending changes are now a version: undo starts again from here
     set((s) => ({ undo: s.undo.filter((u) => u.roomId !== s.roomId), redo: s.redo.filter((u) => u.roomId !== s.roomId) }));
   },

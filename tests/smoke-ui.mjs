@@ -29,10 +29,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await p.click('[data-testid=ver-1]'); await s(500); check(await vers() === 'V1* V2', `${n}: open V1 ${await vers()}`);
   await pick(); await p.click('[data-testid=discard]'); await s(400); check(await vers() === 'V1* V2' && !(await p.locator('[data-testid=generate]').count()), `${n}: discard ${await vers()}`);
   await pick(); await gen(); check(await vers() === 'V1 V2 V3*', `${n}: change from V1 ${await vers()}`);
-  // the AI picture button opens the AI sheet
-  await p.click('[data-testid=ai-preview]'); await s(400);
-  check(await p.locator('[data-testid=ai-sheet]').count() === 1, `${n}: the AI button did not open the AI sheet`);
-  await p.click('[data-testid=design-close]'); await s(300);
+  // one button only: the AI runs from Generate preview; no separate AI picture button or model choice for visitors
+  check(!(await p.locator('[data-testid=ai-preview], [data-testid=tool-ai], [data-testid=ai-model]').count()), `${n}: an AI button is visible to the visitor`);
   await p.click('[data-testid=prompt-open]'); await p.fill('[data-testid=prompt-text]', 'Brass lamp'); await p.click('[data-testid=prompt-generate]'); await s(400);
   check(await vers() === 'V1 V2 V3*', `${n}: a request made a version ${await vers()}`);
   // a category with several objects: the picker window, then an object's editor, Back (close) returns
