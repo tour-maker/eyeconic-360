@@ -72,7 +72,8 @@ export async function resolveSelections(sql, room, all) {
     if (byName) variantId = (await sql`select v.id from variants v join types t on t.id = v.type_id where t.slug = ${s.type} and v.slug = ${s.variant}`)[0]?.id ?? null;
     if (!variantId) throw bad('That product is not available.');
     let colourId = s.colourId ?? null;
-    if (!colourId && s.colour && SLUG.test(String(s.colour))) colourId = (await sql`select id from colours where variant_id = ${variantId} and slug = ${s.colour}`)[0]?.id ?? null;
+    // a studio pick whose colour is hidden (or not listed) for this variant is still sent, by the colour's name and hex
+    if (!colourId && s.colour && SLUG.test(String(s.colour))) colourId = (await sql`select id from colours where variant_id = ${variantId} and slug = ${s.colour} and status = 'active'`)[0]?.id ?? null;
     picks.push({ zone, variantId, colourId, colourName: name(s.colourName), hex: HEX.test(String(s.hex)) ? s.hex : null, finish: name(s.surfaceName, 40) });
   }
 
