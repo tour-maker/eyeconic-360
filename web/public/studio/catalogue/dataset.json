@@ -13912,7 +13912,7 @@
               "id": "sheer",
               "name": "Sheer",
               "spec": "Sheer · light filtering",
-              "preview": "previews/curtains/sheer.webp?v=6b124857",
+              "preview": "previews/curtains/sheer.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "ivory",
@@ -14158,13 +14158,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/sheer.swatch.webp?v=6b13c742"
             },
             {
               "id": "blackout",
               "name": "Blackout",
               "spec": "Blackout · lined",
-              "preview": "previews/curtains/blackout.webp?v=6b124857",
+              "preview": "previews/curtains/blackout.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "charcoal",
@@ -14417,13 +14418,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/blackout.swatch.webp?v=6b13c742"
             },
             {
               "id": "double",
               "name": "Double",
               "spec": "Double · sheer and blackout",
-              "preview": "previews/curtains/double.webp?v=6b124857",
+              "preview": "previews/curtains/double.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -14660,10 +14662,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/double.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/curtains.webp?v=6b124857",
+          "preview": "previews/curtains.webp?v=6b13c73f",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} curtains, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -14686,7 +14689,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/curtains.swatch.webp?v=6b13c742"
         },
         {
           "id": "blinds",
@@ -14696,7 +14700,7 @@
               "id": "roman",
               "name": "Roman",
               "spec": "Roman · soft folds",
-              "preview": "previews/blinds/roman.webp?v=6b124857",
+              "preview": "previews/blinds/roman.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "blinds_linen",
@@ -15003,13 +15007,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/roman.swatch.webp?v=6b13c742"
             },
             {
               "id": "roller",
               "name": "Roller",
               "spec": "Roller · plain fabric",
-              "preview": "previews/blinds/roller.webp?v=6b124857",
+              "preview": "previews/blinds/roller.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "blinds_white",
@@ -15316,13 +15321,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/roller.swatch.webp?v=6b13c742"
             },
             {
               "id": "venetian",
               "name": "Venetian",
               "spec": "Venetian · 50 mm slats",
-              "preview": "previews/blinds/venetian.webp?v=6b124857",
+              "preview": "previews/blinds/venetian.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15614,13 +15620,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/venetian.swatch.webp?v=6b13c742"
             },
             {
               "id": "zebra",
               "name": "Zebra",
               "spec": "Zebra · day and night",
-              "preview": "previews/blinds/zebra.webp?v=6b124857",
+              "preview": "previews/blinds/zebra.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15912,10 +15919,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/zebra.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/blinds.webp?v=6b124857",
+          "preview": "previews/blinds.webp?v=6b13c73f",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} blinds, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -15938,7 +15946,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/blinds.swatch.webp?v=6b13c742"
         },
         {
           "id": "carpet",
@@ -15948,7 +15957,7 @@
               "id": "wall-to-wall",
               "name": "Wall to wall",
               "spec": "Wall to wall · cut pile",
-              "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
+              "preview": "previews/carpet/wall-to-wall.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16058,13 +16067,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/wall-to-wall.swatch.webp?v=6b13c742"
             },
             {
               "id": "rug",
               "name": "Rug",
               "spec": "Rug · hand-tufted",
-              "preview": "previews/carpet/rug.webp?v=6b124857",
+              "preview": "previews/carpet/rug.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "carpet_beige_jute",
@@ -16196,13 +16206,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/carpet/rug.swatch.webp?v=6b13c742"
             },
             {
               "id": "runner",
               "name": "Runner",
               "spec": "Runner · flat weave",
-              "preview": "previews/carpet/runner.webp?v=6b124857",
+              "preview": "previews/carpet/runner.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16312,13 +16323,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/carpet/runner.swatch.webp?v=6b13c742"
             },
             {
               "id": "carpet-tiles-charcoal",
               "name": "Carpet tiles",
               "spec": "Carpet tiles · laid in alternating direction",
-              "preview": "previews/carpet/carpet-tiles-charcoal.webp?v=6b106735",
+              "preview": "previews/carpet/carpet-tiles-charcoal.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16428,13 +16440,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/carpet-tiles-charcoal.swatch.webp?v=6b13c742"
             },
             {
               "id": "plush-ivory",
               "name": "Plush ivory",
               "spec": "Plush · soft and thick",
-              "preview": "previews/carpet/plush-ivory.webp?v=6b106735",
+              "preview": "previews/carpet/plush-ivory.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16544,10 +16557,11 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/plush-ivory.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
+          "preview": "previews/carpet.webp?v=6b13c73f",
           "previewApproved": true,
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} carpet, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -16570,7 +16584,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/carpet.swatch.webp?v=6b13c742"
         }
       ],
       "archived": []
