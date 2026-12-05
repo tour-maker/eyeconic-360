@@ -53,6 +53,7 @@ export async function startGeneration(sql, store, room, { selections, customText
     }
   }
   const built = buildPrompt({ roomType: room.roomType, edits, customText });
+  built.grow = edits.some((e) => e.mode === 'product' && e.markKey);   // an item swapped inside a drawn outline: the new item may be a little wider, so let it blend past the outline
 
   const picks = edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId }));
   const [g] = await sql`insert into generations (room_id, client_id, version, selections, custom_text, prompt, provider, status)
@@ -71,8 +72,10 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
     await sql`update generations set status = 'running' where id = ${id}`;
     try {
       const [base, ...refs] = await Promise.all([get(room.workUrl), ...built.refs.map((k) => get(store.url(k)))]);
-      const zoneIds = (await sql`select selections from generations where id = ${id}`)[0].selections.map((s) => s.zoneId).filter(Boolean);
-      const maskRows = !zoneIds.length ? [] : await sql`select i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}`;
+      const sels = (await sql`select selections from generations where id = ${id}`)[0].selections;
+      const zoneIds = sels.map((s) => s.zoneId).filter(Boolean);
+      const hasWhole = zoneIds.length < sels.length;       // a "change all" has no outline to paste back into: the model's picture is kept as it is
+      const maskRows = hasWhole || !zoneIds.length ? [] : await sql`select i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}`;
       const masks = await Promise.all(maskRows.map((m) => get(store.url(m.storage_key))));
 
       const order = [chosen, ...(await available(sql, providers)).map((a) => a.id).filter((x) => x !== chosen)];
@@ -84,7 +87,7 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
       }
       if (!made) throw new Error(errors.join(' | '));
 
-      const done = await composite({ base, out: made.image, masks });
+      const done = await composite({ base, out: made.image, masks, grow: built.grow });
       const dir = `clients/${room.clientId}/rooms/${room.id}/gen`;
       const rawId = await addImage(sql, store, `${dir}/v${version}-raw.png`, made.image, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });
       const finId = await addImage(sql, store, `${dir}/v${version}.jpg`, done.final, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });

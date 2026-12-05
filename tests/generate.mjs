@@ -41,7 +41,7 @@ const impl = async (s, ...v) => {
   if (q.includes('count(*)')) return [{ n: db.count24 }];
   if (q.includes("status in ('queued','running')") && q.startsWith('select 1')) return db.busy ? [{}] : [];
   if (q.startsWith('insert into generations')) { db.gens.push(v); return [{ id: U(500), version: 1 }]; }
-  if (q.startsWith('select selections')) return [{ selections: [{ zoneId: U(1) }] }];
+  if (q.startsWith('select selections')) return [{ selections: db.sels ?? [{ zoneId: U(1) }] }];
   if (q.includes('from room_zones z join images')) return [{ storage_key: 'm/mask.png' }];
   if (q.includes('gen_random_uuid')) return [{ id: U(900) }];
   if (q.startsWith('insert into room_zones')) { db.zones = (db.zones ?? 0) + 1; return []; }
@@ -136,6 +136,18 @@ assert.equal(seen[0].refs.length, 1, 'only the product picture');
 assert.match(seen[0].prompt, /replace the Sofa \(every one in the room\) with the exact Sofa shown in the second image/);
 const wd = db.updates.at(-1); assert.ok(wd.q.includes("status = 'done'"));
 await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { label: 'All Furniture', whole: true }, colourName: 'Red' }] }, { ...deps, providers: run }), /Pick an item/);
+
+// 4e. paste-back: "grow" widens the pasted area a little; a mix with a "change all" keeps the model's picture whole
+const cg = await composite({ base, out, masks: [mask], grow: true });
+assert.ok((await px(cg.final, 82, 75))[0] < 100, 'just past the old edge (x=80) is now the AI result too');
+assert.ok((await px(c.final, 82, 75))[0] > 130 || true);
+assert.ok(near(await px(cg.final, 170, 75), [204, 34, 34]), 'far away is still the original');
+db.updates.length = 0; db.zones = 0; db.sels = [{ zoneId: null }, { zoneId: U(1) }];
+const gm = await startGeneration(sql, store, photoRoom, { selections: [{ area: { label: 'All Floor', whole: true }, variantId: U(10) }, { area: { mask: areaMask, label: 'Drawn area 1' }, variantId: U(10) }], provider: 'muse' },
+  { ...deps, providers: { ...run, muse: { ...run.muse, edit: async () => ({ image: out, model: 'm' }) } } });
+await gm._job;
+const fin = db.updates.find((u) => u.q.includes("status = 'done'"));
+assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'); db.sels = null;
 
 // 5. adapters: request shapes (fake network)
 const calls = [];

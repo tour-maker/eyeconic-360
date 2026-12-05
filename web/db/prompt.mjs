@@ -46,7 +46,7 @@ export function editLine(e, ref, mark) {
     const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
     const fin = e.finishName ? `, ${e.finishName} finish` : '';
     const sz = sizeText(e);
-    if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}${sz ? `; real size ${sz}` : ''}`;
+    if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}. The new item must take the SAME place, footprint and size as the red area (same position, about the same width and height, same viewing angle and perspective), standing on the same floor spot; do not make it bigger or smaller, and do not add a rug, shadow patch or any other object around it${sz ? `; real size ${sz}` : ''}`;
     if (e.mode === 'surface') return `change ONLY ${where} to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective, joints, shadows, reflections and light of the original`;
     return `change ONLY the colour of ${where} to ${colour || e.variantName}${fin}. Keep its exact shape, texture, shading and highlights`;
   }
