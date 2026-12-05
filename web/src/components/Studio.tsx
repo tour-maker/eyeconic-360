@@ -142,6 +142,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
   const cats = [...all.filter((c) => mineOf(c).length), ...all.filter((c) => !mineOf(c).length)];
   const openCat = (c: DataCategory) => {
+    if (custom) { s.setDrawCat({ id: c.id, name: c.name }); s.setDrawMode(true); return; }   // own photo: draw the part first, then pick its item
     const mine = mineOf(c);
     if (!mine.length) return s.notify(`No ${c.name.toLowerCase()} to change in this room yet`);
     if (mine.length === 1) s.select(mine[0].id);
@@ -185,7 +186,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
         <div className="ov">
-          {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
+          {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
           <button onClick={preview} aria-label="Generate with AI" title="Generate with AI" data-testid="tool-ai"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={17} /></button>
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
@@ -200,7 +201,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       <div className="edits" data-testid="design-strip">
         <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />AI picture</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
-          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below'}</span>}
+          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
           {changed.map((oid) => (
             <button key={oid} className="chip" onClick={() => s.select(oid)} data-testid={`chip-${oid}`}>
               <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()}
@@ -225,15 +226,15 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request"><Ic n="x" s={16} /></button>
             </div>
           ))}
-          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below to change something'}</p>}
+          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap a category below, draw around the part, then pick' : 'Tap a category below to change something'}</p>}
         </div>
       </div>
-      {!custom && (
+      {(
         <nav className="catbar" aria-label="Categories" data-testid="dock">
           {cats.map((c) => {
-            const k = mineOf(c).filter((o) => choices[o.id]).length;
+            const k = custom ? drawn.filter((d) => d.cat === c.id && choices[d.id]).length : mineOf(c).filter((o) => choices[o.id]).length;
             return (
-              <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={`${c.name}: ${mineOf(c).length} in this room`}>
+              <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`}>
                 <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>}
               </button>
             );

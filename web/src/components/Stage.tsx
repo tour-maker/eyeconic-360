@@ -189,8 +189,11 @@ export function Stage({ assets, data }: Props) {
   const finishPolygon = () => {
     if (!canFinish) return;
     const n = drawn.length + 1;
-    if (drawTool === 'brush') addDrawn({ id: `area-${n}`, label: `Drawn area ${n}`, strokes });
-    else addDrawn({ id: `area-${n}`, label: `Drawn area ${n}`, polygon: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
+    const dc = useStore.getState().drawCat;
+    const meta = { id: `area-${n}`, label: dc ? `${dc.name} ${drawn.filter((d) => d.cat === dc.id).length + 1}` : `Drawn area ${n}`, cat: dc?.id };
+    useStore.getState().setDrawCat(null);
+    if (drawTool === 'brush') addDrawn({ ...meta, strokes });
+    else addDrawn({ ...meta, polygon: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
     setPoints([]);
     setStrokes([]);
   };

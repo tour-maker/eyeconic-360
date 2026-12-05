@@ -18,14 +18,20 @@ const name = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, 
 export const MAX_MASK = 2 * 1024 * 1024;
 
 /** A drawn area: decode the PNG (base64 or data URL), size-limit it, check it is a readable image. */
-async function areaEdit(s, index) {
-  const colourName = name(s.colourName);
-  if (!colourName) throw bad('Pick a colour for the area you drew.');
+async function readMask(s) {
   const raw = String(s.area?.mask ?? '').replace(/^data:image\/png;base64,/, '');
   if (!raw || raw.length > MAX_MASK * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(raw)) throw bad('The area you drew could not be read.');
   const mask = Buffer.from(raw, 'base64');
   if (mask.length > MAX_MASK) throw bad('The area you drew is too large.');
   try { const m = await sharp(mask).metadata(); if (m.format !== 'png') throw 0; } catch { throw bad('The area you drew could not be read.'); }
+  return mask;
+}
+
+/** A drawn area with only a colour (no catalogue item). */
+async function areaEdit(s, index) {
+  const colourName = name(s.colourName);
+  if (!colourName) throw bad('Pick a colour for the area you drew.');
+  const mask = await readMask(s);
   return {
     mode: 'area', areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
     colourName, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
@@ -37,7 +43,8 @@ export async function resolveSelections(sql, room, all) {
   if (all.length > MAX_EDITS) throw bad(`Choose at most ${MAX_EDITS} changes at a time.`);
   const areas = [];
   const selections = [];
-  for (const s of all) (s?.area ? areas : selections).push(s);
+  const hasItem = (s) => s?.variantId !== undefined || (s?.type !== undefined && s?.variant !== undefined);   // a drawn area can also carry a catalogue item
+  for (const s of all) (s?.area && !hasItem(s) ? areas : selections).push(s);
   const areaEdits = [];
   for (const s of areas) areaEdits.push(await areaEdit(s, areaEdits.length + 1));
   if (!selections.length) return areaEdits;
@@ -47,8 +54,9 @@ export async function resolveSelections(sql, room, all) {
   // 1. which part of the room, and which variant (looked up by name when the pick is in name form)
   const picks = [];
   const seen = new Set();
+  let drawn = 0;
   for (const s of selections) {
-    const zone = s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
+    const zone = s?.area ? { id: `area:${++drawn}`, label: name(s.area.label, 40) || `Drawn area ${drawn}`, areaMask: await readMask(s) } : s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
     const byId = UUID.test(String(s?.variantId));
     const byName = s?.variantId === undefined && SLUG.test(String(s?.type)) && SLUG.test(String(s?.variant));
     if ((s?.zoneId !== undefined && !UUID.test(String(s.zoneId))) || (!byId && !byName) || (s.colourId && !UUID.test(String(s.colourId)))) throw bad('A selection is not valid.');
@@ -92,13 +100,13 @@ export async function resolveSelections(sql, room, all) {
     const colourName = col?.name ?? (p.colourName || undefined), hex = col?.hex ?? p.hex ?? undefined;
     if (mode === 'recolour' && !colourName) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
     const e = {
-      zoneId: p.zone.id, variantId: v.variant_id, colourId: col?.id ?? null,
+      zoneId: p.zone.areaMask ? null : p.zone.id, areaMask: p.zone.areaMask, variantId: v.variant_id, colourId: col?.id ?? null,
       label: p.zone.label || p.zone.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
       colourName, hex, finishName: p.finish || undefined, sizeL: v.size_l, sizeB: v.size_b, sizeH: v.size_h,
       template: typeof v.type_info?.prompt === 'string' && v.type_info.prompt.trim() ? v.type_info.prompt.trim().slice(0, 600) : null,
       mode, refKey,
     };
-    if (e.refKey && ++refCount > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
+    if ((e.refKey ? 1 : 0) + (e.areaMask ? 1 : 0) && (refCount += (e.refKey ? 1 : 0) + (e.areaMask ? 1 : 0)) > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
     return e;
   });
   if (refCount + areaEdits.length > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');

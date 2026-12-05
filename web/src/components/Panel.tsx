@@ -3,7 +3,7 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, typePreview, variantPreview, type StudioData } from '../data';
+import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, typePreview, typesOf, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, VariantOption } from '../types';
@@ -48,7 +48,7 @@ export function Panel({ assets, data }: Props) {
   const objects = data.objectsOf(assets.room);
   const obj = objects.find((o) => o.id === selectedId);
   const area = drawn?.find((d) => d.id === selectedId);
-  if (obj || area) return <Editor key={selectedId!} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} />;
+  if (obj || area) return <Editor key={selectedId!} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} areaCat={area?.cat} />;
   if (chooser) return <Chooser assets={assets} data={data} catId={chooser} />;
   return null;
 }
@@ -100,7 +100,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
 interface Opt { id: string; name: string; spec: string; img: ReactNode; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
 
-function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string }) {
+function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
   const room = assets.room;
   const id = (obj?.id ?? areaId)!;
   const start = useStore((s) => s.choices[room.id]?.[id]);
@@ -113,7 +113,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const types = obj ? data.typesFor(room.id, obj.id) : [];
+  const types = obj ? data.typesFor(room.id, obj.id) : areaCat ? typesOf(data.dataset.categories.find((c) => c.id === areaCat) ?? { types: [] } as never) : [];
   const type = data.types.get(sel.type ?? '') ?? own;
   const crop = type && data.categoryOfType.get(type.id);
   const products = obj ? readyOptions(obj).flatMap((o) => { const p = data.catalogue.products.find((x) => x.id === o.product); return p ? [{ p, patch: o.patch }] : []; }) : [];
@@ -125,7 +125,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
   const variant = type?.variants.find((v) => v.id === sel.variant);
 
   const steps: Step4[] = [];
-  if (type) steps.push('type');
+  if (type || types.length) steps.push('type');
   if (sel.product) steps.push('colour');
   else {
     if (type && type.variants.length) steps.push('variant');
