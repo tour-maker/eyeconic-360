@@ -14,7 +14,6 @@ import * as admin from '../api/admin/[action]';
 import * as rooms from '../api/rooms';
 import * as generate from '../api/generate';
 import * as history from '../api/history';
-import * as catalogue from '../api/catalogue';
 import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
 
@@ -33,7 +32,7 @@ const TYPES: Record<string, string> = {
 };
 
 // vercel.json: rewrites
-const SPA_EXCLUDE = /^\/(?!assets\/|studio\/|ai(?:\/|$)|brand\/|api\/|admin|og\.jpg|favicon\.svg|robots\.txt|sw\.js|manifest\.webmanifest|icon-).*/;
+const SPA_EXCLUDE = /^\/(?!assets\/|studio\/|brand\/|api\/|admin|og\.jpg|favicon\.svg|robots\.txt|sw\.js|manifest\.webmanifest|icon-).*/;
 
 // vercel.json: headers
 function headersFor(path: string): Record<string, string> {
@@ -102,7 +101,6 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   if (path === '/api/lead') return api(req, res, lead);
   if (path.startsWith('/api/admin/')) return api(req, res, admin);
-  if (path === '/api/catalogue/options') return api(req, res, catalogue);
   if (path === '/api/history') return api(req, res, history);
   if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
@@ -131,7 +129,6 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (path === '/admin' || path === '/admin/') return void (await sendFile(res, req, join(DIST, 'admin.html'), headersFor('/admin')));
-  if (path === '/ai' || path === '/ai/') return void (await sendFile(res, req, join(DIST, 'ai.html'), { 'Cache-Control': 'no-cache' }));
 
   const f = path !== '/' && inside(DIST, path);
   if (f && (await sendFile(res, req, f, headersFor(path)))) return;

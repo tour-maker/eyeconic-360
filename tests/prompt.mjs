@@ -57,4 +57,29 @@ await assert.rejects(resolveSelections(sql, room, [{ zoneId: U(99), variantId: U
 await assert.rejects(resolveSelections(sql, room, [{ zoneId: U(1), variantId: U(10) }, { zoneId: U(1), variantId: U(10) }]), /only one choice/);
 await assert.rejects(resolveSelections(sql, room, [{ zoneId: 'x', variantId: U(10) }]), /not valid/);
 await assert.rejects(resolveSelections(sql, room, [{ zoneId: U(2), variantId: U(11), colourId: U(21) }]), /colour does not belong/);
+
+// 7. picks in the studio's own form: object id + catalogue slugs (+ names when the colour is not in the variant's own list)
+const roomK = { zones: [{ id: U(1), zone: 'sofa', label: 'Sofa', objectKey: 'sofa-1' }, { id: U(2), zone: 'floor', label: 'Carpet floor', objectKey: 'floor-1' }] };
+const lookups = [];
+const fake2 = Object.assign(async (s, ...v) => {
+  const q = s.join('?').replace(/\s+/g, ' ');
+  if (q.includes('where t.slug =')) { lookups.push(v); return v[0] === 'sofa' && v[1] === '3-seater' ? [{ id: U(10) }] : v[0] === 'marble' && v[1] === 'italian' ? [{ id: U(11) }] : []; }
+  if (q.includes('from colours where variant_id')) return v[1] === 'beige' && v[0] === U(10) ? [{ id: U(20) }] : [];
+  if (q.includes('from variants')) return [rowsV[0], { ...rowsV[1], variant_id: U(11), variant_name: 'Italian', type_slug: 'marble', type_name: 'Marble', category: 'floor' }];
+  if (q.includes('from colours col')) return [{ id: U(20), variant_id: U(10), name: 'Beige', hex: '#d9c9a8', status: 'active', img: null }];
+  return [];
+}, {});
+const sqlK = new Proxy(fake2, { apply: (t, _, a) => (a[0]?.raw ? t(...a) : { list: a[0] }) });
+const named = await resolveSelections(sqlK, roomK, [
+  { objectKey: 'sofa-1', type: 'sofa', variant: '3-seater', colour: 'beige' },
+  { objectKey: 'floor-1', type: 'marble', variant: 'italian', colour: 'not-in-db', colourName: 'Calacatta gold', hex: '#e0d4b8', surfaceName: 'Honed' },
+]);
+assert.deepEqual(named.map((e) => [e.zoneId, e.variantId, e.colourId, e.mode]), [[U(1), U(10), U(20), 'product'], [U(2), U(11), null, 'surface']]);
+assert.equal(named[1].colourName, 'Calacatta gold'); assert.equal(named[1].hex, '#e0d4b8'); assert.equal(named[1].finishName, 'Honed');
+const line = buildPrompt({ roomType: 'living_room', edits: named }).lines[1];
+assert.match(line, /Marble \(Italian\), Calacatta gold \(#e0d4b8\), Honed finish/);
+await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'nope-1', type: 'sofa', variant: '3-seater' }]), /does not belong to this room/);
+await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type: 'sofa', variant: 'unknown' }]), /not available/);
+await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type: "sofa'; drop", variant: 'x' }]), /not valid/);
+await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type: 'sofa', variant: '3-seater' }, { objectKey: 'sofa-1', type: 'sofa', variant: '3-seater' }]), /only one choice/);
 console.log('prompt: all checks passed');

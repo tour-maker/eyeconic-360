@@ -19,8 +19,9 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     check(Math.round(bb.width) === 40 && Math.round(bb.height) === 40 && !t && await p.getAttribute(`[data-testid=${id}]`, 'title'), `${n}: ${id} ${JSON.stringify(bb)} "${t}"`);
   }
   // Preview
-  await p.click('[data-testid=ai-preview]'); await s(300);
-  check((await p.textContent('.toast')).includes('AI preview is coming soon'), `${n}: no preview message`);
+  await p.click('[data-testid=ai-preview]'); await s(400);
+  check(await p.locator('[data-testid=ai-sheet]').count() === 1, `${n}: the AI button did not open the AI sheet`);
+  await p.click('[data-testid=design-close]'); await s(300);
   // auto versions: Save makes the next version, Undo removes it, a change from an older version goes on top
   const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
   check(await vers() === 'V1 V2*' && !(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), `${n}: start ${await vers()}`);

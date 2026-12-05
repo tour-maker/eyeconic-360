@@ -43,15 +43,16 @@ function fill(tpl, e, ref) {
 export function editLine(e, ref) {
   if (e.template) return fill(e.template, e, ref);
   const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
+  const fin = e.finishName ? `, ${e.finishName} finish` : '';
   const sz = sizeText(e);
   if (e.mode === 'surface') {
-    const what = `${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}`;
+    const what = `${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}`;
     if (e.category === 'wall') return `repaint/re-cover ONLY the ${e.label} as ${what}${ref ? `; the ${ref} image shows the material/colour` : ''}. Keep every shadow, light gradient, switch, socket and edge`;
     if (e.category === 'floor') return `replace ONLY the floor material with ${what}${sz ? `, ${sz} planks/tiles` : ''}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective of the pattern, the joints' direction, reflections and the furniture shadows on it`;
     return `change ONLY the ${e.label} to ${what}${ref ? `; the ${ref} image shows the material` : ''}`;
   }
-  if (e.mode === 'recolour') return `change ONLY the colour of the ${e.label} to ${colour || e.variantName}. Keep its exact shape, folds, seams, texture, shading and highlights`;
-  return `replace the ${e.label} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${sz ? `; real size ${sz}` : ''}`;
+  if (e.mode === 'recolour') return `change ONLY the colour of the ${e.label} to ${colour || e.variantName}${fin}. Keep its exact shape, folds, seams, texture, shading and highlights`;
+  return `replace the ${e.label} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${e.finishName ? `, ${e.finishName} finish` : ''}${sz ? `; real size ${sz}` : ''}`;
 }
 
 /** Safe, short, single-line client text, or ''. */

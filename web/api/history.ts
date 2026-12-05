@@ -23,13 +23,13 @@ export async function POST(req: Request): Promise<Response> {
   const phone = cleanPhone(body?.phone), email = String(body?.email ?? '').trim();
   if (!phoneOk(phone) || !emailOk(email)) return json({ error: 'Enter a valid mobile number and email.' }, 400);
   const ip = (req.headers.get('x-forwarded-for') || 'local').split(',')[0];
-  if (tooMany('ip:' + ip, 30, 10 * 60_000) || tooMany('ph:' + phone, 8, 60 * 60_000)) return json({ error: 'Too many tries. Please wait a while.' }, 429);
+  if (tooMany('ip:' + ip, 120, 10 * 60_000) || tooMany('ph:' + phone, 8, 60 * 60_000)) return json({ error: 'Too many tries. Please wait a while.' }, 429);
   if (tries.size > 5000) tries.clear();
   try {
     pool ??= connect();
     const rooms = await findHistory(pool, storage(), phone, email);
-    // the same answer whether the number is unknown or the email is wrong
-    return rooms.length ? json({ rooms }) : json({ error: 'We could not find earlier work for these details.' }, 404);
+    // an empty list (not an error) when nothing matches, so a first visit logs nothing in the browser; same answer for an unknown number and a wrong email
+    return json({ rooms });
   } catch (e: any) {
     console.error('history:', e?.message);
     return json({ error: 'Something went wrong. Please try again.' }, 500);

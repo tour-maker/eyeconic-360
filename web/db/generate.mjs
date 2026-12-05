@@ -40,7 +40,7 @@ export async function startGeneration(sql, store, room, { selections, customText
   if (n >= PER_DAY()) throw fail(429, 'Daily limit reached. Please come back tomorrow.');
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
 
-  const picks = selections.map((s) => ({ zoneId: s.zoneId, variantId: s.variantId, colourId: s.colourId ?? null }));
+  const picks = edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId }));
   const [g] = await sql`insert into generations (room_id, client_id, version, selections, custom_text, prompt, provider, status)
     values (${room.id}, ${room.clientId}, (select coalesce(max(version), 0) + 1 from generations where room_id = ${room.id}),
             ${sql.json(picks)}, ${cleanCustom(customText) || null}, ${built.prompt}, ${chosen}, 'queued')

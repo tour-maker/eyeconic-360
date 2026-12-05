@@ -216,9 +216,11 @@ create table if not exists room_zones (
   mask_image_id uuid references images(id),
   bbox          int[],                                   -- x, y, w, h in work-copy pixels
   source        text not null default 'demo' check (source in ('demo','auto','client')),
+  object_key    text,                                    -- demo rooms: the object id in room.json ("floor-1")
   created_at    timestamptz not null default now()
 );
 create index if not exists room_zones_room on room_zones (room_id);
+create index if not exists room_zones_object on room_zones (room_id, object_key);
 
 -- used from step 3 (generate); created now so the schema is complete
 create table if not exists generations (

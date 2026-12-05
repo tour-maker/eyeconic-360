@@ -1,7 +1,8 @@
 // Start-screen card "Upload your photo" (a PDF brochure page still works through the hidden input).
-// Everything happens in this browser; the file is never uploaded.
+// The room opens in this browser. A photo is also copied to our server for the visitor's history (saveOriginal); a PDF brochure is never uploaded.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { saveOriginal } from '../aiClient';
 import { checkFile, cropCanvas, makeCustomAssets, openPdf, photoToCanvas, type Kind, type PdfDoc } from '../custom';
 import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
@@ -44,6 +45,8 @@ export function CustomCard() {
     if (!files.length) return;
     setError(null);
     for (const f of files) { const problem = checkFile(f, 'photo'); if (problem) return setError(problem); }
+    const l = useStore.getState().lead;
+    if (l) for (const f of files.slice(0, 8)) void saveOriginal(l, f);   // a copy for the visitor's history (best effort)
     setBusy(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
     try {
       const list: HTMLCanvasElement[] = [];
@@ -64,7 +67,7 @@ export function CustomCard() {
     if (problem) return setError(problem);
     setBusy(kind === 'pdf' ? 'Opening your brochure' : 'Opening your photo');
     try {
-      if (kind === 'photo') await open(await photoToCanvas(file), 'Your photo');
+      if (kind === 'photo') { const l = useStore.getState().lead; if (l) void saveOriginal(l, file); await open(await photoToCanvas(file), 'Your photo'); }
       else setPdf(await openPdf(file));
     } catch (e) {
       setError((e as Error).message);
@@ -79,7 +82,7 @@ export function CustomCard() {
     <>
       <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
         <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
-        <div className="tx"><b>Upload your photos</b><p className="sub">{busy ?? 'Your file stays on this device'}</p></div>
+        <div className="tx"><b>Upload your photos</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
       </button>
       {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
       <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />
@@ -124,7 +127,7 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
             </div>
           ))}
         </div>
-        <p className="note" style={{ margin: '0 0 10px' }}>Your photos stay on this device.</p>
+        <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
         <button className="btn pri" disabled={busy} onClick={() => onUse(uniqueNames(names))} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
       </div>
     </div>

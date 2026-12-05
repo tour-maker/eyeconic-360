@@ -66,7 +66,7 @@ for (const [name, opts] of [
   await p.goto(BASE + '/');
   await details(p);
   await p.waitForSelector('[data-testid=custom-card]'); await settle(p, 800);
-  check((await p.textContent('[data-testid=custom-card]')).includes('Your file stays on this device'), `${name}: privacy note missing`);
+  check((await p.textContent('[data-testid=custom-card]')).includes('A copy is saved to your history'), `${name}: privacy note missing`);
   await p.screenshot({ path: OUT + `${name}-6-welcome-own.png` });
 
   // wrong type and too big: friendly messages

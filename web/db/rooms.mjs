@@ -51,7 +51,7 @@ export async function createRoom(sql, store, { clientId, source, demoRoom, roomT
     values (${id}, ${clientId}, ${hashToken(token)}, ${source}, ${demoRoom ?? null}, ${roomType ?? null}, ${tagSource}, ${origId}, ${workId}, ${width}, ${height})`;
   for (const z of zones) {
     const maskId = z.mask ? await addImage(sql, store, `${base}/masks/${z.id}.png`, z.mask, 'mask', { width, height }) : null;
-    await sql`insert into room_zones (room_id, zone, label, mask_image_id, bbox, source) values (${id}, ${z.zone}, ${z.label ?? null}, ${maskId}, ${z.bbox ?? null}, ${z.source ?? 'demo'})`;
+    await sql`insert into room_zones (room_id, zone, label, mask_image_id, bbox, source, object_key) values (${id}, ${z.zone}, ${z.label ?? null}, ${maskId}, ${z.bbox ?? null}, ${z.source ?? 'demo'}, ${z.id ?? null})`;
   }
   return { id, token };
 }
@@ -65,7 +65,7 @@ const view = (store, r) => ({
 
 const select = (sql, where) => sql`
   select r.*, o.storage_key as original_key, w.storage_key as work_key,
-    coalesce((select json_agg(json_build_object('id', z.id, 'zone', z.zone, 'label', z.label, 'bbox', z.bbox, 'source', z.source) order by z.created_at)
+    coalesce((select json_agg(json_build_object('id', z.id, 'zone', z.zone, 'label', z.label, 'bbox', z.bbox, 'source', z.source, 'objectKey', z.object_key) order by z.created_at)
               from room_zones z where z.room_id = r.id), '[]') as zones
   from client_rooms r
   left join images o on o.id = r.original_image_id

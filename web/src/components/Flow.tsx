@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DATA, loadRoomJson } from '../loader';
 import { choiceOf, choiceThumb, looksFor } from '../data';
+import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { isCustom, useStore } from '../store';
 import type { Look, Room } from '../types';
@@ -67,6 +68,7 @@ function Details() {
     const l = { id: s.lead?.id ?? s.visitorId, name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email.trim().toLowerCase(), consent: true as const, createdAt: s.lead?.createdAt ?? now, updatedAt: now, room: s.lead?.room ?? '', choices: s.lead?.choices ?? [] };
     keepLead(l);
     s.setLead(l);
+    void loadEarlier(l); // a returning visitor (same phone + email) sees their earlier work on the next screen
   };
   return (
     <div className="scr" data-testid="welcome" data-screen="details">
@@ -86,9 +88,51 @@ function Details() {
   );
 }
 
+const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const doneOf = (r: AiRoom) => r.generations.filter((g) => g.status === 'done' && g.resultUrl).sort((a, b) => a.version - b.version);
+
+/** The visitor's earlier rooms and AI pictures (same phone + email). A sample room reopens in the studio with its pictures. */
+function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; onClose(): void }) {
+  const earlier = useStore((s) => s.earlier);
+  const lead = useStore((s) => s.lead);
+  const names = new Map(rooms.map((r) => [r.id, r.name]));
+  const open = (r: AiRoom) => {
+    const id = r.demoRoom!;
+    if (lead) rememberRoom(lead.id, id, { id: r.id, token: r.token });
+    useStore.setState((st) => ({
+      roomId: id, look: null, pendingLook: false, ai: { ...st.ai, [id]: doneOf(r) },
+      choices: { ...st.choices, [id]: {} }, versions: { ...st.versions, [id]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [id]: 0 },
+      undo: st.undo.filter((u) => u.roomId !== id), redo: [],
+    }));
+    useStore.getState().start(id);
+  };
+  return (
+    <div className="layer" data-testid="earlier-sheet">
+      <div className="dim" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-label="Your earlier work">
+        <div className="sh"><b>Your earlier work</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
+        <div className="list" style={{ maxHeight: 360 }}>
+          {earlier.map((r) => {
+            const pics = doneOf(r), sample = !!r.demoRoom && names.has(r.demoRoom);
+            const title = r.source === 'demo' ? names.get(r.demoRoom ?? '') ?? 'Sample room' : 'Your own photo';
+            return (
+              <button className="lr" key={r.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
+                <img src={pics.at(-1)?.resultUrl ?? r.workUrl} alt="" style={{ width: 64, height: 46, borderRadius: 10, objectFit: 'cover' }} />
+                <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample ? ' · tap to open' : ''}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
   const lead = useStore((s) => s.lead);
+  const earlier = useStore((s) => s.earlier);
+  const [showEarlier, setShowEarlier] = useState(false);
   return (
     <>
       <Top back={() => go('details')} title="Start" />
@@ -101,7 +145,13 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
           <div className="tx"><b>Try a demo room</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
         <CustomCard />
+        {earlier.length > 0 && (
+          <button className="choice" onClick={() => setShowEarlier(true)} data-testid="how-earlier">
+            <div className="tx"><b>Your earlier work</b><p className="sub">{earlier.length} {earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures</p></div>
+          </button>
+        )}
       </div>
+      {showEarlier && <Earlier rooms={rooms} onClose={() => setShowEarlier(false)} />}
     </>
   );
 }

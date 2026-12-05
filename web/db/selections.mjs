@@ -1,22 +1,43 @@
 // Turns the visitor's picks into the edits the prompt builder needs, checking every id against the room and the catalogue.
-//   selections: [{ zoneId, variantId, colourId? }]   (one per zone, at most MAX_EDITS)
+// A pick names a part of the room and an item, in either form (at most MAX_EDITS, one per part):
+//   by id    { zoneId, variantId, colourId? }                       (system UUIDs)
+//   by name  { objectKey, type, variant, colour?, colourName?, hex?, surfaceName? }
+//            what the studio keeps: the object id in room.json ("floor-1") and the catalogue slugs ("marble", "italian", "calacatta-gold");
+//            colourName/hex/surfaceName are used when the colour is not in this variant's own list.
 import { SURFACE_CATEGORIES, MAX_EDITS, MAX_REFS } from './prompt.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
+const HEX = /^#[0-9a-f]{6}$/i;
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
+const name = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 export async function resolveSelections(sql, room, selections) {
   if (!Array.isArray(selections) || !selections.length) throw bad('Choose at least one item.');
   if (selections.length > MAX_EDITS) throw bad(`Choose at most ${MAX_EDITS} changes at a time.`);
   const zones = new Map((room.zones ?? []).map((z) => [z.id, z]));
+  const byKey = new Map((room.zones ?? []).filter((z) => z.objectKey).map((z) => [z.objectKey, z]));
+
+  // 1. which part of the room, and which variant (looked up by name when the pick is in name form)
+  const picks = [];
   const seen = new Set();
   for (const s of selections) {
-    if (!UUID.test(String(s?.zoneId)) || !UUID.test(String(s?.variantId)) || (s.colourId && !UUID.test(String(s.colourId)))) throw bad('A selection is not valid.');
-    if (!zones.has(s.zoneId)) throw bad('That part does not belong to this room.');
-    if (seen.has(s.zoneId)) throw bad('Each part of the room can have only one choice.');
-    seen.add(s.zoneId);
+    const zone = s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
+    const byId = UUID.test(String(s?.variantId));
+    const byName = s?.variantId === undefined && SLUG.test(String(s?.type)) && SLUG.test(String(s?.variant));
+    if ((s?.zoneId !== undefined && !UUID.test(String(s.zoneId))) || (!byId && !byName) || (s.colourId && !UUID.test(String(s.colourId)))) throw bad('A selection is not valid.');
+    if (!zone) throw bad('That part does not belong to this room.');
+    if (seen.has(zone.id)) throw bad('Each part of the room can have only one choice.');
+    seen.add(zone.id);
+    let variantId = byId ? s.variantId : null;
+    if (byName) variantId = (await sql`select v.id from variants v join types t on t.id = v.type_id where t.slug = ${s.type} and v.slug = ${s.variant}`)[0]?.id ?? null;
+    if (!variantId) throw bad('That product is not available.');
+    let colourId = s.colourId ?? null;
+    if (!colourId && s.colour && SLUG.test(String(s.colour))) colourId = (await sql`select id from colours where variant_id = ${variantId} and slug = ${s.colour}`)[0]?.id ?? null;
+    picks.push({ zone, variantId, colourId, colourName: name(s.colourName), hex: HEX.test(String(s.hex)) ? s.hex : null, finish: name(s.surfaceName, 40) });
   }
-  const variantIds = selections.map((s) => s.variantId);
+
+  // 2. the catalogue rows
   const rows = await sql`
     select v.id as variant_id, v.name as variant_name, v.size_l, v.size_b, v.size_h,
            t.slug as type_slug, t.name as type_name, t.status as type_status, t.additional_info as type_info,
@@ -24,33 +45,34 @@ export async function resolveSelections(sql, room, selections) {
            vi.storage_key as variant_img, vi.status as variant_img_status
     from variants v join types t on t.id = v.type_id join categories c on c.id = t.category_id
     left join images vi on vi.id = v.image_id
-    where v.id in ${sql(variantIds)}`;
-  const colourIds = selections.map((s) => s.colourId).filter(Boolean);
+    where v.id in ${sql(picks.map((p) => p.variantId))}`;
+  const colourIds = picks.map((p) => p.colourId).filter(Boolean);
   const cols = colourIds.length ? await sql`
     select col.id, col.variant_id, col.name, col.hex, col.status, ci.storage_key as img, ci.status as img_status
     from colours col left join images ci on ci.id = col.image_id where col.id in ${sql(colourIds)}` : [];
   const V = new Map(rows.map((r) => [r.variant_id, r])), C = new Map(cols.map((r) => [r.id, r]));
 
+  // 3. one edit per pick
   let refCount = 0;
-  const edits = selections.map((s) => {
-    const v = V.get(s.variantId);
+  return picks.map((p) => {
+    const v = V.get(p.variantId);
     if (!v || v.type_status !== 'active') throw bad('That product is not available.');
-    const col = s.colourId ? C.get(s.colourId) : null;
-    if (s.colourId && (!col || col.variant_id !== v.variant_id || col.status !== 'active')) throw bad('That colour does not belong to the product.');
-    const z = zones.get(s.zoneId);
+    const col = p.colourId ? C.get(p.colourId) : null;
+    if (p.colourId && (!col || col.variant_id !== v.variant_id || col.status !== 'active')) throw bad('That colour does not belong to the product.');
     const surface = SURFACE_CATEGORIES.includes(v.category);
     const usable = (key, status) => (key && status !== 'rejected' ? key : null);
     const refKey = usable(col?.img, col?.img_status) ?? usable(v.variant_img, v.variant_img_status);
     const mode = surface ? 'surface' : refKey ? 'product' : 'recolour';
-    if (mode === 'recolour' && !col) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
+    const colourName = col?.name ?? (p.colourName || undefined), hex = col?.hex ?? p.hex ?? undefined;
+    if (mode === 'recolour' && !colourName) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
     const e = {
-      zoneId: z.id, label: z.label || z.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
-      colourName: col?.name, hex: col?.hex, sizeL: v.size_l, sizeB: v.size_b, sizeH: v.size_h,
+      zoneId: p.zone.id, variantId: v.variant_id, colourId: col?.id ?? null,
+      label: p.zone.label || p.zone.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
+      colourName, hex, finishName: p.finish || undefined, sizeL: v.size_l, sizeB: v.size_b, sizeH: v.size_h,
       template: typeof v.type_info?.prompt === 'string' && v.type_info.prompt.trim() ? v.type_info.prompt.trim().slice(0, 600) : null,
       mode, refKey,
     };
     if (e.refKey && ++refCount > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
     return e;
   });
-  return edits;
 }
