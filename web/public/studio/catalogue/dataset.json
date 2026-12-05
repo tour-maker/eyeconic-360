@@ -20901,7 +20901,7 @@
               "id": "base",
               "name": "Base",
               "spec": "Base · 720 mm",
-              "preview": "previews/kitchen-cabinets/base.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/base.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21106,13 +21106,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/base.swatch.webp?v=6b13deb0"
             },
             {
               "id": "wall",
               "name": "Wall",
               "spec": "Wall · 600 mm",
-              "preview": "previews/kitchen-cabinets/wall.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/wall.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21317,13 +21318,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/wall.swatch.webp?v=6b13deb0"
             },
             {
               "id": "tall-unit",
               "name": "Tall unit",
               "spec": "Tall unit · pantry",
-              "preview": "previews/kitchen-cabinets/tall-unit.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/tall-unit.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21528,13 +21530,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/tall-unit.swatch.webp?v=6b13deb0"
             },
             {
               "id": "handleless",
               "name": "Handleless",
               "spec": "Handleless · J-profile",
-              "preview": "previews/kitchen-cabinets/handleless.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/handleless.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "sage",
@@ -21749,13 +21752,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/handleless.swatch.webp?v=6b13deb0"
             },
             {
               "id": "shaker",
               "name": "Shaker",
               "spec": "Shaker · framed doors",
-              "preview": "previews/kitchen-cabinets/shaker.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/shaker.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "navy",
@@ -21799,10 +21803,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/shaker.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/kitchen-cabinets.webp?v=6b1248f3",
+          "preview": "previews/kitchen-cabinets.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} kitchen cabinets, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -21825,7 +21830,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/kitchen-cabinets.swatch.webp?v=6b13deb0"
         },
         {
           "id": "countertop",
@@ -21835,7 +21841,7 @@
               "id": "quartz",
               "name": "Quartz",
               "spec": "Quartz · 20 mm",
-              "preview": "previews/countertop/quartz.webp?v=6b1248f3",
+              "preview": "previews/countertop/quartz.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "countertop_white",
@@ -21952,13 +21958,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/quartz.swatch.webp?v=6b13deb0"
             },
             {
               "id": "granite",
               "name": "Granite",
               "spec": "Granite · 18 mm",
-              "preview": "previews/countertop/granite.webp?v=6b1248f3",
+              "preview": "previews/countertop/granite.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "tan_brown",
@@ -22069,13 +22076,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/granite.swatch.webp?v=6b13deb0"
             },
             {
               "id": "marble",
               "name": "Marble",
               "spec": "Marble · 20 mm",
-              "preview": "previews/countertop/marble.webp?v=6b1248f3",
+              "preview": "previews/countertop/marble.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "stone"
@@ -22177,13 +22185,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/marble.swatch.webp?v=6b13deb0"
             },
             {
               "id": "solid-surface",
               "name": "Solid surface",
               "spec": "Solid surface · seamless",
-              "preview": "previews/countertop/solid-surface.webp?v=6b1248f3",
+              "preview": "previews/countertop/solid-surface.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "stone"
@@ -22285,10 +22294,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/solid-surface.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/countertop.webp?v=6b1248f3",
+          "preview": "previews/countertop.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} countertop, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -22311,7 +22321,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/countertop.swatch.webp?v=6b13deb0"
         },
         {
           "id": "fridge",
@@ -22321,7 +22332,7 @@
               "id": "single-door",
               "name": "Single door",
               "spec": "Single door · 190 L",
-              "preview": "previews/fridge/single-door.webp?v=6b124d35",
+              "preview": "previews/fridge/single-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22393,13 +22404,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/fridge/single-door.swatch.webp?v=6b13deb0"
             },
             {
               "id": "double-door",
               "name": "Double door",
               "spec": "Double door · 340 L",
-              "preview": "previews/fridge/double-door.webp?v=6b1248f3",
+              "preview": "previews/fridge/double-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22471,13 +22483,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/double-door.swatch.webp?v=6b13deb0"
             },
             {
               "id": "side-by-side",
               "name": "Side by side",
               "spec": "Side by side · 650 L",
-              "preview": "previews/fridge/side-by-side.webp?v=6b1248f3",
+              "preview": "previews/fridge/side-by-side.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "steel",
@@ -22558,13 +22571,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/side-by-side.swatch.webp?v=6b13deb0"
             },
             {
               "id": "french-door",
               "name": "French door",
               "spec": "French door · 600 L",
-              "preview": "previews/fridge/french-door.webp?v=6b1248f3",
+              "preview": "previews/fridge/french-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22636,10 +22650,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/french-door.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/fridge.webp?v=6b1248f3",
+          "preview": "previews/fridge.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} fridge, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -22662,7 +22677,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/fridge.swatch.webp?v=6b13deb0"
         },
         {
           "id": "bar-stool",
@@ -22672,7 +22688,7 @@
               "id": "backless",
               "name": "Backless",
               "spec": "Backless · 65 cm",
-              "preview": "previews/bar-stool/backless.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/backless.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -22898,13 +22914,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/backless.swatch.webp?v=6b13deb0"
             },
             {
               "id": "low-back",
               "name": "Low back",
               "spec": "Low back · 65 cm",
-              "preview": "previews/bar-stool/low-back.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/low-back.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -23130,13 +23147,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/low-back.swatch.webp?v=6b13deb0"
             },
             {
               "id": "swivel",
               "name": "Swivel",
               "spec": "Swivel · gas lift",
-              "preview": "previews/bar-stool/swivel.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/swivel.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -23362,13 +23380,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/swivel.swatch.webp?v=6b13deb0"
             },
             {
               "id": "modern",
               "name": "Modern",
               "spec": "Modern · slim frame",
-              "preview": "previews/bar-stool/modern.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/modern.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "walnut",
@@ -23433,10 +23452,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/modern.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/bar-stool.webp?v=6b1248f3",
+          "preview": "previews/bar-stool.webp?v=6b13dead",
           "optionGroup": "material",
           "roomPrompt": "a {variant} bar stool, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -23459,7 +23479,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bar-stool.swatch.webp?v=6b13deb0"
         }
       ],
       "archived": [
