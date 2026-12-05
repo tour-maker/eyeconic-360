@@ -1,0 +1,185 @@
+-- 360Eye Interior Studio: catalogue database (Supabase Postgres).
+-- Run once in Supabase > SQL editor (or: psql "$DATABASE_URL" -f web/db/schema.sql).
+--
+-- Tables, one per level: categories > types > variants > colours (+ variant_options).
+-- The admin's tree/canvas is only a view of these tables; the parent link is the *_id column.
+-- Image files live on the image server (Garage on the VPS, S3-compatible); the database keeps one row per image (its storage key and status).
+-- Every id is a UUID (system id); `slug` is the readable id used in design links ("600-x-600").
+-- Anything without its own column goes in `additional_info` (JSON), so nothing is lost.
+-- Sizes are in millimetres.
+
+create extension if not exists pgcrypto;
+
+-- ---------- helpers ----------
+create or replace function set_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+
+-- ---------- images (files are on the image server) ----------
+create table if not exists images (
+  id           uuid primary key default gen_random_uuid(),
+  storage_key       text not null,                 -- e.g. previews/marble/italian.webp
+  version      text,                          -- cache-buster added as ?v=
+  kind         text not null default 'product' check (kind in ('product','generated','room','reference','logo')),
+  status       text not null default 'draft'  check (status in ('draft','approved','rejected')),
+  placeholder  boolean not null default false, -- a drawn swatch, not a real photo
+  width        int,
+  height       int,
+  bytes        int,
+  model        text,                          -- AI model, for generated images
+  prompt       text,
+  cost         numeric(10,4),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists images_storage_key on images (storage_key);
+create index if not exists images_status on images (kind, status);
+
+-- ---------- brands ----------
+create table if not exists brands (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null,
+  logo_image_id uuid references images(id) on delete set null,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create unique index if not exists brands_name on brands (lower(name));
+
+-- ---------- categories ----------
+create table if not exists categories (
+  id              uuid primary key default gen_random_uuid(),
+  slug            text not null unique,
+  name            text not null,
+  icon            text,
+  sort_order      int  not null default 0,
+  additional_info jsonb not null default '{}',
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+-- ---------- types ----------
+create table if not exists types (
+  id              uuid primary key default gen_random_uuid(),
+  category_id     uuid not null references categories(id) on delete cascade,
+  slug            text not null unique,
+  name            text not null,
+  image_id        uuid references images(id) on delete set null,
+  option_group    text,                       -- finish / fabric / material / none
+  status          text not null default 'active' check (status in ('active','archived')),
+  sort_order      int  not null default 0,
+  additional_info jsonb not null default '{}', -- field templates, prompts, aliases
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+create index if not exists types_category on types (category_id, sort_order);
+
+-- ---------- variants ----------
+create table if not exists variants (
+  id              uuid primary key default gen_random_uuid(),            -- system id
+  type_id         uuid not null references types(id) on delete cascade, -- parent id / variant type
+  slug            text not null,
+  name            text not null,                                         -- variant name
+  spec            text not null default '',                              -- short line under the name
+  size_l          numeric(10,2),                                         -- mm
+  size_b          numeric(10,2),                                         -- mm
+  size_h          numeric(10,2),                                         -- mm
+  sub_name        text generated always as (                             -- variant sub-name
+                    case
+                      when size_l is not null and size_b is not null and size_h is not null
+                        then trim_scale(size_l)::text || ' x ' || trim_scale(size_b)::text || ' x ' || trim_scale(size_h)::text
+                      when size_l is not null and size_b is not null
+                        then trim_scale(size_l)::text || ' x ' || trim_scale(size_b)::text
+                      when size_l is not null
+                        then trim_scale(size_l)::text || ' mm'
+                    end) stored,
+  thickness_mm    numeric(10,2),
+  price           numeric(12,2),                                         -- ₹, never shown to visitors
+  image_id        uuid references images(id) on delete set null,
+  brand_id        uuid references brands(id) on delete set null,
+  product_id      text,                                                  -- maker's code / SKU
+  sort_order      int  not null default 0,
+  additional_info jsonb not null default '{}',
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  unique (type_id, slug)
+);
+create index if not exists variants_type on variants (type_id, sort_order);
+create index if not exists variants_brand on variants (brand_id);
+create unique index if not exists variants_brand_product on variants (brand_id, product_id) where product_id is not null;
+
+-- ---------- colours ----------
+create table if not exists colours (
+  id              uuid primary key default gen_random_uuid(),
+  variant_id      uuid not null references variants(id) on delete cascade,
+  slug            text not null,
+  name            text not null,
+  hex             text not null check (hex ~ '^#[0-9A-Fa-f]{6}$'),
+  image_id        uuid references images(id) on delete set null,
+  status          text not null default 'active' check (status in ('active','hidden')),
+  sort_order      int  not null default 0,
+  additional_info jsonb not null default '{}',
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  unique (variant_id, slug)
+);
+create index if not exists colours_variant on colours (variant_id, status, sort_order);
+
+-- ---------- finish / fabric / material choices of a variant ----------
+create table if not exists variant_options (
+  id              uuid primary key default gen_random_uuid(),
+  variant_id      uuid not null references variants(id) on delete cascade,
+  option_group    text not null,              -- finish / fabric / material
+  slug            text not null,
+  name            text not null,
+  hex             text,
+  image_id        uuid references images(id) on delete set null,
+  sort_order      int  not null default 0,
+  additional_info jsonb not null default '{}',
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  unique (variant_id, option_group, slug)
+);
+
+-- ---------- global lists (finishes, colour libraries, room kinds, looks, default prompt ...) ----------
+create table if not exists settings (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- leads ----------
+create table if not exists leads (
+  id         text primary key,
+  name       text not null,
+  phone      text not null,
+  email      text not null,
+  consent    boolean not null default true,
+  room       text,
+  choices    text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists leads_created on leads (created_at desc);
+
+-- ---------- updated_at triggers ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['images','brands','categories','types','variants','colours','variant_options','settings','leads'] loop
+    execute format('drop trigger if exists %I_updated on %I', t, t);
+    execute format('create trigger %I_updated before update on %I for each row execute function set_updated_at()', t, t);
+  end loop;
+end $$;
+
+-- ---------- security ----------
+-- Row level security on, with no policies: the public (anon) key can read or change nothing.
+-- Only the server (service role / DATABASE_URL in Vercel) reaches these tables.
+-- Visitors get the published dataset.json, never the database.
+alter table images          enable row level security;
+alter table brands          enable row level security;
+alter table categories      enable row level security;
+alter table types           enable row level security;
+alter table variants        enable row level security;
+alter table colours         enable row level security;
+alter table variant_options enable row level security;
+alter table settings        enable row level security;
+alter table leads           enable row level security;
