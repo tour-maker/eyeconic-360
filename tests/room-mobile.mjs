@@ -46,9 +46,11 @@ await p.click('[data-testid=open-room]');
 await p.waitForSelector('[data-testid=composite]'); await p.waitForTimeout(1200);
 
 // room screen
-check(await visible(p, '[data-testid=ver-2]'), 'no V2 (theme)');
-check((await p.getAttribute('[data-testid=ver-2]', 'title')) === 'Royal', 'V2 is not Royal');
-check((await p.getAttribute('[data-testid=ver-2]', 'class'))?.includes('on'), 'V2 not current');
+// the starting look (photo + theme) is V1, and only V1; Compare waits for the first change
+check(await p.locator('[data-testid^=ver-]').count() === 1, 'more than V1 on open');
+check((await p.getAttribute('[data-testid=ver-1]', 'title')) === 'Royal', 'V1 is not the Royal theme');
+check((await p.getAttribute('[data-testid=ver-1]', 'class'))?.includes('on'), 'V1 not current');
+check(await p.locator('[data-testid=tool-compare]').count() === 0, 'Compare shows before any change');
 check(Number(await text(p, '[data-testid=strip-count]')) > 0, 'theme changed nothing');
 check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, 'pins still on the photo');
 check(!(await p.locator('text=More').count()), '"More" still in the category bar');
@@ -95,33 +97,33 @@ await p.waitForTimeout(800);
 check(await visible(p, '[data-testid=undo-toast-btn]'), 'no undo toast after save');
 check((await text(p, '[data-testid=undo-toast]'))?.includes('→'), 'toast text');
 const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
-check(await vers() === 'V1 V2 V3*', `Save did not make V3: ${await vers()}`);
+check(await vers() === 'V1 V2*', `Save did not make V2: ${await vers()}`);
 check(!(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), '"Now" or "+ Save" still shown');
 const after = await p.$eval('[data-testid=composite]', (c) => c.toDataURL().length);
 check(before !== after, 'photo did not change after Save');
 await shot(p, '08-saved');
 // undo removes the version the Save made
 await p.click('[data-testid=undo-toast-btn]'); await p.waitForTimeout(600);
-check(await vers() === 'V1 V2*', `undo did not go back to V2: ${await vers()}`);
+check(await vers() === 'V1*', `undo did not go back to V1: ${await vers()}`);
 // an existing design opens at its last step with the choice ticked; tapping it again just closes
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor .grid .tile.on'); await p.waitForTimeout(300);
 const lastStep = await p.getAttribute('.grid', 'data-step');
 await p.locator('.grid .tile.on').first().click(); await p.waitForSelector('.editor', { state: 'detached' }); await p.waitForTimeout(400);
-check(lastStep === 'colour' && await vers() === 'V1 V2*', `same option: step ${lastStep}, ${await vers()}`);
+check(lastStep === 'colour' && await vers() === 'V1*', `same option: step ${lastStep}, ${await vers()}`);
 // a change on an earlier step (breadcrumb), then close: thrown away
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor .grid .tile');
 await p.click('[data-testid=step-type]'); await p.waitForTimeout(300);
 await p.locator('.grid .tile:not(.on):not([data-testid^=option-])').first().click(); await p.waitForTimeout(500);
 check(await p.getAttribute('.grid', 'data-step') !== 'type', 'did not move on after a pick');
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
-check(await vers() === 'V1 V2*', `closing the editor made a version: ${await vers()}`);
+check(await vers() === 'V1*', `closing the editor made a version: ${await vers()}`);
 // a real change for compare: floor
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
 await p.locator('.grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
-// saved as V3 on its own
-check(await vers() === 'V1 V2 V3*', `no V3 after save: ${await vers()}`);
+// saved as V2 on its own
+check(await vers() === 'V1 V2*', `no V2 after save: ${await vers()}`);
 
-// compare: V2 vs V3, never the same on both sides
+// compare: V1 vs V2, never the same on both sides
 await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpfull'); await p.waitForTimeout(1200);
 const b = await p.getAttribute('[data-testid=cmp-b]', 'data-value'), a = await p.getAttribute('[data-testid=cmp-a]', 'data-value');
 check(a !== b, 'same version both sides');
@@ -137,7 +139,7 @@ await p.fill('[data-testid=prompt-text]', 'Add a brass floor lamp');
 await shot(p, '10-prompt');
 await p.click('[data-testid=prompt-generate]'); await p.waitForTimeout(400);
 check((await text(p, '.edits .row'))?.includes('brass'), 'request chip missing');
-check(await vers() === 'V1 V2 V3 V4*', `request did not make V4: ${await vers()}`);
+check(await vers() === 'V1 V2 V3*', `request did not make V3: ${await vers()}`);
 
 // your designs list: edit and remove
 await p.click('[data-testid=design-all]'); await p.waitForSelector('[data-testid=design-sheet]');
@@ -153,7 +155,7 @@ await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', {
 await p.click('[data-testid=back]'); await p.waitForTimeout(400);
 check(!(await p.locator('[data-testid=leave-card]').count()) && await p.getAttribute('#app', 'data-screen') === 'setup', 'Back did not just go back');
 await p.evaluate(() => window.__agneya.store.setState({ screen: 'room' })); await p.waitForSelector('.vers'); await p.waitForTimeout(600);
-check(await vers() === 'V1 V2 V3 V4 V5*', `versions lost after Back: ${await vers()}`);
+check(await vers() === 'V1 V2 V3 V4*', `versions lost after Back: ${await vers()}`);
 
 // finish
 await p.click('[data-testid=top-share]'); await p.waitForSelector('[data-testid=takehome]'); await p.waitForTimeout(500);

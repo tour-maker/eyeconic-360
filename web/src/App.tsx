@@ -13,7 +13,7 @@ export const warmRoomCode = () => { void studio(); void import('./components/Sta
 import { decodeDesign } from './link';
 import { loadRoom, loadRoomIndex, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
 import { onRetry } from './net';
-import { useStore, type Screen } from './store';
+import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
 
 export const BRAND = '360Eye';
@@ -52,7 +52,7 @@ export function App() {
         const design = await decodeDesign(url, r, d);
         init(d, r, design.roomId, design.choices);
         // a link from Finish (s=1) opens the design page first; n = the first name only
-        if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: (url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20) });
+        if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: firstName((url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20)) });
       })
       .catch((e) => setError(String(e.message ?? e)));
   }, [init, tries]);
