@@ -11,7 +11,7 @@ assert.deepEqual(matchFor('curtains'), { types: ['curtains', 'blinds'] });
 assert.deepEqual(matchFor('chandelier'), { types: ['chandelier', 'pendant'] });
 assert.deepEqual(matchFor('sofa'), { types: ['sofa'] });
 assert.equal(matchFor(''), null);
-assert.deepEqual(matchFor("sofa'; drop table"), { types: ['sofa-drop-table'] }, 'odd characters are stripped, never passed on');
+assert.deepEqual(matchFor("sofa'; drop table"), { types: ['sofadroptable'] }, 'odd characters are stripped, never passed on');
 
 const url = (k) => 'https://img.test/' + k;
 const row = (o) => ({ type_slug: 'sofa', type_name: 'Sofa', variant_id: 'v1', variant_name: '3 seater', sub_name: null, variant_img: 'p/a.webp', variant_ver: 'abc', variant_status: 'approved', colour_id: null, ...o });
