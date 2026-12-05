@@ -100,6 +100,8 @@ export interface Dataset {
   palettes: Palette[];
   /** studio default AI prompt */
   prompt: string;
+  /** AI for the visitor's Generate preview (settings key "ai", read by db/providers): the default model and the models allowed */
+  ai?: { default: string; enabled: string[] };
   optionGroups: OptionGroup[];
   roomKinds: RoomKind[];
   categories: DataCategory[];

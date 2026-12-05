@@ -9,7 +9,7 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
-import { hasPhoto, refreshPictures, toAreaPicks, toPicks } from '../aiClient';
+import { generate as aiGenerate, hasPhoto, providers as aiProviders, refreshPictures, toAreaPicks, toPicks } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -104,15 +104,45 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // edits, removals and cancels are pending changes on top of the current version; only Generate preview makes a version
   const base = versions[cur]?.choices ?? {};
   const pending = [...new Set([...Object.keys(choices), ...Object.keys(base)])].filter((k) => JSON.stringify(choices[k]) !== JSON.stringify(base[k])).length;
+  // Generate preview: the AI (the admin's default model) when it can run, otherwise the instant composite on screen.
+  // Either way the pending changes become ONE new version; an AI picture is linked to it and opens in Compare.
   const [busy, setBusy] = useState(false);
+  const skip = useRef(false);
   const generate = async () => {
     if (!pending || busy) return;
-    setBusy(true);
-    // AI render when one is connected; until then the preview is the composite on screen
-    try { await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ }
-    useStore.getState().generateVersion('');
+    setBusy(true); skip.current = false;
+    const lead = useStore.getState().lead;
+    let aiKey: string | undefined, why = '';
+    if (!navigator.onLine) why = 'offline';
+    else if (!lead) why = 'no visitor';
+    else if (custom && !hasPhoto(lead.id, roomId)) why = 'photo not saved';
+    else {
+      const { picks } = aiInput();
+      if (!picks.length) why = 'nothing the AI can change';
+      else {
+        try {
+          const models = await aiProviders();
+          const model = models.find((m) => m.default)?.id ?? models[0]?.id;
+          if (!model) why = 'no AI model';
+          else {
+            // at most 2 minutes, and the visitor can take the instant preview at any time
+            const g = await Promise.race([
+              aiGenerate(lead, roomId, picks, aiInput().note, model),
+              new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 120000)),
+              new Promise<never>((_, no) => { const t = setInterval(() => { if (skip.current) { clearInterval(t); no(new Error('skipped')); } }, 250); }),
+            ]);
+            await refreshPictures(lead, roomId);
+            aiKey = `ai${g.version}`;
+          }
+        } catch (e) { why = (e as Error).message || 'AI unavailable'; }
+      }
+    }
+    if (!aiKey) { try { await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ } }
+    useStore.getState().generateVersion('', aiKey);
     setBusy(false);
-    s.notify(`Saved as V${useStore.getState().versions[roomId]?.length ?? versions.length + 1}`);
+    const v = `V${useStore.getState().versions[roomId]?.length ?? versions.length + 1}`;
+    if (aiKey) { s.notify(`AI preview saved as ${v}`); s.setViewAi(roomId, Number(aiKey.slice(2))); }
+    else s.notify(why === 'skipped' || why === 'nothing the AI can change' || why === 'no visitor' ? `Saved as ${v}` : `Saved as ${v} (instant preview: AI ${why === 'offline' ? 'needs internet' : 'not available right now'})`);
   };
   const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
   // leaving (Back, another room, another version) with pending changes asks first
@@ -127,7 +157,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
 
   const closeOv = () => close(() => setOv(null));
   useEffect(() => { if ((s.selectedId || s.drawMode || s.chooser) && s.viewAi) s.setViewAi(roomId, null); }, [s.selectedId, s.drawMode, s.chooser]); // eslint-disable-line react-hooks/exhaustive-deps
-  const loadVersion = (i: number) => guard(() => { s.setViewAi(roomId, null); s.openVersion(i); });
+  const aiOf = (i: number) => { const k = versions[i]?.ai; return k ? Number(k.slice(2)) : null; };
+  const loadVersion = (i: number) => guard(() => { s.openVersion(i); s.setViewAi(roomId, aiOf(i)); });
   const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
@@ -157,8 +188,13 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // the AI pictures made earlier for this room (this visit or an earlier one)
   useEffect(() => { if (s.lead && (!custom || hasPhoto(s.lead.id, roomId))) void refreshPictures(s.lead, roomId); }, [roomId, s.lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // AI picture of the room with the chosen designs (server: api/generate.ts)
-  const preview = () => { if (!navigator.onLine) return s.notify('AI pictures need an internet connection'); setOv('ai'); };
+  // what the AI gets: the catalogue choices (or drawn areas on an own photo) and the visitor's notes
+  function aiInput() {
+    const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
+      : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
+    const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
+    return { picks, skipped, keys, note };
+  }
 
   // compare needs two versions (V1 + a generated one) or an AI picture; pending changes are not a version
   const canCompare = versions.length > 1 || aiList.length > 0;
@@ -181,9 +217,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
-          <button key={i} className={i === cur && viewing == null ? 'on' : ''} title={v.label} onClick={() => { if (i !== cur || viewing != null) { if (i === cur) s.setViewAi(roomId, null); else loadVersion(i); } }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
+          <button key={i} className={`${i === cur && (viewing == null || viewing === aiOf(i)) ? 'on' : ''}${v.ai ? ' ai' : ''}`} title={v.ai ? 'AI preview' : v.label} onClick={() => { if (i !== cur) loadVersion(i); else s.setViewAi(roomId, viewing === aiOf(i) ? null : aiOf(i)); }} data-testid={`ver-${i + 1}`}>V{i + 1}{v.ai && <small aria-label="AI"> ✦</small>}</button>
         ))}
-        {aiList.map((g) => (
+        {aiList.filter((g) => !versions.some((v) => v.ai === `ai${g.version}`)).map((g) => (
           <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
       </div>
@@ -191,7 +227,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {stage}
         <div className="ov">
           {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
-          <button onClick={preview} aria-label="Generate with AI" title="Generate with AI" data-testid="tool-ai"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={17} /></button>
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>
@@ -203,7 +238,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />AI picture</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
@@ -254,6 +289,17 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </nav>
       )}
       {editor}
+      {busy && (
+        <div className="layer making" role="status" aria-live="polite" data-testid="making">
+          <div className="dim" />
+          <div className="sheet" style={{ textAlign: 'center' }}>
+            <span className="spinner" aria-hidden="true" />
+            <b style={{ display: 'block', fontSize: 17, margin: '10px 0 4px' }}>Making your preview…</b>
+            <p className="sub" style={{ margin: '0 0 14px' }}>Our AI is redesigning your room. This can take up to a minute.</p>
+            <button className="btn sec" onClick={() => { skip.current = true; }} data-testid="making-skip">Use the instant preview</button>
+          </div>
+        </div>
+      )}
       {ov && overlay(ov, out)}
       {s.toast && !ov && !editing && (
         <div className="toast" role="status" data-testid="undo-toast"><span>{s.toast}</span>
@@ -341,9 +387,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>,
     );
     if (ov === 'ai') {
-      const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
-        : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
-      const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
+      const { picks, skipped, keys, note } = aiInput();
       const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
         onDone={(k) => { s.setViewAi(roomId, Number(k.slice(2))); setOv(null); }} />);

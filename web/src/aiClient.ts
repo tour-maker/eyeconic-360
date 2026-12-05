@@ -91,6 +91,7 @@ export async function refreshPictures(l: Lead, studioRoomId: string) {
 
 /** After the details screen: earlier work for this phone + email (shown on the start screen). Silent on any failure. */
 export async function loadEarlier(l: Lead) {
+  if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
   try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
 }
 

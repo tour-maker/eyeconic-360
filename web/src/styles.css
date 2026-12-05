@@ -458,3 +458,9 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .aibusy{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}
 .spin{flex:none;width:22px;height:22px;border-radius:11px;border:3px solid var(--line);border-top-color:var(--red2);animation:aispin .9s linear infinite}
 @keyframes aispin{to{transform:rotate(360deg)}}
+/* Generate preview: "Making your preview…" while the AI works; versions made by the AI carry a small ✦ */
+.making .sheet{max-width:360px}
+.spinner{display:block;margin:0 auto;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--red2);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+.vers button.ai small{color:var(--red2);font-weight:700}
