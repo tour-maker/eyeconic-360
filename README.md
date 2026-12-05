@@ -93,3 +93,10 @@ Path = room on screen; keys = objects (other rooms prefixed `bedroom.`); value =
 
 ## Tests
 With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 and 768, phone 390: category filter, options/type/finish/colour, pixel compare outside objects = 0, design link restore in a fresh browser, WhatsApp/Web Share, QR, 44 px targets; screenshots go to `test-output/`, never committed) and `node tests/archive/speed4g.mjs [url]`. Admin: `node tests/admin.mjs`, `tests/admin-layout.mjs`, `tests/admin-floor.mjs` and `tests/admin-bulk.mjs` with `AI_IMAGE_MOCK=1 npm run dev` running (mock AI: free flat images, this computer only) (1440 px: Floor > Marble > Italian, Colours panel, generate and upload a preview, Save, 4-type limit, visitor previews; it writes real files, so reset `dataset.json` and `studio/catalogue/previews/` afterwards).
+
+## Studio on the VPS (replaces Vercel; live at https://studio.360eye.tech since 2026-12-05)
+`web/server/server.ts` serves the built site and runs the same `api/` handlers as the Vercel functions (bundled to `web/dist-server/server.mjs`). Service `eyeconic-studio` (user `eyeconic`, 127.0.0.1:4010) behind the VPS's nginx; secrets in `/etc/eyeconic.env`; live data in `/opt/eyeconic/studio` and `web/public/studio` (admin saves write files there, so changes show at once); leads in `/opt/eyeconic/leads`.
+- First time: `bash setup-studio.sh` on the VPS (from `tools/vps/`), then on the PC `bash tools/vps/deploy.sh --seed --env`.
+- Every update: `bash tools/vps/deploy.sh` (builds here, copies `dist` and `dist-server`, restarts; live data and secrets untouched).
+- Logs: `journalctl -u eyeconic-studio -f`. Undo: `systemctl disable --now eyeconic-studio; rm /etc/nginx/sites-enabled/studio.360eye.tech; systemctl reload nginx`.
+- Still on the old flow (next steps): admin saves go to files, not Supabase; Publish; leads in Supabase. Vercel redirect to the new domain.
