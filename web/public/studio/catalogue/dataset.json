@@ -35806,7 +35806,9 @@
       "art-1": "wall-art",
       "bed-1": "bed",
       "cushions-1": "decor",
-      "bedside-1": "bedside-table"
+      "bedside-1": "bedside-table",
+      "floor-1": "vitrified-tile",
+      "ceiling-1": "false-ceiling"
     },
     "kitchen-01": {
       "floor-1": "vitrified-tile",
@@ -35816,7 +35818,8 @@
       "upper-1": "kitchen-cabinets",
       "counter-1": "countertop",
       "stool-1": "bar-stool",
-      "rug-1": "carpet"
+      "rug-1": "carpet",
+      "ceiling-1": "false-ceiling"
     }
   },
   "prompt": "{type}, {variant}, {finish}, {colour}, shown in a warm contemporary Indian home, photorealistic interior photograph, soft natural daylight, calm neutral styling with brass, wood and green plants, sharp detail, square 1:1, no people, no text, no logos",

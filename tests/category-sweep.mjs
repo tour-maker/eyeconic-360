@@ -14,7 +14,13 @@ const ORDER = ['type', 'variant', 'finish', 'colour'];
 const b = await chromium.launch();
 const rooms = ['living-01', 'kitchen-01', 'bedroom-01'];
 
-for (const [vp, opts] of [['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }], ['desktop-1440', { viewport: { width: 1440, height: 900 } }]]) {
+const SIZES = [['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }],
+  ['phone-844x390', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }],
+  ['tablet-768', { viewport: { width: 768, height: 1024 }, hasTouch: true }],
+  ['tablet-1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }],
+  ['desktop-1440', { viewport: { width: 1440, height: 900 } }]];
+const only = process.argv[3]?.split(',');   // optional: a few sizes, e.g. phone-390,desktop-1440
+for (const [vp, opts] of SIZES.filter(([n]) => !only || only.includes(n))) {
   for (const roomId of rooms) {
     const n = `${vp} ${roomId}`;
     const ctx = await b.newContext({ serviceWorkers: 'block', ...opts });
@@ -89,6 +95,16 @@ for (const [vp, opts] of [['phone-390', { ...devices['iPhone 13'], defaultBrowse
           check(bad === 0, `${co}: ${bad} tile(s) without a picture on step ${stp}`);
           const names = await p.$$eval('.editor .grid .tile .nm', (e) => e.filter((x) => !x.textContent.trim()).length);
           check(names === 0, `${co}: ${names} tile(s) without a name on step ${stp}`);
+          // each step shows its own pictures (BUG-REPORT.md #7): colours never mix pictures of different variants,
+          // finishes are pictures of the chosen variant, not plain colour boxes
+          if (stp === 'colour') {
+            const vs = await p.$$eval('.editor .grid .tile .flat', (e) => [...new Set(e.map((x) => /previews\/[^/]+\/([^/]+)\/[^/"]+\.webp/.exec(x.getAttribute('style') ?? '')?.[1]).filter(Boolean))]);
+            check(vs.length <= 1, `${co}: colour pictures from different variants: ${vs.join(', ')}`);
+          }
+          if (stp === 'finish') {
+            const plain = await p.$$eval('.editor .grid .tile .flat', (e) => e.filter((x) => !/url\(/.test(x.getAttribute('style') ?? '')).length);
+            check(plain === 0, `${co}: ${plain} finish tile(s) are a plain colour box`);
+          }
           check(!(await p.locator('.editor .spin, .editor [aria-busy=true]').count()), `${co}: still loading on step ${stp}`);
           // the breadcrumb of this step is shown and current
           if (await p.locator(`[data-testid=step-${stp}]`).count()) check(/\bnow\b/.test(await p.getAttribute(`[data-testid=step-${stp}]`, 'class') ?? ''), `${co}: breadcrumb ${stp} not marked current`);

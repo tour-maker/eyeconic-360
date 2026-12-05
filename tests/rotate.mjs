@@ -24,7 +24,9 @@ for (const [w, h] of [[390, 844], [768, 1024]]) {
     check(after.step === before.step, `${tag}: step ${before.step} -> ${after.step}`);
     check(after.ch === before.ch, `${tag}: choices changed`);
     check(after.same, `${tag}: panel or photo was rebuilt`);
-    check(Math.abs(after.top - before.top) < 2, `${tag}: scroll ${before.top} -> ${after.top}`);
+    // the tiles keep their place where the new size still scrolls that far (a taller grid can show them all)
+    const room = await p.$eval('.grid', (g) => g.scrollHeight - g.clientHeight);
+    check(Math.abs(after.top - Math.min(before.top, room)) < 2, `${tag}: scroll ${before.top} -> ${after.top} (room ${room})`);
     check(after.sw <= after.iw + 1, `${tag}: page wider than screen`);
     const fit = await p.evaluate(() => { const i = document.querySelector('[data-testid=composite]'); const f = i.getBoundingClientRect(); /* the photo itself (phones crop it in the frame on purpose) */ return Math.abs(f.width / f.height - (i.naturalWidth || i.width) / (i.naturalHeight || i.height)); });
     check(fit < 0.02, `${tag}: photo shape off by ${fit.toFixed(3)}`);

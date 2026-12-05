@@ -75,9 +75,9 @@ await p.waitForSelector('.editor');
 check(await visible(p, '[data-testid=step-undo]'), 'no undo in editor');
 check(await p.locator('.crumbs').count() === 1, 'no breadcrumb');
 const tiles = await p.$$eval('.grid .tile', (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
-check(tiles === 2, `tile columns ${tiles}`);
+check(tiles === 3, `tile columns ${tiles}`);   // 3 across: the photo stays in view above the editor (BUG-REPORT.md #8)
 const nmH = await p.$eval('.grid .tile .nm', (e) => e.getBoundingClientRect().height);
-check(nmH < 24, `tile label not one line (${nmH})`);
+check(nmH < 40, `tile label more than two lines (${nmH})`);
 await shot(p, '06-editor-type');
 // auto-advance: no Next or Save buttons; each pick moves on, the last one saves and closes
 check(!(await p.locator('[data-testid=step-next], [data-testid=panel-done]').count()), 'Next / Save buttons still shown');

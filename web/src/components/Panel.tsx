@@ -3,10 +3,10 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, typePreview, typesOf, variantPreview, type StudioData } from '../data';
+import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
-import type { Choice, Colour, RoomObject, SlotChoice, VariantOption } from '../types';
+import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
 import { nameOf } from './Studio';
@@ -98,7 +98,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 }
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
-interface Opt { id: string; name: string; spec: string; img: ReactNode; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
+interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
 
 function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
   const room = assets.room;
@@ -112,6 +112,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const [out, setOut] = useState(false);
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  // where the visitor scrolled the tiles: kept through a rotation, even via a size where all tiles fit (BUG-REPORT.md #12)
+  const scrolled = useRef(0);
 
   const types = obj ? data.typesFor(room.id, obj.id) : areaCat ? typesOf(data.dataset.categories.find((c) => c.id === areaCat) ?? { types: [] } as never) : [];
   const type = data.types.get(sel.type ?? '') ?? own;
@@ -148,9 +150,22 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       ...(obj ? products.map(({ p, patch }) => ({ id: `product:${p.id}`, name: p.name, spec: p.size ?? 'Ready look', img: <OptionThumb assets={assets} obj={obj} patch={patch} /> })) : []),
       ...types.map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
-    if (st === 'variant') return (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, spec: v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
-    if (st === 'finish') return surfaces.map((f) => ({ id: f.id, name: f.name, spec: group, img: flat(f.preview, f.previewPlaceholder, f.hex), src: f.preview && !f.previewPlaceholder ? previewSrc(f.preview) : undefined }));
-    return colours.map((c) => ({ id: c.id, name: c.name, spec: variant?.name ?? type?.name ?? 'Colour', img: flat(c.preview, c.previewPlaceholder, c.hex), src: c.preview && !c.previewPlaceholder ? previewSrc(c.preview) : undefined }));
+    // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)
+    const shown = (v: Variant) => fieldsOf(type!, v).filter((f) => f.show).map((f) => fieldText(f, v.fields?.[f.id])).filter(Boolean).join(' · ');
+    if (st === 'variant') return (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
+    // a finish shows THIS variant (its photo, or its drawn material) with that finish, not a plain colour box (BUG-REPORT.md)
+    if (st === 'finish') return surfaces.map((f) => {
+      if (f.preview && !f.previewPlaceholder) return { id: f.id, name: f.name, spec: group, img: flat(f.preview, false, f.hex), src: previewSrc(f.preview) };
+      if (type?.optionGroup && type.optionGroup !== 'finish') return { id: f.id, name: f.name, spec: group, img: <span className="flat" style={{ background: `url("${optionSample(f)}") center/cover` }} /> };
+      const base = type && variant ? variantPreview(type, variant, data.libraryOf, undefined, 240, f.id) : null;
+      return { id: f.id, name: f.name, spec: group, img: base ? <span className={`flat fin fin-${f.id}`} style={base.placeholder ? { background: `url("${base.src}") center/cover` } : cropBackground(base.src, crop, 1, f.hex)} /> : flat(undefined, true, f.hex) };
+    });
+    // a colour this variant borrows from another variant shows THIS variant drawn in that colour, not the other variant's photo
+    const own = new Set(variant?.palette.map((c) => c.id) ?? []);
+    return colours.map((c) => {
+      if (type && variant && !own.has(c.id)) { const d = variantPreview(type, variant, data.libraryOf, { ...c, preview: undefined, previewPlaceholder: true }, 240); return { id: c.id, name: c.name, spec: variant.name, img: <span className="flat" style={{ background: `url("${d.src}") center/cover` }} /> }; }
+      return { id: c.id, name: c.name, spec: variant?.name ?? type?.name ?? 'Colour', img: flat(c.preview, c.previewPlaceholder, c.hex), src: c.preview && !c.previewPlaceholder ? previewSrc(c.preview) : undefined };
+    });
   };
   const chosenId = (st: Step4) => (st === 'type' ? (sel.product ? `product:${sel.product}` : sel.type) : (sel[KEY[st]] as string | undefined));
   const chosen = (st: Step4) => { const v = chosenId(st); return v ? optionsOf(st).find((o) => o.id === v) : undefined; };
@@ -163,8 +178,17 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   useEffect(() => {
     const cr = crumbs.current, nw = cr?.querySelector<HTMLElement>('.now');
     if (cr && nw) cr.scrollTo({ left: Math.max(0, nw.offsetLeft - (cr.clientWidth - nw.offsetWidth) / 2), behavior: 'smooth' });
-    gridRef.current?.scrollTo({ top: 0 });
+    gridRef.current?.scrollTo({ top: 0 }); scrolled.current = 0;
   }, [at, step]);
+
+  useEffect(() => {
+    const g = gridRef.current;
+    if (!g) return;
+    let first = true;   // the observer's first call is the start, not a resize
+    const ro = new ResizeObserver(() => { if (first) { first = false; return; } g.scrollTop = Math.min(scrolled.current, g.scrollHeight - g.clientHeight); });
+    ro.observe(g);
+    return () => ro.disconnect();
+  }, [step]);
 
   // a pick shows its tick for a moment, then moves on: the next step, or (on the last step) saves and closes
   const latest = useRef({ steps, sel, complete });
@@ -235,13 +259,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         })}
       </div>
       {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
-      <div className="grid stepin" key={step} ref={gridRef} data-step={step}>
+      <div className="grid stepin" key={step} ref={gridRef} data-step={step} onScroll={(e) => { const g = e.currentTarget, max = g.scrollHeight - g.clientHeight; if (!(g.scrollTop >= max - 1 && scrolled.current > g.scrollTop)) scrolled.current = g.scrollTop; /* a smaller size pushed it to the end: keep the wish */ }}>
         {opts.map((o) => {
           const on = chosenId(step) === o.id;
           const tid = step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
-              {o.img}<span className="nm">{o.name}<em>{o.spec}</em></span>
+              {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
             </button>
           );
         })}

@@ -30,6 +30,19 @@ const auth = (token: string): RequestInit => ({ headers: { 'x-room-token': token
 // instead of handing undefined to the screen (BUG-REPORT.md #1: the AI sheet went black)
 const list = <T,>(v: T[] | undefined, what: string): T[] => { if (!Array.isArray(v)) throw new Error(`${what} are not available right now.`); return v; };
 export const providers = () => call<{ providers: Provider[] }>('/api/generate/providers').then((r) => list(r.providers, 'AI pictures'));
+
+/** Is the AI backend here (a database to save rooms in)? Asked once; a failed answer is retried after 30 s (expo Wi-Fi).
+ *  Without it the studio skips uploads and history and Generate preview makes the instant preview: no failed requests. */
+let ready: { at: number; p: Promise<boolean> } | null = null;
+export function backendReady(): Promise<boolean> {
+  if (!navigator.onLine) return Promise.resolve(false);
+  if (ready && (Date.now() - ready.at < 30_000 || ready.p === okForever)) return ready.p;
+  const p = call<{ providers?: Provider[]; ready?: boolean }>('/api/generate/providers').then((r) => Array.isArray(r.providers) && r.ready !== false, () => false);
+  ready = { at: Date.now(), p };
+  void p.then((ok) => { if (ok && ready?.p === p) ready.p = okForever; });
+  return p;
+}
+const okForever = Promise.resolve(true);
 export const generations = (roomId: string, token: string) => call<{ generations: AiGen[] }>(`/api/generate?roomId=${roomId}`, auth(token)).then((r) => list(r.generations, 'AI pictures'));
 export const history = (phone: string, email: string) => call<{ rooms: AiRoom[] }>('/api/history', post({ phone, email })).then((r) => list(r.rooms, 'Earlier designs'));
 
@@ -91,7 +104,7 @@ export async function refreshPictures(l: Lead, studioRoomId: string) {
 
 /** After the details screen: earlier work for this phone + email (shown on the start screen). Silent on any failure. */
 export async function loadEarlier(l: Lead) {
-  if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
+  if (!(await backendReady())) { useStore.setState({ earlier: [] }); return; } // offline at the expo, or no AI backend here: no earlier work, no failed request
   try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
 }
 
@@ -114,6 +127,7 @@ const pending = new Map<string, File>();
 export async function saveOriginal(l: Lead, file: File, studioRoomId?: string): Promise<Srv | null> {
   const key = studioRoomId ? `${l.id}|${studioRoomId}` : '';
   if (key) pending.set(key, file);
+  if (!(await backendReady())) return null;   // nowhere to save it (offline / no backend): the studio works without it
   try {
     let blob: Blob = file;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {

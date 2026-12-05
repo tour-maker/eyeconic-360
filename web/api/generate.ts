@@ -28,9 +28,13 @@ function guard(req: Request): Response | null {
 const fail = (e: any) => { console.error('generate:', e?.message); return json({ error: e?.status ? e.message : 'Something went wrong. Please try again.' }, e?.status || 500); };
 const sub = (req: Request) => new URL(req.url).pathname.replace(/^\/api\/generate\/?/, '').split('/').filter(Boolean);
 
+// without DATABASE_URL (a laptop, a static copy) there is no AI here: say so calmly, the studio uses its instant preview
+const off = () => !process.env.DATABASE_URL;
+
 export async function GET(req: Request): Promise<Response> {
   const g = guard(req); if (g) return g;
   const [id] = sub(req);
+  if (off()) return id === 'providers' ? json({ providers: [], ready: false }) : json({ error: 'AI pictures are not set up on this server.' }, 503);
   try {
     if (id === 'providers') return json({ providers: await available(db()) });
     if (id) {
@@ -45,6 +49,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = guard(req); if (g) return g;
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
+  if (off()) return json({ error: 'AI pictures are not set up on this server.' }, 503);
   const body: any = await req.json().catch(() => null);
   try {
     const sql = db(), store = storage();

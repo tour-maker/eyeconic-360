@@ -36,7 +36,7 @@ const s = (p, ms) => p.waitForTimeout(ms);
 const stored = (p) => p.waitForFunction(() => localStorage.getItem('eye_offline'), null, { timeout: 120000 });
 
 async function visit(p, name, shots) { // the whole visit, with no internet
-  const fails = []; p.on('requestfailed', (r) => { if (/ABORTED/.test(r.failure()?.errorText ?? '')) return; /* a picture whose screen closed while it loaded */ const u = new URL(r.url()); if (!['/api/lead', '/api/history', '/sw.js'].includes(u.pathname)) fails.push(u.pathname); /* lead and history: tried, silent when offline */ });
+  const fails = []; p.on('requestfailed', (r) => { if (/ABORTED/.test(r.failure()?.errorText ?? '')) return; /* a picture whose screen closed while it loaded */ const u = new URL(r.url()); if (!['/api/lead', '/api/history', '/api/generate/providers', '/sw.js'].includes(u.pathname)) fails.push(u.pathname); /* lead, history and the one "is the AI here?" check: tried, silent when offline */ });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   const t0 = Date.now(); await p.goto(BASE + '/'); await details(p); notes.push(`${name}: first screen ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const tap = async (id) => { await prep(p, id); await p.locator(`[data-testid=${id}]`).first().evaluate((e) => e.click()); await s(p, 450); };

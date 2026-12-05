@@ -1,7 +1,7 @@
 // The room screen (markup and classes from eyeconic360-mobile-prototype.html): header, versions row, the photo with
 // Compare / Describe a change, "Your designs", and the category bar. Popups: compare (full screen), describe a change,
 // your designs, your rooms, and finish (QR, WhatsApp, copy link, new visitor).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
 import { choiceThumb, fullLine, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
@@ -72,6 +72,16 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
   const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
   const [ov, setOv] = useState<Ov>(null);
+  // the editor starts where the photo ends (phones and tablets held upright), so the photo stays in view while choosing
+  const photoRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const ph = photoRef.current, app = ph?.closest<HTMLElement>('#app');
+    if (!ph || !app) return;
+    const set = () => app.style.setProperty('--edtop', `${Math.round(ph.getBoundingClientRect().bottom - app.getBoundingClientRect().top)}px`);
+    set();
+    const ro = new ResizeObserver(set); ro.observe(ph); ro.observe(app);
+    return () => { ro.disconnect(); app.style.removeProperty('--edtop'); };
+  }, []);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
   const [draft, setDraft] = useState('');
@@ -175,7 +185,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const kind = data.kindOf(roomId);
   const all = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
   const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
-  const cats = [...all.filter((c) => mineOf(c).length), ...all.filter((c) => !mineOf(c).length)];
+  // demo rooms: only what this photo has, so every button opens something (BUG-REPORT.md: "Floor does not open");
+  // own photos: every category, the visitor draws the part
+  const cats = custom ? all : all.filter((c) => mineOf(c).length);
   const openCat = (c: DataCategory) => {
     if (custom) { setMarkCat(c); setOv('mark'); return; }   // own photo: change all of it, or (optionally) mark one part
     const mine = mineOf(c);
@@ -223,13 +235,13 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
       </div>
-      <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
+      <div className="photo" ref={photoRef} style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
-        <div className="ov">
+        {!s.drawMode && <div className="ov">{/* hidden while drawing: a tap near the corner must not open another screen */}
           {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
-        </div>
+        </div>}
         {pending > 0 && !s.compare && !s.drawMode && (
           <div className="gen" data-testid="pending">
             <button className="go" onClick={generate} disabled={busy} data-testid="generate"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}<small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small></button>

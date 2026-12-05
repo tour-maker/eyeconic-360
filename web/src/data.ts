@@ -173,7 +173,7 @@ export const previewSrc = (p: string | undefined) => (!p ? '' : /^(https?:|data:
 export const swatchSrc = (x: { swatch?: string } | undefined) => (x?.swatch ? previewSrc(x.swatch) : undefined);
 
 /** Preview of a variant (or one of its colours): the stored image, else a drawn placeholder. */
-export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string, string>, colour?: Colour, size = 256): { src: string; placeholder: boolean } {
+export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string, string>, colour?: Colour, size = 256, finish?: string): { src: string; placeholder: boolean } {
   const stored = colour ? colour.preview : v.preview;
   if (stored) return { src: previewSrc(stored), placeholder: !!(colour ? colour.previewPlaceholder : v.previewPlaceholder) };
   // a variant without its own image shows its first colour that has a real one
@@ -181,7 +181,15 @@ export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string
   if (byColour) return { src: previewSrc(byColour.preview), placeholder: false };
   const c = colour ?? v.palette[0] ?? v.archivedColours?.[0];
   const { material, tiles } = materialFor(type.id, v.id, c, c && (libraryOf.get(c.id) ?? v.libraries?.[0]));
-  return { src: swatchUrl({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${type.id}/${v.id}/${c?.id ?? ''}`, finish: groupOptions(type, v)[0]?.id, size }), placeholder: true };
+  return { src: swatchUrl({ material, tiles, hex: c?.hex ?? '#B8AE9F', seed: `${type.id}/${v.id}/${c?.id ?? ''}`, finish: finish ?? groupOptions(type, v)[0]?.id, size }), placeholder: true };
+}
+
+/** Drawn sample of a fabric / material option (linen, velvet, leather, wood, metal, glass ...) in its own colour. */
+export function optionSample(o: VariantOption, size = 240): string {
+  const n = `${o.id} ${o.name}`.toLowerCase();
+  const material = /wood/.test(n) ? 'wood' : /glass|gloss/.test(n) ? 'gloss' : /metal|brass|steel/.test(n) ? 'metal' : /stone|marble/.test(n) ? 'stone'
+    : /velvet/.test(n) ? 'velvet' : /leather/.test(n) ? 'leather' : /linen|boucle|cotton|wool|upholster|fabric/.test(n) ? 'fabric' : 'paint';
+  return swatchUrl({ material, hex: o.hex || '#B8AE9F', seed: `option/${o.id}`, size });
 }
 
 /** Preview of a type: its own image, else its first variant's. */

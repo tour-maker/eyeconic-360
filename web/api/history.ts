@@ -25,6 +25,7 @@ export async function POST(req: Request): Promise<Response> {
   const ip = (req.headers.get('x-forwarded-for') || 'local').split(',')[0];
   if (tooMany('ip:' + ip, 120, 10 * 60_000) || tooMany('ph:' + phone, 8, 60 * 60_000)) return json({ error: 'Too many tries. Please wait a while.' }, 429);
   if (tries.size > 5000) tries.clear();
+  if (!process.env.DATABASE_URL) return json({ rooms: [] });   // no database here: no earlier work (not an error)
   try {
     pool ??= connect();
     const rooms = await findHistory(pool, storage(), phone, email);

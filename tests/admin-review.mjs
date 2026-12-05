@@ -1,10 +1,17 @@
 // Admin Review mode, Ready looks editor and the locked price field. Writes data: run only in a copy:
 //   zsh tests/in-copy.sh admin-review
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:5181';
 const ROOT = new URL('../', import.meta.url).pathname;
 if (!ROOT.includes('eye-copy')) { console.log('Run this through tests/in-copy.sh (it saves the dataset).'); process.exit(1); }
+// the catalogue is fully reviewed now: in this copy, send 4 Floor pictures back to "waiting" so Review mode has work
+{
+  const f = ROOT + 'studio/catalogue/dataset.json', d = JSON.parse(readFileSync(f, 'utf8'));  // the admin reads this copy
+  const vs = d.categories.find((c) => c.id === 'floor').types.flatMap((t) => t.variants).filter((v) => v.preview && !v.previewPlaceholder).slice(0, 4);
+  for (const v of vs) v.previewApproved = false;
+  writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
+}
 const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
 const problems = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
@@ -43,7 +50,7 @@ for (const k of bad) await p.click(`[data-testid="review-${k}"]`);
 check(await p.locator('.review-tile.bad').count() === 2, 'tapping did not mark bad');
 await p.screenshot({ path: ROOT + 'test-output/admin-30-review.png' });
 check((await p.textContent('[data-testid=review-approve]')).includes(`(${tiles.length - 2})`), `approve label ${await p.textContent('[data-testid=review-approve]')}`);
-await p.click('[data-testid=review-approve]'); await p.waitForTimeout(1500);
+ await p.click('[data-testid=review-approve]'); await p.waitForTimeout(1500);
 const after = await ds();
 const byKey = Object.fromEntries(nodes(after).filter(([c]) => c === cat).map(([, k, n]) => [k, n]));
 for (const k of tiles) {

@@ -53,7 +53,13 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   for (const k of ds.roomKinds.filter((x) => x.room)) {
     await open(k.room);
     const cats = await p.$$eval('.catbar [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid.slice(4)));
-    check(JSON.stringify([...cats].sort()) === JSON.stringify([...k.categories].sort()), `${name}: ${k.name} categories ${cats}`);
+    // a demo room shows the categories of its kind that its photo has (an empty button opened nothing: BUG-REPORT.md #6)
+    const typeCat = new Map(ds.categories.flatMap((c) => [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types)].map((t) => [t.id, c.id])));
+    const surface = (id) => (/^floor-/.test(id) ? 'floor' : /^wall-/.test(id) ? 'wall' : /^ceiling-/.test(id) ? 'ceiling' : null);   // as data.ts
+    const has = new Set(Object.entries(ds.objectMap[k.room] ?? {}).map(([id, t]) => surface(id) ?? typeCat.get(t)));
+    const want = k.categories.filter((c) => has.has(c));
+    check(JSON.stringify([...cats].sort()) === JSON.stringify([...want].sort()), `${name}: ${k.name} categories ${cats}, expected ${want}`);
+    if (['living', 'bedroom'].includes(k.id)) check(cats.includes('floor') && cats.includes('ceiling'), `${name}: ${k.name} has no Floor or Ceiling`);
     notes.push(`${name} ${k.name}: ${cats.length} categories`);
     check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, `${name}: ${k.name} still has pins`);
     if (k.id === 'kitchen') await shot('5-kitchen');

@@ -58,16 +58,20 @@ await p.screenshot({ path: OUT + 'admin-19-colour-previews.png' });
 
 // visitor swatches use the colour's preview (served dataset patched so the living-room carpet has it)
 const v = adapt(await ctx.newPage());
+let ownVariant = '';
 await v.route('**/studio/catalogue/dataset.json*', async (route) => {
   const res = await route.fetch();
   const ds = await res.json();
   const carpet = ds.categories.flatMap((c) => c.types).find((t) => t.id === 'carpet');
-  carpet.variants.find((x) => x.palette.length).palette[0].preview = 'previews/marble/italian/statuario_white.webp';
+  const own = carpet.variants.find((x) => x.palette.length); ownVariant = own.id;
+  own.palette[0].preview = 'previews/marble/italian/statuario_white.webp';
   await route.fulfill({ response: res, json: ds });
 });
 await v.goto(BASE + '/living');
 await v.waitForSelector('[data-testid=composite]');
 await settle(v, 900);
+// the colour's own variant: a variant without colours of its own draws them instead of borrowing another variant's photo
+await editorTo(v, 'floor-1', 'variant'); await v.click(`[data-testid=variant-${ownVariant}]`); await settle(v, 500);
 await editorTo(v, 'floor-1', 'colour');
 const first = await v.$eval('.grid .tile .flat', (e) => e.getAttribute('style'));
 check(/statuario_white\.webp/.test(first), `visitor swatch style: ${first}`);

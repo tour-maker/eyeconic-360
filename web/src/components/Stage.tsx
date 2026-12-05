@@ -187,6 +187,10 @@ export function Stage({ assets, data }: Props) {
     if (d.moved && canPan) setView((v) => ({ ...v, ...clampPan(d.px + dx, d.py + dy, v.zoom) }));
   };
   const canFinish = drawTool === 'brush' ? strokes.length > 0 : points.length >= 3;
+  // what the visitor is drawing around, in their words: "Draw around the floor"
+  const drawWhat = useStore((s) => s.drawCat?.name.toLowerCase()) ?? 'the part you want to change';
+  const drawTip = drawTool === 'brush' ? `Paint over ${drawWhat.startsWith('the ') ? drawWhat : `the ${drawWhat}`}, then Done`
+    : points.length < 3 ? `Draw around ${drawWhat.startsWith('the ') ? drawWhat : `the ${drawWhat}`}: tap its corners` : 'Tap the first point, or Done';
   const finishPolygon = () => {
     if (!canFinish) return;
     const n = drawn.length + 1;
@@ -299,13 +303,11 @@ export function Stage({ assets, data }: Props) {
             <button className={drawTool === 'outline' ? 'active' : ''} aria-pressed={drawTool === 'outline'} onClick={() => setDrawTool('outline')} data-testid="tool-outline">Outline</button>
             <button className={drawTool === 'brush' ? 'active' : ''} aria-pressed={drawTool === 'brush'} onClick={() => setDrawTool('brush')} data-testid="tool-brush">Brush</button>
           </div>
-          {drawTool === 'brush' ? (
+          {drawTool === 'brush' && (
             <label className="brush-size">
               <span className="sr-only">Brush size</span>
               <input type="range" min={12} max={96} step={2} value={brush} onChange={(e) => setBrush(Number(e.target.value))} aria-label="Brush size" />
             </label>
-          ) : (
-            <span className="draw-tip">{points.length < 3 ? 'Tap around the edge' : 'Tap the first point, or Done'}</span>
           )}
           <button className="pill" onClick={() => (drawTool === 'brush' ? setStrokes((st) => st.slice(0, -1)) : setPoints((p) => p.slice(0, -1)))} disabled={drawTool === 'brush' ? !strokes.length : !points.length}>Back</button>
           <button className="pill primary" onClick={finishPolygon} disabled={!canFinish} data-testid="draw-done">Done</button>
@@ -314,10 +316,10 @@ export function Stage({ assets, data }: Props) {
           </button>
         </div>
       )}
+      {drawMode && <div className="draw-tip" data-testid="draw-tip" role="status">{drawTip}</div>}
       {!drawMode && !compare && isCustom(room.id) && !drawn.length && (
         <div className="draw-hint" data-testid="draw-hint">
-          <span>Draw around anything to change it</span>
-          <button className="pill primary" onClick={() => setDrawMode(true)} data-testid="start-drawing">Start drawing</button>
+          <span>Tap a category below, then draw around it</span>
         </div>
       )}
     </div>
