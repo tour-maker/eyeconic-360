@@ -2274,7 +2274,7 @@
               "id": "emulsion",
               "name": "Emulsion",
               "spec": "Emulsion · washable",
-              "preview": "previews/paint/emulsion.webp?v=6b11c6ac",
+              "preview": "previews/paint/emulsion.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2424,13 +2424,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/emulsion.swatch.webp?v=6b13bed4"
             },
             {
               "id": "lustre",
               "name": "Lustre",
               "spec": "Lustre · soft sheen",
-              "preview": "previews/paint/lustre.webp?v=6b11c6ac",
+              "preview": "previews/paint/lustre.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2580,13 +2581,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/lustre.swatch.webp?v=6b13bed4"
             },
             {
               "id": "limewash",
               "name": "Limewash",
               "spec": "Limewash · cloudy mineral",
-              "preview": "previews/paint/limewash.webp?v=6b11c6ac",
+              "preview": "previews/paint/limewash.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2736,13 +2738,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/limewash.swatch.webp?v=6b13bed4"
             },
             {
               "id": "matt",
               "name": "Matt",
               "spec": "Matt · washable emulsion",
-              "preview": "previews/paint/matt.webp?v=6b11c6ac",
+              "preview": "previews/paint/matt.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "warm_white",
@@ -2824,13 +2827,14 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/matt.swatch.webp?v=6b13bed4"
             },
             {
               "id": "satin",
               "name": "Satin",
               "spec": "Satin · soft sheen",
-              "preview": "previews/paint/satin.webp?v=6b11c6ac",
+              "preview": "previews/paint/satin.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "greige",
@@ -2880,10 +2884,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/satin.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/paint.webp?v=6b11c6ac",
+          "preview": "previews/paint.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -2906,7 +2911,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/paint.swatch.webp?v=6b13bed4"
         },
         {
           "id": "texture-paint",
@@ -2916,7 +2922,7 @@
               "id": "sand",
               "name": "Sand",
               "spec": "Sand · fine grain",
-              "preview": "previews/texture-paint/sand.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/sand.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3060,13 +3066,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/sand.swatch.webp?v=6b13bed4"
             },
             {
               "id": "stucco",
               "name": "Stucco",
               "spec": "Stucco · trowelled",
-              "preview": "previews/texture-paint/stucco.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/stucco.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3210,13 +3217,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/stucco.swatch.webp?v=6b13bed4"
             },
             {
               "id": "concrete",
               "name": "Concrete",
               "spec": "Concrete · micro-cement look",
-              "preview": "previews/texture-paint/concrete.webp?v=6b124858",
+              "preview": "previews/texture-paint/concrete.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3360,13 +3368,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/concrete.swatch.webp?v=6b13bed4"
             },
             {
               "id": "metallic",
               "name": "Metallic",
               "spec": "Metallic · pearl glaze",
-              "preview": "previews/texture-paint/metallic.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/metallic.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3510,13 +3519,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/metallic.swatch.webp?v=6b13bed4"
             },
             {
               "id": "limewash",
               "name": "Limewash",
               "spec": "Limewash · cloudy mineral",
-              "preview": "previews/texture-paint/limewash.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/limewash.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "ivory",
@@ -3560,10 +3570,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/limewash.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/texture-paint.webp?v=6b11c6ac",
+          "preview": "previews/texture-paint.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} texture paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -3586,7 +3597,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/texture-paint.swatch.webp?v=6b13bed4"
         },
         {
           "id": "wallpaper",
@@ -3596,7 +3608,7 @@
               "id": "plain",
               "name": "Plain",
               "spec": "Plain · non-woven",
-              "preview": "previews/wallpaper/plain.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/plain.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -3813,13 +3825,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/plain.swatch.webp?v=6b13bed4"
             },
             {
               "id": "geometric",
               "name": "Geometric",
               "spec": "Geometric · repeat print",
-              "preview": "previews/wallpaper/geometric.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/geometric.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "wallpaper_gold",
@@ -4051,13 +4064,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/geometric.swatch.webp?v=6b13bed4"
             },
             {
               "id": "floral",
               "name": "Floral",
               "spec": "Floral · botanical print",
-              "preview": "previews/wallpaper/floral.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/floral.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -4274,13 +4288,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/floral.swatch.webp?v=6b13bed4"
             },
             {
               "id": "stripe",
               "name": "Stripe",
               "spec": "Stripe · classic pinstripe",
-              "preview": "previews/wallpaper/stripe.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/stripe.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -4497,13 +4512,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/stripe.swatch.webp?v=6b13bed4"
             },
             {
               "id": "botanical",
               "name": "Botanical",
               "spec": "Botanical · leaf print",
-              "preview": "previews/wallpaper/botanical.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/botanical.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "wallpaper_green",
@@ -4541,10 +4557,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/botanical.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/wallpaper.webp?v=6b11c6ac",
+          "preview": "previews/wallpaper.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wallpaper, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -4567,7 +4584,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wallpaper.swatch.webp?v=6b13bed4"
         },
         {
           "id": "panelling",
@@ -4577,7 +4595,7 @@
               "id": "fluted",
               "name": "Fluted",
               "spec": "Fluted · 25 mm flutes",
-              "preview": "previews/panelling/fluted.webp?v=6b11c6ac",
+              "preview": "previews/panelling/fluted.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "oak",
@@ -4861,13 +4879,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/fluted.swatch.webp?v=6b13bed4"
             },
             {
               "id": "slatted",
               "name": "Slatted",
               "spec": "Slatted · wood slats",
-              "preview": "previews/panelling/slatted.webp?v=6b11c6ac",
+              "preview": "previews/panelling/slatted.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "wood",
@@ -5145,13 +5164,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/slatted.swatch.webp?v=6b13bed4"
             },
             {
               "id": "moulded",
               "name": "Moulded",
               "spec": "Moulded · classic frames",
-              "preview": "previews/panelling/moulded.webp?v=6b11c6ac",
+              "preview": "previews/panelling/moulded.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "panelling_white",
@@ -5447,13 +5467,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/moulded.swatch.webp?v=6b13bed4"
             },
             {
               "id": "upholstered",
               "name": "Upholstered",
               "spec": "Upholstered · padded fabric",
-              "preview": "previews/panelling/upholstered.webp?v=6b11c6ac",
+              "preview": "previews/panelling/upholstered.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "wood",
@@ -5731,10 +5752,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/upholstered.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/panelling.webp?v=6b11c6ac",
+          "preview": "previews/panelling.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} panelling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -5757,7 +5779,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/panelling.swatch.webp?v=6b13bed4"
         }
       ],
       "archived": [
