@@ -519,7 +519,8 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "swatch": "previews/vitrified-tile/600-x-600.swatch.webp?v=6b13bad4"
             },
             {
               "id": "800-x-800",
@@ -651,7 +652,8 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/vitrified-tile/800-x-800.swatch.webp?v=6b13bad4"
             },
             {
               "id": "600-x-1200",
@@ -783,7 +785,8 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/vitrified-tile/600-x-1200.swatch.webp?v=6b13bad4"
             },
             {
               "id": "800-x-1600",
@@ -866,7 +869,8 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "swatch": "previews/vitrified-tile/800-x-1600.swatch.webp?v=6b13bad4"
             },
             {
               "id": "wood-look-plank",
@@ -1013,7 +1017,8 @@
                   "hex": "#E2DACB",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/vitrified-tile/wood-look-plank.swatch.webp?v=6b13bad4"
             }
           ],
           "preview": "previews/vitrified-tile.webp?v=6b13b410",
@@ -1057,7 +1062,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/vitrified-tile.swatch.webp?v=6b13bad4"
         },
         {
           "id": "marble",
@@ -1133,7 +1139,8 @@
                   "surface": "matt",
                   "colour": "false_ceiling_white"
                 }
-              ]
+              ],
+              "swatch": "previews/marble/italian.swatch.webp?v=6b13bad4"
             },
             {
               "id": "indian",
@@ -1196,7 +1203,8 @@
                   }
                 ]
               },
-              "fields": {}
+              "fields": {},
+              "swatch": "previews/marble/indian.swatch.webp?v=6b13bad4"
             },
             {
               "id": "european",
@@ -1252,7 +1260,8 @@
                 ]
               },
               "fields": {},
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/marble/european.swatch.webp?v=6b13bad4"
             },
             {
               "id": "book-matched",
@@ -1324,7 +1333,8 @@
                   "surface": "velvet",
                   "colour": "curtains_emerald"
                 }
-              ]
+              ],
+              "swatch": "previews/marble/book-matched.swatch.webp?v=6b13bad4"
             }
           ],
           "preview": "previews/marble.webp?v=6b13b410",
@@ -1368,7 +1378,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/marble.swatch.webp?v=6b13bad4"
         },
         {
           "id": "wooden-flooring",
@@ -1484,7 +1495,8 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/wooden-flooring/laminate.swatch.webp?v=6b13bad4"
             },
             {
               "id": "engineered",
@@ -1584,7 +1596,8 @@
                   "hex": "#3A2B24",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/wooden-flooring/engineered.swatch.webp?v=6b13bad4"
             },
             {
               "id": "solid-wood",
@@ -1680,7 +1693,8 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/wooden-flooring/solid-wood.swatch.webp?v=6b13bad4"
             },
             {
               "id": "herringbone",
@@ -1795,7 +1809,8 @@
                   "surface": "natural",
                   "colour": "oak"
                 }
-              ]
+              ],
+              "swatch": "previews/wooden-flooring/herringbone.swatch.webp?v=6b13bad4"
             }
           ],
           "preview": "previews/wooden-flooring.webp?v=6b13b410",
@@ -1821,7 +1836,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/wooden-flooring.swatch.webp?v=6b13bad4"
         },
         {
           "id": "granite",
@@ -1876,7 +1892,8 @@
                 ]
               },
               "fields": {},
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/granite/polished.swatch.webp?v=6b13bad4"
             },
             {
               "id": "flamed",
@@ -1933,7 +1950,8 @@
                 ]
               },
               "fields": {},
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/granite/flamed.swatch.webp?v=6b13bad4"
             },
             {
               "id": "leather",
@@ -1990,7 +2008,8 @@
                 ]
               },
               "fields": {},
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/granite/leather.swatch.webp?v=6b13bad4"
             }
           ],
           "preview": "previews/granite.webp?v=6b13b410",
@@ -2016,7 +2035,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/granite.swatch.webp?v=6b13bad4"
         }
       ],
       "archived": [

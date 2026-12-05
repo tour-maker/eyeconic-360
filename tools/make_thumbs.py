@@ -23,6 +23,8 @@ def previews(node, out):
         p = node.get('preview')
         if isinstance(p, str) and not node.get('previewPlaceholder'):
             out.add(p)
+        if isinstance(node.get('swatch'), str):  # close-up swatch used in small places
+            out.add(node['swatch'])
         for v in node.values():
             previews(v, out)
     elif isinstance(node, list):

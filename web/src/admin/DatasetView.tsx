@@ -8,7 +8,7 @@ import { ReviewMode } from './Review';
 import type { Edge } from '@xyflow/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
-import { groupName, groupOptions, typePreview, variantPreview } from '../data';
+import { groupName, groupOptions, swatchSrc, typePreview, variantPreview } from '../data';
 import { cropImgStyle } from '../crop';
 import { SmallImg } from '../components/SmallImg';
 import type { DataCategory, DataType, Dataset, Variant } from '../types';
@@ -307,7 +307,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
             data: {
               kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
               subtitle: plural(t.variants.length, 'variant'),
-              thumb: <Thumb src={localPreviews[t.id] ?? tp.src} crop={!tp.placeholder || !!localPreviews[t.id]} category={c.id} />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
+              thumb: <Thumb src={localPreviews[t.id] ?? swatchSrc(t) ?? tp.src} crop={localPreviews[t.id] ? true : !swatchSrc(t) && !tp.placeholder} category={c.id} />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
               onEdit: () => setSel({ kind: 'type', t: t.id }), key: t.id,
               toggle: t.variants.length ? { open: tOpen, onClick: () => act.current.toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
               outputs: tOpen && t.variants.length > 0, outPos: 'bottom',
@@ -329,7 +329,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
                 data: {
                   kind: 'variant', strip: STRIP.variant, badge: `VARIANT · ${t.name.toUpperCase()}`, title: `${t.name} · ${v.name}`, subtitle: v.spec || 'No spec line yet', height: H.var,
                   inPos: 'top', outPos: 'bottom',
-                  thumb: <Thumb src={localPreviews[key] ?? vp.src} crop={!vp.placeholder || !!localPreviews[key]} category={c.id} />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
+                  thumb: <Thumb src={localPreviews[key] ?? swatchSrc(v) ?? vp.src} crop={localPreviews[key] ? true : !swatchSrc(v) && !vp.placeholder} category={c.id} />, tag: localPreviews[key] ? 'New · unsaved' : !vp.placeholder && statusTag(v) === 'Placeholder' ? 'Colour image' : statusTag(v),
                   onEdit: () => setSel({ kind: 'variant', t: t.id, v: v.id }), key, name: v.name,
                 },
               });
