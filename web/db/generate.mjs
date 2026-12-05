@@ -71,8 +71,8 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
     await sql`update generations set status = 'running' where id = ${id}`;
     try {
       const [base, ...refs] = await Promise.all([get(room.workUrl), ...built.refs.map((k) => get(store.url(k)))]);
-      const zoneIds = (await sql`select selections from generations where id = ${id}`)[0].selections.map((s) => s.zoneId);
-      const maskRows = await sql`select i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}`;
+      const zoneIds = (await sql`select selections from generations where id = ${id}`)[0].selections.map((s) => s.zoneId).filter(Boolean);
+      const maskRows = !zoneIds.length ? [] : await sql`select i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}`;
       const masks = await Promise.all(maskRows.map((m) => get(store.url(m.storage_key))));
 
       const order = [chosen, ...(await available(sql, providers)).map((a) => a.id).filter((x) => x !== chosen)];

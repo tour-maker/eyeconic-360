@@ -12,7 +12,7 @@ const initialTheme = (): Theme => 'dark';
 /** A brush stroke in photo pixels: the painted area is every point within r of the line. */
 export interface Stroke { r: number; points: [number, number][] }
 /** An area the visitor drew themselves: an outline (polygon) and/or brush strokes. */
-export interface DrawnArea { id: string; label: string; cat?: string; polygon?: [number, number][]; strokes?: Stroke[] }
+export interface DrawnArea { id: string; label: string; cat?: string; whole?: boolean; polygon?: [number, number][]; strokes?: Stroke[] }
 export type DrawTool = 'outline' | 'brush';
 
 export type Step4 = 'type' | 'variant' | 'finish' | 'colour';

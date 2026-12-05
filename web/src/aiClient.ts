@@ -12,7 +12,7 @@ export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: strin
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
-export interface AiAreaPick { area: { mask: string; label: string }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
+export interface AiAreaPick { area: { mask?: string; label: string; whole?: boolean }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 export type AnyPick = AiPick | AiAreaPick
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
@@ -138,8 +138,14 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
     const c = choices[area.id];
     if (!c) continue;
     const col = c.colour ? data.colours.get(c.colour) : undefined;
-    const mask = maskForDrawn(assets, area);
     const item = !!(c.type && c.variant);               // a catalogue item picked for this area; without one a colour is needed
+    if (area.whole) {                                   // no outline: everything of this kind in the photo
+      if (!item) { skipped.push(area.label); continue; }
+      picks.push({ area: { label: area.label, whole: true }, type: c.type, variant: c.variant, colour: c.colour, colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
+      keys.push(area.id);
+      continue;
+    }
+    const mask = maskForDrawn(assets, area);
     if ((!item && !col) || !mask) { skipped.push(area.label); continue; }
     // white where the visitor drew, black elsewhere, at the photo's size
     const cv = document.createElement('canvas');

@@ -1,7 +1,8 @@
 // Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
 // choose a room -> room size and theme. Then the room screen (Studio.tsx).
 import { useEffect, useState, type FormEvent } from 'react';
-import { DATA, loadRoomJson } from '../loader';
+import { DATA, loadRoomJson, setCustomAssets } from '../loader';
+import { makeCustomAssets } from '../custom';
 import { choiceOf, choiceThumb, looksFor } from '../data';
 import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
@@ -106,6 +107,27 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
     }));
     useStore.getState().start(id);
   };
+  /** An uploaded photo reopens in the studio as "your photo", with its AI pictures; the server copy is the one the AI works on. */
+  const [opening, setOpening] = useState('');
+  const openOwn = async (r: AiRoom) => {
+    if (!lead || opening) return;
+    setOpening(r.id);
+    try {
+      const res = await fetch(r.workUrl);
+      if (!res.ok) throw new Error('x');
+      const bmp = await createImageBitmap(await res.blob());
+      const cv = document.createElement('canvas');
+      cv.width = bmp.width; cv.height = bmp.height;
+      cv.getContext('2d')!.drawImage(bmp, 0, 0);
+      const t = document.createElement('canvas'), k = 120 / Math.max(cv.width, cv.height);
+      t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k);
+      t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height);
+      setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      rememberRoom(lead.id, 'custom', { id: r.id, token: r.token });
+      useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
+      useStore.setState((st) => ({ ai: { ...st.ai, custom: doneOf(r) } }));
+    } catch { useStore.getState().notify('Could not open this photo. Please check your connection.'); } finally { setOpening(''); }
+  };
   return (
     <div className="layer" data-testid="earlier-sheet">
       <div className="dim" onClick={onClose} />
@@ -116,9 +138,9 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
             const pics = doneOf(r), sample = !!r.demoRoom && names.has(r.demoRoom);
             const title = r.source === 'demo' ? names.get(r.demoRoom ?? '') ?? 'Sample room' : 'Your own photo';
             return (
-              <button className="lr" key={r.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
+              <button className="lr" key={r.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
                 <img src={pics.at(-1)?.resultUrl ?? r.workUrl} alt="" style={{ width: 64, height: 46, borderRadius: 10, objectFit: 'cover' }} />
-                <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample ? ' · tap to open' : ''}</div>
+                <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample || r.source === 'upload' ? (opening === r.id ? ' · opening…' : ' · tap to open') : ''}</div>
               </button>
             );
           })}
