@@ -16603,7 +16603,7 @@
               "id": "crystal",
               "name": "Crystal",
               "spec": "Crystal · tiered drops",
-              "preview": "previews/chandelier/crystal.webp?v=6b1248a6",
+              "preview": "previews/chandelier/crystal.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16695,13 +16695,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/crystal.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "globe-cluster",
               "name": "Globe cluster",
               "spec": "Globe cluster · glass orbs",
-              "preview": "previews/chandelier/globe-cluster.webp?v=6b1248a6",
+              "preview": "previews/chandelier/globe-cluster.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16793,13 +16794,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/globe-cluster.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "linear",
               "name": "Linear",
               "spec": "Linear · over the table",
-              "preview": "previews/chandelier/linear.webp?v=6b1248a6",
+              "preview": "previews/chandelier/linear.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16891,13 +16893,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/linear.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "tiered",
               "name": "Tiered",
               "spec": "Tiered · classic arms",
-              "preview": "previews/chandelier/tiered.webp?v=6b1248a6",
+              "preview": "previews/chandelier/tiered.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16989,13 +16992,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/tiered.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "classic",
               "name": "Classic",
               "spec": "Classic · arms and drops",
-              "preview": "previews/chandelier/classic.webp?v=6b1248a6",
+              "preview": "previews/chandelier/classic.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "chandelier_brass",
@@ -17052,13 +17056,14 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/classic.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "modern",
               "name": "Modern",
               "spec": "Modern · clean lines",
-              "preview": "previews/chandelier/modern.webp?v=6b1248a6",
+              "preview": "previews/chandelier/modern.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "chandelier_black",
@@ -17115,10 +17120,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/modern.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/chandelier.webp?v=6b1248a6",
+          "preview": "previews/chandelier.webp?v=6b13c89f",
           "optionGroup": "material",
           "roomPrompt": "a {variant} chandelier, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -17141,7 +17147,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/chandelier.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "pendant",
@@ -17151,7 +17158,7 @@
               "id": "single",
               "name": "Single",
               "spec": "Single · drop light",
-              "preview": "previews/pendant/single.webp?v=6b1248a6",
+              "preview": "previews/pendant/single.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -17243,13 +17250,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/single.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "cluster",
               "name": "Cluster",
               "spec": "Cluster · three drops",
-              "preview": "previews/pendant/cluster.webp?v=6b1248a6",
+              "preview": "previews/pendant/cluster.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "brass",
@@ -17350,13 +17358,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/cluster.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "dome",
               "name": "Dome",
               "spec": "Dome · metal shade",
-              "preview": "previews/pendant/dome.webp?v=6b1248a6",
+              "preview": "previews/pendant/dome.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -17448,10 +17457,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/dome.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/pendant.webp?v=6b1248a6",
+          "preview": "previews/pendant.webp?v=6b13c89f",
           "optionGroup": "material",
           "roomPrompt": "a {variant} pendant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -17474,7 +17484,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/pendant.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "ceiling-fan",
@@ -17484,7 +17495,7 @@
               "id": "3-blade",
               "name": "3 blade",
               "spec": "3 blade · 1200 mm",
-              "preview": "previews/ceiling-fan/3-blade.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/3-blade.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -17670,13 +17681,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/3-blade.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "4-blade",
               "name": "4 blade",
               "spec": "4 blade · 1200 mm",
-              "preview": "previews/ceiling-fan/4-blade.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/4-blade.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -17852,13 +17864,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/4-blade.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "bldc",
               "name": "BLDC",
               "spec": "BLDC · energy saving",
-              "preview": "previews/ceiling-fan/bldc.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/bldc.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -18034,13 +18047,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/bldc.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "with-light",
               "name": "With light",
               "spec": "With light · LED kit",
-              "preview": "previews/ceiling-fan/with-light.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/with-light.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -18219,10 +18233,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/with-light.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/ceiling-fan.webp?v=6b1248a6",
+          "preview": "previews/ceiling-fan.webp?v=6b13c89f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} ceiling fan, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -18245,7 +18260,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/ceiling-fan.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "ac",
@@ -18255,7 +18271,7 @@
               "id": "split",
               "name": "Split",
               "spec": "Split · 1.5 ton",
-              "preview": "previews/ac/split.webp?v=6b124d35",
+              "preview": "previews/ac/split.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -18434,13 +18450,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/ac/split.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "cassette",
               "name": "Cassette",
               "spec": "Cassette · ceiling",
-              "preview": "previews/ac/cassette.webp?v=6b1248a6",
+              "preview": "previews/ac/cassette.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -18610,13 +18627,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ac/cassette.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "ducted",
               "name": "Ducted",
               "spec": "Ducted · hidden",
-              "preview": "previews/ac/ducted.webp?v=6b1248a6",
+              "preview": "previews/ac/ducted.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -18786,10 +18804,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ac/ducted.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/ac.webp?v=6b1248a6",
+          "preview": "previews/ac.webp?v=6b13c89f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} ac, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -18812,7 +18831,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/ac.swatch.webp?v=6b13c8a1"
         }
       ],
       "archived": [
