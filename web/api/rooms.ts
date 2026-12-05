@@ -4,13 +4,16 @@
 //   POST  /api/rooms/demo   JSON {leadId, demoRoom}                                  -> copies a predefined room as the visitor's own
 //   GET   /api/rooms/<id>   header x-room-token                                      -> room, tag, zones, photo URLs
 //   PATCH /api/rooms/<id>   header x-room-token, JSON {roomType}                     -> the visitor corrects the tag
+//   POST  /api/rooms/<id>/zones   header x-room-token, JSON {redo?}                 -> finds the walls, floor, furniture... in an uploaded photo (takes 10-40 s);
+//                                 zones that already exist are returned as they are unless redo is true
 //   POST  /api/rooms/<id>/prompt  header x-room-token, JSON {selections, customText?} -> the prompt that WOULD be sent (dry run, no model call;
 //                                 only when PROMPT_DRY_RUN=1, because it shows our prompt)
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { connect } from '../db/client.mjs';
 import { storage } from '../db/storage.mjs';
-import { ROOM_TYPES, MAX_UPLOAD, prepare, createRoom, getRoom, setTag } from '../db/rooms.mjs';
+import { ROOM_TYPES, MAX_UPLOAD, prepare, createRoom, getRoom, setTag, saveAutoZones } from '../db/rooms.mjs';
+import { detect } from '../db/zones.mjs';
 import { tagRoom } from '../db/tagger.mjs';
 import { resolveSelections } from '../db/selections.mjs';
 import { buildPrompt } from '../db/prompt.mjs';
@@ -43,6 +46,7 @@ export async function POST(req: Request): Promise<Response> {
   const [what, action] = sub(req);
   try {
     if (what === 'demo') return await demo(req);
+    if (what && action === 'zones') return await zones(req, what);
     if (what && action === 'prompt') return await dryRun(req, what);
     if (what) return json({ error: 'Not found.' }, 404);
     return await upload(req);
@@ -72,6 +76,21 @@ async function upload(req: Request): Promise<Response> {
     original, originalExt: p.ext, work: p.work, width: p.width, height: p.height,
   });
   return json({ ok: true, token, room: await getRoom(sql, store, id, token), needsTag: !roomType }, 201);
+}
+
+async function zones(req: Request, id: string): Promise<Response> {
+  const body: any = await req.json().catch(() => ({}));
+  const sql = db(), store = storage();
+  const room = await getRoom(sql, store, id, req.headers.get('x-room-token') ?? '');
+  if (!room) return json({ error: 'Room not found.' }, 404);
+  if (room.zones.length && !body?.redo) return json({ room, detected: false });
+  if (!room.workUrl) return json({ error: 'Room has no photo.' }, 400);
+  const res = await fetch(room.workUrl, { signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) throw new Error('could not read the room photo');
+  const found = await detect(Buffer.from(await res.arrayBuffer()), room.width, room.height);
+  if (!found.length) return json({ error: 'We could not find any parts to change in this photo. Try a clearer photo of the whole room.' }, 422);
+  await saveAutoZones(sql, store, id, room.clientId, found, room.width, room.height);
+  return json({ room: await getRoom(sql, store, id, req.headers.get('x-room-token') ?? ''), detected: true });
 }
 
 async function dryRun(req: Request, id: string): Promise<Response> {

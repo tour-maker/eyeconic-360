@@ -82,3 +82,17 @@ export async function setTag(sql, store, id, token, roomType) {
 export async function setAutoTag(sql, id, roomType) {
   await sql`update client_rooms set room_type = ${roomType}, tag_source = 'auto' where id = ${id} and tag_source = 'none'`;
 }
+
+/** Replace a room's auto-detected zones (demo and client zones are kept). */
+export async function saveAutoZones(sql, store, roomId, clientId, zones, width, height) {
+  const base = `clients/${clientId}/rooms/${roomId}`;
+  const stamp = Date.now();
+  const rows = [];
+  for (const z of zones) {
+    const maskId = await addImage(sql, store, `${base}/masks/${z.id}-${stamp}.png`, z.mask, 'mask', { width, height });
+    rows.push({ zone: z.zone, label: z.label, mask_image_id: maskId, bbox: z.bbox });
+  }
+  await sql`delete from room_zones where room_id = ${roomId} and source = 'auto'`;
+  for (const r of rows) await sql`insert into room_zones (room_id, zone, label, mask_image_id, bbox, source) values (${roomId}, ${r.zone}, ${r.label}, ${r.mask_image_id}, ${r.bbox}, 'auto')`;
+  return rows.length;
+}

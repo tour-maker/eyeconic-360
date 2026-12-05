@@ -7,3 +7,4 @@ export function setTag(sql: any, store: any, id: string, token: string, roomType
 export function setAutoTag(sql: any, id: string, roomType: string): Promise<void>;
 export function addImage(sql: any, store: any, key: string, body: Buffer, kind: string, extra?: { width?: number; height?: number; model?: string; prompt?: string }): Promise<string>;
 export function hashToken(t: string): string;
+export function saveAutoZones(sql: any, store: any, roomId: string, clientId: string, zones: any[], width: number, height: number): Promise<number>;
