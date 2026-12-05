@@ -5,3 +5,5 @@ export function createRoom(sql: any, store: any, a: { clientId: string; source: 
 export function getRoom(sql: any, store: any, id: string, token: string): Promise<any | null>;
 export function setTag(sql: any, store: any, id: string, token: string, roomType: string): Promise<any | null>;
 export function setAutoTag(sql: any, id: string, roomType: string): Promise<void>;
+export function addImage(sql: any, store: any, key: string, body: Buffer, kind: string, extra?: { width?: number; height?: number; model?: string; prompt?: string }): Promise<string>;
+export function hashToken(t: string): string;

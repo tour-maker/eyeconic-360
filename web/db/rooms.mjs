@@ -23,10 +23,10 @@ export async function prepare(buf) {
   return { ext, work: work.data, width: work.info.width, height: work.info.height };
 }
 
-async function addImage(sql, store, key, body, kind, extra = {}) {
+export async function addImage(sql, store, key, body, kind, extra = {}) {
   await store.put(key, body);
-  const [r] = await sql`insert into images (storage_key, kind, status, width, height, bytes, version)
-    values (${key}, ${kind}, 'approved', ${extra.width ?? null}, ${extra.height ?? null}, ${body.length}, ${String(Date.now())}) returning id`;
+  const [r] = await sql`insert into images (storage_key, kind, status, width, height, bytes, version, model, prompt)
+    values (${key}, ${kind}, 'approved', ${extra.width ?? null}, ${extra.height ?? null}, ${body.length}, ${String(Date.now())}, ${extra.model ?? null}, ${extra.prompt ?? null}) returning id`;
   return r.id;
 }
 
@@ -49,7 +49,7 @@ export async function createRoom(sql, store, { clientId, source, demoRoom, roomT
 }
 
 const view = (store, r) => ({
-  id: r.id, source: r.source, demoRoom: r.demo_room, roomType: r.room_type, tagSource: r.tag_source,
+  id: r.id, clientId: r.client_id, source: r.source, demoRoom: r.demo_room, roomType: r.room_type, tagSource: r.tag_source,
   width: r.width, height: r.height, createdAt: r.created_at,
   originalUrl: r.original_key && store.url(r.original_key), workUrl: r.work_key && store.url(r.work_key),
   zones: r.zones ?? [],
