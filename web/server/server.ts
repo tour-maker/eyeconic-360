@@ -13,6 +13,7 @@ import * as lead from '../api/lead';
 import * as admin from '../api/admin/[action]';
 import * as rooms from '../api/rooms';
 import * as generate from '../api/generate';
+import * as history from '../api/history';
 import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
 
@@ -100,6 +101,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   if (path === '/api/lead') return api(req, res, lead);
   if (path.startsWith('/api/admin/')) return api(req, res, admin);
+  if (path === '/api/history') return api(req, res, history);
   if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
   // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls

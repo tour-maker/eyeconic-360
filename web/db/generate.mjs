@@ -84,7 +84,7 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
 }
 
 /** What the visitor may see (never the prompt, model errors or drift). */
-const view = (store, g) => ({
+export const view = (store, g) => ({
   id: g.id, roomId: g.room_id, version: g.version, status: g.status,
   provider: g.provider, providerUsed: g.provider_used, fellBack: !!g.provider_used && g.provider_used !== g.provider,
   resultUrl: g.result_key ? store.url(g.result_key) : null, pastedBack: g.pasted_back, createdAt: g.created_at,

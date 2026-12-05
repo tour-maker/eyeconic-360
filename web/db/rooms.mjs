@@ -1,6 +1,6 @@
 // Client rooms: save a photo (original untouched + upright work copy), tag it, keep zones. Used by api/rooms.ts.
 // Files go to the image server under clients/<leadId>/rooms/<roomId>/; the database keeps one `images` row per file.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import sharp from 'sharp';
 
 export const ROOM_TYPES = ['living_room', 'bedroom', 'kitchen', 'bathroom', 'dining_room', 'balcony', 'other'];
@@ -9,6 +9,14 @@ export const MAX_UPLOAD = 20 * 1024 * 1024;
 const FORMATS = { jpeg: 'jpg', png: 'png', webp: 'webp' };
 
 export const hashToken = (t) => createHash('sha256').update(String(t)).digest('hex');
+
+/**
+ * The secret that opens one room. Derived from the room id with a server-side key, so the server can hand it out again
+ * when a returning visitor proves who they are (db/history.mjs); nothing but its hash is stored.
+ * Key: ROOM_TOKEN_SECRET, or (when not set) derived from DATABASE_URL, which only the server knows.
+ */
+const tokenKey = () => process.env.ROOM_TOKEN_SECRET || createHash('sha256').update('room-token:' + (process.env.DATABASE_URL ?? '')).digest('hex');
+export const roomToken = (roomId) => createHmac('sha256', tokenKey()).update(String(roomId)).digest('base64url');
 
 /** Check the bytes really are a JPG/PNG/WebP, and make the upright 2048 px JPEG copy (EXIF removed). */
 export async function prepare(buf) {
@@ -36,7 +44,7 @@ export async function createRoom(sql, store, { clientId, source, demoRoom, roomT
   if (!lead) throw Object.assign(new Error('Unknown visitor. Save your details first.'), { status: 404 });
   const id = (await sql`select gen_random_uuid() as id`)[0].id;
   const base = `clients/${clientId}/rooms/${id}`;
-  const token = randomBytes(24).toString('base64url');
+  const token = roomToken(id);
   const origId = await addImage(sql, store, `${base}/original.${originalExt}`, original, 'original', { width, height });
   const workId = await addImage(sql, store, `${base}/work.jpg`, work, 'room', { width, height });
   await sql`insert into client_rooms (id, client_id, token_hash, source, demo_room, room_type, tag_source, original_image_id, work_image_id, width, height)
@@ -95,4 +103,10 @@ export async function saveAutoZones(sql, store, roomId, clientId, zones, width, 
   await sql`delete from room_zones where room_id = ${roomId} and source = 'auto'`;
   for (const r of rows) await sql`insert into room_zones (room_id, zone, label, mask_image_id, bbox, source) values (${roomId}, ${r.zone}, ${r.label}, ${r.mask_image_id}, ${r.bbox}, 'auto')`;
   return rows.length;
+}
+
+/** Rooms of a returning visitor: every lead with this phone AND email (both must match), newest first, at most 50. */
+export async function roomsForVisitor(sql, store, phone, email) {
+  const rows = await select(sql, sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()})`);
+  return rows.slice(0, 50).map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
 }
