@@ -10711,7 +10711,7 @@
               "id": "upholstered",
               "name": "Upholstered",
               "spec": "Upholstered · padded headboard",
-              "preview": "previews/bed/upholstered.webp?v=6b11c762",
+              "preview": "previews/bed/upholstered.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "bed_beige",
@@ -10910,13 +10910,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/upholstered.swatch.webp?v=6b13c50d"
             },
             {
               "id": "platform",
               "name": "Platform",
               "spec": "Platform · low frame",
-              "preview": "previews/bed/platform.webp?v=6b11c762",
+              "preview": "previews/bed/platform.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11093,13 +11094,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/platform.swatch.webp?v=6b13c50d"
             },
             {
               "id": "panel-headboard",
               "name": "Panel headboard",
               "spec": "Panel headboard · wood",
-              "preview": "previews/bed/panel-headboard.webp?v=6b11c762",
+              "preview": "previews/bed/panel-headboard.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11276,13 +11278,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/panel-headboard.swatch.webp?v=6b13c50d"
             },
             {
               "id": "storage",
               "name": "Storage",
               "spec": "Storage · hydraulic lift",
-              "preview": "previews/bed/storage.webp?v=6b11c762",
+              "preview": "previews/bed/storage.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11459,13 +11462,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/storage.swatch.webp?v=6b13c50d"
             },
             {
               "id": "wooden",
               "name": "Wooden",
               "spec": "Wooden · solid frame",
-              "preview": "previews/bed/wooden.webp?v=6b11c762",
+              "preview": "previews/bed/wooden.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -11529,10 +11533,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/wooden.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/bed.webp?v=6b11c762",
+          "preview": "previews/bed.webp?v=6b13c50b",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} bed, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -11555,7 +11560,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bed.swatch.webp?v=6b13c50d"
         },
         {
           "id": "bedside-table",
@@ -11565,7 +11571,7 @@
               "id": "single-drawer",
               "name": "Single drawer",
               "spec": "Single drawer · 45 cm",
-              "preview": "previews/bedside-table/single-drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/single-drawer.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -11843,13 +11849,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/single-drawer.swatch.webp?v=6b13c50d"
             },
             {
               "id": "two-drawer",
               "name": "Two drawer",
               "spec": "Two drawer · 50 cm",
-              "preview": "previews/bedside-table/two-drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/two-drawer.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12127,13 +12134,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/two-drawer.swatch.webp?v=6b13c50d"
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "previews/bedside-table/floating.webp?v=6b11c762",
+              "preview": "previews/bedside-table/floating.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12411,13 +12419,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/floating.swatch.webp?v=6b13c50d"
             },
             {
               "id": "drawer",
               "name": "Drawer",
               "spec": "Drawer · 45 cm",
-              "preview": "previews/bedside-table/drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/drawer.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -12462,10 +12471,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/drawer.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/bedside-table.webp?v=6b11c762",
+          "preview": "previews/bedside-table.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} bedside table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -12488,7 +12498,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bedside-table.swatch.webp?v=6b13c50d"
         },
         {
           "id": "wardrobe",
@@ -12498,7 +12509,7 @@
               "id": "hinged",
               "name": "Hinged",
               "spec": "Hinged · 3 door",
-              "preview": "previews/wardrobe/hinged.webp?v=6b11c762",
+              "preview": "previews/wardrobe/hinged.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12703,13 +12714,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/hinged.swatch.webp?v=6b13c50d"
             },
             {
               "id": "sliding",
               "name": "Sliding",
               "spec": "Sliding · 2 door",
-              "preview": "previews/wardrobe/sliding.webp?v=6b11c762",
+              "preview": "previews/wardrobe/sliding.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -12924,13 +12936,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/sliding.swatch.webp?v=6b13c50d"
             },
             {
               "id": "walk-in",
               "name": "Walk-in",
               "spec": "Walk-in · open shelving",
-              "preview": "previews/wardrobe/walk-in.webp?v=6b11c762",
+              "preview": "previews/wardrobe/walk-in.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13135,10 +13148,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/walk-in.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/wardrobe.webp?v=6b11c762",
+          "preview": "previews/wardrobe.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wardrobe, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -13161,7 +13175,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wardrobe.swatch.webp?v=6b13c50d"
         },
         {
           "id": "tv-unit",
@@ -13171,7 +13186,7 @@
               "id": "floor-standing",
               "name": "Floor standing",
               "spec": "Floor standing · 180 cm",
-              "preview": "previews/tv-unit/floor-standing.webp?v=6b11c762",
+              "preview": "previews/tv-unit/floor-standing.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13376,13 +13391,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/floor-standing.swatch.webp?v=6b13c50d"
             },
             {
               "id": "wall-mounted",
               "name": "Wall mounted",
               "spec": "Wall mounted · floating",
-              "preview": "previews/tv-unit/wall-mounted.webp?v=6b11c762",
+              "preview": "previews/tv-unit/wall-mounted.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13587,13 +13603,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/wall-mounted.swatch.webp?v=6b13c50d"
             },
             {
               "id": "full-wall",
               "name": "Full wall",
               "spec": "Full wall · with storage",
-              "preview": "previews/tv-unit/full-wall.webp?v=6b11c762",
+              "preview": "previews/tv-unit/full-wall.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13798,13 +13815,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/full-wall.swatch.webp?v=6b13c50d"
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "previews/tv-unit/floating.webp?v=6b11c762",
+              "preview": "previews/tv-unit/floating.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -13848,10 +13866,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/floating.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/tv-unit.webp?v=6b11c762",
+          "preview": "previews/tv-unit.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} tv unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -13874,7 +13893,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/tv-unit.swatch.webp?v=6b13c50d"
         }
       ],
       "archived": []
