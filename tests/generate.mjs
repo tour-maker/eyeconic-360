@@ -134,6 +134,8 @@ await gw._job;
 assert.equal(db.zones, 0, 'no zone saved');
 assert.equal(seen[0].refs.length, 1, 'only the product picture');
 assert.match(seen[0].prompt, /replace the Sofa \(every one in the room\) with the exact Sofa shown in the second image/);
+const picked = db.gens.at(-1).find((x) => Array.isArray(x));
+assert.deepEqual(picked.map((p) => [p.label, p.line]), [['All Furniture', 'Sofa · Curved']], 'the picture keeps a readable list of what changed');
 const wd = db.updates.at(-1); assert.ok(wd.q.includes("status = 'done'"));
 await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { label: 'All Furniture', whole: true }, colourName: 'Red' }] }, { ...deps, providers: run }), /Pick an item/);
 
