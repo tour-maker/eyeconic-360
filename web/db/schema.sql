@@ -160,11 +160,11 @@ create table if not exists leads (
 );
 create index if not exists leads_created on leads (created_at desc);
 
--- ---------- updated_at triggers ----------
+-- ---------- updated_at triggers (not on leads: a lead keeps the visitor's own updatedAt, which decides which version is newest) ----------
 do $$
 declare t text;
 begin
-  foreach t in array array['images','brands','categories','types','variants','colours','variant_options','settings','leads'] loop
+  foreach t in array array['images','brands','categories','types','variants','colours','variant_options','settings'] loop
     execute format('drop trigger if exists %I_updated on %I', t, t);
     execute format('create trigger %I_updated before update on %I for each row execute function set_updated_at()', t, t);
   end loop;

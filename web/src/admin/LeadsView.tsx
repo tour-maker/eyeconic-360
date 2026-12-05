@@ -8,7 +8,7 @@ export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Roo
 
 export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void }) {
   const [server, setServer] = useState<Lead[] | null>(null);
-  const [store, setStore] = useState<'sheet' | 'file' | 'none' | 'error'>('none');
+  const [store, setStore] = useState<'database' | 'sheet' | 'file' | 'none' | 'error'>('none');
   const [q, setQ] = useState('');
   const load = () => sendPending().then(() => api.leads()).then((r) => { setServer(r.leads); setStore(r.store); }).catch((e) => { setServer([]); setStore('error'); notify(e.message); });
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -19,12 +19,12 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
     const s = q.toLowerCase();
     return [...m.values()].filter((l) => !s || `${l.name} ${l.phone} ${l.email} ${l.room}`.toLowerCase().includes(s)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [server, q]);
-  const text = { sheet: 'Stored in your Google Sheet', file: 'Stored on this computer (leads/leads.json)', none: 'No shared store is set up yet: this shows only leads taken on this device', error: 'The lead store could not be read: showing leads taken on this device' }[store];
+  const text = { database: 'Stored in the database', sheet: 'Stored in your Google Sheet', file: 'Stored on this computer (leads/leads.json)', none: 'No shared store is set up yet: this shows only leads taken on this device', error: 'The lead store could not be read: showing leads taken on this device' }[store];
   return (
     <div className="view leads" data-testid="leads">
       <div className="leads-bar">
         <h2>Leads · {rows.length}</h2>
-        <span className={`store-badge${store === 'sheet' || store === 'file' ? ' local' : ''}`}>{text}</span>
+        <span className={`store-badge${store === 'database' || store === 'sheet' || store === 'file' ? ' local' : ''}`}>{text}</span>
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
         <button className="abtn" onClick={() => void load()}>Refresh</button>
         <button className="abtn primary" disabled={!rows.length} data-testid="leads-csv" onClick={() => {

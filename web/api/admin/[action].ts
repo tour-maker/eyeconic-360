@@ -16,7 +16,8 @@ import { deflateSync } from 'node:zlib';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { leadsDir, localMode, sheet, sheetOn } from '../lead.js';
+import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn } from '../lead.js';
+import { listLeads } from '../../db/leads.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
@@ -314,6 +315,7 @@ async function handle(req: Request): Promise<Response> {
 
   if (action === 'leads' && req.method === 'GET') {
     try {
+      if (leadsDbOn()) return json({ store: 'database', leads: await listLeads(leadsDb()) });
       if (sheetOn()) return json({ store: 'sheet', leads: (await sheet({ op: 'list' })).leads });
     } catch (e) {
       return json({ error: (e as Error).message }, 502);

@@ -1,5 +1,6 @@
 // POST /api/lead: one visitor's details and design choices. Public, so everything is checked and limited.
 // Stores (first that is set up):
+//   DATABASE_URL                      the Supabase `leads` table (db/leads.mjs)
 //   LEADS_WEBHOOK_URL + LEADS_SECRET  a Google Sheet (tools/leads_google_sheet.gs), free
 //   on this computer                  leads/leads.json (git ignores it)
 //   neither                           not stored here: the lead stays on the visitor's device and is retried
@@ -7,6 +8,8 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { connect } from '../db/client.mjs';
+import { saveLead } from '../db/leads.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
@@ -51,6 +54,9 @@ export async function sheet(body: Record<string, unknown>): Promise<any> {
   if (!out?.ok) throw new Error('The lead sheet did not accept the request.');
   return out;
 }
+export const dbOn = () => !!process.env.DATABASE_URL;
+let pool: any;
+export const leadsDb = () => (pool ??= connect());
 export const sheetOn = () => !!process.env.LEADS_WEBHOOK_URL && !!process.env.LEADS_SECRET;
 
 const hits = new Map<string, { n: number; t: number }>();
@@ -72,7 +78,8 @@ export async function POST(req: Request): Promise<Response> {
   const l = clean(body);
   if (typeof l === 'string') return json({ error: l }, 400);
   try {
-    if (sheetOn()) await sheet({ op: 'save', lead: l });
+    if (dbOn()) await saveLead(leadsDb(), l);
+    else if (sheetOn()) await sheet({ op: 'save', lead: l });
     else if (localMode()) await saveLocal(l);
     else return json({ ok: true, stored: false }, 202);
   } catch (e) {

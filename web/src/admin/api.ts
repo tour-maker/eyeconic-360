@@ -32,7 +32,7 @@ export const api = {
     if (typeof out.rev === 'number') rev = out.rev;
     return out;
   },
-  leads: () => call<{ store: 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
+  leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
     call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),

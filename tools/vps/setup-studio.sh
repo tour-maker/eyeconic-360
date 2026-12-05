@@ -74,4 +74,7 @@ EOF
 else
   echo "nginx site for $DOMAIN already exists: left as it is."
 fi
+# daily keep-awake for the Supabase free plan (it pauses after ~7 days without activity)
+echo "17 3 * * * root curl -fsS -m 30 http://127.0.0.1:$PORT/healthz/db >> /var/log/eyeconic-ping.log 2>&1" > /etc/cron.d/eyeconic-ping
+chmod 644 /etc/cron.d/eyeconic-ping
 echo "Setup done. Now deploy from your PC: bash tools/vps/deploy.sh --seed"
