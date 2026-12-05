@@ -28,7 +28,7 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-const page = (p) => !p.startsWith('/admin') && !p.startsWith('/api/') && !p.startsWith('/studio/') && !/\.[a-z0-9]+$/i.test(p);
+const page = (p) => !p.startsWith('/admin') && p !== '/ai' && !p.startsWith('/ai/') && !p.startsWith('/api/') && !p.startsWith('/studio/') && !/\.[a-z0-9]+$/i.test(p);
 const good = (r) => r && r.ok && !(r.headers.get('content-type') || '').includes('text/html');
 
 async function data(req, ev) {

@@ -19,6 +19,10 @@ function devApi(env: Record<string, string>): Plugin {
           req.url = '/admin.html';
           return next();
         }
+        if (url === '/ai' || url.startsWith('/ai?') || url === '/ai/') {
+          req.url = '/ai.html';
+          return next();
+        }
         // previews saved by the admin while the server runs (Vite only knows public files present at start)
         const pv = /^\/studio\/catalogue\/(previews\/[a-z0-9_/-]+\.webp)(\?.*)?$/.exec(url);
         if (pv) {
@@ -96,10 +100,11 @@ function offlineWorker(): Plugin {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
   base: '/',
-  server: { port: 5173 },
+  // the AI endpoints run in the production server (node dist-server/server.mjs, port 4010); dev passes them through
+  server: { port: 5173, proxy: Object.fromEntries(['/api/rooms', '/api/generate', '/api/history', '/api/catalogue'].map((p) => [p, 'http://127.0.0.1:4010'])) },
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1000,
-    rollupOptions: { input: { main: 'index.html', admin: 'admin.html' } },
+    rollupOptions: { input: { main: 'index.html', admin: 'admin.html', ai: 'ai.html' } },
   },
 }));
