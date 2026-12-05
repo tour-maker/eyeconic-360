@@ -4,6 +4,10 @@ import type { Dataset, Product, Room } from '../types';
 
 export type Storage = 'local' | 'github' | 'readonly';
 
+// Revision of the catalogue this page opened (set by GET dataset, sent back by every save).
+// The server refuses a save made on an older revision, so two editors cannot overwrite each other.
+let rev: number | null = null;
+
 async function call<T>(action: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await fetch(`/api/admin/${action}`, {
     method,
@@ -12,6 +16,8 @@ async function call<T>(action: string, method = 'GET', body?: unknown): Promise<
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  const r = res.headers.get('X-Rev');
+  if (r !== null) rev = Number(r);
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data as T;
 }
@@ -21,7 +27,11 @@ export const api = {
   login: (password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { password }),
   logout: () => call('logout', 'POST', {}),
   dataset: () => call<Dataset>('dataset'),
-  saveDataset: (dataset: Dataset) => call<{ ok: true; storage: Storage }>('dataset', 'PUT', { dataset }),
+  saveDataset: async (dataset: Dataset) => {
+    const out = await call<{ ok: true; storage: Storage; rev?: number }>('dataset', 'PUT', { dataset, rev });
+    if (typeof out.rev === 'number') rev = out.rev;
+    return out;
+  },
   leads: () => call<{ store: 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
@@ -30,10 +40,13 @@ export const api = {
   savePreview: (path: string, image: string) => call<{ ok: true; storage: Storage; path: string }>('preview', 'POST', { path, image }),
   previewBatch: (files: { path: string; image: string }[]) => call<{ ok: true; items: { path: string; sha: string | null }[] }>('preview-batch', 'POST', { files }),
   previewCommit: (items: { path: string; sha: string | null }[], dataset: Dataset, message: string) =>
-    call<{ ok: true; storage: Storage }>('preview-commit', 'POST', { items, dataset, message }),
+    call<{ ok: true; storage: Storage; rev?: number }>('preview-commit', 'POST', { items, dataset, message }).then((out) => {
+      if (typeof out.rev === 'number') rev = out.rev;
+      return out;
+    }),
   aiPreview: (prompt: string) => call<{ ok: true; image: string }>('ai-preview', 'POST', { prompt }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
 };
 
 export const savedMessage = (s: Storage) =>
-  s === 'github' ? 'Saved to GitHub. The live site updates in about a minute.' : 'Saved on this computer.';
+  s === 'github' ? 'Saved to GitHub. The live site updates in about a minute.' : 'Saved to the database. Visitors see it now.';

@@ -99,4 +99,12 @@ With the site running: `node tests/site.mjs [url]` (desktop 1440, tablet 1024 an
 - First time: `bash setup-studio.sh` on the VPS (from `tools/vps/`), then on the PC `bash tools/vps/deploy.sh --seed --env`.
 - Every update: `bash tools/vps/deploy.sh` (builds here, copies `dist` and `dist-server`, restarts; live data and secrets untouched).
 - Logs: `journalctl -u eyeconic-studio -f`. Undo: `systemctl disable --now eyeconic-studio; rm /etc/nginx/sites-enabled/studio.360eye.tech; systemctl reload nginx`.
-- Still on the old flow (next steps): admin saves go to files, not Supabase; Publish; leads in Supabase. Vercel redirect to the new domain.
+- Admin saves go to Supabase (since 2026-12-05): the admin screen is unchanged; `PUT /api/admin/dataset` compares with the tables and writes only the records that changed (`web/db/sync.mjs`), then rewrites `dataset.json` for visitors at once. Every save carries the revision the page opened; if someone saved meanwhile it is refused with "Reload the page" (409). Previews are saved on the VPS and copied to `img.360eye.tech`; visitors still load them from the studio address (the offline mode caches same-origin files). Test: `DATABASE_URL=<empty test database> node tests/db-sync.mjs`.
+- If `dataset.json` is changed by hand or by the Python tools, copy it into the database first: `cd web && node db/import.mjs --apply --replace` (then `node db/upload-images.mjs --apply`), or the next admin save brings the old data back.
+- Still to do: leads in Supabase, Vercel redirect to this domain, images served from `img.360eye.tech` to visitors.
+
+### Auto deploy (GitHub Actions)
+`.github/workflows/deploy.yml`: a push to `main` that changes `web/**` (not `web/public/studio`) builds the site and server on GitHub and deploys them to the VPS; also runnable by hand (Actions > Deploy to VPS > Run workflow). It deploys code only: catalogue data stays in Supabase and on the VPS, and git changes to `studio/` are not applied to the live site (use `db/import.mjs --apply --replace`, see above).
+- GitHub key: dedicated ed25519 key; on the VPS `/root/.ssh/authorized_keys` limits it to `command="/usr/local/bin/eyeconic-deploy",restrict` (`tools/vps/eyeconic-deploy`: swaps `dist` and `dist-server`, restarts, health check, rolls back on failure; the previous build stays in `dist.prev`). Repo secrets: `VPS_HOST`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
+- Manual deploy from the PC still works: `bash tools/vps/deploy.sh`. Roll back by hand: `cd /opt/eyeconic/web && rm -rf dist dist-server && mv dist.prev dist && mv dist-server.prev dist-server && systemctl restart eyeconic-studio`.
+

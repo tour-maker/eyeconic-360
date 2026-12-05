@@ -17,6 +17,9 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { leadsDir, localMode, sheet, sheetOn } from '../lead.js';
+import { connect } from '../../db/client.mjs';
+import { readDataset, saveDataset } from '../../db/sync.mjs';
+import { storage } from '../../db/storage.mjs';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -119,6 +122,29 @@ async function writeFiles(files: OutFile[], message: string) {
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
+}
+
+// ---------- database (Supabase) ----------
+// With DATABASE_URL set the catalogue lives in the database: GET dataset reads it, PUT dataset saves only the
+// records that changed (refusing a stale save), then the visitor files are rewritten from it (the "publish").
+// Without it (or while the tables are empty) the old file flow is used.
+const dbOn = () => !!process.env.DATABASE_URL;
+let pool: any;
+const db = () => (pool ??= connect());
+const imagesOn = () => !!process.env.S3_ENDPOINT && !!process.env.S3_BUCKET && !!process.env.S3_ACCESS_KEY_ID;
+/** Copy a saved preview to the image server (img.360eye.tech). The local copy stays for the visitor app and offline mode. */
+async function mirrorImage(path: string, b64: string) {
+  if (!imagesOn()) return;
+  try { await storage().put(path, Buffer.from(b64, 'base64')); } catch (e) { console.error('image server upload failed for', path, (e as Error).message); }
+}
+async function saveCatalogue(dataset: any, rev?: number | null) {
+  const out = await saveDataset(db(), dataset, rev);
+  const text = JSON.stringify(dataset, null, 2) + '\n';
+  await writeFiles(
+    [{ path: 'studio/catalogue/dataset.json', content: text }, { path: 'web/public/studio/catalogue/dataset.json', content: text }],
+    'Update dataset',
+  );
+  return out;
 }
 
 // ---------- data rules ----------
@@ -258,10 +284,25 @@ async function handle(req: Request): Promise<Response> {
   if (!sessionOk(req)) return json({ error: 'Please log in.' }, 401);
 
   if (action === 'dataset') {
-    if (req.method === 'GET') return json(JSON.parse(await readText('studio/catalogue/dataset.json', origin)));
+    if (req.method === 'GET') {
+      if (dbOn()) {
+        const { dataset, rev } = await readDataset(db());
+        if (dataset.categories.length) return json(dataset, 200, { 'X-Rev': String(rev) });
+      }
+      return json(JSON.parse(await readText('studio/catalogue/dataset.json', origin)));
+    }
     if (req.method === 'PUT') {
-      const { dataset } = (await req.json()) as { dataset: any };
+      const { dataset, rev } = (await req.json()) as { dataset: any; rev?: number | null };
       checkDataset(dataset);
+      if (dbOn()) {
+        try {
+          const out = await saveCatalogue(dataset, rev);
+          return json({ ok: true, storage: mode(), rev: out.rev, saved: { added: out.inserted, changed: out.updated, removed: out.deleted } });
+        } catch (e: any) {
+          if (e?.status === 409) return json({ error: e.message }, 409);
+          throw e;
+        }
+      }
       const text = JSON.stringify(dataset, null, 2) + '\n';
       await writeFiles(
         [{ path: 'studio/catalogue/dataset.json', content: text }, { path: 'web/public/studio/catalogue/dataset.json', content: text }],
@@ -310,6 +351,7 @@ async function handle(req: Request): Promise<Response> {
     const { path, image } = (await req.json()) as { path?: string; image?: string };
     const b64 = previewBase64(path, image);
     await writeFiles([{ path: `studio/catalogue/${path}`, base64: b64 }, { path: `web/public/studio/catalogue/${path}`, base64: b64 }], `Preview ${path}`);
+    await mirrorImage(path!, b64);
     return json({ ok: true, storage: mode(), path: `${path}?v=${Date.now().toString(36)}` });
   }
 
@@ -325,6 +367,7 @@ async function handle(req: Request): Promise<Response> {
       const b64 = previewBase64(f.path, f.image);
       if (m === 'local') {
         await writeFiles([{ path: `studio/catalogue/${f.path}`, base64: b64 }, { path: `web/public/studio/catalogue/${f.path}`, base64: b64 }], '');
+        await mirrorImage(f.path, b64);
         items.push({ path: f.path, sha: null });
       } else {
         const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64, encoding: 'base64' }) });
@@ -339,6 +382,10 @@ async function handle(req: Request): Promise<Response> {
     const { items, dataset, message } = (await req.json()) as { items?: { path: string; sha: string | null }[]; dataset?: any; message?: string };
     if (!Array.isArray(items)) return json({ error: 'Missing items.' }, 400);
     checkDataset(dataset);
+    if (dbOn() && mode() === 'local') {
+      const out = await saveCatalogue(dataset);
+      return json({ ok: true, storage: mode(), rev: out.rev });
+    }
     const files: OutFile[] = [];
     for (const it of items) {
       if (!PREVIEW_PATH.test(it.path)) return json({ error: 'Bad preview path.' }, 400);

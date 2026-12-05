@@ -12,7 +12,7 @@ import { Logo } from '../components/Logo';
 import { PipelineView } from './PipelineView';
 
 const STORAGE_TEXT: Record<Storage, string> = {
-  local: 'Saving to this computer',
+  local: 'Saving to the database',
   github: 'Saving to GitHub main',
   readonly: 'Read only',
 };

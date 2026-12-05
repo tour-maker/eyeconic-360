@@ -1,0 +1,26 @@
+#!/bin/sh
+# Installed as /usr/local/bin/eyeconic-deploy on the VPS and the ONLY command the GitHub deploy key may run
+# (authorized_keys: command="/usr/local/bin/eyeconic-deploy",restrict ...). Reads a tar of dist/ and dist-server/
+# on stdin, swaps them in, restarts the studio, and rolls back if the health check fails.
+# Never touches live data (/opt/eyeconic/studio, web/public/studio, leads) or secrets.
+set -eu
+APP=/opt/eyeconic/web
+T=$APP/.incoming
+rm -rf "$T"; mkdir -p "$T"
+tar -xf - -C "$T" --no-same-owner
+if [ ! -f "$T/dist/index.html" ] || [ ! -f "$T/dist-server/server.mjs" ]; then echo "bad archive"; rm -rf "$T"; exit 1; fi
+cd "$APP"
+rm -rf dist.prev dist-server.prev
+mv dist dist.prev; mv dist-server dist-server.prev
+mv "$T/dist" dist; mv "$T/dist-server" dist-server; rmdir "$T"
+chown -R eyeconic:eyeconic dist dist-server
+systemctl restart eyeconic-studio
+sleep 3
+if curl -fs -o /dev/null http://127.0.0.1:4010/healthz; then
+  echo "deployed $(date -Is)"
+else
+  echo "health check failed: rolling back"
+  rm -rf dist dist-server; mv dist.prev dist; mv dist-server.prev dist-server
+  systemctl restart eyeconic-studio
+  exit 1
+fi
