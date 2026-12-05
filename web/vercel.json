@@ -4,7 +4,18 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/((?!sw\\.js).*)",
+      "destination": "https://studio.360eye.tech/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/sw.js",
+      "destination": "/sw-retire.js"
+    },
     {
       "source": "/admin",
       "destination": "/admin.html"
