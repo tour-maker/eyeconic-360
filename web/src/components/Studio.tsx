@@ -69,6 +69,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const cur = Math.min(s.verCur[roomId] ?? 0, versions.length - 1);
   const dirty = key(choices) !== key(versions[cur]?.choices);
   const aiList = s.ai[roomId] ?? NO_AI;
+  const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
   const [ov, setOv] = useState<Ov>(null);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
@@ -124,7 +125,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const closeOv = () => close(() => setOv(null));
-  const loadVersion = (i: number) => guard(() => s.openVersion(i));
+  useEffect(() => { if ((s.selectedId || s.drawMode || s.chooser) && s.viewAi) s.setViewAi(roomId, null); }, [s.selectedId, s.drawMode, s.chooser]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadVersion = (i: number) => guard(() => { s.setViewAi(roomId, null); s.openVersion(i); });
   const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
@@ -178,10 +180,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
-          <button key={i} className={i === cur ? 'on' : ''} title={v.label} onClick={() => { if (i !== cur) loadVersion(i); }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
+          <button key={i} className={i === cur && viewing == null ? 'on' : ''} title={v.label} onClick={() => { if (i !== cur || viewing != null) { if (i === cur) s.setViewAi(roomId, null); else loadVersion(i); } }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
         ))}
         {aiList.map((g) => (
-          <button key={`ai${g.version}`} title="AI picture" onClick={() => { useStore.setState({ compareAi: `ai${g.version}` }); setOv('compare'); }} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
+          <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
       </div>
       <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
@@ -335,7 +337,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
       const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
-        onDone={(k) => { useStore.setState({ compareAi: k }); setOv('compare'); }} />);
+        onDone={(k) => { s.setViewAi(roomId, Number(k.slice(2))); setOv(null); }} />);
     }
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);

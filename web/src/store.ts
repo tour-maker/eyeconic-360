@@ -112,6 +112,9 @@ interface State {
   /** AI pictures per room (done ones, oldest first), the picture Compare should open on, and the visitor's earlier work from the server */
   ai: Record<string, AiGen[]>;
   compareAi: string | null;
+  /** the AI picture shown in the main view (instead of the studio's own preview), or null */
+  viewAi: { roomId: string; version: number } | null;
+  setViewAi(roomId: string, version: number | null): void;
   earlier: AiRoom[];
   /** first name from a shared design link (…&n=Riya), shown on the design page only */
   sharedName: string;
@@ -142,6 +145,8 @@ export const useStore = create<State>((set, get) => ({
   customThumbs: {},
   ai: {},
   compareAi: null,
+  viewAi: null,
+  setViewAi: (roomId, version) => set({ viewAi: version == null ? null : { roomId, version } }),
   earlier: [],
   sharedName: '',
   steps: {},
@@ -305,6 +310,7 @@ export const useStore = create<State>((set, get) => ({
       customThumbs: {},
       ai: {},
       compareAi: null,
+      viewAi: null,
       earlier: [],
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,

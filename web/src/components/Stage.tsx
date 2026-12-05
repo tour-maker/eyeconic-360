@@ -19,6 +19,7 @@ export function Stage({ assets, data }: Props) {
   const drawnAll = useStore((s) => s.drawn[room.id]);
   const drawn = useMemo(() => drawnAll ?? [], [drawnAll]);
   const selectedId = useStore((s) => s.selectedId);
+  const aiShot = useStore((s) => (s.viewAi?.roomId === room.id ? s.ai[room.id]?.find((g) => g.version === s.viewAi!.version)?.resultUrl : null));
   const compare = useStore((s) => s.compare);
   const drawMode = useStore((s) => s.drawMode);
   const select = useStore((s) => s.select);
@@ -257,6 +258,7 @@ export function Stage({ assets, data }: Props) {
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
+          {aiShot && !drawMode && !selectedId && !compare && <img src={aiShot} className="shot ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />}
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
           )}
