@@ -2,6 +2,9 @@
 // change, compare, save and share; pixels outside drawn areas must not change.
 // Usage: ../.venv-ai/bin/python tests/make_fixtures.py && node tests/custom.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
+// our own server only: the lead, and (since the AI history feature) a copy of an uploaded photo + the visitor's history;
+// a brochure PDF is never sent, and nothing goes to any other address
+const OUR_API = /\/api\/(lead|rooms(\/.*)?|history)$/;
 import { stubLeads, details, choosePath } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
@@ -60,7 +63,7 @@ for (const [name, opts] of [
   const leads = await stubLeads(ctx);
   let p = await ctx.newPage();
   const uploads = [];
-  p.on('request', (r) => { if (r.method() !== 'GET' && !r.url().endsWith('/api/lead')) uploads.push(r.url()); });
+  p.on('request', (r) => { if (r.method() !== 'GET' && !OUR_API.test(r.url())) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');
@@ -114,7 +117,7 @@ for (const [name, opts] of [
   // ---- 5-page brochure (fresh tab) ----
   await p.close();
   p = await ctx.newPage();
-  p.on('request', (r) => { if (r.method() !== 'GET' && !r.url().endsWith('/api/lead')) uploads.push(r.url()); });
+  p.on('request', (r) => { if (r.method() !== 'GET' && !OUR_API.test(r.url())) uploads.push(r.url()); });
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await p.goto(BASE + '/');

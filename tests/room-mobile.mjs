@@ -97,14 +97,17 @@ await p.waitForTimeout(800);
 check(await visible(p, '[data-testid=undo-toast-btn]'), 'no undo toast after save');
 check((await text(p, '[data-testid=undo-toast]'))?.includes('→'), 'toast text');
 const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
-check(await vers() === 'V1 V2*', `Save did not make V2: ${await vers()}`);
+// an edit is a pending change: no new version, the floating Generate preview shows the count
+check(await vers() === 'V1*', `an edit made a version: ${await vers()}`);
+check((await text(p, '[data-testid=generate]'))?.replace(/\s+/g, ' ').includes('· 1'), 'no "Generate preview · 1 change"');
+check(await visible(p, '[data-testid=discard]'), 'no Discard next to Generate preview');
 check(!(await p.locator('[data-testid=ver-now], [data-testid=ver-save]').count()), '"Now" or "+ Save" still shown');
 const after = await p.$eval('[data-testid=composite]', (c) => c.toDataURL().length);
 check(before !== after, 'photo did not change after Save');
 await shot(p, '08-saved');
-// undo removes the version the Save made
+// undo takes back the pending change; nothing pending, nothing floating
 await p.click('[data-testid=undo-toast-btn]'); await p.waitForTimeout(600);
-check(await vers() === 'V1*', `undo did not go back to V1: ${await vers()}`);
+check(await vers() === 'V1*' && !(await p.locator('[data-testid=generate]').count()), `undo: ${await vers()}, generate still shown`);
 // an existing design opens at its last step with the choice ticked; tapping it again just closes
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor .grid .tile.on'); await p.waitForTimeout(300);
 const lastStep = await p.getAttribute('.grid', 'data-step');
@@ -116,12 +119,16 @@ await p.click('[data-testid=step-type]'); await p.waitForTimeout(300);
 await p.locator('.grid .tile:not(.on):not([data-testid^=option-])').first().click(); await p.waitForTimeout(500);
 check(await p.getAttribute('.grid', 'data-step') !== 'type', 'did not move on after a pick');
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
-check(await vers() === 'V1*', `closing the editor made a version: ${await vers()}`);
+check(await vers() === 'V1*' && !(await p.locator('[data-testid=generate]').count()), `closing the editor left a change: ${await vers()}`);
 // a real change for compare: floor
 await p.click('[data-testid=cat-floor]'); await p.waitForSelector('.editor');
 await p.locator('.grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
-// saved as V2 on its own
-check(await vers() === 'V1 V2*', `no V2 after save: ${await vers()}`);
+// Generate preview: the pending change becomes V2; undo can no longer delete it
+check(await vers() === 'V1*', `Save made a version: ${await vers()}`);
+await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached' }); await p.waitForTimeout(400);
+check(await vers() === 'V1 V2*', `Generate preview did not make V2: ${await vers()}`);
+await p.evaluate(() => window.__agneya.store.getState().undoStep()); await p.waitForTimeout(300);
+check(await vers() === 'V1 V2*' && !(await p.locator('[data-testid=generate]').count()), `undo after Generate changed versions: ${await vers()}`);
 
 // compare: V1 vs V2, never the same on both sides
 await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpfull'); await p.waitForTimeout(1200);
@@ -139,7 +146,7 @@ await p.fill('[data-testid=prompt-text]', 'Add a brass floor lamp');
 await shot(p, '10-prompt');
 await p.click('[data-testid=prompt-generate]'); await p.waitForTimeout(400);
 check((await text(p, '.edits .row'))?.includes('brass'), 'request chip missing');
-check(await vers() === 'V1 V2 V3*', `request did not make V3: ${await vers()}`);
+check(await vers() === 'V1 V2*', `a request made a version: ${await vers()}`);
 
 // your designs list: edit and remove
 await p.click('[data-testid=design-all]'); await p.waitForSelector('[data-testid=design-sheet]');
@@ -151,11 +158,17 @@ check((await p.locator('[data-testid^=dr-edit-]').count()) === rows - 1, 'remove
 await p.locator('[data-testid^=dr-edit-]').first().click(); await p.waitForSelector('.editor');
 await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' });
 
-// back: no save popup (everything is saved), it just goes back; the room keeps its versions
-await p.click('[data-testid=back]'); await p.waitForTimeout(400);
-check(!(await p.locator('[data-testid=leave-card]').count()) && await p.getAttribute('#app', 'data-screen') === 'setup', 'Back did not just go back');
+// the remove above is pending: Back asks Generate preview / Discard / Keep editing
+check((await text(p, '[data-testid=generate]'))?.replace(/\s+/g, ' ').includes('· 1'), 'remove is not a pending change');
+await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=leave]');
+await shot(p, '12-leave');
+await p.click('[data-testid=leave-keep]'); await p.waitForTimeout(400);
+check(await p.getAttribute('#app', 'data-screen') === 'room', 'Keep editing left the room');
+await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=leave]');
+await p.click('[data-testid=leave-generate]'); await p.waitForTimeout(800);
+check(await p.getAttribute('#app', 'data-screen') === 'setup', 'Generate preview did not then leave');
 await p.evaluate(() => window.__agneya.store.setState({ screen: 'room' })); await p.waitForSelector('.vers'); await p.waitForTimeout(600);
-check(await vers() === 'V1 V2 V3 V4*', `versions lost after Back: ${await vers()}`);
+check(await vers() === 'V1 V2 V3*', `versions after leaving with Generate: ${await vers()}`);
 
 // finish
 await p.click('[data-testid=top-share]'); await p.waitForSelector('[data-testid=takehome]'); await p.waitForTimeout(500);

@@ -25,9 +25,12 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 const post = (body: unknown, token?: string): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}) }, body: JSON.stringify(body) });
 const auth = (token: string): RequestInit => ({ headers: { 'x-room-token': token } });
 
-export const providers = () => call<{ providers: Provider[] }>('/api/generate/providers').then((r) => r.providers);
-export const generations = (roomId: string, token: string) => call<{ generations: AiGen[] }>(`/api/generate?roomId=${roomId}`, auth(token)).then((r) => r.generations);
-export const history = (phone: string, email: string) => call<{ rooms: AiRoom[] }>('/api/history', post({ phone, email })).then((r) => r.rooms);
+// a server without the AI routes (an older deploy, a static host) answers with a page, not JSON: treat it as "not available"
+// instead of handing undefined to the screen (BUG-REPORT.md #1: the AI sheet went black)
+const list = <T,>(v: T[] | undefined, what: string): T[] => { if (!Array.isArray(v)) throw new Error(`${what} are not available right now.`); return v; };
+export const providers = () => call<{ providers: Provider[] }>('/api/generate/providers').then((r) => list(r.providers, 'AI pictures'));
+export const generations = (roomId: string, token: string) => call<{ generations: AiGen[] }>(`/api/generate?roomId=${roomId}`, auth(token)).then((r) => list(r.generations, 'AI pictures'));
+export const history = (phone: string, email: string) => call<{ rooms: AiRoom[] }>('/api/history', post({ phone, email })).then((r) => list(r.rooms, 'Earlier designs'));
 
 // ---- the server's copy of a studio demo room, remembered for this tab (per visitor and room) ----
 type Srv = { id: string; token: string };

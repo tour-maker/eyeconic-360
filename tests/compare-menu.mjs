@@ -10,15 +10,18 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await stubLeads(ctx); const p = await ctx.newPage(); const s = (ms) => p.waitForTimeout(ms);
   p.on('pageerror', (e) => problems.push(`${n}: ${e.message}`));
   await p.goto(BASE + '/'); await details(p); await p.click('[data-testid=how-demo]'); await p.click('[data-testid=welcome-room-living-01]'); await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]'); await s(1500);
-  // V3: a wall change
-  await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
-  await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(200);
-  await saved(p); await s(400);
+  // V2 and V3: two wall changes, each saved with Generate preview (V1 is the photo with the theme)
+  for (let i = 0; i < 2; i++) {
+    await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
+    await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await s(200);
+    await saved(p); await s(400);
+    await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached' }); await s(300);
+  }
   await p.click('[data-testid=tool-compare]'); await p.waitForSelector('[data-testid=compare-ui]'); await s(800);
   check(await p.getAttribute('[data-testid=cmp-b]', 'data-value') === '1' && await p.getAttribute('[data-testid=cmp-a]', 'data-value') === '2', `${n}: start pair`);
   await p.click('[data-testid=cmp-b]'); await p.waitForSelector('[data-testid=cmp-menu]'); await s(500);
   const rows = await p.$$eval('[data-testid=cmp-menu] .vrow', (e) => e.map((x) => x.textContent));
-  check(rows.length === 3 && rows[0].startsWith('V3') && rows[0].includes('Wall · ') && rows[2] === 'V1Original', `${n}: rows ${JSON.stringify(rows)}`);
+  check(rows.length === 3 && rows[0].startsWith('V3') && rows[0].includes('Wall · ') && rows[2].startsWith('V1'), `${n}: rows ${JSON.stringify(rows)}`);
   check(await p.locator('[data-testid=cmp-opt-2]').isDisabled() && (await p.textContent('[data-testid=cmp-opt-2]')).includes('On After'), `${n}: other side not disabled`);
   check(await p.locator('[data-testid=cmp-opt-1] .ck').count() === 1, `${n}: no check on the selected one`);
   const m = await p.locator('[data-testid=cmp-menu]').boundingBox(), pill = await p.locator('[data-testid=cmp-b]').boundingBox();

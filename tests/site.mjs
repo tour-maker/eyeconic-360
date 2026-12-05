@@ -67,7 +67,8 @@ async function option(p, obj, opt) {
   await p.screenshot({ path: OUT + 'desktop-3-room.png' });
   await option(p, 'curtains-1', 'option-curtain-green-velvet'); await audit(p, 'desktop: curtains option');
   // bedroom AC via the rooms screen
-  await p.click('[data-testid=back]'); await settle(p, 300);
+  // leaving with pending changes asks first: Generate preview saves them as a version, then goes back
+  await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=leave]'); await p.click('[data-testid=leave-generate]'); await settle(p, 800);
   await p.click('[data-testid=back]'); await openRoom(p, 'bedroom-01'); await roomReady(p);
   await option(p, 'ac-1', 'option-ac-matte-black'); await audit(p, 'desktop: bedroom AC');
   await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpbox img'); await settle(p, 900);

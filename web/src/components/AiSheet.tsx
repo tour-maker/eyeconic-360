@@ -16,7 +16,7 @@ export function AiSheet({ roomId, custom, hasPhoto, rows, picks, keys, skipped, 
   const [err, setErr] = useState('');
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { ai.providers().then((p) => { setModels(p); setModel(p.find((m) => m.default)?.id ?? p[0]?.id ?? ''); }).catch(() => setErr('Could not load the model list.')); }, []);
+  useEffect(() => { ai.providers().then((p) => { setModels(p); setModel(p.find((m) => m.default)?.id ?? p[0]?.id ?? ''); }).catch((e) => setErr((e as Error).message || 'Could not load the model list.')); }, []);
 
   const sent = new Set(keys);
   const noPhoto = custom && !hasPhoto;
