@@ -6,8 +6,8 @@ import { useStore } from '../store';
 
 export interface AiRow { oid: string; label: string; line: string }
 
-export function AiSheet({ roomId, custom, rows, picks, skipped, note, X, onDone }: {
-  roomId: string; custom: boolean; rows: AiRow[]; picks: ai.AiPick[]; skipped: string[]; note: string; X: ReactNode; onDone(key: string): void;
+export function AiSheet({ roomId, custom, hasPhoto, rows, picks, keys, skipped, note, X, onDone }: {
+  roomId: string; custom: boolean; hasPhoto: boolean; rows: AiRow[]; picks: ai.AnyPick[]; keys: string[]; skipped: string[]; note: string; X: ReactNode; onDone(key: string): void;
 }) {
   const lead = useStore((s) => s.lead);
   const [models, setModels] = useState<ai.Provider[]>([]);
@@ -18,8 +18,9 @@ export function AiSheet({ roomId, custom, rows, picks, skipped, note, X, onDone 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { ai.providers().then((p) => { setModels(p); setModel(p.find((m) => m.default)?.id ?? p[0]?.id ?? ''); }).catch(() => setErr('Could not load the model list.')); }, []);
 
-  const sent = new Set(picks.map((p) => p.objectKey));
-  const ready = !custom && picks.length > 0 && !!model && !!lead;
+  const sent = new Set(keys);
+  const noPhoto = custom && !hasPhoto;
+  const ready = !noPhoto && picks.length > 0 && !!model && !!lead;
 
   async function run() {
     if (!lead) return;
@@ -35,13 +36,13 @@ export function AiSheet({ roomId, custom, rows, picks, skipped, note, X, onDone 
   return (
     <div className="sheet" role="dialog" aria-label="Generate with AI" data-testid="ai-sheet">
       <div className="sh"><b>Generate with AI</b>{X}</div>
-      {custom ? <p className="note" style={{ margin: '4px 0 12px' }}>AI pictures for your own photo are coming soon. Your photo is saved with us for your history.</p> : (
+      {noPhoto ? <p className="note" style={{ margin: '4px 0 12px' }} data-testid="ai-nophoto">AI pictures work with photos you upload. A brochure page cannot be used for now.</p> : (
         <>
           <div className="list" style={{ maxHeight: 190 }}>
             {rows.filter((r) => sent.has(r.oid)).map((r) => <div className="lr" key={r.oid}><div className="t"><b>{r.label}</b>{r.line}</div></div>)}
-            {!picks.length && <p className="sub" style={{ padding: '8px 0' }}>Pick an item for something in the room first (type, then variant). Then come back here.</p>}
+            {!picks.length && <p className="sub" style={{ padding: '8px 0' }}>{custom ? 'Draw around the part you want to change, then pick a colour for it. Then come back here.' : 'Pick an item for something in the room first (type, then variant). Then come back here.'}</p>}
           </div>
-          {skipped.length > 0 && picks.length > 0 && <p className="note" style={{ margin: '8px 0 0' }}>Not sent to AI (instant preview only): {skipped.join(', ')}.</p>}
+          {skipped.length > 0 && picks.length > 0 && <p className="note" style={{ margin: '8px 0 0' }}>{custom ? `Pick a colour for ${skipped.join(', ')} to include ${skipped.length > 1 ? 'them' : 'it'}.` : `Not sent to AI (instant preview only): ${skipped.join(', ')}.`}</p>}
           {note && picks.length > 0 && <p className="note" style={{ margin: '6px 0 0' }}>Your note goes with it: “{note}”</p>}
           <p className="lbl" style={{ marginTop: 12 }}>Model</p>
           <select className="aisel" value={model} onChange={(e) => setModel(e.target.value)} disabled={!models.length || busy} data-testid="ai-model">
@@ -51,7 +52,7 @@ export function AiSheet({ roomId, custom, rows, picks, skipped, note, X, onDone 
       )}
       {busy && <div className="aibusy" role="status"><span className="spin" />Making your picture… usually under a minute. You can close this; it will appear next to your versions.</div>}
       {err && <p className="err" role="alert" data-testid="ai-error">{err}</p>}
-      {!custom && <button className="btn pri" style={{ marginTop: 12 }} disabled={!ready || busy} onClick={run} data-testid="ai-generate">{busy ? 'Making your picture…' : `Generate${picks.length ? ` (${picks.length} change${picks.length > 1 ? 's' : ''})` : ''}`}</button>}
+      {!noPhoto && <button className="btn pri" style={{ marginTop: 12 }} disabled={!ready || busy} onClick={run} data-testid="ai-generate">{busy ? 'Making your picture…' : `Generate${picks.length ? ` (${picks.length} change${picks.length > 1 ? 's' : ''})` : ''}`}</button>}
     </div>
   );
 }

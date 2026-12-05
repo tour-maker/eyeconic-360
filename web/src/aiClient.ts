@@ -1,14 +1,19 @@
 // AI generation from the studio: the server side is api/rooms.ts, api/generate.ts, api/history.ts.
 // The studio keeps its own choices (object id + catalogue slugs); the server maps them to the room it saved for this visitor.
 import { photoToCanvas } from './custom';
+import { maskForDrawn } from './layers';
+import type { RoomAssets } from './loader';
 import type { Lead } from './lead';
-import { useStore } from './store';
+import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
 
 export interface AiGen { id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
 export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[] }
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
+/** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
+export interface AiAreaPick { area: { mask: string; label: string }; colourName: string; hex?: string; surfaceName?: string }
+export type AnyPick = AiPick | AiAreaPick
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -45,6 +50,12 @@ async function withLead<T>(l: Lead, fn: () => Promise<T>): Promise<T> {
 export async function serverRoom(l: Lead, studioRoomId: string): Promise<Srv> {
   const known = knownRoom(l.id, studioRoomId);
   if (known) return known;
+  if (/^custom/.test(studioRoomId)) {            // the visitor's own photo: it is saved by saveOriginal, never copied from a demo room
+    const file = pending.get(`${l.id}|${studioRoomId}`);
+    const saved = file && await saveOriginal(l, file, studioRoomId);
+    if (saved) return saved;
+    throw new Error('We could not save your photo yet. Please check your connection and try again.');
+  }
   const r = await withLead(l, () => call<{ token: string; room: { id: string } }>('/api/rooms/demo', post({ leadId: l.id, demoRoom: studioRoomId })));
   const s = { id: r.room.id, token: r.token };
   rememberRoom(l.id, studioRoomId, s);
@@ -52,7 +63,7 @@ export async function serverRoom(l: Lead, studioRoomId: string): Promise<Srv> {
 }
 
 /** Start a picture and wait for it (polls every 3 s, up to 6 minutes). Throws a sentence the visitor can read. */
-export async function generate(l: Lead, studioRoomId: string, picks: AiPick[], customText: string, provider: string, onWait?: () => void): Promise<AiGen> {
+export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: () => void): Promise<AiGen> {
   const srv = await serverRoom(l, studioRoomId);
   let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider }, srv.token))).generation;
   for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
@@ -91,15 +102,52 @@ export function toPicks(roomId: string, choices: Record<string, Choice>, ownType
   return { picks, skipped };
 }
 
-/** "Use your own": keep a copy of the visitor's photo (and its room type) on our server, for their history. Best effort, silent. */
-export async function saveOriginal(l: Lead, file: File) {
+/** Photos still being saved (or that failed), so Generate can retry them. Key: leadId|studio room id. */
+const pending = new Map<string, File>();
+
+/** "Use your own": keep a copy of the visitor's photo on our server (history + AI). Returns the server room, or null (the studio works without it). */
+export async function saveOriginal(l: Lead, file: File, studioRoomId?: string): Promise<Srv | null> {
+  const key = studioRoomId ? `${l.id}|${studioRoomId}` : '';
+  if (key) pending.set(key, file);
   try {
     let blob: Blob = file;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       const c = await photoToCanvas(file);
       blob = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('x'))), 'image/jpeg', 0.92));
     }
-    const send = () => { const f = new FormData(); f.set('leadId', l.id); f.set('file', blob, file.name); return call('/api/rooms', { method: 'POST', body: f }); };
-    await withLead(l, send);
-  } catch { /* the studio works without it */ }
+    const send = () => { const f = new FormData(); f.set('leadId', l.id); f.set('file', blob, file.name); return call<{ token: string; room: { id: string } }>('/api/rooms', { method: 'POST', body: f }); };
+    const r = await withLead(l, send);
+    const srv = { id: r.room.id, token: r.token };
+    if (key) { rememberRoom(l.id, studioRoomId!, srv); pending.delete(key); }
+    return srv;
+  } catch { return null; }
+}
+
+/** Has this own-photo room a copy on our server (or one on its way)? Then the AI can work on it. */
+export const hasPhoto = (leadId: string, roomId: string) => !!knownRoom(leadId, roomId) || pending.has(`${leadId}|${roomId}`);
+
+const PNG = (c: HTMLCanvasElement) => c.toDataURL('image/png');
+/** Drawn areas with a colour -> picks for the server. An area without a colour is listed in `skipped` (the AI needs to know what to change it to). */
+export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>, drawn: DrawnArea[], data: { colours: Map<string, { name: string; hex: string }>; surfaces: Map<string, { name: string }> }) {
+  const picks: AiAreaPick[] = [], skipped: string[] = [], keys: string[] = [];
+  const [w, h] = assets.room.size;
+  for (const area of drawn) {
+    const c = choices[area.id];
+    if (!c) continue;
+    const col = c.colour ? data.colours.get(c.colour) : undefined;
+    const mask = maskForDrawn(assets, area);
+    if (!col || !mask) { skipped.push(area.label); continue; }
+    // white where the visitor drew, black elsewhere, at the photo's size
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d')!;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    const img = ctx.createImageData(mask.w, mask.h);
+    for (let i = 0; i < mask.bits.length; i++) if (mask.bits[i]) { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = img.data[i * 4 + 3] = 255; }
+    const tmp = document.createElement('canvas'); tmp.width = mask.w; tmp.height = mask.h; tmp.getContext('2d')!.putImageData(img, 0, 0);
+    ctx.drawImage(tmp, mask.x, mask.y);
+    picks.push({ area: { mask: PNG(cv), label: area.label }, colourName: col.name, hex: col.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
+    keys.push(area.id);
+  }
+  return { picks, skipped, keys };
 }

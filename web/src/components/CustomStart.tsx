@@ -46,7 +46,7 @@ export function CustomCard() {
     setError(null);
     for (const f of files) { const problem = checkFile(f, 'photo'); if (problem) return setError(problem); }
     const l = useStore.getState().lead;
-    if (l) for (const f of files.slice(0, 8)) void saveOriginal(l, f);   // a copy for the visitor's history (best effort)
+    if (l) files.slice(0, 8).forEach((f, i) => void saveOriginal(l, f, i ? `custom-${i + 1}` : 'custom'));   // a copy for the visitor's history (best effort)
     setBusy(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
     try {
       const list: HTMLCanvasElement[] = [];
@@ -67,7 +67,7 @@ export function CustomCard() {
     if (problem) return setError(problem);
     setBusy(kind === 'pdf' ? 'Opening your brochure' : 'Opening your photo');
     try {
-      if (kind === 'photo') { const l = useStore.getState().lead; if (l) void saveOriginal(l, file); await open(await photoToCanvas(file), 'Your photo'); }
+      if (kind === 'photo') { const l = useStore.getState().lead; if (l) void saveOriginal(l, file, 'custom'); await open(await photoToCanvas(file), 'Your photo'); }
       else setPdf(await openPdf(file));
     } catch (e) {
       setError((e as Error).message);

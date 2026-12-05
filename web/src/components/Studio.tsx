@@ -9,7 +9,7 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
-import { refreshPictures, toPicks } from '../aiClient';
+import { hasPhoto, refreshPictures, toAreaPicks, toPicks } from '../aiClient';
 import { isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -129,7 +129,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const edit = (oid: string) => { setOv(null); s.select(oid); };
 
   // the AI pictures made earlier for this room (this visit or an earlier one)
-  useEffect(() => { if (s.lead && !custom) void refreshPictures(s.lead, roomId); }, [roomId, s.lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.lead && (!custom || hasPhoto(s.lead.id, roomId))) void refreshPictures(s.lead, roomId); }, [roomId, s.lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // AI picture of the room with the chosen designs (server: api/generate.ts)
   const preview = () => { if (!navigator.onLine) return s.notify('AI pictures need an internet connection'); setOv('ai'); };
@@ -232,7 +232,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       <div className="sheet" role="dialog" aria-label="Describe a change" data-testid="prompt">
         <div className="sh"><b>Describe a change</b>{X}</div>
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
-        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
+        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it, and it goes with your AI picture.</p>
         <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); s.saveVersion('Request'); setOv(null); s.notify(`Request saved as V${versions.length + 1}`); }} data-testid="prompt-generate">Save request</button>
       </div>,
     );
@@ -277,10 +277,11 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>,
     );
     if (ov === 'ai') {
-      const { picks, skipped } = toPicks(roomId, choices, (oid) => own(oid), data);
+      const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
+        : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
       const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
       const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
-      return wrap(<AiSheet roomId={roomId} custom={custom} rows={rows} picks={picks} skipped={skipped.map(catName)} note={note} X={X}
+      return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
         onDone={(k) => { useStore.setState({ compareAi: k }); setOv('compare'); }} />);
     }
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;

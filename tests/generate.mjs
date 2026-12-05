@@ -43,6 +43,8 @@ const impl = async (s, ...v) => {
   if (q.startsWith('insert into generations')) { db.gens.push(v); return [{ id: U(500), version: 1 }]; }
   if (q.startsWith('select selections')) return [{ selections: [{ zoneId: U(1) }] }];
   if (q.includes('from room_zones z join images')) return [{ storage_key: 'm/mask.png' }];
+  if (q.includes('gen_random_uuid')) return [{ id: U(900) }];
+  if (q.startsWith('insert into room_zones')) { db.zones = (db.zones ?? 0) + 1; return []; }
   if (q.startsWith('insert into images')) return [{ id: 'img' + ++db.images }];
   if (q.startsWith('update generations')) { db.updates.push({ q, v }); return []; }
   throw new Error('unexpected query: ' + q);
@@ -57,7 +59,7 @@ const providers = {
   grok: { name: 'Grok', keyEnv: 'T_GROK', ready: false, edit: async () => {} },
 };
 process.env.T_MUSE = process.env.T_NANO = process.env.T_GROK = 'x';
-const deps = { providers, fetchBuf: async (u) => urls[u] ?? (() => { throw new Error('no ' + u); })() };
+const deps = { providers, fetchBuf: async (u) => urls[u] ?? files[u.replace('https://img.test/', '')] ?? (() => { throw new Error('no ' + u); })() };
 const sels = [{ zoneId: U(1), variantId: U(10) }];
 
 // dropdown: not-ready models hidden; default (muse) first
@@ -92,6 +94,27 @@ await assert.rejects(startGeneration(sql, store, room, { selections: sels }, { .
 db.count24 = 0; db.busy = true;
 await assert.rejects(startGeneration(sql, store, room, { selections: sels }, { ...deps, providers: run }), /already being made/);
 await assert.rejects(startGeneration(sql, store, room, { selections: [] }, { ...deps, providers: run }), /at least one/);
+
+// 4b. a drawn area on the visitor's own photo: zone saved, red-marked helper picture made, prompt names the red area
+db.busy = false; seen.length = 0;
+const areaMask = (await sharp({ create: { width: 200, height: 150, channels: 3, background: '#000' } })
+  .composite([{ input: await sharp({ create: { width: 90, height: 100, channels: 3, background: '#fff' } }).png().toBuffer(), left: 100, top: 20 }]).png().toBuffer()).toString('base64');
+const photoRoom = { ...room, zones: [] };
+const ga = await startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: 'data:image/png;base64,' + areaMask, label: 'Drawn area 1' }, colourName: 'Sage green', hex: '#8a9a5b', surfaceName: 'Matt' }], provider: 'muse' },
+  { ...deps, providers: { ...run, muse: { ...run.muse, edit: async (a) => { seen.push(a.prompt); assert.equal(a.refs.length, 1, 'the marked picture goes as the second image'); return { image: out, model: 'm' }; } } } });
+await ga._job;
+assert.equal(db.zones, 1, 'zone saved');
+const marked = files[`clients/${room.clientId}/rooms/${room.id}/masks/${U(900)}-marked.jpg`];
+assert.ok(marked, 'marked picture stored');
+assert.ok((await px(marked, 150, 60))[0] > 180 && (await px(marked, 150, 60))[2] < 120, 'inside the area is tinted red');
+assert.ok(near(await px(marked, 20, 120), [204, 34, 34]), 'outside is untouched');
+assert.match(seen[0], /ONLY the area tinted red in the second image/);
+assert.match(seen[0], /Sage green \(#8a9a5b\), Matt finish/);
+assert.match(seen[0], /must NOT appear in your result/);
+await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: areaMask }, colourName: '' }] }, { ...deps, providers: run }), /Pick a colour/);
+await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: 'not-an-image!' }, colourName: 'Red' }] }, { ...deps, providers: run }), /could not be read/);
+const tiny = (await sharp({ create: { width: 200, height: 150, channels: 3, background: '#000' } }).png().toBuffer()).toString('base64');
+await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: tiny }, colourName: 'Red' }] }, { ...deps, providers: run }), /too small/);
 
 // 5. adapters: request shapes (fake network)
 const calls = [];

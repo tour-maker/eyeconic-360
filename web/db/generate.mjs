@@ -3,8 +3,8 @@
 // a restart loses running jobs, so recoverStuck() marks them failed at startup (the visitor can press Generate again).
 import { resolveSelections } from './selections.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
-import { composite } from './composite.mjs';
-import { addImage } from './rooms.mjs';
+import { composite, markArea, cleanMask } from './composite.mjs';
+import { addImage, addClientZone } from './rooms.mjs';
 import { PROVIDERS, available } from './providers/index.mjs';
 
 const MAX_PARALLEL = () => Number(process.env.GEN_PARALLEL || 3);   // calls to models at the same time
@@ -34,11 +34,24 @@ export async function startGeneration(sql, store, room, { selections, customText
   if (!avail.some((a) => a.id === chosen)) throw fail(400, 'That model is not available.');
 
   const edits = await resolveSelections(sql, room, selections);
-  const built = buildPrompt({ roomType: room.roomType, edits, customText });
 
   const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 day'`;
   if (n >= PER_DAY()) throw fail(429, 'Daily limit reached. Please come back tomorrow.');
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
+
+  // drawn areas (visitor's own photo): save each as a zone and make its red-marked helper picture
+  if (edits.some((e) => e.mode === 'area')) {
+    const base = await (deps.fetchBuf ?? defaultFetch)(room.workUrl);
+    for (const e of edits.filter((x) => x.mode === 'area')) {
+      const m = await cleanMask(e.areaMask, room.width, room.height);
+      if (!m.bbox || m.share < 0.002) throw fail(400, 'The area you drew is too small. Draw a bigger area.');
+      e.zoneId = await addClientZone(sql, store, room, { label: e.label, png: m.png, bbox: m.bbox });
+      e.refKey = `clients/${room.clientId}/rooms/${room.id}/masks/${e.zoneId}-marked.jpg`;
+      await store.put(e.refKey, await markArea(base, m.png));
+      delete e.areaMask;
+    }
+  }
+  const built = buildPrompt({ roomType: room.roomType, edits, customText });
 
   const picks = edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId }));
   const [g] = await sql`insert into generations (room_id, client_id, version, selections, custom_text, prompt, provider, status)

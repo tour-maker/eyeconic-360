@@ -110,3 +110,11 @@ export async function roomsForVisitor(sql, store, phone, email) {
   const rows = await select(sql, sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()})`);
   return rows.slice(0, 50).map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
 }
+
+/** Save a part the visitor drew on their own photo as a zone of the room. Returns its id. */
+export async function addClientZone(sql, store, room, { label, png, bbox }) {
+  const id = (await sql`select gen_random_uuid() as id`)[0].id;
+  const maskId = await addImage(sql, store, `clients/${room.clientId}/rooms/${room.id}/masks/${id}.png`, png, 'mask', { width: room.width, height: room.height });
+  await sql`insert into room_zones (id, room_id, zone, label, mask_image_id, bbox, source) values (${id}, ${room.id}, 'area', ${label}, ${maskId}, ${bbox}, 'client')`;
+  return id;
+}

@@ -4,6 +4,9 @@
 //   by name  { objectKey, type, variant, colour?, colourName?, hex?, surfaceName? }
 //            what the studio keeps: the object id in room.json ("floor-1") and the catalogue slugs ("marble", "italian", "calacatta-gold");
 //            colourName/hex/surfaceName are used when the colour is not in this variant's own list.
+//   by area  { area: { mask, label? }, colourName, hex?, surfaceName? }
+//            for the visitor's own photo: a PNG (white = the part to change) drawn in the studio, plus a colour and optional finish.
+import sharp from 'sharp';
 import { SURFACE_CATEGORIES, MAX_EDITS, MAX_REFS } from './prompt.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -12,9 +15,32 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 const name = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
-export async function resolveSelections(sql, room, selections) {
-  if (!Array.isArray(selections) || !selections.length) throw bad('Choose at least one item.');
-  if (selections.length > MAX_EDITS) throw bad(`Choose at most ${MAX_EDITS} changes at a time.`);
+export const MAX_MASK = 2 * 1024 * 1024;
+
+/** A drawn area: decode the PNG (base64 or data URL), size-limit it, check it is a readable image. */
+async function areaEdit(s, index) {
+  const colourName = name(s.colourName);
+  if (!colourName) throw bad('Pick a colour for the area you drew.');
+  const raw = String(s.area?.mask ?? '').replace(/^data:image\/png;base64,/, '');
+  if (!raw || raw.length > MAX_MASK * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(raw)) throw bad('The area you drew could not be read.');
+  const mask = Buffer.from(raw, 'base64');
+  if (mask.length > MAX_MASK) throw bad('The area you drew is too large.');
+  try { const m = await sharp(mask).metadata(); if (m.format !== 'png') throw 0; } catch { throw bad('The area you drew could not be read.'); }
+  return {
+    mode: 'area', areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
+    colourName, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
+  };
+}
+
+export async function resolveSelections(sql, room, all) {
+  if (!Array.isArray(all) || !all.length) throw bad('Choose at least one item.');
+  if (all.length > MAX_EDITS) throw bad(`Choose at most ${MAX_EDITS} changes at a time.`);
+  const areas = [];
+  const selections = [];
+  for (const s of all) (s?.area ? areas : selections).push(s);
+  const areaEdits = [];
+  for (const s of areas) areaEdits.push(await areaEdit(s, areaEdits.length + 1));
+  if (!selections.length) return areaEdits;
   const zones = new Map((room.zones ?? []).map((z) => [z.id, z]));
   const byKey = new Map((room.zones ?? []).filter((z) => z.objectKey).map((z) => [z.objectKey, z]));
 
@@ -54,7 +80,7 @@ export async function resolveSelections(sql, room, selections) {
 
   // 3. one edit per pick
   let refCount = 0;
-  return picks.map((p) => {
+  const edits = picks.map((p) => {
     const v = V.get(p.variantId);
     if (!v || v.type_status !== 'active') throw bad('That product is not available.');
     const col = p.colourId ? C.get(p.colourId) : null;
@@ -75,4 +101,6 @@ export async function resolveSelections(sql, room, selections) {
     if (e.refKey && ++refCount > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
     return e;
   });
+  if (refCount + areaEdits.length > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
+  return [...edits, ...areaEdits];
 }

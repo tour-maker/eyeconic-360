@@ -36,3 +36,25 @@ export async function composite({ base, out, masks }) {
     pastedBack: true, drift: driftN ? Math.round((driftSum / driftN) * 100) / 100 : 0,
   };
 }
+
+/** The room photo with the chosen area tinted red (45%): the helper picture that tells the model where to edit. JPEG. */
+export async function markArea(base, mask) {
+  const { width: w, height: h } = await sharp(base).metadata();
+  const b = await sharp(base).removeAlpha().raw().toBuffer();
+  const m = await raw(sharp(mask), w, h, 1);
+  const out = Buffer.alloc(b.length);
+  for (let i = 0, p = 0; i < m.length; i++, p += 3) {
+    const a = m[i] > 127 ? 0.45 : 0;
+    out[p] = Math.round(255 * a + b[p] * (1 - a)); out[p + 1] = Math.round(b[p + 1] * (1 - a)); out[p + 2] = Math.round(b[p + 2] * (1 - a));
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
+}
+
+/** Mask as saved: black/white PNG at the room's size (anything transparent counts as black), and its bounding box [x, y, w, h] (null when empty). */
+export async function cleanMask(mask, w, h) {
+  const g = await raw(sharp(mask).flatten({ background: '#000' }).threshold(128), w, h, 1);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (let i = 0; i < g.length; i++) if (g[i] > 127) { const x = i % w, y = (i / w) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const png = await sharp(g, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
+  return { png, bbox: n ? [x0, y0, x1 - x0 + 1, y1 - y0 + 1] : null, share: n / (w * h) };
+}

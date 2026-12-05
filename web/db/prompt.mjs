@@ -51,6 +51,7 @@ export function editLine(e, ref) {
     if (e.category === 'floor') return `replace ONLY the floor material with ${what}${sz ? `, ${sz} planks/tiles` : ''}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective of the pattern, the joints' direction, reflections and the furniture shadows on it`;
     return `change ONLY the ${e.label} to ${what}${ref ? `; the ${ref} image shows the material` : ''}`;
   }
+  if (e.mode === 'area') return `change ONLY the area tinted red in the ${ref} image (${e.label}) to ${colour}${fin}. Keep its exact shape, texture, shading, shadows and highlights; change nothing outside the red area`;
   if (e.mode === 'recolour') return `change ONLY the colour of the ${e.label} to ${colour || e.variantName}${fin}. Keep its exact shape, folds, seams, texture, shading and highlights`;
   return `replace the ${e.label} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${e.finishName ? `, ${e.finishName} finish` : ''}${sz ? `; real size ${sz}` : ''}`;
 }
@@ -65,16 +66,19 @@ export const cleanCustom = (t) => clean(t, CUSTOM_MAX);
  */
 export function buildPrompt({ roomType, edits, customText }) {
   const refs = [];
+  const marks = [];                                          // ordinals of the images that show a red-marked area
   const lines = edits.map((e) => {
     let ref = null;
-    if (e.refKey) { refs.push(e.refKey); ref = ORD[refs.length]; }
+    if (e.refKey) { refs.push(e.refKey); ref = ORD[refs.length]; if (e.mode === 'area') marks.push(ref); }
     return editLine(e, ref);
   });
   const custom = cleanCustom(customText);
   const n = refs.length;
   const room = roomType ? roomType.replace('_', ' ') : 'room';
-  const roles = 'The FIRST image is the ORIGINAL ROOM PHOTO - it is the canvas you edit.' + (n
-    ? ` The ${ORD.slice(1, n + 1).join(', ')} image(s) are REFERENCE photos only: take ONLY the product, material or colour from them - never copy their background, floor, lighting, shadows or camera angle.` : '');
+  const plain = ORD.slice(1, n + 1).filter((o) => !marks.includes(o));
+  const roles = 'The FIRST image is the ORIGINAL ROOM PHOTO - it is the canvas you edit.'
+    + (plain.length ? ` The ${plain.join(', ')} image(s) are REFERENCE photos only: take ONLY the product, material or colour from them - never copy their background, floor, lighting, shadows or camera angle.` : '')
+    + (marks.length ? ` The ${marks.join(', ')} image(s) show the SAME photo with the part to edit tinted red. Use them ONLY to find that part. The red tint is a marker: it must NOT appear in your result.` : '');
 
   const products = edits.filter((e) => e.mode === 'product');
   const sizes = [...new Set(products.map((e) => (sizeText(e) ? null : SIZE_FALLBACK[e.typeSlug])).filter(Boolean))];
