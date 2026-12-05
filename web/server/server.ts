@@ -11,6 +11,7 @@ import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import * as lead from '../api/lead';
 import * as admin from '../api/admin/[action]';
+import { connect } from '../db/client.mjs';
 
 const PORT = Number(process.env.PORT || 4010);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -62,6 +63,7 @@ async function sendFile(res: ServerResponse, req: IncomingMessage, file: string,
   return true;
 }
 
+let pool: any;
 type Handler = (r: Request) => Promise<Response>;
 
 async function api(req: IncomingMessage, res: ServerResponse, mod: Record<string, unknown>) {
@@ -95,6 +97,15 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   if (path === '/api/lead') return api(req, res, lead);
   if (path.startsWith('/api/admin/')) return api(req, res, admin);
+  // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls
+  // this and it writes one tiny row. Refused when the request came through nginx (those carry X-Forwarded-For).
+  if (path === '/healthz/db') {
+    if (req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || !process.env.DATABASE_URL) { res.statusCode = 404; return res.end('Not found'); }
+    pool ??= connect();
+    await pool`insert into settings (key, value) values ('_ping', to_jsonb(now()::text)) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    res.setHeader('Content-Type', 'text/plain');
+    return res.end('db ok');
+  }
   if (path === '/healthz') { res.setHeader('Content-Type', 'text/plain'); return res.end('ok'); }
   if (path.startsWith('/api/')) { res.statusCode = 404; return res.end('Not found'); }
 
