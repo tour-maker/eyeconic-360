@@ -13,7 +13,7 @@ let r = buildPrompt({ roomType: 'living_room', edits: [sofa, wall, curtain] });
 assert.deepEqual(r.refs, ['previews/sofa/curved.webp']);
 assert.match(r.prompt, /Make exactly 3 changes:/);
 assert.match(r.prompt, /\(1\) replace the Sofa with the exact Sofa shown in the second image/);
-assert.match(r.prompt, /\(2\) repaint\/re-cover ONLY the Bed wall as Matt emulsion, Sage green \(#9caf88\)/);
+assert.match(r.prompt, /\(2\) repaint\/re-cover ONLY the Bed wall as Paint \(Matt emulsion\), Sage green \(#9caf88\)/);
 assert.match(r.prompt, /\(3\) change ONLY the colour of the Curtains to Navy/);
 assert.match(r.prompt, /photograph of a living room/);
 assert.match(r.prompt, /REMOVE FIRST, THEN PLACE/);

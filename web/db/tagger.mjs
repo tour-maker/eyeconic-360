@@ -6,7 +6,7 @@ export async function tagRoom(work) {
   const key = process.env.GEMINI_KEY;
   if (!key) return null;
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.TAG_MODEL || 'gemini-2.5-flash'}:generateContent`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.TAG_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
@@ -14,7 +14,7 @@ export async function tagRoom(work) {
           { text: `Which room is this? Answer with exactly one of: ${ROOM_TYPES.join(', ')}.` },
           { inline_data: { mime_type: 'image/jpeg', data: work.toString('base64') } },
         ] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 20, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0, maxOutputTokens: 200 },
       }),
       signal: AbortSignal.timeout(15000),
     });

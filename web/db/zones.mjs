@@ -84,11 +84,11 @@ const PROMPT = `Give the segmentation masks for the main surfaces and furniture 
 export async function detect(work, w, h, doFetch = fetch) {
   const key = process.env.GEMINI_KEY;
   if (!key) throw Object.assign(new Error('Finding the parts of your room is not set up yet.'), { status: 503 });
-  const res = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.ZONE_MODEL || 'gemini-2.5-flash'}:generateContent`, {
+  const res = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.ZONE_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: work.toString('base64') } }] }],
-      generationConfig: { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json' },
+      generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
     }),
     signal: AbortSignal.timeout(90_000),
   });

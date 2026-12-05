@@ -45,7 +45,7 @@ export function editLine(e, ref) {
   const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
   const sz = sizeText(e);
   if (e.mode === 'surface') {
-    const what = `${e.variantName}${colour ? `, ${colour}` : ''}`;
+    const what = `${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}`;
     if (e.category === 'wall') return `repaint/re-cover ONLY the ${e.label} as ${what}${ref ? `; the ${ref} image shows the material/colour` : ''}. Keep every shadow, light gradient, switch, socket and edge`;
     if (e.category === 'floor') return `replace ONLY the floor material with ${what}${sz ? `, ${sz} planks/tiles` : ''}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective of the pattern, the joints' direction, reflections and the furniture shadows on it`;
     return `change ONLY the ${e.label} to ${what}${ref ? `; the ${ref} image shows the material` : ''}`;
