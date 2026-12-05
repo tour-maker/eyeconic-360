@@ -14,6 +14,7 @@ assert.deepEqual(r.refs, ['previews/sofa/curved.webp']);
 assert.match(r.prompt, /Make exactly 3 changes:/);
 assert.match(r.prompt, /\(1\) replace the Sofa with the exact Sofa shown in the second image/);
 assert.match(r.prompt, /\(2\) repaint\/re-cover ONLY the bare wall surfaces \(the Bed wall\) as Paint \(Matt emulsion\), Sage green \(#9caf88\)/);
+assert.match(r.prompt, /Every object that is NOT named in the edit stays exactly as in the first image.*coffee tables/, 'unnamed furniture must stay');
 assert.match(r.prompt, /Do NOT change curtains, blinds or drapes \(they stay exactly as they are/, 'a wall edit must leave the curtains alone');
 assert.match(r.prompt, /\(3\) change ONLY the colour of the Curtains to Navy/);
 assert.match(r.prompt, /photograph of a living room/);

@@ -18,6 +18,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn } from '../lead.js';
 import { listLeads } from '../../db/leads.mjs';
+import { adminHistory } from '../../db/history.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
@@ -323,6 +324,14 @@ async function handle(req: Request): Promise<Response> {
     if (!localMode()) return json({ store: 'none', leads: [] });
     const file = join(leadsDir(), 'leads.json');
     return json({ store: 'file', leads: existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : [] });
+  }
+
+  // one client's rooms, AI pictures and prompts (the Leads tab opens this when a client is clicked)
+  if (action === 'client-history' && req.method === 'POST') {
+    if (!dbOn()) return json({ rooms: [] });
+    const { phone, email } = (await req.json().catch(() => ({}))) as { phone?: string; email?: string };
+    try { return json({ rooms: await adminHistory(db(), storage(), String(phone ?? ''), String(email ?? '')) }); }
+    catch (e) { console.error('client-history', (e as Error).message); return json({ error: 'Could not read the history of this client.' }, 502); }
   }
 
   if (action === 'rooms' && req.method === 'GET') {

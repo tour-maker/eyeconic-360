@@ -2,6 +2,9 @@
 import type { Lead } from '../lead';
 import type { Dataset, Product, Room } from '../types';
 
+export interface ClientPicture { id: string; version: number; status: string; resultUrl: string | null; provider: string; providerUsed: string | null; createdAt: string; changes?: { label: string; line: string; hex: string | null }[]; prompt: string | null; customText: string | null; model: string | null; secs: number | null; drift: number | null; error: string | null }
+export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; originalUrl: string; generations: ClientPicture[] }
+
 export type Storage = 'local' | 'github' | 'readonly';
 
 // Revision of the catalogue this page opened (set by GET dataset, sent back by every save).
@@ -32,6 +35,7 @@ export const api = {
     if (typeof out.rev === 'number') rev = out.rev;
     return out;
   },
+  clientHistory: (phone: string, email: string) => call<{ rooms: ClientRoom[] }>('client-history', 'POST', { phone, email }),
   leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
