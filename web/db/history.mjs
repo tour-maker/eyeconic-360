@@ -20,3 +20,18 @@ export async function findHistory(sql, store, phoneIn, emailIn) {
     where g.room_id in ${sql(rooms.map((r) => r.id))} order by g.version desc`;
   return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)) }));
 }
+
+/** Admin: the same rooms and pictures, plus each picture's prompt, model and error; no room keys. */
+export async function adminHistory(sql, store, phone, email) {
+  const rooms = await findHistory(sql, store, phone, email);
+  const ids = rooms.flatMap((r) => r.generations.map((g) => g.id));
+  const extra = ids.length ? await sql`select id, prompt, custom_text, model, provider_used, secs, drift, error from generations where id in ${sql(ids)}` : [];
+  const X = new Map(extra.map((e) => [e.id, e]));
+  return rooms.map(({ token, ...r }) => ({
+    ...r,
+    generations: r.generations.map((g) => {
+      const e = X.get(g.id) ?? {};
+      return { ...g, prompt: e.prompt ?? null, customText: e.custom_text ?? null, model: e.model ?? null, secs: e.secs == null ? null : Number(e.secs), drift: e.drift == null ? null : Number(e.drift), error: e.error ?? g.error };
+    }),
+  }));
+}
