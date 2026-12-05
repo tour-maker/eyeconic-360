@@ -3,7 +3,7 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, typePreview, variantPreview, type StudioData } from '../data';
+import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, typePreview, variantPreview, type StudioData } from '../data';
 import { loadPatch, type RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, VariantOption } from '../types';
@@ -98,7 +98,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 }
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
-interface Opt { id: string; name: string; spec: string; img: ReactNode; src?: string; ph?: boolean }
+interface Opt { id: string; name: string; spec: string; img: ReactNode; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
 
 function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string }) {
   const room = assets.room;
@@ -146,9 +146,9 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
   const optionsOf = (st: Step4): Opt[] => {
     if (st === 'type') return [
       ...(obj ? products.map(({ p, patch }) => ({ id: `product:${p.id}`, name: p.name, spec: p.size ?? 'Ready look', img: <OptionThumb assets={assets} obj={obj} patch={patch} /> })) : []),
-      ...types.map((t) => { const pv = typePreview(t, data.libraryOf, 240); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder }; }),
+      ...types.map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
-    if (st === 'variant') return (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); return { id: v.id, name: v.name, spec: v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec, img: pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder }; });
+    if (st === 'variant') return (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, spec: v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
     if (st === 'finish') return surfaces.map((f) => ({ id: f.id, name: f.name, spec: group, img: flat(f.preview, f.previewPlaceholder, f.hex), src: f.preview && !f.previewPlaceholder ? previewSrc(f.preview) : undefined }));
     return colours.map((c) => ({ id: c.id, name: c.name, spec: variant?.name ?? type?.name ?? 'Colour', img: flat(c.preview, c.previewPlaceholder, c.hex), src: c.preview && !c.previewPlaceholder ? previewSrc(c.preview) : undefined }));
   };
@@ -157,7 +157,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
   const opts = step ? optionsOf(step) : [];
   const lastSel = [...steps].reverse().find(has);
   const head = lastSel ? chosen(lastSel) : undefined;
-  const headSrc = head?.src ?? (type ? typePreview(type, data.libraryOf, 120).src : undefined);
+  const headSrc = head?.sw ?? head?.src ?? (type ? swatchSrc(type) ?? typePreview(type, data.libraryOf, 120).src : undefined);
 
   // keep the current step in view in the breadcrumb, and the tiles at the top on a new step
   useEffect(() => {
@@ -227,7 +227,7 @@ function Editor({ assets, data, obj, areaId, areaLabel }: Props & { obj?: RoomOb
             <span key={st} style={{ display: 'contents' }}>
               {i > 0 && <i>›</i>}
               <button className={i === at ? 'now' : o ? 'done' : ''} onClick={() => setStepAt(i)} disabled={!reach(i)} data-testid={`step-${st}`}>
-                <span className="ci">{o ? (o.src ? <SmallImg src={o.src} size={0} alt="" /> : o.img) : i + 1}</span>
+                <span className="ci">{o ? (o.sw ?? o.src ? <SmallImg src={(o.sw ?? o.src)!} size={0} alt="" /> : o.img) : i + 1}</span>
                 <span className="ct"><small>{stepName(st)}</small>{o ? o.name : 'Choose'}</span>
               </button>
             </span>

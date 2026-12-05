@@ -45,6 +45,10 @@ export async function offlineFiles(read: Reader = json): Promise<string[]> {
           const t = thumbOf(base + x.preview); // small version (optional: an image saved since the last thumbnail run has none)
           if (t) out.add(t);
         }
+  for (const c of d.categories) // close-up swatches (small places)
+    for (const t of typesOf(c))
+      for (const x of [t, ...t.variants] as { swatch?: string }[])
+        if (x.swatch) { out.add(base + x.swatch); const t2 = thumbOf(base + x.swatch); if (t2) out.add(t2); }
   return [...out];
 }
 

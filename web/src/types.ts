@@ -47,6 +47,8 @@ export interface Variant {
   /** short spec line, e.g. "Italian · Statuario look" */
   spec: string;
   preview: string;
+  /** close-up swatch (2x2 tiles) shown in small places; preview stays for big views */
+  swatch?: string;
   /** true when the stored preview is a drawn placeholder, not a photo */
   previewPlaceholder?: boolean;
   /** an admin approved this preview: bulk generation never replaces it */
@@ -81,6 +83,8 @@ export interface DataType {
   fields: Field[];
   aliases?: string[];
   preview: string; previewPlaceholder?: boolean; previewApproved?: boolean; previewBad?: boolean;
+  /** close-up swatch shown in small places */
+  swatch?: string;
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
 export interface DataCategory {

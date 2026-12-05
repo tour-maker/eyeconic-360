@@ -20,7 +20,7 @@ function itemsOf(d: Dataset, catId: string): { node: Node; item: Item }[] {
   const out: { node: Node; item: Item }[] = [];
   const cf = catFolder(c.id, c.name);
   const add = (node: Node, key: string, name: string, path: string, what: string) => {
-    if (waiting(node) || node.previewBad) out.push({ node, item: { key, name, path, what, src: previewSrc(node.preview), bad: !!node.previewBad } });
+    if (waiting(node) || node.previewBad) out.push({ node, item: { key, name, path, what, src: previewSrc((node as { swatch?: string }).swatch || node.preview), bad: !!node.previewBad } });
   };
   for (const t of [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types)] as DataType[]) {
     add(t, t.id, t.name, `${cf}/${part(t.name)}/_type.jpg`, `${t.name.toLowerCase()}, the typical look of this type in a room`);

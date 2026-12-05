@@ -169,6 +169,9 @@ export function optionsFor(type: DataType, variantId?: string): { options: Varia
 /** URL of a stored preview (paths are relative to /studio/catalogue/). */
 export const previewSrc = (p: string | undefined) => (!p ? '' : /^(https?:|data:|blob:|\/)/.test(p) ? p : `/studio/catalogue/${p}`);
 
+/** URL of an item's close-up swatch (small places only), if it has one. */
+export const swatchSrc = (x: { swatch?: string } | undefined) => (x?.swatch ? previewSrc(x.swatch) : undefined);
+
 /** Preview of a variant (or one of its colours): the stored image, else a drawn placeholder. */
 export function variantPreview(type: DataType, v: Variant, libraryOf: Map<string, string>, colour?: Colour, size = 256): { src: string; placeholder: boolean } {
   const stored = colour ? colour.preview : v.preview;
@@ -282,6 +285,8 @@ export function choiceThumb(c: Choice | undefined, data: StudioData, ownTypeId?:
   const v = t.variants.find((y) => y.id === c.variant);
   const colour = c.colour ? optionsFor(t, c.variant).colours.find((k) => k.id === c.colour) : undefined;
   if (colour?.preview && !colour.previewPlaceholder) return { src: previewSrc(colour.preview) };
+  if (v?.swatch) return { src: previewSrc(v.swatch) };
+  if (!v && t.swatch) return { src: previewSrc(t.swatch) };
   if (v) {
     const p = variantPreview(t, v, data.libraryOf, undefined, 160);
     if (!p.placeholder) return { src: p.src };
