@@ -96,7 +96,8 @@ function offlineWorker(): Plugin {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
   base: '/',
-  server: { port: 5173 },
+  // the AI endpoints run in the production server (node dist-server/server.mjs, port 4010); dev passes them through
+  server: { port: 5173, proxy: Object.fromEntries(['/api/rooms', '/api/generate', '/api/history'].map((p) => [p, 'http://127.0.0.1:4010'])) },
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1000,

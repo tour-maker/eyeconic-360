@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
-    "build:server": "esbuild server/server.ts --bundle --platform=node --format=esm --target=node22 --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" --outfile=dist-server/server.mjs"
+    "build:server": "esbuild server/server.ts --bundle --platform=node --format=esm --target=node22 --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" --external:sharp --outfile=dist-server/server.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1185.0",
@@ -18,6 +18,7 @@
     "qrcode-generator": "^1.5.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "sharp": "^0.35.6",
     "zustand": "^4.5.7"
   },
   "devDependencies": {

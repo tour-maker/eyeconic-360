@@ -2,6 +2,10 @@
 export async function stubLeads(ctx, seen = []) {
   ctx.on('page', adapt); for (const pg of ctx.pages()) adapt(pg);
   await ctx.route('**/api/lead', (r) => { seen.push(r.request().postDataJSON()); return r.fulfill({ status: 200, json: { ok: true, stored: true } }); });
+  // returning-visitor history (api/history.ts): none, so the static test server needs no database
+  await ctx.route('**/api/history', (r) => r.fulfill({ status: 200, json: { rooms: [] } }));
+  // the copy of an uploaded photo for the visitor's history (api/rooms.ts): accepted, nothing stored
+  await ctx.route('**/api/rooms', (r) => r.fulfill({ status: 200, json: { token: 'test', room: { id: 'test-room' } } }));
   return seen;
 }
 export async function details(p, { name = 'Test Visitor', phone = '98765 43210', email = 'visitor@example.com' } = {}) {

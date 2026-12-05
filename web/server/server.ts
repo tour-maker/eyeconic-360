@@ -11,6 +11,10 @@ import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import * as lead from '../api/lead';
 import * as admin from '../api/admin/[action]';
+import * as rooms from '../api/rooms';
+import * as generate from '../api/generate';
+import * as history from '../api/history';
+import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
 
 const PORT = Number(process.env.PORT || 4010);
@@ -97,6 +101,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   if (path === '/api/lead') return api(req, res, lead);
   if (path.startsWith('/api/admin/')) return api(req, res, admin);
+  if (path === '/api/history') return api(req, res, history);
+  if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
+  if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
   // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls
   // this and it writes one tiny row. Refused when the request came through nginx (those carry X-Forwarded-For).
   if (path === '/healthz/db') {
@@ -132,6 +139,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Content-Type', 'text/plain');
   res.end('Not found');
 }
+
+// jobs run inside this process: after a restart, anything still queued or running can never finish
+if (process.env.DATABASE_URL) recoverStuck((pool ??= connect())).catch((e: Error) => console.error('recoverStuck:', e.message));
 
 createServer((req, res) => {
   handle(req, res).catch((e) => {

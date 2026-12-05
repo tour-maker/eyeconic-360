@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { isEmpty, type StudioData } from './data';
 import { loadLead, saveLead, type Lead } from './lead';
+import type { AiGen, AiRoom } from './aiClient';
 import type { Choice } from './types';
 
 export type Theme = 'light' | 'dark';
@@ -105,6 +106,10 @@ interface State {
   openCustoms(list: { id: string; name: string; thumb?: string }[]): void;
   /** small pictures of the visitor's own photos (kept in this tab only) */
   customThumbs: Record<string, string>;
+  /** AI pictures per room (done ones, oldest first), the picture Compare should open on, and the visitor's earlier work from the server */
+  ai: Record<string, AiGen[]>;
+  compareAi: string | null;
+  earlier: AiRoom[];
   /** first name from a shared design link (…&n=Riya), shown on the design page only */
   sharedName: string;
   notify(msg: string, undo?: boolean): void;
@@ -132,6 +137,9 @@ export const useStore = create<State>((set, get) => ({
   category: null,
   chooser: null,
   customThumbs: {},
+  ai: {},
+  compareAi: null,
+  earlier: [],
   sharedName: '',
   steps: {},
   requests: {},
@@ -290,6 +298,9 @@ export const useStore = create<State>((set, get) => ({
       lead: null,
       rooms: s.rooms.filter((r) => !isCustom(r.id)),
       customThumbs: {},
+      ai: {},
+      compareAi: null,
+      earlier: [],
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
       category: null,

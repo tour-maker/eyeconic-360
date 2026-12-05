@@ -64,7 +64,6 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768], [768, 1024]]) {
         if (q.right > r.right + 1 || q.left < r.left - 1) { out.push(`${sel} ${e.tagName.toLowerCase()}.${e.className || ''} ${e.getAttribute('data-testid') ?? ''} sticks out (${Math.round(q.left)}–${Math.round(q.right)} vs ${Math.round(r.left)}–${Math.round(r.right)})`); break; }
       }
     }
-    if (document.querySelector('[data-testid=ai-preview]')) out.push('the old Preview button is still in Your designs');
     if (document.querySelector('.photo canvas.outline')) out.push('a selection outline is drawn on the photo');
     const cats = document.querySelector('#app.room>.catbar');
     const cols = cats ? getComputedStyle(cats).gridTemplateColumns.split(' ').length : 0;

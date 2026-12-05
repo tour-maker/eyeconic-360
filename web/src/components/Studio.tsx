@@ -9,8 +9,10 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
+import { hasPhoto, refreshPictures, toAreaPicks, toPicks } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
+import { AiSheet } from './AiSheet';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { Logo } from './Logo';
@@ -40,7 +42,9 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai';
+const NO_AI: import('../aiClient').AiGen[] = [];
+const MODEL_NAMES: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2' };
 
 /** Header while the room is still loading. */
 export function RoomTop({ title, img }: { title: string; img?: string }) {
@@ -64,6 +68,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const versions: Version[] = s.versions[roomId] ?? [{ label: 'Original', choices: {} }];
   const cur = Math.min(s.verCur[roomId] ?? 0, versions.length - 1);
   const dirty = key(choices) !== key(versions[cur]?.choices);
+  const aiList = s.ai[roomId] ?? NO_AI;
   const [ov, setOv] = useState<Ov>(null);
   const { out, close } = useCloser();
   const [draft, setDraft] = useState('');
@@ -144,8 +149,14 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   };
   const edit = (oid: string) => { setOv(null); s.select(oid); };
 
-  // compare needs two versions: V1 and at least one change
-  const canCompare = versions.length > 1;
+  // the AI pictures made earlier for this room (this visit or an earlier one)
+  useEffect(() => { if (s.lead && (!custom || hasPhoto(s.lead.id, roomId))) void refreshPictures(s.lead, roomId); }, [roomId, s.lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // AI picture of the room with the chosen designs (server: api/generate.ts)
+  const preview = () => { if (!navigator.onLine) return s.notify('AI pictures need an internet connection'); setOv('ai'); };
+
+  // compare needs two versions (V1 + a generated one) or an AI picture; pending changes are not a version
+  const canCompare = versions.length > 1 || aiList.length > 0;
   const compare = () => {
     if (!canCompare) { setOv(null); s.notify('Make a change first, then compare.'); return; }
     setOv('compare');
@@ -167,12 +178,15 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {versions.map((v, i) => (
           <button key={i} className={i === cur ? 'on' : ''} title={v.label} onClick={() => { if (i !== cur) loadVersion(i); }} data-testid={`ver-${i + 1}`}>V{i + 1}</button>
         ))}
-
+        {aiList.map((g) => (
+          <button key={`ai${g.version}`} title="AI picture" onClick={() => { useStore.setState({ compareAi: `ai${g.version}` }); setOv('compare'); }} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
+        ))}
       </div>
       <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
         <div className="ov">
           {custom && <button onClick={() => s.setDrawMode(true)} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
+          <button onClick={preview} aria-label="Generate with AI" title="Generate with AI" data-testid="tool-ai"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={17} /></button>
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>
@@ -184,7 +198,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts"><button className="pv" onClick={preview} data-testid="ai-preview"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={13} />AI picture</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap Draw, then draw around anything to change it' : 'Tap a category below'}</span>}
           {changed.map((oid) => (
@@ -247,7 +261,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       <div className="sheet" role="dialog" aria-label="Describe a change" data-testid="prompt">
         <div className="sh"><b>Describe a change</b>{X}</div>
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
-        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it; AI previews are coming soon.</p>
+        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it, and it goes with your AI picture.</p>
         <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved with your design'); }} data-testid="prompt-generate">Save request</button>
       </div>,
     );
@@ -302,6 +316,14 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </div>
       </div>,
     );
+    if (ov === 'ai') {
+      const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
+        : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
+      const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
+      const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
+      return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
+        onDone={(k) => { useStore.setState({ compareAi: k }); setOv('compare'); }} />);
+    }
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
@@ -323,21 +345,28 @@ export function shotOf(assets: RoomAssets, data: StudioData, choices: Record<str
 
 function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: { assets: RoomAssets; data: StudioData; versions: Version[]; cur: number; dirty: boolean; choices: Record<string, Choice>; out: boolean; onClose(): void }) {
   const drawn = useStore((s) => s.drawn[assets.room.id]);
+  const ai = useStore((s) => s.ai[assets.room.id]) ?? NO_AI;
   const opts = versions.map((_, i) => ({ v: String(i), n: `V${i + 1}` }));
+  for (const g of ai) opts.push({ v: `ai${g.version}`, n: `AI ${g.version}` });
   if (dirty) opts.push({ v: 'now', n: 'Now' });
   const [sel, setSel] = useState(() => {
+    const focus = useStore.getState().compareAi;
+    if (focus && opts.some((o) => o.v === focus)) return { b: '0', a: focus };            // opened from an AI picture: Original vs that picture
     const last = String(versions.length - 1);
     const p = dirty ? { b: last, a: 'now' } : { b: String(Math.max(0, cur - 1)), a: String(cur) };
     if (p.a === p.b) p.b = p.a === '0' ? '1' : '0';
     return p;
   });
+  useEffect(() => { useStore.setState({ compareAi: null }); }, []);
+  const aiUrl = (k: string) => ai.find((g) => `ai${g.version}` === k)?.resultUrl ?? undefined;
+  const imgOf = (k: string): Promise<string> => { const u = aiUrl(k); return u ? Promise.resolve(u) : shotOf(assets, data, of(k), drawn); };
   const [x, setX] = useState(50);
   const [src, setSrc] = useState<{ b?: string; a?: string }>({});
-  const of = (k: string) => (k === 'now' ? choices : versions[+k]?.choices ?? {});
+  const of = (k: string): Record<string, Choice> => (k === 'now' ? choices : versions[+k]?.choices ?? {});
   useEffect(() => {
     let live = true;
-    shotOf(assets, data, of(sel.b), drawn).then((b) => live && setSrc((s) => ({ ...s, b })));
-    shotOf(assets, data, of(sel.a), drawn).then((a) => live && setSrc((s) => ({ ...s, a })));
+    imgOf(sel.b).then((b) => live && setSrc((s) => ({ ...s, b })));
+    imgOf(sel.a).then((a) => live && setSrc((s) => ({ ...s, a })));
     return () => { live = false; };
   }, [sel.a, sel.b]); // eslint-disable-line react-hooks/exhaustive-deps
   // our own version menu (a short bottom sheet on phones): thumbnail, V-number, what changed; newest on top
@@ -349,6 +378,7 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
   const catOf = (oid: string) => { const c = data.categoryOf(assets.room.id, oid); return c && ['floor', 'wall', 'ceiling'].includes(c.id) ? c.name : nameOf(data, assets, oid, drawn?.find((d) => d.id === oid)?.label); };
   const what = (v: string) => {
     if (v === 'now') return 'Not saved yet';
+    if (v.startsWith('ai')) { const g = ai.find((x) => `ai${x.version}` === v); return `AI picture · ${MODEL_NAMES[g?.providerUsed ?? ''] ?? g?.providerUsed ?? ''}`; }
     const i = +v; if (!i) return 'Original';
     const lab = versions[i].label; if (lab && lab !== 'Saved') return lab;
     const a = versions[i - 1].choices, b = versions[i].choices;
@@ -362,7 +392,7 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     const r0 = root.current!.getBoundingClientRect(), r1 = el.getBoundingClientRect();
     setMenu({ k, x: r1.left + r1.width / 2 - r0.left, y: r1.bottom - r0.top + 6 });
     setFocus(Math.max(0, rows.findIndex((o) => o.v === sel[k])));
-    rows.forEach((o) => { if (!thumbs[o.v]) shotOf(assets, data, of(o.v), drawn).then((u) => setThumbs((t) => ({ ...t, [o.v]: u }))); });
+    rows.forEach((o) => { if (!thumbs[o.v]) imgOf(o.v).then((u) => setThumbs((t) => ({ ...t, [o.v]: u }))); });
   };
   const choose = (v: string) => { if (!menu || sel[menu.k === 'a' ? 'b' : 'a'] === v) return; setSel({ ...sel, [menu.k]: v }); setMenu(null); };
   useEffect(() => {
@@ -493,7 +523,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
         <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
       </div>
-      {isCustom(assets.room.id) && <p className="note">Your photo stays on this device: the link opens the studio.</p>}
+      {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it opens the studio.</p>}
     </div>
   );
 }

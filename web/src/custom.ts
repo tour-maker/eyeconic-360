@@ -1,5 +1,5 @@
 // "Use your own": a visitor's photo or brochure page becomes a room, entirely in this browser.
-// Nothing is uploaded. pdf.js is loaded only when a PDF is chosen, so the studio stays fast.
+// Nothing here uploads (a photo's copy for the visitor's history is sent by aiClient.saveOriginal). pdf.js is loaded only when a PDF is chosen, so the studio stays fast.
 import type { RoomAssets } from './loader';
 import type { Room } from './types';
 
