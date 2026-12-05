@@ -9,6 +9,27 @@ cd web && npm run build && npx vite preview   # production build, studio only
 ```
 `web/.env` holds `ADMIN_PASSWORD` for the admin panel (git ignores this file).
 
+## Database (Supabase Postgres, in progress)
+The catalogue moves from `dataset.json` into Supabase tables; images move to an S3-compatible image server (Garage) on the VPS at img.360eye.tech (the database keeps one row per image with its storage key). The admin's tree is only a view of the tables. Visitors keep reading a published `dataset.json`.
+- `web/db/schema.sql`: tables `categories > types > variants > colours` (+ `variant_options`, `images`, `brands`, `settings`, `leads`). Each row has a UUID `id` (system id) and a `slug` (the id used in design links). Variants: `size_l/size_b/size_h` in mm, `sub_name` built from them (`120 mm`, `600 x 600`, `2100 x 900 x 850`), `thickness_mm`, `price`, `brand_id`, `product_id`; anything else goes in `additional_info`. Row level security is on with no policies: only the server can reach the tables. Safe to run again.
+- `DATABASE_URL` in `web/.env` (Supabase > Project settings > Database > Connection string, the pooler URI).
+- `cd web && node db/import.mjs` dry run; `--apply` saves (refuses if tables hold data); `--apply --replace` empties them first. It refuses any conversion that would lose data.
+- `node db/export.mjs [out.json]` builds `dataset.json` from the database and compares it with the file.
+- Test without a database: `node tests/db-roundtrip.mjs`.
+- Schema changes after the first setup: `node db/migrate.mjs <file>` runs a file from `web/db/migrations/` (001: `r2_key` -> `storage_key`).
+
+## Image server (Hostinger VPS 200.234.45.140, KVM 1, Ubuntu; live since 2026-12-05)
+Garage v2.6.0 (S3-compatible, one node, service `garage`, user `garage`, data in `/var/lib/garage`, config `/etc/garage.toml`) on 127.0.0.1:3900-3903, behind the VPS's existing nginx (it hosts other 360eye.tech sites: do not take over ports 80/443). `https://img.360eye.tech` serves images read only (CORS open, cached a year; URLs carry `?v=`); `https://s3.360eye.tech` is the S3 API for uploads. Certificate `img.360eye.tech` (both domains) from certbot, renews automatically.
+How it was set up (to repeat on another VPS):
+1. DNS (Hostinger): A records `img` and `s3` -> the VPS IP.
+2. On the VPS as root: `bash setup-image-server.sh --garage-only` (from `tools/vps/`; safe to run again; the upload key is in `/root/garage-upload-key.txt`). Without `--garage-only` it also installs Caddy and ufw, for a VPS with nothing on ports 80/443.
+3. nginx: `tools/vps/nginx-images.conf` -> `/etc/nginx/sites-available/img.360eye.tech` (+ link in sites-enabled), `nginx -t`, reload; then `certbot --nginx --redirect --cert-name img.360eye.tech -d img.360eye.tech -d s3.360eye.tech`.
+4. `web/.env` (and Vercel later): `S3_ENDPOINT=https://s3.360eye.tech`, `S3_REGION=garage`, `S3_BUCKET=img.360eye.tech`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `IMAGES_PUBLIC_URL=https://img.360eye.tech`.
+5. `cd web && node db/upload-images.mjs` (dry run), then `--apply`: uploads every file in the `images` table from `studio/catalogue/`, checks sizes, skips files already there, fills `images.bytes`.
+Optional later: move the domain's DNS to Cloudflare and proxy `img` (orange cloud, SSL "Full (strict)") as a free CDN; keep `s3` DNS only.
+Backups: none on the VPS (decided 2026-12-05, limited storage). Catalogue images can be re-uploaded from `studio/catalogue/` with `node db/upload-images.mjs --apply`; AI-generated images stored only on the VPS would be lost with it.
+Undo: `rm /etc/nginx/sites-enabled/img.360eye.tech && systemctl reload nginx; systemctl disable --now garage`.
+
 ## Deploy (Vercel)
 The Vercel project's root directory is `web/`. Live at https://eyeconic360.vercel.app (the old https://agneya-interior-studio.vercel.app redirects there). Deploy with `npx vercel --prod` from a clean export of the repo (see the commit-author note in the team's deploy notes); git auto-deploy needs the Vercel GitHub app to have access to the repo.
 Vercel environment variables:
