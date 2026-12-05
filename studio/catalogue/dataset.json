@@ -2274,7 +2274,7 @@
               "id": "emulsion",
               "name": "Emulsion",
               "spec": "Emulsion · washable",
-              "preview": "previews/paint/emulsion.webp?v=6b11c6ac",
+              "preview": "previews/paint/emulsion.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2424,13 +2424,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/emulsion.swatch.webp?v=6b13bed4"
             },
             {
               "id": "lustre",
               "name": "Lustre",
               "spec": "Lustre · soft sheen",
-              "preview": "previews/paint/lustre.webp?v=6b11c6ac",
+              "preview": "previews/paint/lustre.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2580,13 +2581,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/lustre.swatch.webp?v=6b13bed4"
             },
             {
               "id": "limewash",
               "name": "Limewash",
               "spec": "Limewash · cloudy mineral",
-              "preview": "previews/paint/limewash.webp?v=6b11c6ac",
+              "preview": "previews/paint/limewash.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -2736,13 +2738,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/limewash.swatch.webp?v=6b13bed4"
             },
             {
               "id": "matt",
               "name": "Matt",
               "spec": "Matt · washable emulsion",
-              "preview": "previews/paint/matt.webp?v=6b11c6ac",
+              "preview": "previews/paint/matt.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "warm_white",
@@ -2824,13 +2827,14 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/matt.swatch.webp?v=6b13bed4"
             },
             {
               "id": "satin",
               "name": "Satin",
               "spec": "Satin · soft sheen",
-              "preview": "previews/paint/satin.webp?v=6b11c6ac",
+              "preview": "previews/paint/satin.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "greige",
@@ -2880,10 +2884,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/paint/satin.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/paint.webp?v=6b11c6ac",
+          "preview": "previews/paint.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -2906,7 +2911,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/paint.swatch.webp?v=6b13bed4"
         },
         {
           "id": "texture-paint",
@@ -2916,7 +2922,7 @@
               "id": "sand",
               "name": "Sand",
               "spec": "Sand · fine grain",
-              "preview": "previews/texture-paint/sand.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/sand.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3060,13 +3066,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/sand.swatch.webp?v=6b13bed4"
             },
             {
               "id": "stucco",
               "name": "Stucco",
               "spec": "Stucco · trowelled",
-              "preview": "previews/texture-paint/stucco.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/stucco.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3210,13 +3217,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/stucco.swatch.webp?v=6b13bed4"
             },
             {
               "id": "concrete",
               "name": "Concrete",
               "spec": "Concrete · micro-cement look",
-              "preview": "previews/texture-paint/concrete.webp?v=6b124858",
+              "preview": "previews/texture-paint/concrete.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3360,13 +3368,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/concrete.swatch.webp?v=6b13bed4"
             },
             {
               "id": "metallic",
               "name": "Metallic",
               "spec": "Metallic · pearl glaze",
-              "preview": "previews/texture-paint/metallic.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/metallic.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint"
@@ -3510,13 +3519,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/metallic.swatch.webp?v=6b13bed4"
             },
             {
               "id": "limewash",
               "name": "Limewash",
               "spec": "Limewash · cloudy mineral",
-              "preview": "previews/texture-paint/limewash.webp?v=6b11c6ac",
+              "preview": "previews/texture-paint/limewash.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "ivory",
@@ -3560,10 +3570,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/texture-paint/limewash.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/texture-paint.webp?v=6b11c6ac",
+          "preview": "previews/texture-paint.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} texture paint, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -3586,7 +3597,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/texture-paint.swatch.webp?v=6b13bed4"
         },
         {
           "id": "wallpaper",
@@ -3596,7 +3608,7 @@
               "id": "plain",
               "name": "Plain",
               "spec": "Plain · non-woven",
-              "preview": "previews/wallpaper/plain.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/plain.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -3813,13 +3825,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/plain.swatch.webp?v=6b13bed4"
             },
             {
               "id": "geometric",
               "name": "Geometric",
               "spec": "Geometric · repeat print",
-              "preview": "previews/wallpaper/geometric.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/geometric.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "wallpaper_gold",
@@ -4051,13 +4064,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/geometric.swatch.webp?v=6b13bed4"
             },
             {
               "id": "floral",
               "name": "Floral",
               "spec": "Floral · botanical print",
-              "preview": "previews/wallpaper/floral.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/floral.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -4274,13 +4288,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/floral.swatch.webp?v=6b13bed4"
             },
             {
               "id": "stripe",
               "name": "Stripe",
               "spec": "Stripe · classic pinstripe",
-              "preview": "previews/wallpaper/stripe.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/stripe.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "paint",
@@ -4497,13 +4512,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/stripe.swatch.webp?v=6b13bed4"
             },
             {
               "id": "botanical",
               "name": "Botanical",
               "spec": "Botanical · leaf print",
-              "preview": "previews/wallpaper/botanical.webp?v=6b11c6ac",
+              "preview": "previews/wallpaper/botanical.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "wallpaper_green",
@@ -4541,10 +4557,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wallpaper/botanical.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/wallpaper.webp?v=6b11c6ac",
+          "preview": "previews/wallpaper.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wallpaper, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -4567,7 +4584,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wallpaper.swatch.webp?v=6b13bed4"
         },
         {
           "id": "panelling",
@@ -4577,7 +4595,7 @@
               "id": "fluted",
               "name": "Fluted",
               "spec": "Fluted · 25 mm flutes",
-              "preview": "previews/panelling/fluted.webp?v=6b11c6ac",
+              "preview": "previews/panelling/fluted.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "oak",
@@ -4861,13 +4879,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/fluted.swatch.webp?v=6b13bed4"
             },
             {
               "id": "slatted",
               "name": "Slatted",
               "spec": "Slatted · wood slats",
-              "preview": "previews/panelling/slatted.webp?v=6b11c6ac",
+              "preview": "previews/panelling/slatted.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "wood",
@@ -5145,13 +5164,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/slatted.swatch.webp?v=6b13bed4"
             },
             {
               "id": "moulded",
               "name": "Moulded",
               "spec": "Moulded · classic frames",
-              "preview": "previews/panelling/moulded.webp?v=6b11c6ac",
+              "preview": "previews/panelling/moulded.webp?v=6b13bed1",
               "palette": [
                 {
                   "id": "panelling_white",
@@ -5447,13 +5467,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/moulded.swatch.webp?v=6b13bed4"
             },
             {
               "id": "upholstered",
               "name": "Upholstered",
               "spec": "Upholstered · padded fabric",
-              "preview": "previews/panelling/upholstered.webp?v=6b11c6ac",
+              "preview": "previews/panelling/upholstered.webp?v=6b13bed1",
               "palette": [],
               "libraries": [
                 "wood",
@@ -5731,10 +5752,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/panelling/upholstered.swatch.webp?v=6b13bed4"
             }
           ],
-          "preview": "previews/panelling.webp?v=6b11c6ac",
+          "preview": "previews/panelling.webp?v=6b13bed1",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} panelling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -5757,7 +5779,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/panelling.swatch.webp?v=6b13bed4"
         }
       ],
       "archived": [
@@ -7063,7 +7086,7 @@
               "id": "2-seater",
               "name": "2 seater",
               "spec": "2 seater · 150 cm",
-              "preview": "previews/sofa/2-seater.webp?v=6b11c760",
+              "preview": "previews/sofa/2-seater.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -7191,13 +7214,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/sofa/2-seater.swatch.webp?v=6b13c32b"
             },
             {
               "id": "3-seater",
               "name": "3 seater",
               "spec": "3 seater · 210 cm",
-              "preview": "previews/sofa/3-seater.webp?v=6b11c760",
+              "preview": "previews/sofa/3-seater.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "ivory_boucle",
@@ -7345,13 +7369,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/sofa/3-seater.swatch.webp?v=6b13c32b"
             },
             {
               "id": "l-shape",
               "name": "L-shape",
               "spec": "L-shape · with chaise",
-              "preview": "previews/sofa/l-shape.webp?v=6b11c760",
+              "preview": "previews/sofa/l-shape.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "beige_linen",
@@ -7482,13 +7507,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/sofa/l-shape.swatch.webp?v=6b13c32b"
             },
             {
               "id": "chesterfield",
               "name": "Chesterfield",
               "spec": "Chesterfield · deep buttoned",
-              "preview": "previews/sofa/chesterfield.webp?v=6b11c760",
+              "preview": "previews/sofa/chesterfield.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -7616,10 +7642,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/sofa/chesterfield.swatch.webp?v=6b13c32b"
             }
           ],
-          "preview": "previews/sofa.webp?v=6b11c760",
+          "preview": "previews/sofa.webp?v=6b13c328",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} sofa, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -7660,7 +7687,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/sofa.swatch.webp?v=6b13c32b"
         },
         {
           "id": "armchair",
@@ -7670,7 +7698,7 @@
               "id": "lounge",
               "name": "Lounge",
               "spec": "Lounge · low and deep",
-              "preview": "previews/armchair/lounge.webp?v=6b11c760",
+              "preview": "previews/armchair/lounge.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "rust_velvet",
@@ -7862,13 +7890,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/armchair/lounge.swatch.webp?v=6b13c32b"
             },
             {
               "id": "wingback",
               "name": "Wingback",
               "spec": "Wingback · high back",
-              "preview": "previews/armchair/wingback.webp?v=6b11c760",
+              "preview": "previews/armchair/wingback.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -8051,13 +8080,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/armchair/wingback.swatch.webp?v=6b13c32b"
             },
             {
               "id": "accent",
               "name": "Accent",
               "spec": "Accent · slim arms",
-              "preview": "previews/armchair/accent.webp?v=6b11c760",
+              "preview": "previews/armchair/accent.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -8240,13 +8270,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/armchair/accent.swatch.webp?v=6b13c32b"
             },
             {
               "id": "cane",
               "name": "Cane",
               "spec": "Cane · woven back",
-              "preview": "previews/armchair/cane.webp?v=6b11c760",
+              "preview": "previews/armchair/cane.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -8429,10 +8460,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/armchair/cane.swatch.webp?v=6b13c32b"
             }
           ],
-          "preview": "previews/armchair.webp?v=6b11c760",
+          "preview": "previews/armchair.webp?v=6b13c328",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} armchair, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -8455,7 +8487,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/armchair.swatch.webp?v=6b13c32b"
         },
         {
           "id": "coffee-table",
@@ -8465,7 +8498,7 @@
               "id": "round",
               "name": "Round",
               "spec": "Round · 90 cm",
-              "preview": "previews/coffee-table/round.webp?v=6b11c760",
+              "preview": "previews/coffee-table/round.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "walnut",
@@ -8706,13 +8739,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/coffee-table/round.swatch.webp?v=6b13c32b"
             },
             {
               "id": "rectangular",
               "name": "Rectangular",
               "spec": "Rectangular · 120 × 60 cm",
-              "preview": "previews/coffee-table/rectangular.webp?v=6b11c760",
+              "preview": "previews/coffee-table/rectangular.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "oak",
@@ -8953,13 +8987,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/coffee-table/rectangular.swatch.webp?v=6b13c32b"
             },
             {
               "id": "nesting",
               "name": "Nesting",
               "spec": "Nesting · set of two",
-              "preview": "previews/coffee-table/nesting.webp?v=6b11c760",
+              "preview": "previews/coffee-table/nesting.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9197,10 +9232,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/coffee-table/nesting.swatch.webp?v=6b13c32b"
             }
           ],
-          "preview": "previews/coffee-table.webp?v=6b11c760",
+          "preview": "previews/coffee-table.webp?v=6b13c328",
           "optionGroup": "material",
           "roomPrompt": "a {variant} coffee table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -9223,7 +9259,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/coffee-table.swatch.webp?v=6b13c32b"
         },
         {
           "id": "dining-table",
@@ -9233,7 +9270,7 @@
               "id": "4-seater",
               "name": "4 seater",
               "spec": "4 seater · 120 cm",
-              "preview": "previews/dining-table/4-seater.webp?v=6b11c760",
+              "preview": "previews/dining-table/4-seater.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9416,13 +9453,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/dining-table/4-seater.swatch.webp?v=6b13c32b"
             },
             {
               "id": "6-seater",
               "name": "6 seater",
               "spec": "6 seater · 180 cm",
-              "preview": "previews/dining-table/6-seater.webp?v=6b11c760",
+              "preview": "previews/dining-table/6-seater.webp?v=6b13c328",
               "palette": [
                 {
                   "id": "walnut",
@@ -9608,13 +9646,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/dining-table/6-seater.swatch.webp?v=6b13c32b"
             },
             {
               "id": "8-seater",
               "name": "8 seater",
               "spec": "8 seater · 240 cm",
-              "preview": "previews/dining-table/8-seater.webp?v=6b11c760",
+              "preview": "previews/dining-table/8-seater.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9797,13 +9836,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/dining-table/8-seater.swatch.webp?v=6b13c32b"
             },
             {
               "id": "round",
               "name": "Round",
               "spec": "Round · 110 cm",
-              "preview": "previews/dining-table/round.webp?v=6b11c760",
+              "preview": "previews/dining-table/round.webp?v=6b13c328",
               "palette": [],
               "libraries": [
                 "wood",
@@ -9986,10 +10026,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/dining-table/round.swatch.webp?v=6b13c32b"
             }
           ],
-          "preview": "previews/dining-table.webp?v=6b11c760",
+          "preview": "previews/dining-table.webp?v=6b13c328",
           "optionGroup": "material",
           "roomPrompt": "a {variant} dining table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -10012,7 +10053,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/dining-table.swatch.webp?v=6b13c32b"
         }
       ],
       "archived": [
@@ -10669,7 +10711,7 @@
               "id": "upholstered",
               "name": "Upholstered",
               "spec": "Upholstered · padded headboard",
-              "preview": "previews/bed/upholstered.webp?v=6b11c762",
+              "preview": "previews/bed/upholstered.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "bed_beige",
@@ -10868,13 +10910,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/upholstered.swatch.webp?v=6b13c50d"
             },
             {
               "id": "platform",
               "name": "Platform",
               "spec": "Platform · low frame",
-              "preview": "previews/bed/platform.webp?v=6b11c762",
+              "preview": "previews/bed/platform.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11051,13 +11094,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/platform.swatch.webp?v=6b13c50d"
             },
             {
               "id": "panel-headboard",
               "name": "Panel headboard",
               "spec": "Panel headboard · wood",
-              "preview": "previews/bed/panel-headboard.webp?v=6b11c762",
+              "preview": "previews/bed/panel-headboard.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11234,13 +11278,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/panel-headboard.swatch.webp?v=6b13c50d"
             },
             {
               "id": "storage",
               "name": "Storage",
               "spec": "Storage · hydraulic lift",
-              "preview": "previews/bed/storage.webp?v=6b11c762",
+              "preview": "previews/bed/storage.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -11417,13 +11462,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/storage.swatch.webp?v=6b13c50d"
             },
             {
               "id": "wooden",
               "name": "Wooden",
               "spec": "Wooden · solid frame",
-              "preview": "previews/bed/wooden.webp?v=6b11c762",
+              "preview": "previews/bed/wooden.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -11487,10 +11533,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bed/wooden.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/bed.webp?v=6b11c762",
+          "preview": "previews/bed.webp?v=6b13c50b",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} bed, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -11513,7 +11560,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bed.swatch.webp?v=6b13c50d"
         },
         {
           "id": "bedside-table",
@@ -11523,7 +11571,7 @@
               "id": "single-drawer",
               "name": "Single drawer",
               "spec": "Single drawer · 45 cm",
-              "preview": "previews/bedside-table/single-drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/single-drawer.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -11801,13 +11849,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/single-drawer.swatch.webp?v=6b13c50d"
             },
             {
               "id": "two-drawer",
               "name": "Two drawer",
               "spec": "Two drawer · 50 cm",
-              "preview": "previews/bedside-table/two-drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/two-drawer.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12085,13 +12134,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/two-drawer.swatch.webp?v=6b13c50d"
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "previews/bedside-table/floating.webp?v=6b11c762",
+              "preview": "previews/bedside-table/floating.webp?v=6b13c676",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12369,13 +12419,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/floating.swatch.webp?v=6b13c677"
             },
             {
               "id": "drawer",
               "name": "Drawer",
               "spec": "Drawer · 45 cm",
-              "preview": "previews/bedside-table/drawer.webp?v=6b11c762",
+              "preview": "previews/bedside-table/drawer.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -12420,10 +12471,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bedside-table/drawer.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/bedside-table.webp?v=6b11c762",
+          "preview": "previews/bedside-table.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} bedside table, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -12446,7 +12498,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bedside-table.swatch.webp?v=6b13c50d"
         },
         {
           "id": "wardrobe",
@@ -12456,7 +12509,7 @@
               "id": "hinged",
               "name": "Hinged",
               "spec": "Hinged · 3 door",
-              "preview": "previews/wardrobe/hinged.webp?v=6b11c762",
+              "preview": "previews/wardrobe/hinged.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -12661,13 +12714,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/hinged.swatch.webp?v=6b13c50d"
             },
             {
               "id": "sliding",
               "name": "Sliding",
               "spec": "Sliding · 2 door",
-              "preview": "previews/wardrobe/sliding.webp?v=6b11c762",
+              "preview": "previews/wardrobe/sliding.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -12882,13 +12936,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/sliding.swatch.webp?v=6b13c50d"
             },
             {
               "id": "walk-in",
               "name": "Walk-in",
               "spec": "Walk-in · open shelving",
-              "preview": "previews/wardrobe/walk-in.webp?v=6b11c762",
+              "preview": "previews/wardrobe/walk-in.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13093,10 +13148,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wardrobe/walk-in.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/wardrobe.webp?v=6b11c762",
+          "preview": "previews/wardrobe.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wardrobe, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -13119,7 +13175,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wardrobe.swatch.webp?v=6b13c50d"
         },
         {
           "id": "tv-unit",
@@ -13129,7 +13186,7 @@
               "id": "floor-standing",
               "name": "Floor standing",
               "spec": "Floor standing · 180 cm",
-              "preview": "previews/tv-unit/floor-standing.webp?v=6b11c762",
+              "preview": "previews/tv-unit/floor-standing.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13334,13 +13391,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/floor-standing.swatch.webp?v=6b13c50d"
             },
             {
               "id": "wall-mounted",
               "name": "Wall mounted",
               "spec": "Wall mounted · floating",
-              "preview": "previews/tv-unit/wall-mounted.webp?v=6b11c762",
+              "preview": "previews/tv-unit/wall-mounted.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13545,13 +13603,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/wall-mounted.swatch.webp?v=6b13c50d"
             },
             {
               "id": "full-wall",
               "name": "Full wall",
               "spec": "Full wall · with storage",
-              "preview": "previews/tv-unit/full-wall.webp?v=6b11c762",
+              "preview": "previews/tv-unit/full-wall.webp?v=6b13c50b",
               "palette": [],
               "libraries": [
                 "wood",
@@ -13756,13 +13815,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/full-wall.swatch.webp?v=6b13c50d"
             },
             {
               "id": "floating",
               "name": "Floating",
               "spec": "Floating · wall hung",
-              "preview": "previews/tv-unit/floating.webp?v=6b11c762",
+              "preview": "previews/tv-unit/floating.webp?v=6b13c50b",
               "palette": [
                 {
                   "id": "walnut",
@@ -13806,10 +13866,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/tv-unit/floating.swatch.webp?v=6b13c50d"
             }
           ],
-          "preview": "previews/tv-unit.webp?v=6b11c762",
+          "preview": "previews/tv-unit.webp?v=6b13c50b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} tv unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -13832,7 +13893,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/tv-unit.swatch.webp?v=6b13c50d"
         }
       ],
       "archived": []
@@ -13850,7 +13912,7 @@
               "id": "sheer",
               "name": "Sheer",
               "spec": "Sheer · light filtering",
-              "preview": "previews/curtains/sheer.webp?v=6b124857",
+              "preview": "previews/curtains/sheer.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "ivory",
@@ -14096,13 +14158,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/sheer.swatch.webp?v=6b13c742"
             },
             {
               "id": "blackout",
               "name": "Blackout",
               "spec": "Blackout · lined",
-              "preview": "previews/curtains/blackout.webp?v=6b124857",
+              "preview": "previews/curtains/blackout.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "charcoal",
@@ -14355,13 +14418,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/blackout.swatch.webp?v=6b13c742"
             },
             {
               "id": "double",
               "name": "Double",
               "spec": "Double · sheer and blackout",
-              "preview": "previews/curtains/double.webp?v=6b124857",
+              "preview": "previews/curtains/double.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -14598,10 +14662,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/curtains/double.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/curtains.webp?v=6b124857",
+          "preview": "previews/curtains.webp?v=6b13c73f",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} curtains, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -14624,7 +14689,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/curtains.swatch.webp?v=6b13c742"
         },
         {
           "id": "blinds",
@@ -14634,7 +14700,7 @@
               "id": "roman",
               "name": "Roman",
               "spec": "Roman · soft folds",
-              "preview": "previews/blinds/roman.webp?v=6b124857",
+              "preview": "previews/blinds/roman.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "blinds_linen",
@@ -14941,13 +15007,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/roman.swatch.webp?v=6b13c742"
             },
             {
               "id": "roller",
               "name": "Roller",
               "spec": "Roller · plain fabric",
-              "preview": "previews/blinds/roller.webp?v=6b124857",
+              "preview": "previews/blinds/roller.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "blinds_white",
@@ -15254,13 +15321,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/roller.swatch.webp?v=6b13c742"
             },
             {
               "id": "venetian",
               "name": "Venetian",
               "spec": "Venetian · 50 mm slats",
-              "preview": "previews/blinds/venetian.webp?v=6b124857",
+              "preview": "previews/blinds/venetian.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15552,13 +15620,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/venetian.swatch.webp?v=6b13c742"
             },
             {
               "id": "zebra",
               "name": "Zebra",
               "spec": "Zebra · day and night",
-              "preview": "previews/blinds/zebra.webp?v=6b124857",
+              "preview": "previews/blinds/zebra.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -15850,10 +15919,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/blinds/zebra.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/blinds.webp?v=6b124857",
+          "preview": "previews/blinds.webp?v=6b13c73f",
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} blinds, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -15876,7 +15946,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/blinds.swatch.webp?v=6b13c742"
         },
         {
           "id": "carpet",
@@ -15886,7 +15957,7 @@
               "id": "wall-to-wall",
               "name": "Wall to wall",
               "spec": "Wall to wall · cut pile",
-              "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
+              "preview": "previews/carpet/wall-to-wall.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -15996,13 +16067,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/wall-to-wall.swatch.webp?v=6b13c742"
             },
             {
               "id": "rug",
               "name": "Rug",
               "spec": "Rug · hand-tufted",
-              "preview": "previews/carpet/rug.webp?v=6b124857",
+              "preview": "previews/carpet/rug.webp?v=6b13c73f",
               "palette": [
                 {
                   "id": "carpet_beige_jute",
@@ -16134,13 +16206,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/carpet/rug.swatch.webp?v=6b13c742"
             },
             {
               "id": "runner",
               "name": "Runner",
               "spec": "Runner · flat weave",
-              "preview": "previews/carpet/runner.webp?v=6b124857",
+              "preview": "previews/carpet/runner.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16250,13 +16323,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/carpet/runner.swatch.webp?v=6b13c742"
             },
             {
               "id": "carpet-tiles-charcoal",
               "name": "Carpet tiles",
               "spec": "Carpet tiles · laid in alternating direction",
-              "preview": "previews/carpet/carpet-tiles-charcoal.webp?v=6b106735",
+              "preview": "previews/carpet/carpet-tiles-charcoal.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16366,13 +16440,14 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/carpet-tiles-charcoal.swatch.webp?v=6b13c742"
             },
             {
               "id": "plush-ivory",
               "name": "Plush ivory",
               "spec": "Plush · soft and thick",
-              "preview": "previews/carpet/plush-ivory.webp?v=6b106735",
+              "preview": "previews/carpet/plush-ivory.webp?v=6b13c73f",
               "palette": [],
               "libraries": [
                 "fabric"
@@ -16482,10 +16557,11 @@
                   "hex": "#3E3F42",
                   "preview": ""
                 }
-              ]
+              ],
+              "swatch": "previews/carpet/plush-ivory.swatch.webp?v=6b13c742"
             }
           ],
-          "preview": "previews/carpet/wall-to-wall.webp?v=6b106735",
+          "preview": "previews/carpet.webp?v=6b13c73f",
           "previewApproved": true,
           "optionGroup": "fabric",
           "roomPrompt": "a {variant} carpet, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
@@ -16508,7 +16584,8 @@
               "kind": "text",
               "show": false
             }
-          ]
+          ],
+          "swatch": "previews/carpet.swatch.webp?v=6b13c742"
         }
       ],
       "archived": []
@@ -16526,7 +16603,7 @@
               "id": "crystal",
               "name": "Crystal",
               "spec": "Crystal · tiered drops",
-              "preview": "previews/chandelier/crystal.webp?v=6b1248a6",
+              "preview": "previews/chandelier/crystal.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16618,13 +16695,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/crystal.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "globe-cluster",
               "name": "Globe cluster",
               "spec": "Globe cluster · glass orbs",
-              "preview": "previews/chandelier/globe-cluster.webp?v=6b1248a6",
+              "preview": "previews/chandelier/globe-cluster.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16716,13 +16794,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/globe-cluster.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "linear",
               "name": "Linear",
               "spec": "Linear · over the table",
-              "preview": "previews/chandelier/linear.webp?v=6b1248a6",
+              "preview": "previews/chandelier/linear.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16814,13 +16893,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/linear.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "tiered",
               "name": "Tiered",
               "spec": "Tiered · classic arms",
-              "preview": "previews/chandelier/tiered.webp?v=6b1248a6",
+              "preview": "previews/chandelier/tiered.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -16912,13 +16992,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/tiered.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "classic",
               "name": "Classic",
               "spec": "Classic · arms and drops",
-              "preview": "previews/chandelier/classic.webp?v=6b1248a6",
+              "preview": "previews/chandelier/classic.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "chandelier_brass",
@@ -16975,13 +17056,14 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/classic.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "modern",
               "name": "Modern",
               "spec": "Modern · clean lines",
-              "preview": "previews/chandelier/modern.webp?v=6b1248a6",
+              "preview": "previews/chandelier/modern.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "chandelier_black",
@@ -17038,10 +17120,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/chandelier/modern.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/chandelier.webp?v=6b1248a6",
+          "preview": "previews/chandelier.webp?v=6b13c89f",
           "optionGroup": "material",
           "roomPrompt": "a {variant} chandelier, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -17064,7 +17147,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/chandelier.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "pendant",
@@ -17074,7 +17158,7 @@
               "id": "single",
               "name": "Single",
               "spec": "Single · drop light",
-              "preview": "previews/pendant/single.webp?v=6b1248a6",
+              "preview": "previews/pendant/single.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -17166,13 +17250,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/single.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "cluster",
               "name": "Cluster",
               "spec": "Cluster · three drops",
-              "preview": "previews/pendant/cluster.webp?v=6b1248a6",
+              "preview": "previews/pendant/cluster.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "brass",
@@ -17273,13 +17358,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/cluster.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "dome",
               "name": "Dome",
               "spec": "Dome · metal shade",
-              "preview": "previews/pendant/dome.webp?v=6b1248a6",
+              "preview": "previews/pendant/dome.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "metal"
@@ -17371,10 +17457,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/pendant/dome.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/pendant.webp?v=6b1248a6",
+          "preview": "previews/pendant.webp?v=6b13c89f",
           "optionGroup": "material",
           "roomPrompt": "a {variant} pendant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -17397,7 +17484,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/pendant.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "ceiling-fan",
@@ -17407,7 +17495,7 @@
               "id": "3-blade",
               "name": "3 blade",
               "spec": "3 blade · 1200 mm",
-              "preview": "previews/ceiling-fan/3-blade.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/3-blade.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -17593,13 +17681,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/3-blade.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "4-blade",
               "name": "4 blade",
               "spec": "4 blade · 1200 mm",
-              "preview": "previews/ceiling-fan/4-blade.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/4-blade.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -17775,13 +17864,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/4-blade.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "bldc",
               "name": "BLDC",
               "spec": "BLDC · energy saving",
-              "preview": "previews/ceiling-fan/bldc.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/bldc.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -17957,13 +18047,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/bldc.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "with-light",
               "name": "With light",
               "spec": "With light · LED kit",
-              "preview": "previews/ceiling-fan/with-light.webp?v=6b1248a6",
+              "preview": "previews/ceiling-fan/with-light.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -18142,10 +18233,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ceiling-fan/with-light.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/ceiling-fan.webp?v=6b1248a6",
+          "preview": "previews/ceiling-fan.webp?v=6b13c89f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} ceiling fan, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -18168,7 +18260,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/ceiling-fan.swatch.webp?v=6b13c8a1"
         },
         {
           "id": "ac",
@@ -18178,7 +18271,7 @@
               "id": "split",
               "name": "Split",
               "spec": "Split · 1.5 ton",
-              "preview": "previews/ac/split.webp?v=6b124d35",
+              "preview": "previews/ac/split.webp?v=6b13c89f",
               "palette": [
                 {
                   "id": "white",
@@ -18357,13 +18450,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/ac/split.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "cassette",
               "name": "Cassette",
               "spec": "Cassette · ceiling",
-              "preview": "previews/ac/cassette.webp?v=6b1248a6",
+              "preview": "previews/ac/cassette.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -18533,13 +18627,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ac/cassette.swatch.webp?v=6b13c8a1"
             },
             {
               "id": "ducted",
               "name": "Ducted",
               "spec": "Ducted · hidden",
-              "preview": "previews/ac/ducted.webp?v=6b1248a6",
+              "preview": "previews/ac/ducted.webp?v=6b13c89f",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -18709,10 +18804,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/ac/ducted.swatch.webp?v=6b13c8a1"
             }
           ],
-          "preview": "previews/ac.webp?v=6b1248a6",
+          "preview": "previews/ac.webp?v=6b13c89f",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} ac, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -18735,7 +18831,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/ac.swatch.webp?v=6b13c8a1"
         }
       ],
       "archived": [
@@ -20804,7 +20901,7 @@
               "id": "base",
               "name": "Base",
               "spec": "Base · 720 mm",
-              "preview": "previews/kitchen-cabinets/base.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/base.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21009,13 +21106,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/base.swatch.webp?v=6b13deb0"
             },
             {
               "id": "wall",
               "name": "Wall",
               "spec": "Wall · 600 mm",
-              "preview": "previews/kitchen-cabinets/wall.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/wall.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21220,13 +21318,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/wall.swatch.webp?v=6b13deb0"
             },
             {
               "id": "tall-unit",
               "name": "Tall unit",
               "spec": "Tall unit · pantry",
-              "preview": "previews/kitchen-cabinets/tall-unit.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/tall-unit.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "paint",
@@ -21431,13 +21530,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/tall-unit.swatch.webp?v=6b13deb0"
             },
             {
               "id": "handleless",
               "name": "Handleless",
               "spec": "Handleless · J-profile",
-              "preview": "previews/kitchen-cabinets/handleless.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/handleless.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "sage",
@@ -21652,13 +21752,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/handleless.swatch.webp?v=6b13deb0"
             },
             {
               "id": "shaker",
               "name": "Shaker",
               "spec": "Shaker · framed doors",
-              "preview": "previews/kitchen-cabinets/shaker.webp?v=6b1248f3",
+              "preview": "previews/kitchen-cabinets/shaker.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "navy",
@@ -21702,10 +21803,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/kitchen-cabinets/shaker.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/kitchen-cabinets.webp?v=6b1248f3",
+          "preview": "previews/kitchen-cabinets.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} kitchen cabinets, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -21728,7 +21830,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/kitchen-cabinets.swatch.webp?v=6b13deb0"
         },
         {
           "id": "countertop",
@@ -21738,7 +21841,7 @@
               "id": "quartz",
               "name": "Quartz",
               "spec": "Quartz · 20 mm",
-              "preview": "previews/countertop/quartz.webp?v=6b1248f3",
+              "preview": "previews/countertop/quartz.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "countertop_white",
@@ -21855,13 +21958,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/quartz.swatch.webp?v=6b13deb0"
             },
             {
               "id": "granite",
               "name": "Granite",
               "spec": "Granite · 18 mm",
-              "preview": "previews/countertop/granite.webp?v=6b1248f3",
+              "preview": "previews/countertop/granite.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "tan_brown",
@@ -21972,13 +22076,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/granite.swatch.webp?v=6b13deb0"
             },
             {
               "id": "marble",
               "name": "Marble",
               "spec": "Marble · 20 mm",
-              "preview": "previews/countertop/marble.webp?v=6b1248f3",
+              "preview": "previews/countertop/marble.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "stone"
@@ -22080,13 +22185,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/marble.swatch.webp?v=6b13deb0"
             },
             {
               "id": "solid-surface",
               "name": "Solid surface",
               "spec": "Solid surface · seamless",
-              "preview": "previews/countertop/solid-surface.webp?v=6b1248f3",
+              "preview": "previews/countertop/solid-surface.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "stone"
@@ -22188,10 +22294,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/countertop/solid-surface.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/countertop.webp?v=6b1248f3",
+          "preview": "previews/countertop.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} countertop, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -22214,7 +22321,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/countertop.swatch.webp?v=6b13deb0"
         },
         {
           "id": "fridge",
@@ -22224,7 +22332,7 @@
               "id": "single-door",
               "name": "Single door",
               "spec": "Single door · 190 L",
-              "preview": "previews/fridge/single-door.webp?v=6b124d35",
+              "preview": "previews/fridge/single-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22296,13 +22404,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/fridge/single-door.swatch.webp?v=6b13deb0"
             },
             {
               "id": "double-door",
               "name": "Double door",
               "spec": "Double door · 340 L",
-              "preview": "previews/fridge/double-door.webp?v=6b1248f3",
+              "preview": "previews/fridge/double-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22374,13 +22483,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/double-door.swatch.webp?v=6b13deb0"
             },
             {
               "id": "side-by-side",
               "name": "Side by side",
               "spec": "Side by side · 650 L",
-              "preview": "previews/fridge/side-by-side.webp?v=6b1248f3",
+              "preview": "previews/fridge/side-by-side.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "steel",
@@ -22461,13 +22571,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/side-by-side.swatch.webp?v=6b13deb0"
             },
             {
               "id": "french-door",
               "name": "French door",
               "spec": "French door · 600 L",
-              "preview": "previews/fridge/french-door.webp?v=6b1248f3",
+              "preview": "previews/fridge/french-door.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "appliance"
@@ -22539,10 +22650,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/fridge/french-door.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/fridge.webp?v=6b1248f3",
+          "preview": "previews/fridge.webp?v=6b13dead",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} fridge, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -22565,7 +22677,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/fridge.swatch.webp?v=6b13deb0"
         },
         {
           "id": "bar-stool",
@@ -22575,7 +22688,7 @@
               "id": "backless",
               "name": "Backless",
               "spec": "Backless · 65 cm",
-              "preview": "previews/bar-stool/backless.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/backless.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -22801,13 +22914,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/backless.swatch.webp?v=6b13deb0"
             },
             {
               "id": "low-back",
               "name": "Low back",
               "spec": "Low back · 65 cm",
-              "preview": "previews/bar-stool/low-back.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/low-back.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -23033,13 +23147,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/low-back.swatch.webp?v=6b13deb0"
             },
             {
               "id": "swivel",
               "name": "Swivel",
               "spec": "Swivel · gas lift",
-              "preview": "previews/bar-stool/swivel.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/swivel.webp?v=6b13dead",
               "palette": [],
               "libraries": [
                 "metal",
@@ -23265,13 +23380,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/swivel.swatch.webp?v=6b13deb0"
             },
             {
               "id": "modern",
               "name": "Modern",
               "spec": "Modern · slim frame",
-              "preview": "previews/bar-stool/modern.webp?v=6b1248f3",
+              "preview": "previews/bar-stool/modern.webp?v=6b13dead",
               "palette": [
                 {
                   "id": "walnut",
@@ -23336,10 +23452,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bar-stool/modern.swatch.webp?v=6b13deb0"
             }
           ],
-          "preview": "previews/bar-stool.webp?v=6b1248f3",
+          "preview": "previews/bar-stool.webp?v=6b13dead",
           "optionGroup": "material",
           "roomPrompt": "a {variant} bar stool, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -23362,7 +23479,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bar-stool.swatch.webp?v=6b13deb0"
         }
       ],
       "archived": [
@@ -25698,7 +25816,7 @@
               "id": "wall-hung",
               "name": "Wall hung",
               "spec": "Wall hung · concealed tank",
-              "preview": "previews/wc/wall-hung.webp?v=6b124926",
+              "preview": "previews/wc/wall-hung.webp?v=6b13e01b",
               "palette": [
                 {
                   "id": "white",
@@ -25894,13 +26012,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wc/wall-hung.swatch.webp?v=6b13e01e"
             },
             {
               "id": "floor-mounted",
               "name": "Floor mounted",
               "spec": "Floor mounted · one piece",
-              "preview": "previews/wc/floor-mounted.webp?v=6b124926",
+              "preview": "previews/wc/floor-mounted.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26087,13 +26206,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wc/floor-mounted.swatch.webp?v=6b13e01e"
             },
             {
               "id": "smart",
               "name": "Smart",
               "spec": "Smart · bidet seat",
-              "preview": "previews/wc/smart.webp?v=6b124926",
+              "preview": "previews/wc/smart.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26280,10 +26400,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wc/smart.swatch.webp?v=6b13e01e"
             }
           ],
-          "preview": "previews/wc.webp?v=6b124926",
+          "preview": "previews/wc.webp?v=6b13e01b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wc, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -26306,7 +26427,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wc.swatch.webp?v=6b13e01e"
         },
         {
           "id": "wash-basin",
@@ -26316,7 +26438,7 @@
               "id": "counter-top",
               "name": "Counter top",
               "spec": "Counter top · vessel",
-              "preview": "previews/wash-basin/counter-top.webp?v=6b124926",
+              "preview": "previews/wash-basin/counter-top.webp?v=6b13e01b",
               "palette": [
                 {
                   "id": "white",
@@ -26464,13 +26586,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wash-basin/counter-top.swatch.webp?v=6b13e01e"
             },
             {
               "id": "under-counter",
               "name": "Under counter",
               "spec": "Under counter · flush",
-              "preview": "previews/wash-basin/under-counter.webp?v=6b124926",
+              "preview": "previews/wash-basin/under-counter.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26609,13 +26732,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wash-basin/under-counter.swatch.webp?v=6b13e01e"
             },
             {
               "id": "pedestal",
               "name": "Pedestal",
               "spec": "Pedestal · classic",
-              "preview": "previews/wash-basin/pedestal.webp?v=6b124926",
+              "preview": "previews/wash-basin/pedestal.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26754,13 +26878,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wash-basin/pedestal.swatch.webp?v=6b13e01e"
             },
             {
               "id": "wall-hung",
               "name": "Wall hung",
               "spec": "Wall hung · compact",
-              "preview": "previews/wash-basin/wall-hung.webp?v=6b124926",
+              "preview": "previews/wash-basin/wall-hung.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "appliance",
@@ -26899,10 +27024,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wash-basin/wall-hung.swatch.webp?v=6b13e01e"
             }
           ],
-          "preview": "previews/wash-basin.webp?v=6b124926",
+          "preview": "previews/wash-basin.webp?v=6b13e01b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wash basin, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -26925,7 +27051,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wash-basin.swatch.webp?v=6b13e01e"
         },
         {
           "id": "shower",
@@ -26935,7 +27062,7 @@
               "id": "rain-shower",
               "name": "Rain shower",
               "spec": "Rain shower · 300 mm",
-              "preview": "previews/shower/rain-shower.webp?v=6b124926",
+              "preview": "previews/shower/rain-shower.webp?v=6b13e01b",
               "palette": [
                 {
                   "id": "brass",
@@ -27023,13 +27150,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/shower/rain-shower.swatch.webp?v=6b13e01e"
             },
             {
               "id": "hand-shower",
               "name": "Hand shower",
               "spec": "Hand shower · with rail",
-              "preview": "previews/shower/hand-shower.webp?v=6b124926",
+              "preview": "previews/shower/hand-shower.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "metal"
@@ -27107,13 +27235,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/shower/hand-shower.swatch.webp?v=6b13e01e"
             },
             {
               "id": "shower-panel",
               "name": "Shower panel",
               "spec": "Shower panel · multi-jet",
-              "preview": "previews/shower/shower-panel.webp?v=6b124926",
+              "preview": "previews/shower/shower-panel.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "metal"
@@ -27191,13 +27320,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/shower/shower-panel.swatch.webp?v=6b13e01e"
             },
             {
               "id": "glass-enclosure",
               "name": "Glass enclosure",
               "spec": "Glass enclosure · 8 mm",
-              "preview": "previews/shower/glass-enclosure.webp?v=6b124926",
+              "preview": "previews/shower/glass-enclosure.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "metal"
@@ -27275,10 +27405,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/shower/glass-enclosure.swatch.webp?v=6b13e01e"
             }
           ],
-          "preview": "previews/shower.webp?v=6b124926",
+          "preview": "previews/shower.webp?v=6b13e01b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} shower, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -27301,7 +27432,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/shower.swatch.webp?v=6b13e01e"
         },
         {
           "id": "bathroom-tiles",
@@ -27311,7 +27443,7 @@
               "id": "wall",
               "name": "Wall",
               "spec": "Wall · 300 × 600 mm",
-              "preview": "previews/bathroom-tiles/wall.webp?v=6b124926",
+              "preview": "previews/bathroom-tiles/wall.webp?v=6b13e01b",
               "palette": [
                 {
                   "id": "bathroom_tiles_white_subway",
@@ -27562,13 +27694,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bathroom-tiles/wall.swatch.webp?v=6b13e01e"
             },
             {
               "id": "floor",
               "name": "Floor",
               "spec": "Floor · anti-skid",
-              "preview": "previews/bathroom-tiles/floor.webp?v=6b124926",
+              "preview": "previews/bathroom-tiles/floor.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "stone",
@@ -27797,13 +27930,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bathroom-tiles/floor.swatch.webp?v=6b13e01e"
             },
             {
               "id": "feature",
               "name": "Feature",
               "spec": "Feature · decor tile",
-              "preview": "previews/bathroom-tiles/feature.webp?v=6b124926",
+              "preview": "previews/bathroom-tiles/feature.webp?v=6b13e01b",
               "palette": [],
               "libraries": [
                 "stone",
@@ -28032,10 +28166,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/bathroom-tiles/feature.swatch.webp?v=6b13e01e"
             }
           ],
-          "preview": "previews/bathroom-tiles.webp?v=6b124926",
+          "preview": "previews/bathroom-tiles.webp?v=6b13e01b",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} bathroom tiles, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -28058,7 +28193,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/bathroom-tiles.swatch.webp?v=6b13e01e"
         }
       ],
       "archived": [
@@ -29886,7 +30022,7 @@
               "id": "flat",
               "name": "Flat",
               "spec": "Flat · painted plaster",
-              "preview": "previews/plain-ceiling/flat.webp?v=6b12492f",
+              "preview": "previews/plain-ceiling/flat.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "warm_white",
@@ -30039,10 +30175,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/plain-ceiling/flat.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/plain-ceiling.webp?v=6b12492f",
+          "preview": "previews/plain-ceiling.webp?v=6b13c062",
           "aliases": [
             "Plain"
           ],
@@ -30068,7 +30205,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/plain-ceiling.swatch.webp?v=6b13c063"
         },
         {
           "id": "false-ceiling",
@@ -30078,7 +30216,7 @@
               "id": "gypsum",
               "name": "Gypsum",
               "spec": "Gypsum · board",
-              "preview": "previews/false-ceiling/gypsum.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/gypsum.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30277,13 +30415,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/gypsum.swatch.webp?v=6b13c063"
             },
             {
               "id": "pop",
               "name": "POP",
               "spec": "POP · plaster of Paris",
-              "preview": "previews/false-ceiling/pop.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/pop.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "paint",
@@ -30482,13 +30621,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/pop.swatch.webp?v=6b13c063"
             },
             {
               "id": "cove-lit",
               "name": "Cove-lit",
               "spec": "Cove-lit · hidden LED",
-              "preview": "previews/false-ceiling/cove-lit.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/cove-lit.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "warm_white",
@@ -30696,13 +30836,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/cove-lit.swatch.webp?v=6b13c063"
             },
             {
               "id": "coffered",
               "name": "Coffered",
               "spec": "Coffered · recessed grid",
-              "preview": "previews/false-ceiling/coffered.webp?v=6b12492f",
+              "preview": "previews/false-ceiling/coffered.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "false_ceiling_white_2",
@@ -30916,10 +31057,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/false-ceiling/coffered.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/false-ceiling.webp?v=6b12492f",
+          "preview": "previews/false-ceiling.webp?v=6b13c062",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} false ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -30942,7 +31084,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/false-ceiling.swatch.webp?v=6b13c063"
         },
         {
           "id": "wooden-ceiling",
@@ -30952,7 +31095,7 @@
               "id": "slats",
               "name": "Slats",
               "spec": "Slats · linear",
-              "preview": "previews/wooden-ceiling/slats.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/slats.webp?v=6b13c062",
               "palette": [
                 {
                   "id": "oak",
@@ -31039,13 +31182,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/slats.swatch.webp?v=6b13c063"
             },
             {
               "id": "planks",
               "name": "Planks",
               "spec": "Planks · tongue and groove",
-              "preview": "previews/wooden-ceiling/planks.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/planks.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31129,13 +31273,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/planks.swatch.webp?v=6b13c063"
             },
             {
               "id": "beams",
               "name": "Beams",
               "spec": "Beams · exposed",
-              "preview": "previews/wooden-ceiling/beams.webp?v=6b12492f",
+              "preview": "previews/wooden-ceiling/beams.webp?v=6b13c062",
               "palette": [],
               "libraries": [
                 "wood"
@@ -31219,10 +31364,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wooden-ceiling/beams.swatch.webp?v=6b13c063"
             }
           ],
-          "preview": "previews/wooden-ceiling.webp?v=6b12492f",
+          "preview": "previews/wooden-ceiling.webp?v=6b13c062",
           "optionGroup": "finish",
           "roomPrompt": "a {variant} wooden ceiling, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -31245,7 +31391,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wooden-ceiling.swatch.webp?v=6b13c063"
         }
       ],
       "archived": []
@@ -31263,7 +31410,7 @@
               "id": "framed-print",
               "name": "Framed print",
               "spec": "Framed print · A1",
-              "preview": "previews/wall-art/framed-print.webp?v=6b124d35",
+              "preview": "previews/wall-art/framed-print.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31511,13 +31658,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/wall-art/framed-print.swatch.webp?v=6b13e232"
             },
             {
               "id": "canvas",
               "name": "Canvas",
               "spec": "Canvas · gallery wrap",
-              "preview": "previews/wall-art/canvas.webp?v=6b124d35",
+              "preview": "previews/wall-art/canvas.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "metal",
@@ -31765,13 +31913,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/wall-art/canvas.swatch.webp?v=6b13e232"
             },
             {
               "id": "mirror-art",
               "name": "Mirror art",
               "spec": "Mirror art · decorative",
-              "preview": "previews/wall-art/mirror-art.webp?v=6b124965",
+              "preview": "previews/wall-art/mirror-art.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "metal",
@@ -32019,13 +32168,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wall-art/mirror-art.swatch.webp?v=6b13e232"
             },
             {
               "id": "metal-art",
               "name": "Metal art",
               "spec": "Metal art · cut panel",
-              "preview": "previews/wall-art/metal-art.webp?v=6b124965",
+              "preview": "previews/wall-art/metal-art.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "metal",
@@ -32273,13 +32423,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wall-art/metal-art.swatch.webp?v=6b13e232"
             },
             {
               "id": "painting",
               "name": "Painting",
               "spec": "Painting · framed canvas",
-              "preview": "previews/wall-art/painting.webp?v=6b124965",
+              "preview": "previews/wall-art/painting.webp?v=6b13e22f",
               "palette": [
                 {
                   "id": "wall_art_abstract_neutral",
@@ -32318,10 +32469,11 @@
                 ]
               },
               "fields": {},
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/wall-art/painting.swatch.webp?v=6b13e232"
             }
           ],
-          "preview": "previews/wall-art.webp?v=6b124965",
+          "preview": "previews/wall-art.webp?v=6b13e22f",
           "optionGroup": "none",
           "roomPrompt": "a {variant} wall art, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -32344,7 +32496,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/wall-art.swatch.webp?v=6b13e232"
         },
         {
           "id": "decor",
@@ -32354,7 +32507,7 @@
               "id": "cushions",
               "name": "Cushions",
               "spec": "Cushions · 45 cm",
-              "preview": "previews/decor/cushions.webp?v=6b124965",
+              "preview": "previews/decor/cushions.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -32626,13 +32779,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/decor/cushions.swatch.webp?v=6b13e232"
             },
             {
               "id": "vases",
               "name": "Vases",
               "spec": "Vases · ceramic",
-              "preview": "previews/decor/vases.webp?v=6b124965",
+              "preview": "previews/decor/vases.webp?v=6b13e22f",
               "palette": [
                 {
                   "id": "terracotta",
@@ -32913,13 +33067,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/decor/vases.swatch.webp?v=6b13e232"
             },
             {
               "id": "sculpture",
               "name": "Sculpture",
               "spec": "Sculpture · tabletop",
-              "preview": "previews/decor/sculpture.webp?v=6b124965",
+              "preview": "previews/decor/sculpture.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -33191,13 +33346,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/decor/sculpture.swatch.webp?v=6b13e232"
             },
             {
               "id": "throw",
               "name": "Throw",
               "spec": "Throw · knitted",
-              "preview": "previews/decor/throw.webp?v=6b124965",
+              "preview": "previews/decor/throw.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "fabric",
@@ -33469,10 +33625,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/decor/throw.swatch.webp?v=6b13e232"
             }
           ],
-          "preview": "previews/decor.webp?v=6b124965",
+          "preview": "previews/decor.webp?v=6b13e22f",
           "optionGroup": "none",
           "roomPrompt": "a {variant} decor, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -33495,7 +33652,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/decor.swatch.webp?v=6b13e232"
         },
         {
           "id": "mandir-unit",
@@ -33505,7 +33663,7 @@
               "id": "wall-mounted",
               "name": "Wall mounted",
               "spec": "Wall mounted · compact",
-              "preview": "previews/mandir-unit/wall-mounted.webp?v=6b124965",
+              "preview": "previews/mandir-unit/wall-mounted.webp?v=6b13e22f",
               "palette": [
                 {
                   "id": "teak",
@@ -33734,13 +33892,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/mandir-unit/wall-mounted.swatch.webp?v=6b13e232"
             },
             {
               "id": "floor-standing",
               "name": "Floor standing",
               "spec": "Floor standing · with doors",
-              "preview": "previews/mandir-unit/floor-standing.webp?v=6b124965",
+              "preview": "previews/mandir-unit/floor-standing.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "wood",
@@ -33966,13 +34125,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/mandir-unit/floor-standing.swatch.webp?v=6b13e232"
             },
             {
               "id": "jaali-door",
               "name": "Jaali door",
               "spec": "Jaali door · carved",
-              "preview": "previews/mandir-unit/jaali-door.webp?v=6b124965",
+              "preview": "previews/mandir-unit/jaali-door.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "wood",
@@ -34198,10 +34358,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/mandir-unit/jaali-door.swatch.webp?v=6b13e232"
             }
           ],
-          "preview": "previews/mandir-unit.webp?v=6b124965",
+          "preview": "previews/mandir-unit.webp?v=6b13e22f",
           "optionGroup": "material",
           "roomPrompt": "a {variant} mandir unit, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -34224,7 +34385,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/mandir-unit.swatch.webp?v=6b13e232"
         },
         {
           "id": "indoor-plant",
@@ -34234,7 +34396,7 @@
               "id": "floor-plant",
               "name": "Floor plant",
               "spec": "Floor plant · large pot",
-              "preview": "previews/indoor-plant/floor-plant.webp?v=6b124965",
+              "preview": "previews/indoor-plant/floor-plant.webp?v=6b13e22f",
               "palette": [
                 {
                   "id": "indoor_plant_monstera",
@@ -34387,13 +34549,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/indoor-plant/floor-plant.swatch.webp?v=6b13e232"
             },
             {
               "id": "table-plant",
               "name": "Table plant",
               "spec": "Table plant · small pot",
-              "preview": "previews/indoor-plant/table-plant.webp?v=6b124d35",
+              "preview": "previews/indoor-plant/table-plant.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "paint"
@@ -34531,13 +34694,14 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": true
+              "previewApproved": true,
+              "swatch": "previews/indoor-plant/table-plant.swatch.webp?v=6b13e232"
             },
             {
               "id": "hanging",
               "name": "Hanging",
               "spec": "Hanging · macramé",
-              "preview": "previews/indoor-plant/hanging.webp?v=6b124965",
+              "preview": "previews/indoor-plant/hanging.webp?v=6b13e22f",
               "palette": [],
               "libraries": [
                 "paint"
@@ -34675,10 +34839,11 @@
                   "preview": ""
                 }
               ],
-              "previewApproved": false
+              "previewApproved": true,
+              "swatch": "previews/indoor-plant/hanging.swatch.webp?v=6b13e232"
             }
           ],
-          "preview": "previews/indoor-plant.webp?v=6b124965",
+          "preview": "previews/indoor-plant.webp?v=6b13e22f",
           "optionGroup": "none",
           "roomPrompt": "a {variant} indoor plant, {finish} finish, {colour}, photorealistic, same camera angle, same lighting",
           "fields": [
@@ -34701,7 +34866,8 @@
               "show": false
             }
           ],
-          "previewApproved": false
+          "previewApproved": true,
+          "swatch": "previews/indoor-plant.swatch.webp?v=6b13e232"
         }
       ],
       "archived": [
