@@ -46,7 +46,8 @@ export function editLine(e, ref, mark) {
     const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
     const fin = e.finishName ? `, ${e.finishName} finish` : '';
     const sz = sizeText(e);
-    if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}${sz ? `; real size ${sz}` : ''}`;
+    if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}. The new item must take the SAME place, footprint and size as the red area (same position, about the same width and height, same viewing angle and perspective), standing on the same floor spot; do not make it bigger or smaller, and do not add a rug, shadow patch or any other object around it${sz ? `; real size ${sz}` : ''}`;
+    if (e.mode === 'surface' && e.category === 'wall') return `change ONLY ${where} (bare wall surface) to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material/colour` : ''}. Do NOT change curtains, blinds or drapes (they stay exactly as they are: same fabric, folds and colour), wood or laminate panelling, the TV unit, the AC, doors, windows, plants, frames or any furniture. Keep every shadow, light gradient, switch, socket and edge`;
     if (e.mode === 'surface') return `change ONLY ${where} to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective, joints, shadows, reflections and light of the original`;
     return `change ONLY the colour of ${where} to ${colour || e.variantName}${fin}. Keep its exact shape, texture, shading and highlights`;
   }
@@ -56,7 +57,7 @@ export function editLine(e, ref, mark) {
   const sz = sizeText(e);
   if (e.mode === 'surface') {
     const what = `${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}`;
-    if (e.category === 'wall') return `repaint/re-cover ONLY the ${e.label} as ${what}${ref ? `; the ${ref} image shows the material/colour` : ''}. Keep every shadow, light gradient, switch, socket and edge`;
+    if (e.category === 'wall') return `repaint/re-cover ONLY the bare wall surfaces (the ${e.label}) as ${what}${ref ? `; the ${ref} image shows the material/colour` : ''}. Do NOT change curtains, blinds or drapes (they stay exactly as they are: same fabric, folds and colour), wood or laminate panelling, the TV unit, the AC, doors, windows, plants, frames or any furniture. Keep every shadow, light gradient, switch, socket and edge`;
     if (e.category === 'floor') return `replace ONLY the floor material with ${what}${sz ? `, ${sz} planks/tiles` : ''}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective of the pattern, the joints' direction, reflections and the furniture shadows on it`;
     return `change ONLY the ${e.label} to ${what}${ref ? `; the ${ref} image shows the material` : ''}`;
   }

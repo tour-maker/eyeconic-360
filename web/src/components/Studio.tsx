@@ -69,6 +69,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const cur = Math.min(s.verCur[roomId] ?? 0, versions.length - 1);
   const dirty = key(choices) !== key(versions[cur]?.choices);
   const aiList = s.ai[roomId] ?? NO_AI;
+  const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
+  const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
   const [ov, setOv] = useState<Ov>(null);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
@@ -139,7 +141,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     useStore.getState().generateVersion('', aiKey);
     setBusy(false);
     const v = `V${useStore.getState().versions[roomId]?.length ?? versions.length + 1}`;
-    if (aiKey) { s.notify(`AI preview saved as ${v}`); useStore.setState({ compareAi: aiKey }); setOv('compare'); }
+    if (aiKey) { s.notify(`AI preview saved as ${v}`); s.setViewAi(roomId, Number(aiKey.slice(2))); }
     else s.notify(why === 'skipped' || why === 'nothing the AI can change' || why === 'no visitor' ? `Saved as ${v}` : `Saved as ${v} (instant preview: AI ${why === 'offline' ? 'needs internet' : 'not available right now'})`);
   };
   const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
@@ -154,7 +156,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const closeOv = () => close(() => setOv(null));
-  const loadVersion = (i: number) => guard(() => s.openVersion(i));
+  useEffect(() => { if ((s.selectedId || s.drawMode || s.chooser) && s.viewAi) s.setViewAi(roomId, null); }, [s.selectedId, s.drawMode, s.chooser]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aiOf = (i: number) => { const k = versions[i]?.ai; return k ? Number(k.slice(2)) : null; };
+  const loadVersion = (i: number) => guard(() => { s.openVersion(i); s.setViewAi(roomId, aiOf(i)); });
   const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
@@ -213,10 +217,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
-          <button key={i} className={`${i === cur ? 'on' : ''}${v.ai ? ' ai' : ''}`} title={v.ai ? 'AI preview' : v.label} onClick={() => { if (i !== cur) loadVersion(i); else if (v.ai) { useStore.setState({ compareAi: v.ai }); setOv('compare'); } }} data-testid={`ver-${i + 1}`}>V{i + 1}{v.ai && <small aria-label="AI"> ✦</small>}</button>
+          <button key={i} className={`${i === cur && (viewing == null || viewing === aiOf(i)) ? 'on' : ''}${v.ai ? ' ai' : ''}`} title={v.ai ? 'AI preview' : v.label} onClick={() => { if (i !== cur) loadVersion(i); else s.setViewAi(roomId, viewing === aiOf(i) ? null : aiOf(i)); }} data-testid={`ver-${i + 1}`}>V{i + 1}{v.ai && <small aria-label="AI"> ✦</small>}</button>
         ))}
         {aiList.filter((g) => !versions.some((v) => v.ai === `ai${g.version}`)).map((g) => (
-          <button key={`ai${g.version}`} title="AI picture" onClick={() => { useStore.setState({ compareAi: `ai${g.version}` }); setOv('compare'); }} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
+          <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
       </div>
       <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
@@ -234,19 +238,27 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{mine}<span data-testid="strip-count">{n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
-          {n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
-          {changed.map((oid) => (
+          {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
+          {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
+          {!aiChanges && changed.map((oid) => (
             <button key={oid} className="chip" onClick={() => s.select(oid)} data-testid={`chip-${oid}`}>
               <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()}
             </button>
           ))}
-          {requests.map((r, i) => <button key={`r${i}`} className="chip" onClick={() => setOv('all')}>✏️ {r.slice(0, 24)}{r.length > 24 ? '…' : ''}</button>)}
+          {!aiChanges && requests.map((r, i) => <button key={`r${i}`} className="chip" onClick={() => setOv('all')}>✏️ {r.slice(0, 24)}{r.length > 24 ? '…' : ''}</button>)}
         </div>
         {/* bigger screens: the full list instead of chips (CSS shows one or the other) */}
         <div className="list elist" data-testid="design-list">
-          {changed.map((oid) => (
+          {aiChanges && aiChanges.map((c, i) => (
+            <div className="lr" key={`ac${i}`} data-testid={`ai-change-${i}`}>
+              <span className="ib" style={{ width: 46, height: 46, borderRadius: 10, background: c.hex ?? undefined }}>{c.hex ? null : <Ic n="pen" />}</span>
+              <div className="t"><b>{c.label}</b>{c.line}</div>
+            </div>
+          ))}
+          {aiChanges && !aiChanges.length && <p className="sub" style={{ padding: '6px 0' }}>This picture was made before changes were listed.</p>}
+          {!aiChanges && changed.map((oid) => (
             <div className="lr" key={oid}>
               <ChoicePic c={choices[oid]} data={data} own={own(oid)} />
               <div className="t"><b>{catName(oid)}{label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div>
@@ -254,14 +266,14 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               <button className="ib" onClick={() => { s.setChoice(oid, undefined, `${oid}:remove`); s.notify(`${catName(oid)} back to original`, true); }} aria-label={`Remove ${label(oid)}`} data-testid={`el-x-${oid}`}><Ic n="x" s={16} /></button>
             </div>
           ))}
-          {requests.map((r, i) => (
+          {!aiChanges && requests.map((r, i) => (
             <div className="lr" key={`r${i}`}>
               <span className="ib" style={{ width: 46, height: 46, borderRadius: 10 }}><Ic n="pen" /></span>
               <div className="t"><b>Your request</b>{r}</div><span style={{ width: 34 }} />
               <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request"><Ic n="x" s={16} /></button>
             </div>
           ))}
-          {n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap a category below, draw around the part, then pick' : 'Tap a category below to change something'}</p>}
+          {!aiChanges && n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap a category below, draw around the part, then pick' : 'Tap a category below to change something'}</p>}
         </div>
       </div>
       {(
@@ -378,7 +390,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       const { picks, skipped, keys, note } = aiInput();
       const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
-        onDone={(k) => { useStore.setState({ compareAi: k }); setOv('compare'); }} />);
+        onDone={(k) => { s.setViewAi(roomId, Number(k.slice(2))); setOv(null); }} />);
     }
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);

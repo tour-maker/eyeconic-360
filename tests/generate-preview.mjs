@@ -1,5 +1,5 @@
 // One button: the floating "Generate preview" uses the AI (the admin's default model) when it is available, shows
-// "Making your preview…" while it works, saves ONE version linked to the AI picture and opens it in Compare;
+// "Making your preview…" while it works, saves ONE version linked to the AI picture and shows it in the main view;
 // with the AI down, skipped, or offline it saves the instant composite instead. Visitors never see an AI or model button.
 // The AI server is answered here (no keys, no cost).   node tests/generate-preview.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
@@ -41,18 +41,17 @@ async function room(vp, mode, { offline = false } = {}) {
   return { p, ctx, seen, vers };
 }
 
-// 1. AI available: "Making your preview…", one version linked to the AI picture, opened in Compare
+// 1. AI available: "Making your preview…", one version linked to the AI picture, shown in the main view
 for (const vp of ['phone', 'desktop']) {
   const { p, ctx, seen, vers } = await room(vp, 'ok');
   await p.click('[data-testid=generate]');
   await p.waitForSelector('[data-testid=making]', { timeout: 3000 }).catch(() => problems.push(`${vp}: no "Making your preview…"`));
   check((await p.textContent('[data-testid=making]').catch(() => ''))?.includes('Making your preview'), `${vp}: making text`);
   await p.screenshot({ path: `${OUT}generate-${vp}-making.png` });
-  await p.waitForSelector('[data-testid=compare-ui]', { timeout: 15000 }).catch(() => problems.push(`${vp}: Compare did not open on the AI picture`));
-  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}generate-${vp}-ai-compare.png` });
+  await p.waitForSelector('[data-testid=ai-shot]', { timeout: 15000 }).catch(() => problems.push(`${vp}: the AI picture is not shown in the main view`));
+  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}generate-${vp}-ai-main.png` });
   check(!(await p.locator('[data-testid=making]').count()), `${vp}: "Making your preview…" stuck`);
   check(seen.some((x) => x.startsWith('POST /api/generate')) && JSON.stringify(seen).includes('providers'), `${vp}: the AI was not called: ${seen}`);
-  await p.click('[data-testid=compare-close]'); await p.waitForTimeout(400);
   const v = await vers();
   check(v === 'V1 V2✦*(ai)' || v === 'V1 V2*(ai)', `${vp}: versions after AI ${v}`);
   check(!(await p.locator('[data-testid^=ver-ai-]').count()), `${vp}: the AI picture is listed twice (V2 and AI 1)`);

@@ -9,7 +9,7 @@ const raw = (img, w, h, channels) => {
   return s.raw().toBuffer();
 };
 
-export async function composite({ base, out, masks }) {
+export async function composite({ base, out, masks, grow = false }) {
   const { width: w, height: h } = await sharp(base).metadata();
   const b = await sharp(base).removeAlpha().raw().toBuffer();
   const o = await sharp(out).resize(w, h, { fit: 'fill' }).removeAlpha().raw().toBuffer();
@@ -21,6 +21,11 @@ export async function composite({ base, out, masks }) {
     for (let i = 0; i < g.length; i++) if (g[i] > 127) union[i] = 255;
   }
   if (!union.some((v) => v)) return { final: await sharp(o, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 92 }).toBuffer(), pastedBack: false, drift: null };
+  if (grow) {                                                // widen the pasted-back area a little (about 1.2% of the long side) so a new item that is wider than the old one is not cut off
+    const g = Math.max(6, Math.round(Math.max(w, h) * 0.012));
+    const wide = await sharp(Buffer.from(union), { raw: { width: w, height: h, channels: 1 } }).blur(g).extractChannel(0).raw().toBuffer();
+    for (let i = 0; i < union.length; i++) if (wide[i] > 12) union[i] = 255;
+  }
   const blur = (sigma) => sharp(Buffer.from(union), { raw: { width: w, height: h, channels: 1 } }).blur(sigma).extractChannel(0).raw().toBuffer();
   const soft = await blur(3), near = await blur(8);
 

@@ -32,7 +32,7 @@ Checked on a phone (390 px) and a computer (1440 px), plus tablet sizes, using t
 - **What:** visitors saw both "Generate preview" and a separate "AI picture" button, plus a model choice.
 - **Fix:** there is now one button only.
   - "Generate preview" uses the teammate's AI with the default model chosen in **/admin**. The visitor sees "Making your preview…" and a "Use the instant preview" button.
-  - The result is saved as one version (marked ✦) and opens in Compare.
+  - The result is saved as one version (marked ✦) and shows in the main photo (the teammate's newer design; tap V1 or V2 to switch).
   - If the AI is unavailable, offline, slow (over 2 minutes) or skipped, it saves the instant preview and says why.
   - The model choice is in the /admin header (save the dataset to apply it).
 - **Test:** `tests/generate-preview.mjs`: AI ok on phone and desktop, AI down, skip, and offline. It passed.

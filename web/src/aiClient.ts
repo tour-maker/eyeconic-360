@@ -7,7 +7,8 @@ import type { Lead } from './lead';
 import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
 
-export interface AiGen { id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
+export interface AiChange { label: string; line: string; hex: string | null }
+export interface AiGen { changes?: AiChange[]; id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
 export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[] }
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }

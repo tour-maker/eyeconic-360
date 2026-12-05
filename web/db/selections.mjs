@@ -35,7 +35,7 @@ async function areaEdit(s, index) {
   const mask = await readMask(s);
   if (!mask) throw bad('Pick an item, or draw the part you want to change.');
   return {
-    mode: 'area', areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
+    mode: 'area', shown: name(s.area?.label, 40) || `Drawn area ${index}`, areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
     colourName, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
   };
 }
@@ -106,7 +106,7 @@ export async function resolveSelections(sql, room, all) {
     const colourName = col?.name ?? (p.colourName || undefined), hex = col?.hex ?? p.hex ?? undefined;
     if (mode === 'recolour' && !colourName) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
     const e = {
-      zoneId: p.zone.areaMask || p.zone.whole ? null : p.zone.id, areaMask: p.zone.areaMask, variantId: v.variant_id, colourId: col?.id ?? null,
+      shown: p.zone.label || p.zone.zone, zoneId: p.zone.areaMask || p.zone.whole ? null : p.zone.id, areaMask: p.zone.areaMask, variantId: v.variant_id, colourId: col?.id ?? null,
       label: p.zone.whole ? wholeLabel(v) : p.zone.label || p.zone.zone, category: v.category, typeSlug: v.type_slug, typeName: v.type_name, variantName: v.variant_name,
       colourName, hex, finishName: p.finish || undefined, sizeL: v.size_l, sizeB: v.size_b, sizeH: v.size_h,
       template: typeof v.type_info?.prompt === 'string' && v.type_info.prompt.trim() ? v.type_info.prompt.trim().slice(0, 600) : null,
