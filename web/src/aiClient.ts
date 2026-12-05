@@ -12,7 +12,7 @@ export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: strin
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
-export interface AiAreaPick { area: { mask: string; label: string }; colourName: string; hex?: string; surfaceName?: string }
+export interface AiAreaPick { area: { mask: string; label: string }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 export type AnyPick = AiPick | AiAreaPick
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
@@ -136,7 +136,8 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
     if (!c) continue;
     const col = c.colour ? data.colours.get(c.colour) : undefined;
     const mask = maskForDrawn(assets, area);
-    if (!col || !mask) { skipped.push(area.label); continue; }
+    const item = !!(c.type && c.variant);               // a catalogue item picked for this area; without one a colour is needed
+    if ((!item && !col) || !mask) { skipped.push(area.label); continue; }
     // white where the visitor drew, black elsewhere, at the photo's size
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
@@ -146,7 +147,7 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
     for (let i = 0; i < mask.bits.length; i++) if (mask.bits[i]) { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = img.data[i * 4 + 3] = 255; }
     const tmp = document.createElement('canvas'); tmp.width = mask.w; tmp.height = mask.h; tmp.getContext('2d')!.putImageData(img, 0, 0);
     ctx.drawImage(tmp, mask.x, mask.y);
-    picks.push({ area: { mask: PNG(cv), label: area.label }, colourName: col.name, hex: col.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
+    picks.push({ area: { mask: PNG(cv), label: area.label }, ...(item ? { type: c.type, variant: c.variant, colour: c.colour } : {}), colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
     keys.push(area.id);
   }
   return { picks, skipped, keys };

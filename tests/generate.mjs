@@ -116,6 +116,16 @@ await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ are
 const tiny = (await sharp({ create: { width: 200, height: 150, channels: 3, background: '#000' } }).png().toBuffer()).toString('base64');
 await assert.rejects(startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: tiny }, colourName: 'Red' }] }, { ...deps, providers: run }), /too small/);
 
+// 4c. a drawn area with a catalogue item (a sofa): marked picture first, then the product picture
+seen.length = 0; db.zones = 0;
+const gp = await startGeneration(sql, store, photoRoom, { selections: [{ area: { mask: areaMask, label: 'Drawn area 1' }, variantId: U(10) }], provider: 'muse' },
+  { ...deps, providers: { ...run, muse: { ...run.muse, edit: async (a) => { seen.push(a); return { image: out, model: 'm' }; } } } });
+await gp._job;
+assert.equal(db.zones, 1);
+assert.equal(seen[0].refs.length, 2, 'marked picture + product picture');
+assert.match(seen[0].prompt, /replace the part tinted red in the second image \(Drawn area 1\) with the exact Sofa shown in the third image/);
+assert.match(seen[0].prompt, /second image\(s\) show the SAME photo|second image\(s\) show the SAME/);
+
 // 5. adapters: request shapes (fake network)
 const calls = [];
 globalThis.fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body), headers: init.headers }); return calls.length === 1 && url.includes('meta.ai')

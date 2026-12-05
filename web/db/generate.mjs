@@ -40,14 +40,15 @@ export async function startGeneration(sql, store, room, { selections, customText
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
 
   // drawn areas (visitor's own photo): save each as a zone and make its red-marked helper picture
-  if (edits.some((e) => e.mode === 'area')) {
+  if (edits.some((e) => e.areaMask)) {
     const base = await (deps.fetchBuf ?? defaultFetch)(room.workUrl);
-    for (const e of edits.filter((x) => x.mode === 'area')) {
+    for (const e of edits.filter((x) => x.areaMask)) {
       const m = await cleanMask(e.areaMask, room.width, room.height);
       if (!m.bbox || m.share < 0.002) throw fail(400, 'The area you drew is too small. Draw a bigger area.');
       e.zoneId = await addClientZone(sql, store, room, { label: e.label, png: m.png, bbox: m.bbox });
-      e.refKey = `clients/${room.clientId}/rooms/${room.id}/masks/${e.zoneId}-marked.jpg`;
-      await store.put(e.refKey, await markArea(base, m.png));
+      const markKey = `clients/${room.clientId}/rooms/${room.id}/masks/${e.zoneId}-marked.jpg`;
+      await store.put(markKey, await markArea(base, m.png));
+      if (e.mode === 'area') e.refKey = markKey; else e.markKey = markKey;   // colour only: the marked picture is its one image; with an item: it comes before the item's picture
       delete e.areaMask;
     }
   }

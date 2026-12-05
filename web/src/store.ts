@@ -12,7 +12,7 @@ const initialTheme = (): Theme => 'dark';
 /** A brush stroke in photo pixels: the painted area is every point within r of the line. */
 export interface Stroke { r: number; points: [number, number][] }
 /** An area the visitor drew themselves: an outline (polygon) and/or brush strokes. */
-export interface DrawnArea { id: string; label: string; polygon?: [number, number][]; strokes?: Stroke[] }
+export interface DrawnArea { id: string; label: string; cat?: string; polygon?: [number, number][]; strokes?: Stroke[] }
 export type DrawTool = 'outline' | 'brush';
 
 export type Step4 = 'type' | 'variant' | 'finish' | 'colour';
@@ -66,6 +66,9 @@ interface State {
   startedAt: string;
   compare: boolean;
   drawMode: boolean;
+  /** Own photo: the category the visitor tapped before drawing (its items are offered for the drawn area). */
+  drawCat: { id: string; name: string } | null;
+  setDrawCat(c: { id: string; name: string } | null): void;
   drawTool: DrawTool;
   toast: string | null;
   /** the toast carries an Undo button (undoes the last step) */
@@ -149,6 +152,8 @@ export const useStore = create<State>((set, get) => ({
   startedAt: new Date().toISOString(),
   compare: false,
   drawMode: false,
+  drawCat: null,
+  setDrawCat: (drawCat) => set({ drawCat }),
   drawTool: 'outline',
   toast: null,
   toastUndo: false,

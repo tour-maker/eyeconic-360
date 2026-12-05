@@ -40,7 +40,16 @@ function fill(tpl, e, ref) {
 }
 
 /** One instruction line for one edit. `ref` is the ordinal of its reference image ("second"), or null. */
-export function editLine(e, ref) {
+export function editLine(e, ref, mark) {
+  if (mark) {                                       // the part to edit is the red area of the `mark` image
+    const where = `the part tinted red in the ${mark} image (${e.label})`;
+    const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
+    const fin = e.finishName ? `, ${e.finishName} finish` : '';
+    const sz = sizeText(e);
+    if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}${sz ? `; real size ${sz}` : ''}`;
+    if (e.mode === 'surface') return `change ONLY ${where} to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective, joints, shadows, reflections and light of the original`;
+    return `change ONLY the colour of ${where} to ${colour || e.variantName}${fin}. Keep its exact shape, texture, shading and highlights`;
+  }
   if (e.template) return fill(e.template, e, ref);
   const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
   const fin = e.finishName ? `, ${e.finishName} finish` : '';
@@ -68,9 +77,10 @@ export function buildPrompt({ roomType, edits, customText }) {
   const refs = [];
   const marks = [];                                          // ordinals of the images that show a red-marked area
   const lines = edits.map((e) => {
-    let ref = null;
+    let ref = null, mark = null;
+    if (e.markKey) { refs.push(e.markKey); mark = ORD[refs.length]; marks.push(mark); }
     if (e.refKey) { refs.push(e.refKey); ref = ORD[refs.length]; if (e.mode === 'area') marks.push(ref); }
-    return editLine(e, ref);
+    return editLine(e, ref, mark);
   });
   const custom = cleanCustom(customText);
   const n = refs.length;
