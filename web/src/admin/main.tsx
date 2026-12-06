@@ -85,15 +85,30 @@ function Admin() {
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
         </nav>
         <div className="admin-end">
-          {dataset && (
-            // the AI model for the visitor's Generate preview (visitors never see a model choice); saved with the dataset
-            <label className="ai-model" title="Model used by Generate preview. Save the dataset to apply.">AI model
-              <select value={dataset.ai?.default ?? 'muse'} data-testid="admin-ai-model"
-                onChange={(e) => { const m = e.target.value; const enabled = [...new Set([...(dataset.ai?.enabled ?? ['muse', 'nano-banana-2']), m])]; setDataset({ ...dataset, ai: { default: m, enabled } }); setDirty(true); notify('AI model changed. Save the dataset to use it.'); }}>
-                {Object.entries(AI_MODELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </label>
-          )}
+          {dataset && (() => {
+            // AI for the visitor's Generate preview: the on/off switch (default OFF), the two daily limits and the model
+            // (visitors never see a model choice). Saved with the dataset (settings key "ai", read by db/providers).
+            const ai = { default: 'muse', enabled: ['muse', 'nano-banana-2'], ...dataset.ai };
+            const setAi = (patch: Partial<NonNullable<typeof dataset.ai>>, msg: string) => { setDataset({ ...dataset, ai: { ...ai, ...patch } }); setDirty(true); notify(`${msg} Save the dataset to use it.`); };
+            const n = (v: string, d: number) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 0 ? x : d; };
+            return (<>
+              <button className={`abtn ai-switch${ai.pipeline ? ' on' : ''}`} aria-pressed={!!ai.pipeline} data-testid="admin-ai-switch"
+                title="Off: Generate preview makes only the quick on-device preview, no AI requests. On: each change is also made by the AI."
+                onClick={() => setAi({ pipeline: !ai.pipeline }, ai.pipeline ? 'AI previews turned off.' : 'AI previews turned on.')}>AI previews: {ai.pipeline ? 'On' : 'Off'}</button>
+              <label className="ai-model" title="AI edits per day for the whole site (each change is one edit)">Per day
+                <input type="number" min={0} value={ai.dailyCap ?? 300} data-testid="admin-ai-cap" style={{ width: 64 }} onChange={(e) => setAi({ dailyCap: n(e.target.value, 300) }, 'Daily AI limit changed.')} />
+              </label>
+              <label className="ai-model" title="Generate previews per visitor per day">Per visitor
+                <input type="number" min={0} value={ai.perVisitor ?? 10} data-testid="admin-ai-visitor" style={{ width: 52 }} onChange={(e) => setAi({ perVisitor: n(e.target.value, 10) }, 'Per-visitor limit changed.')} />
+              </label>
+              <label className="ai-model" title="Model used by Generate preview. Save the dataset to apply.">AI model
+                <select value={ai.default} data-testid="admin-ai-model"
+                  onChange={(e) => { const m = e.target.value; setAi({ default: m, enabled: [...new Set([...ai.enabled, m])] }, 'AI model changed.'); }}>
+                  {Object.entries(AI_MODELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            </>);
+          })()}
           <OfflineButton notify={notify} />
           <span className={`store-badge ${storage}`}>{STORAGE_TEXT[storage]}</span>
           <button className="abtn" onClick={async () => { if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); }}>Log out</button>

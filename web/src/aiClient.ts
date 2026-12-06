@@ -8,7 +8,8 @@ import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
 
 export interface AiChange { label: string; line: string; hex: string | null }
-export interface AiGen { changes?: AiChange[]; id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
+export interface AiProgress { done: number; total: number; current: string }
+export interface AiGen { progress?: AiProgress | null; notes?: string[]; changes?: AiChange[]; id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
 export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[] }
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
@@ -20,7 +21,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try { res = await fetch(url, init); } catch { throw new Error('No connection. Please check your internet and try again.'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { code: typeof data.code === 'string' ? data.code : undefined, status: res.status });
   return data as T;
 }
 const post = (body: unknown, token?: string): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}) }, body: JSON.stringify(body) });
@@ -37,7 +38,10 @@ let ready: { at: number; p: Promise<boolean> } | null = null;
 export function backendReady(): Promise<boolean> {
   if (!navigator.onLine) return Promise.resolve(false);
   if (ready && (Date.now() - ready.at < 30_000 || ready.p === okForever)) return ready.p;
-  const p = call<{ providers?: Provider[]; ready?: boolean }>('/api/generate/providers').then((r) => Array.isArray(r.providers) && r.ready !== false, () => false);
+  const p = call<{ providers?: Provider[]; ready?: boolean; on?: boolean }>('/api/generate/providers').then((r) => {
+    try { localStorage.setItem('eye_ai_on', r.on === true && Array.isArray(r.providers) && r.providers.length ? '1' : '0'); } catch { /* blocked */ }   // the admin switch, remembered for offline use
+    return Array.isArray(r.providers) && r.ready !== false;
+  }, () => false);
   ready = { at: Date.now(), p };
   void p.then((ok) => { if (ok && ready?.p === p) ready.p = okForever; });
   return p;
@@ -79,14 +83,18 @@ export async function serverRoom(l: Lead, studioRoomId: string): Promise<Srv> {
   return s;
 }
 
-/** Start a picture and wait for it (polls every 3 s, up to 6 minutes). Throws a sentence the visitor can read. */
-export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: () => void): Promise<AiGen> {
+const POLL_MS = 3000;
+
+/** Start a picture and wait for it (polls every 3 s, up to 6 minutes). Throws a sentence the visitor can read.
+ *  quick = the studio's quick preview (JPEG data URL): the server uses its pixels for any part the AI could not do. */
+export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string): Promise<AiGen> {
   const srv = await serverRoom(l, studioRoomId);
-  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider }, srv.token))).generation;
+  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}) }, srv.token))).generation;
+  onWait?.(g);
   for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    onWait?.();
+    await new Promise((r) => setTimeout(r, POLL_MS));
     g = (await call<{ generation: AiGen }>(`/api/generate/${g.id}`, auth(srv.token))).generation;
+    onWait?.(g);
   }
   if (g.status !== 'done') throw new Error(g.error || 'This is taking too long. Please look in “Your earlier work” in a minute.');
   return g;
@@ -177,3 +185,100 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
   }
   return { picks, skipped, keys };
 }
+
+// ---- AI previews behind the admin switch (BUG-REPORT #18) ----
+// Generate preview always saves the quick (on-device) preview first. Only when the admin turned "AI previews" on does the
+// AI then work in the background, one change at a time ("AI 2 of 5"), and its picture is linked to that version when ready.
+
+/** The admin switch, as the server reports it (asked at most every 30 s). The last answer is kept for offline use. */
+let status: { at: number; p: Promise<{ on: boolean; model: string }> } | null = null;
+const ON_KEY = 'eye_ai_on';
+export function aiStatus(): Promise<{ on: boolean; model: string }> {
+  if (status && Date.now() - status.at < 30_000) return status.p;
+  const p = call<{ providers?: Provider[]; on?: boolean }>('/api/generate/providers').then((r) => {
+    const list = Array.isArray(r.providers) ? r.providers : [];
+    const model = list.find((m) => m.default)?.id ?? list[0]?.id ?? '';
+    const on = r.on === true && !!model;
+    try { localStorage.setItem(ON_KEY, on ? '1' : '0'); } catch { /* blocked */ }
+    return { on, model };
+  }, () => ({ on: false, model: '' }));
+  status = { at: Date.now(), p };
+  return p;
+}
+const lastOn = () => { try { return localStorage.getItem(ON_KEY) === '1'; } catch { return false; } };
+
+/** The quick preview as a JPEG data URL (long side at most `max` px), small enough for one request. */
+export async function quickJpeg(src: string, max = 1600): Promise<string> {
+  if (!src) return '';
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+export interface AiJob { leadId: string; roomId: string; vid: string; label: string; picks: AnyPick[]; note: string; quick: string }
+const Q_KEY = 'eye_ai_queue';
+const readQ = (): AiJob[] => { try { return JSON.parse(localStorage.getItem(Q_KEY) ?? '[]'); } catch { return []; } };
+const writeQ = (q: AiJob[]) => { try { localStorage.setItem(Q_KEY, JSON.stringify(q.slice(-5))); } catch { try { localStorage.setItem(Q_KEY, JSON.stringify(q.slice(-5).map((j) => ({ ...j, quick: '' })))); } catch { /* full */ } } };
+export const queuedAi = () => readQ();
+
+const chains = new Map<string, Promise<void>>();   // one AI job per room at a time (the server makes one picture per room at once)
+const vname = (roomId: string, vid: string) => { const i = (useStore.getState().versions[roomId] ?? []).findIndex((v) => v.id === vid); return i >= 0 ? `V${i + 1}` : 'your version'; };
+
+/** After the quick version is saved: make the AI picture for it, when the admin switch is on. Never blocks the visitor. */
+export function startAi(job: AiJob): Promise<void> {
+  const prev = chains.get(job.roomId) ?? Promise.resolve();
+  const next = prev.then(() => runAi(job)).catch(() => {});
+  chains.set(job.roomId, next);
+  return next;
+}
+
+async function runAi(job: AiJob): Promise<void> {
+  const st = useStore.getState();
+  const lead = st.lead;
+  if (!lead || lead.id !== job.leadId || !job.picks.length) return;
+  if (!navigator.onLine) {
+    if (!lastOn()) return;                         // switch off (as far as we know): quick preview only
+    writeQ([...readQ().filter((j) => j.vid !== job.vid), job]);
+    st.setAiRun(job.roomId, { vid: job.vid, done: 0, total: job.picks.length, current: '', queued: true });
+    st.notify(`Saved as ${vname(job.roomId, job.vid)}. The AI preview will follow when you are back online.`);
+    return;
+  }
+  const { on, model } = await aiStatus();
+  if (!on) return;                                 // ABSOLUTE RULE: switch off -> no AI request at all
+  st.setAiRun(job.roomId, { vid: job.vid, done: 0, total: job.picks.length, current: '' });
+  try {
+    const g = await generate(lead, job.roomId, job.picks, job.note, model, (g) => {
+      if (g.progress?.total) useStore.getState().setAiRun(job.roomId, { vid: job.vid, done: g.progress.done, total: g.progress.total, current: g.progress.current });
+    }, job.quick || undefined);
+    await refreshPictures(lead, job.roomId);
+    const s = useStore.getState();
+    s.linkAi(job.roomId, job.vid, `ai${g.version}`);
+    const list = s.versions[job.roomId] ?? [];
+    const onShow = s.roomId === job.roomId && list[Math.min(s.verCur[job.roomId] ?? 0, list.length - 1)]?.id === job.vid;
+    if (onShow && !s.selectedId && !s.chooser && !s.drawMode) s.setViewAi(job.roomId, g.version);   // swap the AI picture in
+    s.notify(`AI preview ready for ${vname(job.roomId, job.vid)}${g.notes?.length ? `. ${g.notes.join('. ')}` : ''}`);
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    useStore.getState().notify(code === 'cap' || code === 'visitor' ? 'AI previews are resting for now. Your quick preview is saved.'
+      : code === 'off' ? `Saved as ${vname(job.roomId, job.vid)}` : 'The AI preview could not be made this time. Your quick preview is saved.');
+  } finally {
+    useStore.getState().setAiRun(job.roomId, null);
+  }
+}
+
+/** Back online: send the AI requests saved on this device, each linked to its version. */
+export async function flushAiQueue() {
+  const q = readQ();
+  if (!q.length || !navigator.onLine) return;
+  writeQ([]);
+  for (const j of q) {
+    useStore.getState().setAiRun(j.roomId, null);
+    await startAi(j);
+  }
+}
+if (typeof window !== 'undefined') window.addEventListener('online', () => { void flushAiQueue(); });

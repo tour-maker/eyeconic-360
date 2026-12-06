@@ -302,3 +302,5 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 /* AI model for Generate preview (header) */
 .ai-model{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted,#888)}
 .ai-model select{font:inherit;font-size:12px;padding:4px 6px;border-radius:8px}
+.ai-model input{font:inherit;font-size:12px;padding:3px 6px;border-radius:8px}
+.ai-switch.on{background:#1f7a46;color:#fff;border-color:#1f7a46}

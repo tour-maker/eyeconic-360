@@ -33,7 +33,12 @@ export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify
 
 export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 /** A saved version of a room's design (V1 the photo with the chosen theme, then V2, V3… the visitor's changes). */
-export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string }
+/** A version = the original photo + its choices (one layer per changed part). Generate preview starts from the version on
+ *  show: new version = its choices + the pending changes; later versions stay as they are. */
+export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string;
+  /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** index of the version it was built on */ base?: number }
+/** The AI working on a version in the background ("AI 2 of 5"). */
+export interface AiRun { vid: string; done: number; total: number; current: string; queued?: boolean }
 
 interface State {
   data: StudioData | null;
@@ -115,6 +120,11 @@ interface State {
   /** the AI picture shown in the main view (instead of the studio's own preview), or null */
   viewAi: { roomId: string; version: number } | null;
   setViewAi(roomId: string, version: number | null): void;
+  /** per room: the AI working in the background on a version (null when idle) */
+  aiRun: Record<string, AiRun | null>;
+  setAiRun(roomId: string, run: AiRun | null): void;
+  /** link an AI picture that arrived later to its version (by version id) */
+  linkAi(roomId: string, vid: string, ai: string): void;
   earlier: AiRoom[];
   /** first name from a shared design link (…&n=Riya), shown on the design page only */
   sharedName: string;
@@ -147,6 +157,9 @@ export const useStore = create<State>((set, get) => ({
   compareAi: null,
   viewAi: null,
   setViewAi: (roomId, version) => set({ viewAi: version == null ? null : { roomId, version } }),
+  aiRun: {},
+  setAiRun: (roomId, run) => set((s) => ({ aiRun: { ...s.aiRun, [roomId]: run } })),
+  linkAi: (roomId, vid, ai) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, ai } : v)) } })),
   earlier: [],
   sharedName: '',
   steps: {},
@@ -299,7 +312,9 @@ export const useStore = create<State>((set, get) => ({
   discardPending: () => get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)),
   saveVersion: (label) => {
     const { roomId, versions, verCur, choices } = get();
-    let list = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) } }];
+    // built on the version on show (its choices + the pending ones); appended, so later versions stay
+    const id = `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    let list: Version[] = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) }, id, base: verCur[roomId] ?? 0 }];
     if (list.length > 20) list = [list[0], ...list.slice(-19)]; // the original photo and the 19 newest
     set({ versions: { ...versions, [roomId]: list }, verCur: { ...verCur, [roomId]: list.length - 1 } });
   },
@@ -310,6 +325,7 @@ export const useStore = create<State>((set, get) => ({
       rooms: s.rooms.filter((r) => !isCustom(r.id)),
       customThumbs: {},
       ai: {},
+      aiRun: {},
       compareAi: null,
       viewAi: null,
       earlier: [],
