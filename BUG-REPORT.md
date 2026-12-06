@@ -301,3 +301,10 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
 - **Fix:** `loadEarlier` is back to the teammate's version (3f378f3): only offline skips it. Offline, the list hides quietly; back online,
   it is asked again. Privacy is unchanged: the server matches phone AND email, and deleted leads are excluded.
 - **Test:** `tests/earlier-ui.mjs` (AI routes 404 as on Vercel; shown under the upload card; hidden offline, back online; listed), in the final suite.
+
+### 24. An AI preview sometimes skipped a change (e.g. the floor stayed as it was)
+- **Fix:** after the picture, one Gemini vision call checks each requested change (yes/no, original vs result). If one was missed, the
+  preview is made once more with the missed changes stressed at the top of the prompt. Max 1 retry; every call is booked against the
+  daily budget (check $0.003, retry $0.01). `AI_VERIFY=off` turns it off. The result is noted on the generation row (admin history).
+- **Live (phone, living room + bedroom):** both checked, wall + ceiling flagged as barely changed, redone once; the living-room floor changed
+  to wood. 41–49 s, $0.023 per preview.
