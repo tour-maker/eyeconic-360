@@ -292,7 +292,7 @@ create table if not exists ai_layers (
 );
 create index if not exists ai_layers_room on ai_layers (room_ref);
 
--- model calls per day for the whole site (admin: dailyCap, default 300)
+-- model calls per day for the whole site (cost column: migration 009)
 create table if not exists ai_usage (
   day   date primary key,
   calls int not null default 0
@@ -300,3 +300,8 @@ create table if not exists ai_usage (
 
 alter table ai_layers enable row level security;
 alter table ai_usage  enable row level security;
+
+-- AI previews on for the expo (BUG-REPORT #20): a daily COST budget instead of a call count. Safe to run twice.
+-- settings key 'ai' now holds {default, enabled, pipeline, dailyBudgetUsd (default 5), perVisitorHour (default 10)}.
+-- ai_usage keeps the calls per day and adds what they cost (US$; env AI_COST_MUSE / AI_COST_NANO / AI_COST_ZONES per call).
+alter table ai_usage add column if not exists cost numeric(10,4) not null default 0;

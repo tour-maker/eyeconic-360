@@ -1,6 +1,7 @@
 // Admin API (Vercel function; also mounted by the Vite dev server). Only the /admin page calls it.
 //   POST login {password} · POST logout · GET session
 //   GET dataset · PUT dataset {dataset}
+//   GET ai-usage -> today's AI edits and their cost {calls, cost} (zeros without a database)
 //   GET leads (visitor details; never public) · POST leads-delete | leads-restore | leads-purge {ids}
 //   POST preview {path, image} (square WebP) · POST ai-preview {prompt} (needs AI_IMAGE_KEY)
 //   GET rooms · POST approve {roomId, objectId, product, approved} · POST generate {roomId, objectId, product}
@@ -24,6 +25,7 @@ import { listDesigns } from '../../db/designs.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
+import { usageToday } from '../../db/generate.mjs';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -334,6 +336,9 @@ async function handle(req: Request): Promise<Response> {
       return json({ ok: true, storage: mode() });
     }
   }
+
+  // the admin header: "Today: 12 AI edits · $0.18 of $5.00" (BUG-REPORT #20)
+  if (action === 'ai-usage' && req.method === 'GET') return json(dbOn() ? await usageToday(db()) : { calls: 0, cost: 0 });
 
   if (action === 'leads' && req.method === 'GET') {
     try {

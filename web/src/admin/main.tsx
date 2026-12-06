@@ -72,6 +72,15 @@ function Admin() {
   useEffect(() => {
     if (storage) api.dataset().then(setDataset).catch((e) => notify(e.message));
   }, [storage, notify]);
+  // today's AI use for the header, refreshed every minute (BUG-REPORT #20)
+  const [usage, setUsage] = useState<{ calls: number; cost: number } | null>(null);
+  useEffect(() => {
+    if (!storage) return;
+    const load = () => api.aiUsage().then((u) => setUsage({ calls: Number(u.calls) || 0, cost: Number(u.cost) || 0 })).catch(() => setUsage({ calls: 0, cost: 0 }));
+    void load();
+    const t = window.setInterval(load, 60_000);
+    return () => window.clearInterval(t);
+  }, [storage]);
 
   if (!checked) return null;
   if (!storage) return <Login onDone={(s, a) => { setStorage(s); setAi(a); }} />;
@@ -86,20 +95,25 @@ function Admin() {
         </nav>
         <div className="admin-end">
           {dataset && (() => {
-            // AI for the visitor's Generate preview: the on/off switch (default OFF), the two daily limits and the model
+            // AI for the visitor's Generate preview: the on/off switch (default OFF), today's use, the budget, the per-visitor limit and the model
             // (visitors never see a model choice). Saved with the dataset (settings key "ai", read by db/providers).
             const ai = { default: 'muse', enabled: ['muse', 'nano-banana-2'], ...dataset.ai };
             const setAi = (patch: Partial<NonNullable<typeof dataset.ai>>, msg: string) => { setDataset({ ...dataset, ai: { ...ai, ...patch } }); setDirty(true); notify(`${msg} Save the dataset to use it.`); };
             const n = (v: string, d: number) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 0 ? x : d; };
+            const usd = (v: string, d: number) => { const x = Math.round(Number(v) * 100) / 100; return v !== '' && Number.isFinite(x) && x >= 0 ? x : d; };
+            const budget = ai.dailyBudgetUsd ?? 5;
             return (<>
               <button className={`abtn ai-switch${ai.pipeline ? ' on' : ''}`} aria-pressed={!!ai.pipeline} data-testid="admin-ai-switch"
                 title="Off: Generate preview makes only the quick on-device preview, no AI requests. On: each change is also made by the AI."
                 onClick={() => setAi({ pipeline: !ai.pipeline }, ai.pipeline ? 'AI previews turned off.' : 'AI previews turned on.')}>AI previews: {ai.pipeline ? 'On' : 'Off'}</button>
-              <label className="ai-model" title="AI edits per day for the whole site (each change is one edit)">/day
-                <input type="number" min={0} value={ai.dailyCap ?? 300} data-testid="admin-ai-cap" style={{ width: 64 }} onChange={(e) => setAi({ dailyCap: n(e.target.value, 300) }, 'Daily AI limit changed.')} />
+              <span className="ai-model" data-testid="admin-ai-usage" style={{ display: 'block', maxWidth: 132, whiteSpace: 'normal', fontSize: 11, lineHeight: 1.25 }} title="AI edits made today and what they cost (all visitors). Past the budget visitors keep the quick preview, with no error.">
+                Today: {usage ? `${usage.calls} AI ${usage.calls === 1 ? 'edit' : 'edits'} · $${usage.cost.toFixed(2)} of $${budget.toFixed(2)}` : '…'}
+              </span>
+              <label className="ai-model" title="What the AI may cost per day for the whole site (US$). Past it, visitors keep the quick preview.">$/day
+                <input type="number" min={0} step={0.5} value={budget} data-testid="admin-ai-budget" style={{ width: 60 }} onChange={(e) => setAi({ dailyBudgetUsd: usd(e.target.value, 5) }, 'Daily AI budget changed.')} />
               </label>
-              <label className="ai-model" title="Generate previews per visitor per day">/visitor
-                <input type="number" min={0} value={ai.perVisitor ?? 10} data-testid="admin-ai-visitor" style={{ width: 52 }} onChange={(e) => setAi({ perVisitor: n(e.target.value, 10) }, 'Per-visitor limit changed.')} />
+              <label className="ai-model" title="AI previews per visitor per hour. Past it, the visitor keeps the quick preview.">/visitor/h
+                <input type="number" min={0} value={ai.perVisitorHour ?? 10} data-testid="admin-ai-visitor" style={{ width: 52 }} onChange={(e) => setAi({ perVisitorHour: n(e.target.value, 10) }, 'Per-visitor limit changed.')} />
               </label>
               <label className="ai-model" title="Model used by Generate preview. Save the dataset to apply.">AI model
                 <select value={ai.default} data-testid="admin-ai-model"
