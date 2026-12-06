@@ -49,3 +49,14 @@ export async function getBlob(url: string, quiet = false): Promise<Blob> {
     }
   }
 }
+
+/** Is the internet really there? navigator.onLine stays true on a stand Wi-Fi without internet: any answer from our server
+ *  (even an error page) means yes; refused or nothing within 4 s means no. Remembered for 10 s. */
+let reach: { at: number; p: Promise<boolean> } | null = null;
+export function reachable(): Promise<boolean> {
+  if (!navigator.onLine) return Promise.resolve(false);
+  if (reach && Date.now() - reach.at < 10_000) return reach.p;
+  const p = fetch(`/api/generate/providers?ping=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(4000) }).then(() => true, () => false);
+  reach = { at: Date.now(), p };
+  return p;
+}

@@ -7,6 +7,7 @@ import { composite, pixelAudit } from '../render/compositor';
 import type { StudioData } from '../data';
 import { isCustom, useStore, type Stroke } from '../store';
 import { loadLooks, lookImage, type LooksFile } from '../looks';
+import { reachable } from '../net';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -33,6 +34,14 @@ export function Stage({ assets, data }: Props) {
   const aiFailed = useStore((s) => !!(curVid && s.aiFailed[curVid]));
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => { const f = () => setOnline(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
+  // navigator.onLine is not enough (stand Wi-Fi without internet): ask the server again whenever the choices change
+  useEffect(() => {
+    let live = true;
+    const check = () => void reachable().then((ok) => live && setOnline(ok));
+    check();
+    const t = online ? 0 : window.setInterval(check, 11_000);   // offline: notice when the internet is back
+    return () => { live = false; window.clearInterval(t); };
+  }, [choices, online]);
   const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();
   // demo rooms work the same (real images only, no on-device recolouring): a ready look shows its pre-made AI picture at once
   // (also offline); offline, a custom choice keeps the original photo with a short note instead of grey patches.

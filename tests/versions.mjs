@@ -52,7 +52,8 @@ async function run(on) {
   const h3 = await pixels();
   await p.click('[data-testid=ver-2]'); await p.waitForTimeout(600);  // open V2
   const h2 = await pixels();
-  check(h2 !== h3, `${tag}: opening V2 did not change the quick picture`);
+  // switch on: a demo room shows the original photo until each AI picture (no on-device quick patches), like an own photo
+  check(on ? h2 === h3 : h2 !== h3, on ? `${tag}: quick patches drawn in a demo room with the AI on` : `${tag}: opening V2 did not change the quick picture`);
   check(await st(() => { const s = window.__agneya.store.getState(); return s.verCur[s.roomId]; }) === 1, `${tag}: V2 is not the version on show`);
   await pick('ceiling-1'); await generate();                    // V4, built on V2
   v = await versions();
@@ -63,7 +64,7 @@ async function run(on) {
   check(v[2]?.keys.includes('wall-1'), `${tag}: V3 was changed by editing V2`);
   check(await st(() => { const s = window.__agneya.store.getState(); return s.verCur[s.roomId]; }) === 3, `${tag}: V4 is not on show`);
   const h4 = await pixels();
-  check(h4 !== h2 && h4 !== h3, `${tag}: the V4 quick picture is the same as V2 or V3`);
+  check(on ? h4 === h2 : h4 !== h2 && h4 !== h3, on ? `${tag}: quick patches drawn in a demo room with the AI on` : `${tag}: the V4 quick picture is the same as V2 or V3`);
   // open V3 again: still floor + wall
   await p.click('[data-testid=ver-3]'); await p.waitForTimeout(600);
   check(await pixels() === h3, `${tag}: V3 picture changed after V4 was made`);
