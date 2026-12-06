@@ -5,10 +5,12 @@ import { useViewport } from '@xyflow/react';
 export interface Col { id: string; name: string; x: number; width: number; height: number; open: boolean }
 
 export function ColumnChips({ cols, onPick }: { cols: Col[]; onPick(c: Col): void }) {
+  // the open column is highlighted (with ?open=all every column is open, so none is)
+  const all = cols.every((c) => c.open);
   return (
     <nav className="column-chips" aria-label="Categories" data-testid="column-chips">
       {cols.map((c) => (
-        <button key={c.id} className="chip" onClick={() => onPick(c)} data-testid={`chip-${c.id}`}>{c.name}</button>
+        <button key={c.id} className={`chip${c.open && !all ? ' active' : ''}`} aria-pressed={c.open && !all} onClick={() => onPick(c)} data-testid={`chip-${c.id}`}>{c.name}</button>
       ))}
     </nav>
   );

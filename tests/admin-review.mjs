@@ -23,7 +23,7 @@ p.on('dialog', (d) => d.accept());
 await p.goto(BASE + '/admin');
 await p.fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
-await p.waitForSelector('[data-testid=review-open]');
+await p.waitForSelector('[data-testid=tools]');
 // one column open at a time: Floor first; a chip opens that column and closes the others
 await p.waitForTimeout(800);
 const openCols = () => p.$$eval('[data-testid=node-cat] [data-testid=node-toggle][aria-expanded=true]', (els) => els.map((e) => e.closest('[data-testid=node-cat]').dataset.title));
@@ -38,7 +38,7 @@ const nodes = (d) => d.categories.flatMap((c) => [...(c.types ?? []), ...(c.grou
 const waiting = (n) => n.preview && !n.previewPlaceholder && !n.previewApproved;
 
 // Review mode
-await p.click('[data-testid=review-open]'); await p.waitForSelector('[data-testid=review]');
+await p.click('[data-testid=tools]'); await p.click('[data-testid=review-open]'); await p.waitForSelector('[data-testid=review]');
 const before = await ds();
 const cat = await p.$eval('[data-testid=review-cat]', (e) => e.value);
 const tiles = await p.$$eval('.review-tile', (els) => els.map((e) => e.dataset.testid.slice(7)));
@@ -71,7 +71,7 @@ check(a === b, 'dataset copies differ');
 await p.click('[data-testid=review-close]');
 
 // Ready looks
-await p.click('[data-testid=looks-open]'); await p.waitForSelector('[data-testid=look-edit-modern]');
+await p.click('[data-testid=tools]'); await p.click('[data-testid=looks-open]'); await p.waitForSelector('[data-testid=look-edit-modern]');
 check(await p.locator('.look-edit').count() === 4, 'four looks in admin');
 await p.fill('[data-testid=look-edit-modern] input[aria-label="Look name"]', 'Modern luxe');
 await p.click('[data-testid=add-look]');
