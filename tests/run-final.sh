@@ -44,7 +44,7 @@ for t in versions multi-change sync; do
 done
 # admin tests write data: each group in its own throwaway copy (in-copy.sh always exits 0, so read its output)
 admin() { local out; out=$("$@" 2>&1); echo "$out"; ! grep -qE 'Problems:|[0-9]+ problems|✗|Error:|Run this through' <<<"$out"; }
-run "admin (admin v3 review layout floor colours)" admin zsh tests/in-copy.sh admin admin-v3 admin-review admin-layout admin-floor admin-colours
+run "admin (admin v3 review layout floor colours bars ai-switch)" admin zsh tests/in-copy.sh admin admin-v3 admin-review admin-layout admin-floor admin-colours admin-bars admin-ai-switch
 run "admin-bulk (MOCK=1)" env MOCK=1 zsh -c 'out=$(zsh tests/in-copy.sh admin-bulk 2>&1); echo "$out"; ! grep -qE "Problems:|[0-9]+ problems|✗|Error:" <<<"$out"'
 if [ -f tests/admin-leads-delete.mjs ]; then run "admin-leads-delete" admin zsh tests/in-copy.sh admin-leads-delete; else skip admin-leads-delete missing; fi
 # database tests: only on a local test database, reset before each

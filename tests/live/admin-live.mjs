@@ -38,7 +38,7 @@ try {
   notes.push(`dataset: ${chips.length} category columns opened`);
   // ---- Review mode toggles
   if (await p.locator('[data-testid=review-open]').count()) {
-    await p.click('[data-testid=review-open]');
+    await p.click('[data-testid=tools]'); await p.click('[data-testid=review-open]');
     await ck(p, await p.waitForSelector('[data-testid=review]', { timeout: 8000 }).then(() => true, () => false), 'Review mode did not open');
     notes.push(`review: ${await p.locator('.review-tile').count()} tiles waiting${await p.locator('[data-testid=review-empty]').count() ? ' (empty)' : ''}`);
     await p.click('[data-testid=review-close]').catch(() => p.keyboard.press('Escape')); await p.waitForTimeout(500);

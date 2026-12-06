@@ -5,6 +5,7 @@
 // At most 4 types per category; extra types live in category.archived and can be restored.
 import { LooksForm } from './Looks';
 import { ReviewMode } from './Review';
+import { Menu } from './Menu';
 import type { Edge } from '@xyflow/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
@@ -61,6 +62,8 @@ interface ViewProps {
   setD(fn: (d: Dataset) => Dataset): void;
   dirty: boolean;
   setDirty(v: boolean): void;
+  saving: boolean;
+  setSaving(v: boolean): void;
   storage: Storage;
   ai: boolean;
   notify(m: string, ok?: boolean): void;
@@ -126,8 +129,8 @@ export function targetsIn(d: Dataset, scope: Scope): Target[] {
 const COST_PER_IMAGE = 0.04; // OpenAI gpt-image-1, 1024 px, medium quality (approximate, USD)
 const SECONDS_PER_IMAGE = 8; // with 3 at a time
 
-export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: ViewProps) {
-  const [saving, setSaving] = useState(false);
+export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, storage, ai, notify }: ViewProps) {
+
   const [sel, setSel] = useState<Sel>(null);
   /** the one open category column (others are collapsed to their category box) */
   // ?open=all shows every column (slower; for checking the whole dataset), ?open=<category id> starts on that column
@@ -233,10 +236,12 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     await Promise.all([worker(), worker(), worker()]);
     if (!made.length) {
       setBulk(null);
+      setSaving(false);
       notify(stopBulk.current ? 'Stopped before any image was made. Nothing saved.' : `No images were made (${failed} failed). Nothing saved.`);
       return;
     }
     setBulk((b) => b && { ...b, phase: 'saving' });
+    setSaving(true);
     try {
       const items: { path: string; sha: string | null }[] = [];
       for (let j = 0; j < made.length; j += 20) items.push(...(await api.previewBatch(made.slice(j, j + 20).map((m) => ({ path: m.path, image: m.image })))).items);
@@ -252,6 +257,7 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
       notify(`Saving the run failed: ${(e as Error).message}`);
     } finally {
       setBulk(null);
+      setSaving(false);
     }
   };
 
@@ -430,12 +436,6 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
       setSaving(false);
     }
   };
-  const download = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2) + '\n'], { type: 'application/json' }));
-    a.download = 'dataset.json';
-    a.click();
-  };
   const addCategory = () => {
     const id = unique('new-category', new Set(d.categories.map((c) => c.id)));
     mutate((x) => x.categories.push({ id, name: 'New category', icon: 'all', types: [], archived: [] }));
@@ -449,16 +449,24 @@ export function DatasetView({ d, setD, dirty, setDirty, storage, ai, notify }: V
     <div className="view">
       <Canvas nodes={shown} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
         <div className="canvas-bar">
-          <button className="abtn" onClick={addCategory} data-testid="add-category">Add category</button>
-          {!bulk && (
-            <button className="abtn" onClick={() => setDialog(true)} data-testid="generate-all">Generate missing…</button>
-          )}
-          <button className="abtn" onClick={() => setSel({ kind: 'studio' })} data-testid="studio-prompt-open">AI prompt</button>
-          <button className="abtn" onClick={() => setSel({ kind: 'looks' })} data-testid="looks-open">Ready looks</button>
-          <button className="abtn" onClick={() => setReview(true)} data-testid="review-open">Review images</button>
-          <span className="status">{!ai && !bulk ? 'No AI key yet: placeholders shown · ' : ''}{dirty ? 'Unsaved changes' : storage === 'readonly' ? 'Read only on the live site' : 'All changes saved'}</span>
-          <button className="abtn" onClick={download}>Download JSON</button>
-          <button className="abtn primary" onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving' : 'Save'}</button>
+          <Menu testId="tools" label="Tools" align="left">
+            {(close) => {
+              const item = (testId: string, text: string, run: () => void, disabled = false) => (
+                <button className="abtn" role="menuitem" disabled={disabled} onClick={() => { close(); run(); }} data-testid={testId}>{text}</button>
+              );
+              return (<>
+                {item('add-category', 'Add category', addCategory)}
+                {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)}
+                {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))}
+                {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))}
+                {item('review-open', 'Review images', () => setReview(true))}
+              </>);
+            }}
+          </Menu>
+          {/* `ai` is the server's AI_IMAGE_KEY check (session/login): without it Generate makes drawn placeholders */}
+          {!ai && <span className="bar-warn" data-testid="no-ai-key" title="AI_IMAGE_KEY is not set on the server, so Generate preview and Generate missing make drawn placeholders instead of AI images. Visitor AI previews are separate.">No image AI key: placeholders only</span>}
+          <span className="grow" />
+          <button className={`abtn${dirty ? ' primary' : ''}`} onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving…' : 'Save'}</button>
         </div>
         <ColumnChips cols={cols} onPick={(col) => openColumn(col.id)} />
         <ColumnHeaders cols={cols} />

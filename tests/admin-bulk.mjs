@@ -41,7 +41,7 @@ await settle(p, 800);
 check(await p.evaluate(async () => (await (await fetch('/api/admin/session')).json()).ai), 'mock AI is not on (start the dev server with AI_IMAGE_MOCK=1)');
 
 // dialog: one scope at a time, count and cost before anything runs
-await p.click('[data-testid=generate-all]');
+await p.click('[data-testid=tools]'); await p.click('[data-testid=generate-all]');
 await p.waitForSelector('[data-testid=bulk-dialog]');
 const floorCount = Number(await p.textContent('[data-testid=bulk-count]'));
 await p.selectOption('[data-testid=bulk-scope]', 'type:granite');
@@ -89,7 +89,7 @@ await p.screenshot({ path: OUT + 'admin-10-approved.png' });
 
 // run 2 for the same type: only what is still missing; the approved preview is untouched
 calls.length = 0;
-await p.click('[data-testid=generate-all]');
+await p.click('[data-testid=tools]'); await p.click('[data-testid=generate-all]');
 await p.selectOption('[data-testid=bulk-scope]', 'type:granite');
 const count2 = Number(await p.textContent('[data-testid=bulk-count]'));
 check(count2 === START - saved1, `run 2 should offer ${START - saved1}, offers ${count2}`);
@@ -105,7 +105,7 @@ check(calls.filter((c) => c === 'preview-commit').length === 1 && calls.filter((
 notes.push(`run 2: ${count2} made, 1 save, approved Flamed untouched`);
 
 // nothing left: the dialog says so and cannot start
-await p.click('[data-testid=generate-all]');
+await p.click('[data-testid=tools]'); await p.click('[data-testid=generate-all]');
 await p.selectOption('[data-testid=bulk-scope]', 'type:granite');
 check(await p.textContent('[data-testid=bulk-count]') === '0' && await p.locator('[data-testid=bulk-start]').isDisabled(), 'Marble still offers images after run 2');
 await p.keyboard.press('Escape');
