@@ -12,6 +12,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import * as lead from '../api/lead';
 import * as admin from '../api/admin/[action]';
 import * as rooms from '../api/rooms';
+import * as designs from '../api/designs';
 import * as generate from '../api/generate';
 import * as history from '../api/history';
 import { recoverStuck } from '../db/generate.mjs';
@@ -108,6 +109,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (path === '/api/history') return api(req, res, history);
   if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
+  if (path === '/api/designs') return api(req, res, designs);
   // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls
   // this and it writes one tiny row. Refused when the request came through nginx (those carry X-Forwarded-For).
   if (path === '/healthz/db') {
