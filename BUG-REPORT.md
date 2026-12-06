@@ -130,6 +130,52 @@ Each bug: what, where, cause, fix, and the automated test that now guards it.
 - `offline.mjs`: the one "is the AI here?" check is now an allowed, silent request when offline, like history.
 - `finish.mjs` (new): Finish at 5 sizes, for demo rooms and own photos. It checks the QR code, the link opening the design, WhatsApp to the visitor's number with the link, Copy link (reads the clipboard), Save image (a real JPG of 200–400 KB) and New visitor (everything cleared).
 
+## Status of this pass
+
+All tests pass on the final build (6 Dec, 01:40), against a local copy of the real server running **without** the teammate's database settings:
+
+- **Visitor (15):**
+  - smoke-ui, room-mobile, room-column, compare-menu, flow, site, custom, rotate, names-shared, layouts, generate-preview, retry and offline.
+  - New: layout-rules and finish.
+- **Category sweep:** every category button in living-01, kitchen-01 and bedroom-01, at 390x844, 844x390, 768x1024, 1024x768 and 1440x900. Every object of every picker, all four steps, the pictures per step, breadcrumbs, back arrow, undo, Your designs, edit, remove and badges.
+- **Layout rules and Finish:** checked at all 5 sizes, demo room and own photo.
+- **Admin (7):** admin, admin-v3 (incl. leads list + CSV), admin-review, admin-layout, admin-floor, admin-colours and admin-bulk. All run in a throwaway copy.
+- **Teammate's backend (5):** generate, history, rooms, zones and prompt.
+
+**Needs the teammate (studio.360eye.tech):**
+- The new bedroom floor and ceiling and the kitchen ceiling are room data (`web/public/studio/rooms/…`, plus 3 lines in the dataset's object map). The VPS deploy skips `web/public/studio` and reads the dataset from Supabase. So to get them live there, he needs to:
+  - copy the room folders;
+  - run `cd web && node db/import.mjs --apply --replace` and `node db/upload-images.mjs --apply`.
+- Everything else in the app deploys automatically.
+
+**Settings on this Mac:** only `ADMIN_PASSWORD`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` and `META_API_KEY` are set. Missing are `DATABASE_URL`, `S3_*`, `ROOM_TOKEN_SECRET`, `GEMINI_KEY`, `AI_IMAGE_KEY`, `LEADS_*`, `ADMIN_SECRET` and `GITHUB_TOKEN`. The visitor app works without them: no 500s, no blank screens, and the instant preview instead of AI.
+
+
+# Final production pass (6 Dec 2026, afternoon)
+
+### 15. Leads could not be deleted (and the test lead stayed)
+- **What:** the admin had no way to remove a lead (test leads, duplicates, a visitor asking to be forgotten).
+- **Fix:**
+  - **Leads tab:** tick boxes, a "Delete (n)" button, and a "Delete client" button in the client's panel, always behind a confirm.
+  - **Soft delete:** the client and their rooms are hidden at once (list, CSV, the visitor's "welcome back" history, the admin's history), but kept for 30 days.
+  - **Recently deleted:** lists them with Restore (one or ticked) and "Delete for good" (asks again). After 30 days they are removed for good, together with their rooms (existing cascades).
+  - **No resurrection:** a late retry from the visitor's device never brings a deleted lead back. The admin device's own copy is marked deleted too, so it does not come back as "this device only".
+  - **Admin-only API:** `POST /api/admin/leads-delete | leads-restore | leads-purge`. It answers 401 without login.
+  - **Database and file:** database migration `006_leads_soft_delete.sql` (adds `deleted_at`). It also works with the local leads file.
+- **Test:** `tests/db-leads-delete.mjs` (database) and `tests/admin-leads-delete.mjs` (admin UI at 1440x900 and 1024x768, API without login, CSV, late retry, restore, delete for good).
+
+### 16. Designs and versions only on the device
+- **What:** a visitor's designs (choices per room, Generate preview versions, drawn areas, room names) were kept only in the open tab. Only the lead's text summary reached the database, so the team could not see the design itself, and a closed tab lost it.
+- **Where:** `web/src/store.ts` (choices, versions, drawn areas live only in memory); nothing sent them anywhere.
+- **Cause:** only leads had a "save on the device, send when online" path (`web/src/lead.ts`). Designs had no table and no endpoint.
+- **Fix:**
+  - **On the device first:** `web/src/sync.ts` keeps the newest copy per visitor and room in this browser (`eye_designs`), made ~2 s after the last change (and at once when the tab closes or the next visitor starts). It is sent at once, on reconnect, on return to the tab and every minute. It is marked sent only when the server says it was stored. A new visitor never touches the previous visitor's unsent copies (they belong to that lead id). Without a server (`backendReady()`) nothing is sent, so no failing requests.
+  - **Small:** choices, versions (choices + labels) and drawn outlines (only if small); never pictures (data:/blob: URLs are removed, on the device and on the server).
+  - **Server:** `POST /api/designs` (`web/api/designs.ts`), same guards as `/api/lead` (JSON only, same site, rate limit, 200 KB limit, lead id format). The lead must exist and not be deleted (deleted visitor: refused, and the device drops its copy). Without `DATABASE_URL` it answers 202 `stored:false` and the copy stays on the device.
+  - **Database:** migration `007_designs.sql`, table `designs` with one row per (lead, room). A resend updates that row, the newest `updated_at` wins, so a late retry never overwrites a newer design and never makes a duplicate. Designs of deleted leads are hidden; they go with the lead when it is removed for good.
+  - **Admin:** the client's panel in Leads shows a "Designs" section (room, number of changes, versions, last change).
+- **Test:** `tests/db-designs.mjs` (database: newest wins, no duplicates, older retry ignored, deleted lead refused and hidden) and `tests/sync.mjs` (offline visit with picks in two rooms and a Generate preview: nothing lost; back online exactly one POST per room with the newest copy; repeated syncs send nothing; the next visitor keeps the previous one's unsent copy).
+
 ### 17. Site and admin read different catalogues; room files not deployed
 - **What:** on the live studio the admin showed one catalogue and the visitor site another. Admin saves seemed to go through but the site never changed, and a hand import (`db/import.mjs --apply`) never reached the site. Room changes pushed to git never reached the server.
 - **Where:** VPS (studio.360eye.tech): `web/api/admin/[action].ts`, `web/server/server.ts`, `web/db/import.mjs`, `.github/workflows/deploy.yml` and `/usr/local/bin/eyeconic-deploy`.
@@ -183,48 +229,3 @@ Each bug: what, where, cause, fix, and the automated test that now guards it.
 - `versions.mjs`: V1 → floor → V2; wall → V3 keeps the V2 floor; open V2, ceiling → V4 = V2 floor + ceiling, no V3 wall. Checked on the quick path, and with the switch on (the AI requests carry exactly those parts).
 - `multi-change.mjs`: Floor + Wall + Ceiling + sofa/stool/bed in living-01, kitchen-01 and bedroom-01. All four change in the quick preview; on the AI path, 4 calls in order on the real photos and outlines, each part 99–100% its edit, nothing else moved.
 - Migration checked on a throwaway Postgres: applies twice; the cap counter stops at the cap.
-
-## Status of this pass
-
-All tests pass on the final build (6 Dec, 01:40), against a local copy of the real server running **without** the teammate's database settings:
-
-- **Visitor (15):**
-  - smoke-ui, room-mobile, room-column, compare-menu, flow, site, custom, rotate, names-shared, layouts, generate-preview, retry and offline.
-  - New: layout-rules and finish.
-- **Category sweep:** every category button in living-01, kitchen-01 and bedroom-01, at 390x844, 844x390, 768x1024, 1024x768 and 1440x900. Every object of every picker, all four steps, the pictures per step, breadcrumbs, back arrow, undo, Your designs, edit, remove and badges.
-- **Layout rules and Finish:** checked at all 5 sizes, demo room and own photo.
-- **Admin (7):** admin, admin-v3 (incl. leads list + CSV), admin-review, admin-layout, admin-floor, admin-colours and admin-bulk. All run in a throwaway copy.
-- **Teammate's backend (5):** generate, history, rooms, zones and prompt.
-
-**Needs the teammate (studio.360eye.tech):**
-- The new bedroom floor and ceiling and the kitchen ceiling are room data (`web/public/studio/rooms/…`, plus 3 lines in the dataset's object map). The VPS deploy skips `web/public/studio` and reads the dataset from Supabase. So to get them live there, he needs to:
-  - copy the room folders;
-  - run `cd web && node db/import.mjs --apply --replace` and `node db/upload-images.mjs --apply`.
-- Everything else in the app deploys automatically.
-
-**Settings on this Mac:** only `ADMIN_PASSWORD`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` and `META_API_KEY` are set. Missing are `DATABASE_URL`, `S3_*`, `ROOM_TOKEN_SECRET`, `GEMINI_KEY`, `AI_IMAGE_KEY`, `LEADS_*`, `ADMIN_SECRET` and `GITHUB_TOKEN`. The visitor app works without them: no 500s, no blank screens, and the instant preview instead of AI.
-
-# Final production pass (6 Dec 2026, afternoon)
-
-### 15. Leads could not be deleted (and the test lead stayed)
-- **What:** the admin had no way to remove a lead (test leads, duplicates, a visitor asking to be forgotten).
-- **Fix:**
-  - **Leads tab:** tick boxes, a "Delete (n)" button, and a "Delete client" button in the client's panel, always behind a confirm.
-  - **Soft delete:** the client and their rooms are hidden at once (list, CSV, the visitor's "welcome back" history, the admin's history), but kept for 30 days.
-  - **Recently deleted:** lists them with Restore (one or ticked) and "Delete for good" (asks again). After 30 days they are removed for good, together with their rooms (existing cascades).
-  - **No resurrection:** a late retry from the visitor's device never brings a deleted lead back. The admin device's own copy is marked deleted too, so it does not come back as "this device only".
-  - **Admin-only API:** `POST /api/admin/leads-delete | leads-restore | leads-purge`. It answers 401 without login.
-  - **Database and file:** database migration `006_leads_soft_delete.sql` (adds `deleted_at`). It also works with the local leads file.
-- **Test:** `tests/db-leads-delete.mjs` (database) and `tests/admin-leads-delete.mjs` (admin UI at 1440x900 and 1024x768, API without login, CSV, late retry, restore, delete for good).
-
-### 16. Designs and versions only on the device
-- **What:** a visitor's designs (choices per room, Generate preview versions, drawn areas, room names) were kept only in the open tab. Only the lead's text summary reached the database, so the team could not see the design itself, and a closed tab lost it.
-- **Where:** `web/src/store.ts` (choices, versions, drawn areas live only in memory); nothing sent them anywhere.
-- **Cause:** only leads had a "save on the device, send when online" path (`web/src/lead.ts`). Designs had no table and no endpoint.
-- **Fix:**
-  - **On the device first:** `web/src/sync.ts` keeps the newest copy per visitor and room in this browser (`eye_designs`), made ~2 s after the last change (and at once when the tab closes or the next visitor starts). It is sent at once, on reconnect, on return to the tab and every minute. It is marked sent only when the server says it was stored. A new visitor never touches the previous visitor's unsent copies (they belong to that lead id). Without a server (`backendReady()`) nothing is sent, so no failing requests.
-  - **Small:** choices, versions (choices + labels) and drawn outlines (only if small); never pictures (data:/blob: URLs are removed, on the device and on the server).
-  - **Server:** `POST /api/designs` (`web/api/designs.ts`), same guards as `/api/lead` (JSON only, same site, rate limit, 200 KB limit, lead id format). The lead must exist and not be deleted (deleted visitor: refused, and the device drops its copy). Without `DATABASE_URL` it answers 202 `stored:false` and the copy stays on the device.
-  - **Database:** migration `007_designs.sql`, table `designs` with one row per (lead, room). A resend updates that row, the newest `updated_at` wins, so a late retry never overwrites a newer design and never makes a duplicate. Designs of deleted leads are hidden; they go with the lead when it is removed for good.
-  - **Admin:** the client's panel in Leads shows a "Designs" section (room, number of changes, versions, last change).
-- **Test:** `tests/db-designs.mjs` (database: newest wins, no duplicates, older retry ignored, deleted lead refused and hidden) and `tests/sync.mjs` (offline visit with picks in two rooms and a Generate preview: nothing lost; back online exactly one POST per room with the newest copy; repeated syncs send nothing; the next visitor keeps the previous one's unsent copy).
