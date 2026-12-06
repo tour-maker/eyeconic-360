@@ -74,17 +74,20 @@ export async function startGeneration(sql, store, room, { selections, customText
     values (${room.id}, ${room.clientId}, (select coalesce(max(version), 0) + 1 from generations where room_id = ${room.id}),
             ${sql.json(picks)}, ${cleanCustom(customText) || null}, ${built.prompt}, ${chosen}, 'queued')
     returning id, version`;
-  const job = (deps.together ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen }, deps)
+  // the engine (BUG-REPORT #22): ONE model call with every change, as in the teammate's working version (c4c064d): drawn parts are
+  // red-marked and pasted back inside their outline only; "change all" keeps the model's picture. AI_ENGINE=layers = one call per change.
+  const job = (deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, total: edits.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
     : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, budget: settings.dailyBudgetUsd }, deps)).catch((e) => console.error('generation', g.id, e?.message));
   return { id: g.id, version: g.version, status: 'queued', _job: job };
 }
 
-async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
+async function runJob(sql, store, { id, version, room, built, chosen, total = 1, budget = null }, deps) {
   const providers = deps.providers ?? PROVIDERS;
   const get = deps.fetchBuf ?? defaultFetch;
   await slot(async () => {
     const t0 = Date.now();
-    await sql`update generations set status = 'running' where id = ${id}`;
+    await sql`update generations set status = 'running', progress = ${sql.json({ done: 0, total, current: '' })} where id = ${id}`;
+    const spent = { calls: 0, cost: 0 };
     try {
       const [base, ...refs] = await Promise.all([get(room.workUrl), ...built.refs.map((k) => get(store.url(k)))]);
       const sels = (await sql`select selections from generations where id = ${id}`)[0].selections;
@@ -97,6 +100,10 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
       const errors = [];
       let made = null;
       for (const pid of order) {
+        if (budget !== null) {                              // each call is booked against today's budget first (quiet when over)
+          if (!(await takeCall(sql, costOf(pid), budget))) { errors.push(`${pid}: daily budget reached`); continue; }
+          spent.calls++; spent.cost += costOf(pid);
+        }
         try { made = { ...(await providers[pid].edit({ room: base, refs, prompt: built.prompt, width: room.width, height: room.height })), pid }; break; }
         catch (e) { errors.push(`${pid}: ${String(e?.message).slice(0, 300)}`); console.error('generation', id, pid, e?.message); }
       }
@@ -107,9 +114,10 @@ async function runJob(sql, store, { id, version, room, built, chosen }, deps) {
       const rawId = await addImage(sql, store, `${dir}/v${version}-raw.png`, made.image, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });
       const finId = await addImage(sql, store, `${dir}/v${version}.jpg`, done.final, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });
       await sql`update generations set status = 'done', provider_used = ${made.pid}, model = ${made.model}, result_image_id = ${finId}, raw_image_id = ${rawId},
-        secs = ${Math.round((Date.now() - t0) / 100) / 10}, drift = ${done.drift}, pasted_back = ${done.pastedBack}, error = ${errors.length ? errors.join(' | ').slice(0, 1000) : null} where id = ${id}`;
+        secs = ${Math.round((Date.now() - t0) / 100) / 10}, drift = ${done.drift}, pasted_back = ${done.pastedBack}, error = ${errors.length ? errors.join(' | ').slice(0, 1000) : null},
+        progress = ${sql.json({ done: total, total, current: '', calls: spent.calls })}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
     } catch (e) {
-      await sql`update generations set status = 'failed', error = ${String(e?.message).slice(0, 1000)}, secs = ${Math.round((Date.now() - t0) / 100) / 10} where id = ${id}`;
+      await sql`update generations set status = 'failed', error = ${String(e?.message).slice(0, 1000)}, secs = ${Math.round((Date.now() - t0) / 100) / 10}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
       throw e;
     }
   });
