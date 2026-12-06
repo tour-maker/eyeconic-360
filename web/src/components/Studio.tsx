@@ -325,12 +325,19 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     );
     if (ov === 'mark' && markCat) {
       const all = drawn.find((d) => d.whole && d.cat === markCat.id);
+      // Without the AI the studio cannot know where "all the floor" is in an uploaded photo, so a whole-room choice is saved
+      // but the photo does not change (BUG-REPORT #19): then drawing is the main way, and the sheet says so plainly.
+      const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();
+      const what = markCat.name.toLowerCase();
+      const allBtn = (cls: string) => <button className={`btn ${cls}`} style={cls === 'sec' ? { marginTop: 8 } : undefined} data-testid="mark-all" onClick={() => { setOv(null); if (all) s.select(all.id); else s.addDrawn({ id: `area-${drawn.length + 1}`, label: `All ${markCat.name}`, cat: markCat.id, whole: true }); }}>{aiOn ? `Change all ${what}` : 'Choose for the whole room'}</button>;
+      const oneBtn = (cls: string) => <button className={`btn ${cls}`} style={cls === 'sec' ? { marginTop: 8 } : undefined} data-testid="mark-one" onClick={() => { setOv(null); s.setDrawCat({ id: markCat.id, name: markCat.name }); s.setDrawMode(true); }}>{aiOn ? 'Mark just one part' : `Draw around the ${what}`}</button>;
       return wrap(
         <div className="sheet" role="dialog" aria-label={markCat.name} data-testid="mark-sheet">
           <div className="sh"><b>{markCat.name}</b>{X}</div>
-          <p className="note" style={{ margin: '4px 0 12px' }}>Change everything of this kind in your photo, or mark just one part (for example one chair).</p>
-          <button className="btn pri" data-testid="mark-all" onClick={() => { setOv(null); if (all) s.select(all.id); else s.addDrawn({ id: `area-${drawn.length + 1}`, label: `All ${markCat.name}`, cat: markCat.id, whole: true }); }}>Change all {markCat.name.toLowerCase()}</button>
-          <button className="btn sec" style={{ marginTop: 8 }} data-testid="mark-one" onClick={() => { setOv(null); s.setDrawCat({ id: markCat.id, name: markCat.name }); s.setDrawMode(true); }}>Mark just one part</button>
+          {aiOn
+            ? <p className="note" style={{ margin: '4px 0 12px' }}>Change everything of this kind in your photo, or mark just one part (for example one chair).</p>
+            : <p className="note" style={{ margin: '4px 0 12px' }} data-testid="mark-note">Draw around the {what} to see the change on your photo. Or choose for the whole room without drawing: it is saved in your designs, but the photo stays as it is.</p>}
+          {aiOn ? <>{allBtn('pri')}{oneBtn('sec')}</> : <>{oneBtn('pri')}{allBtn('sec')}</>}
         </div>,
       );
     }

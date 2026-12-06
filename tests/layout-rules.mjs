@@ -85,7 +85,10 @@ async function own(p, n, touch) {
   await p.setInputFiles('[data-testid=file-photo]', FIX + 'phone-photo.jpg'); await p.click('[data-testid=names-continue]');
   await p.waitForSelector('[data-testid=composite]'); await s(900);
   await rules(p, `${n} own photo`, touch);
-  await p.click('[data-testid=cat-floor]'); await p.click('[data-testid=mark-one]'); await s(500);
+  await p.click('[data-testid=cat-floor]'); await p.waitForSelector('[data-testid=mark-sheet]');
+  // AI off: the studio cannot find "all the floor" in an uploaded photo, so drawing is the main button and the sheet says the photo stays as it is (BUG-REPORT #19)
+  check(/Draw around the floor/.test(await p.textContent('[data-testid=mark-one]')) && (await p.getAttribute('[data-testid=mark-one]', 'class')).includes('pri') && /photo stays as it is/.test(await p.textContent('[data-testid=mark-note]').catch(() => '')), `${n}: the floor sheet does not lead with drawing / explain "the whole room"`);
+  await p.click('[data-testid=mark-one]'); await s(500);
   check(/Draw around the floor/.test(await p.textContent('[data-testid=draw-tip]').catch(() => '')), `${n}: the drawing hint does not say "Draw around the floor"`);
   check(!(await p.locator('[data-testid=prompt-open], [data-testid=tool-draw]').count()), `${n}: photo buttons still there while drawing`);
   await rules(p, `${n} drawing`, touch); await p.screenshot({ path: `${OUT}${n}-drawing.png` });

@@ -244,3 +244,14 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
   - `/root/backups/20261206-0845-final-pass/`: database, studio folders, leads, build, old deploy script.
   - `/root/backups/20261206-0933-before-migrations/`: database before migrations 007 and 008.
   - `/usr/local/bin/eyeconic-deploy.bak`: the old deploy script.
+
+# Live test with new photos (6 Dec 2026, evening)
+
+### 19. "Change all the floor" on an uploaded photo changed nothing
+- **What:** on a visitor's own photo, Floor → "Change all floor" → a pick saved the choice, but the quick preview showed the photo unchanged, with no word why.
+- **Where:** own-photo rooms, the category sheet (`web/src/components/Studio.tsx`), all sizes. Found with 6 new phone-style photos on studio.360eye.tech.
+- **Cause:** without the AI the studio cannot know where "all the floor" is in an uploaded photo (only demo rooms have outlines), so a whole-room pick has no area to paint.
+- **Fix:**
+  - **AI off:** the sheet leads with "Draw around the floor". The second button is "Choose for the whole room", and the sheet says plainly that the choice is saved but the photo stays as it is.
+  - **AI on:** "Change all floor" stays first (the AI finds the area, see #20).
+- **Test:** `layout-rules.mjs` (own photo at 5 sizes: drawing is the main button and the note is there); `custom.mjs`, `finish.mjs` and `names-shared.mjs` pass.
