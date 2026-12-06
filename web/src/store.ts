@@ -335,6 +335,7 @@ export const useStore = create<State>((set, get) => ({
   },
   newVisitor: () => {
     saveLead(null);
+    try { localStorage.removeItem('eye_session'); indexedDB.deleteDatabase('eye-session'); } catch { /* blocked */ }   // session.ts: the kept work
     set((s) => ({
       lead: null,
       rooms: s.rooms.filter((r) => !isCustom(r.id)),

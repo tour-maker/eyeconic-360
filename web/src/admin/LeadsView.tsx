@@ -223,7 +223,7 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
                     <div className="cr-info">
                       <div className="cr-title">
                         <b data-testid="version-label">{v.label}</b>
-                        {v.kind === 'quick' ? <span className="tag quick" data-testid="quick-tag">Quick preview</span> : <span className="tag">AI {v.aiVersion}</span>}
+                        {v.kind === 'original' ? <span className="tag" data-testid="original-tag">Original photo</span> : v.kind === 'quick' ? <span className="tag quick" data-testid="quick-tag">Quick preview</span> : <span className="tag">AI {v.aiVersion}</span>}
                         {v.status === 'failed' && <span className="tag err">Failed</span>}
                         <span className="hint">{v.createdAt ? when(v.createdAt) : 'on the visitor’s device'}</span>
                       </div>

@@ -1,5 +1,6 @@
 // Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
 // choose a room -> room size and theme. Then the room screen (Studio.tsx).
+import { savePhoto } from '../session';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DATA, loadRoomJson, setCustomAssets } from '../loader';
 import { makeCustomAssets } from '../custom';
@@ -126,6 +127,7 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k);
       t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height);
       setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      void savePhoto(lead.id, 'custom', cv);   // kept for a page reload
       rememberRoom(lead.id, 'custom', { id: r.id, token: r.token });
       historyNext();
       useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);

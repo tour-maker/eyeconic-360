@@ -4,7 +4,7 @@ import type { Dataset, Product, Room } from '../types';
 
 export interface Change { label: string; line: string; hex: string | null }
 /** One version of a room in the admin timeline: an AI picture ('ai') or a version that only exists on the visitor's device ('quick'). */
-export interface ClientVersion { kind: 'ai' | 'quick'; id: string; label: string; deviceLabel?: string; aiVersion: number | null; status: string; createdAt: string | null; imageUrl: string | null;
+export interface ClientVersion { kind: 'ai' | 'quick' | 'original'; id: string; label: string; deviceLabel?: string; aiVersion: number | null; status: string; createdAt: string | null; imageUrl: string | null;
   changes: Change[]; customText: string | null; prompt: string | null; model: string | null; provider: string | null; providerUsed: string | null; secs: number | null; cost: number | null; notes: string[]; error: string | null }
 /** A room design synced from the visitor's device (api/designs.ts). */
 export interface ClientDesign { clientId: string; roomKey: string; roomName: string; updatedAt: string; data: { choices?: Record<string, unknown>; versions?: { label: string }[]; drawn?: unknown[]; requests?: string[] } }

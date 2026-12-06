@@ -11,6 +11,7 @@ const SharedPage = lazy(() => import('./components/Shared').then((m) => ({ defau
 /** Fetch the room screen's code early (on the details screen), so opening a room never waits for it. */
 export const warmRoomCode = () => { void studio(); void import('./components/Stage'); void import('./components/Panel'); };
 import { decodeDesign } from './link';
+import { restoreSession } from './session';
 import { loadRoom, loadRoomIndex, loadStudioData, setCustomAssets, type RoomAssets } from './loader';
 import { onRetry } from './net';
 import { firstName, useStore, type Screen } from './store';
@@ -51,6 +52,7 @@ export function App() {
         const url = new URL(location.href);
         const design = await decodeDesign(url, r, d);
         init(d, r, design.roomId, design.choices);
+        await restoreSession(url.searchParams.get('s') === '1');   // a reload (same tab = same visitor) brings back their versions and rooms; a shared design page does not
         // a link from Finish (s=1) opens the design page first; n = the first name only
         if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: firstName((url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20)) });
       })

@@ -25,22 +25,32 @@ const aiVersion = (g, store) => ({
   secs: num(g.secs), cost: num(g.cost), notes: Array.isArray(g.notes) ? g.notes.map(String).slice(0, 10) : [], error: g.status === 'failed' ? (g.error ?? null) : null,
 });
 
+/** V1 · original shows the room's own photo and when it was added. */
+const withPhoto = (vs, url, at) => vs.map((v) => (v.kind === 'original' ? { ...v, imageUrl: url, createdAt: at ? iso(at) : null } : v));
+
 /** Merge one room's AI pictures with its device versions (if known), in order, labelled V1, V2, V3… */
 export function timeline(gens, design, store) {
   const ai = gens.slice().sort((a, b) => a.version - b.version).map((g) => aiVersion(g, store));
   const byNo = new Map(ai.map((v) => [v.aiVersion, v]));
   const used = new Set(), out = [];
+  const same = (a, b) => a.length > 0 && a.length === b.length && a.every((x) => b.some((y) => y.line === x.line));
+  // V1 is always the photo as it was: "V1 · original", no changes (the room's photo is its picture)
+  out.push({ kind: 'original', id: `${design?.roomKey ?? 'room'}#original`, aiVersion: null, status: 'original', createdAt: null, imageUrl: null, changes: [], deviceLabel: 'original',
+    customText: null, prompt: null, model: null, provider: null, providerUsed: null, secs: null, cost: null, notes: [], error: null });
   for (const [i, dv] of (Array.isArray(design?.data?.versions) ? design.data.versions : []).entries()) {
+    if (i === 0) continue;                                     // the device's first version is the original (above)
     const n = /^ai(\d+)$/.exec(String(dv?.ai ?? ''))?.[1];
     const g = n && byNo.get(Number(n));
     if (g && !used.has(g.aiVersion)) { used.add(g.aiVersion); out.push({ ...g, deviceLabel: String(dv.label ?? '') }); continue; }
     const changes = choiceChanges(dv?.choices);
-    if (i === 0 && !changes.length) continue;                 // the untouched photo is the room itself, not a version
+    // a device version whose AI link was not synced yet: the AI picture with the same changes is that version
+    const twin = ai.find((v) => !used.has(v.aiVersion) && same(v.changes, changes));
+    if (twin) { used.add(twin.aiVersion); out.push({ ...twin, deviceLabel: String(dv?.label ?? '') }); continue; }
     out.push({ kind: 'quick', id: `${design.roomKey}#${i}`, aiVersion: null, status: 'quick', createdAt: null, imageUrl: null, changes, deviceLabel: String(dv?.label ?? ''),
       customText: null, prompt: null, model: null, provider: null, providerUsed: null, secs: null, cost: null, notes: [], error: null });
   }
   for (const g of ai) if (!used.has(g.aiVersion)) out.push(g);  // AI pictures the device has not told us about: after, in order
-  return out.map((v, i) => ({ ...v, label: `V${i + 1}` }));
+  return out.map((v, i) => ({ ...v, label: i === 0 ? 'V1 · original' : `V${i + 1}` }));
 }
 
 /** { rooms: [{ id, source, demoRoom, roomType, name, createdAt, originalUrl, workUrl, roomKey, versions: [...] }], designs } */
@@ -63,7 +73,7 @@ export async function adminTimeline(sql, store, phoneIn, emailIn, leadIds = []) 
     id: r.id, source: r.source, demoRoom: r.demoRoom ?? null, roomType: r.roomType ?? null,
     name: d?.roomName || (r.source === 'upload' ? 'Own photo' : pretty(r.demoRoom ?? 'Sample room')),
     createdAt: iso(r.createdAt), originalUrl: r.originalUrl ?? null, workUrl: r.workUrl ?? null, roomKey: d?.roomKey ?? null,
-    versions: timeline(gens.filter((g) => g.room_id === r.id), d, store),
+    versions: withPhoto(timeline(gens.filter((g) => g.room_id === r.id), d, store), r.workUrl ?? r.originalUrl ?? null, r.createdAt),
   }));
   // designs with no room on the server (offline, or never sent to the AI): quick previews only
   for (const d of left) out.push({ id: `device:${d.clientId}:${d.roomKey}`, source: /^custom/.test(d.roomKey) ? 'upload' : 'demo', demoRoom: /^custom/.test(d.roomKey) ? null : d.roomKey,

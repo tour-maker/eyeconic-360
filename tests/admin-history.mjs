@@ -42,13 +42,14 @@ const T = await adminTimeline(sql, store, '+91 98765 43299', 'Asha@Example.com',
 try {
   assert.deepEqual(T.rooms.map((r) => r.name), ['Living room (sample)', 'IMG_2041.jpg', 'Bedroom (sample)'], 'rooms oldest first, named from the device; device-only room last');
   const [demo, own, bed] = T.rooms;
-  assert.deepEqual(demo.versions.map((v) => [v.label, v.kind, v.aiVersion]), [['V1', 'ai', 1], ['V2', 'quick', null], ['V3', 'ai', 2], ['V4', 'ai', 3]], 'device order, quick preview in between, unlinked AI after');
-  assert.equal(demo.versions[1].changes[0].label, 'Sofa 1'); assert.equal(demo.versions[1].changes[0].line, 'Leather · Chesterfield · Tan');
-  assert.deepEqual([demo.versions[2].prompt, demo.versions[2].secs, demo.versions[2].cost, demo.versions[2].notes[0]], ['Change the walls to sage green matt paint.', 12.4, 0.039, 'Checked: missed Walls. Made again once.']);
-  assert.equal(demo.versions[2].imageUrl, '/mock-img/gen/r-demo-2.jpg');
-  assert.equal(demo.versions[3].error, 'model timeout'); assert.equal(demo.versions[3].imageUrl, null);
-  assert.equal(own.versions.length, 1); assert.equal(own.versions[0].providerUsed, 'nano-banana-2');
-  assert.ok(bed.deviceOnly && bed.versions[0].kind === 'quick' && bed.versions[0].label === 'V1');
+  assert.deepEqual(demo.versions.map((v) => [v.label, v.kind, v.aiVersion]), [['V1 · original', 'original', null], ['V2', 'ai', 1], ['V3', 'quick', null], ['V4', 'ai', 2], ['V5', 'ai', 3]], 'V1 original, device order, quick preview in between, unlinked AI after');
+  assert.equal(demo.versions[0].changes.length, 0, 'V1 · original lists no changes');
+  assert.equal(demo.versions[2].changes[0].label, 'Sofa 1'); assert.equal(demo.versions[2].changes[0].line, 'Leather · Chesterfield · Tan');
+  assert.deepEqual([demo.versions[3].prompt, demo.versions[3].secs, demo.versions[3].cost, demo.versions[3].notes[0]], ['Change the walls to sage green matt paint.', 12.4, 0.039, 'Checked: missed Walls. Made again once.']);
+  assert.equal(demo.versions[3].imageUrl, '/mock-img/gen/r-demo-2.jpg');
+  assert.equal(demo.versions[4].error, 'model timeout'); assert.equal(demo.versions[4].imageUrl, null);
+  assert.equal(own.versions.length, 2); assert.equal(own.versions[0].label, 'V1 · original'); assert.equal(own.versions[0].changes.length, 0); assert.equal(own.versions[1].providerUsed, 'nano-banana-2');
+  assert.ok(bed.deviceOnly && bed.versions[0].kind === 'original' && bed.versions[1].kind === 'quick' && bed.versions[1].label === 'V2');
   assert.ok(asked.some((x) => JSON.stringify(x.v).includes('asha@example.com')), 'email compared in lower case');
   const n = asked.length; const none = await adminTimeline(sql, store, '123', 'bad', []);
   assert.deepEqual(none.rooms, []); assert.ok(asked.length - n <= 1, 'no room query for bad phone/email');
@@ -85,9 +86,10 @@ for (const [w, h] of [[1920, 1080], [1024, 768]]) {
   check(JSON.stringify(rooms) === JSON.stringify(['Living room (sample)', 'IMG_2041.jpg', 'Bedroom (sample)']), `${tag}: rooms ${JSON.stringify(rooms)}`);
   const first = p.locator('[data-testid=client-room]').first();
   const labels = await first.locator('[data-testid=version-label]').allTextContents();
-  check(labels.join() === 'V1,V2,V3,V4', `${tag}: labels ${labels}`);
-  check((await first.locator('[data-testid=client-version]').nth(1).locator('[data-testid=quick-tag]').count()) === 1, `${tag}: V2 not marked quick preview`);
-  const v3 = first.locator('[data-testid=client-version]').nth(2);
+  check(labels.join() === 'V1 · original,V2,V3,V4,V5', `${tag}: labels ${labels}`);
+  check((await first.locator('[data-testid=client-version]').nth(0).locator('[data-testid=original-tag]').count()) === 1, `${tag}: V1 not marked original`);
+  check((await first.locator('[data-testid=client-version]').nth(2).locator('[data-testid=quick-tag]').count()) === 1, `${tag}: V3 not marked quick preview`);
+  const v3 = first.locator('[data-testid=client-version]').nth(3);
   const meta = await v3.locator('[data-testid=version-meta]').textContent();
   check(/gemini-2\.5-flash-image/.test(meta) && /12\.4s/.test(meta) && /\$0\.039/.test(meta), `${tag}: meta "${meta}"`);
   check(/Walls\s*→\s*Paint · Matt · Sage green/.test(await v3.textContent()), `${tag}: V3 changes`);
@@ -95,7 +97,7 @@ for (const [w, h] of [[1920, 1080], [1024, 768]]) {
   check(!(await v3.locator('[data-testid=version-prompt] pre').isVisible()), `${tag}: prompt not collapsed`);
   await v3.locator('[data-testid=version-prompt] summary').click();
   check(await v3.locator('pre:has-text("sage green matt paint")').isVisible(), `${tag}: prompt does not open`);
-  check(/Failed/.test(await first.locator('[data-testid=client-version]').nth(3).textContent()), `${tag}: V4 failure not shown`);
+  check(/Failed/.test(await first.locator('[data-testid=client-version]').nth(4).textContent()), `${tag}: V5 failure not shown`);
   const over = await p.$eval('.client-panel', (e) => e.scrollWidth - e.clientWidth);
   check(over <= 1, `${tag}: panel scrolls sideways by ${over}px`);
   if (w === 1920) await p.screenshot({ path: ROOT + 'test-output/admin-36-history-timeline.png' });
@@ -103,7 +105,7 @@ for (const [w, h] of [[1920, 1080], [1024, 768]]) {
   await v3.locator('[data-testid=version-img]').click();
   await p.waitForSelector('[data-testid=lightbox]');
   const lb = await p.textContent('[data-testid=lightbox]');
-  check(/before: V1 · after: V3/.test(lb), `${tag}: lightbox compares "${lb.slice(0, 120)}"`);
+  check(/before: V2 · after: V4/.test(lb), `${tag}: lightbox compares "${lb.slice(0, 120)}"`);
   check(await p.locator('[data-testid=lb-slider]').isVisible(), `${tag}: no slider`);
   await p.fill('[data-testid=lb-range]', '20');
   check(/inset\(0(px)? 0(px)? 0(px)? 20%\)/.test(await p.$eval('.cb-after', (e) => e.style.clipPath)), `${tag}: slider does not move`);
@@ -115,7 +117,7 @@ for (const [w, h] of [[1920, 1080], [1024, 768]]) {
   if (w === 1024) await p.screenshot({ path: ROOT + 'test-output/admin-36-history-side-1024.png' });
   // V1 of the room: before = the room photo
   await p.keyboard.press('ArrowLeft');
-  check(/before: Room photo · after: V1/.test(await p.textContent('[data-testid=lightbox]')), `${tag}: ← to V1`);
+  check(/after: V2/.test(await p.textContent('[data-testid=lightbox]')), `${tag}: ← to V2`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   check(!(await p.locator('[data-testid=lightbox]').count()) && (await p.locator('[data-testid=client-panel]').count()) === 1, `${tag}: Esc should close only the big view`);
   await ctx.close();

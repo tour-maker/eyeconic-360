@@ -1,5 +1,6 @@
 // Start-screen card "Upload your photo" (a PDF brochure page still works through the hidden input).
 // The room opens in this browser. A photo is also copied to our server for the visitor's history (saveOriginal); a PDF brochure is never uploaded.
+import { savePhoto } from '../session';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { saveOriginal } from '../aiClient';
@@ -34,6 +35,7 @@ export function CustomCard() {
         t.width = Math.round(canvases[i].width * k); t.height = Math.round(canvases[i].height * k);
         t.getContext('2d')!.drawImage(canvases[i], 0, 0, t.width, t.height);
         setCustomAssets(await makeCustomAssets(canvases[i], names[i], id), id);
+        const lid = useStore.getState().lead?.id; if (lid) void savePhoto(lid, id, canvases[i]);   // kept for a page reload
         list.push({ id, name: names[i], thumb: t.toDataURL('image/jpeg', 0.8) });
       }
       setNamed(null);
