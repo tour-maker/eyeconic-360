@@ -11,6 +11,7 @@
 //   local  - running on this computer: writes the files in the repo directly.
 //   github - live, with GITHUB_TOKEN set: one commit to main per save, so Vercel redeploys (about a minute).
 //   readonly - live without GITHUB_TOKEN: can view, cannot save.
+//   The VPS server (web/server/server.ts) sets EYECONIC_SERVER=1: always local (plain files on the server).
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { existsSync } from 'node:fs';
@@ -55,6 +56,7 @@ function cookie(value: string, maxAge: number) {
 type Mode = 'local' | 'github' | 'readonly';
 const repoRoot = () => resolve(process.cwd(), '..');
 function mode(): Mode {
+  if (process.env.EYECONIC_SERVER === '1') return 'local';
   if (process.env.GITHUB_TOKEN) return 'github';
   if (!process.env.VERCEL && existsSync(join(repoRoot(), 'studio', 'rooms', 'index.json'))) return 'local';
   return 'readonly';

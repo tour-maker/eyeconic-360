@@ -16,6 +16,10 @@ import * as generate from '../api/generate';
 import * as history from '../api/history';
 import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
+import { startPublisher } from '../db/publish.mjs';
+
+// This process is the VPS studio: the admin saves plain files here (api/admin mode() -> 'local'), never via GitHub.
+process.env.EYECONIC_SERVER = '1';
 
 const PORT = Number(process.env.PORT || 4010);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -142,6 +146,8 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
 // jobs run inside this process: after a restart, anything still queued or running can never finish
 if (process.env.DATABASE_URL) recoverStuck((pool ??= connect())).catch((e: Error) => console.error('recoverStuck:', e.message));
+// the visitor files follow the database (admin saves, db/import.mjs --apply): checked at start and every 30 s
+if (process.env.DATABASE_URL) startPublisher((pool ??= connect()));
 
 createServer((req, res) => {
   handle(req, res).catch((e) => {
