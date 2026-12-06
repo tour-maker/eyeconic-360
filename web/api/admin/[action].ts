@@ -20,8 +20,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn, withLeadsFile } from '../lead.js';
 import { listLeads, listDeleted, deleteLeads, restoreLeads, purgeLeads, RESTORE_DAYS } from '../../db/leads.mjs';
-import { adminHistory } from '../../db/history.mjs';
-import { listDesigns } from '../../db/designs.mjs';
+import { adminTimeline } from '../../db/history-admin.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
@@ -385,12 +384,13 @@ async function handle(req: Request): Promise<Response> {
     const { phone, email, ids } = (await req.json().catch(() => ({}))) as { phone?: string; email?: string; ids?: unknown };
     // designs synced from the visitor's device (api/designs.ts), for this client's lead ids; deleted leads left out
     const leadIds = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string' && /^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(x)) : [];
-    const designs = await listDesigns(db(), leadIds).catch((e: Error) => { console.error('client-designs', e.message); return []; });
-    try { return json({ rooms: await adminHistory(db(), storage(), String(phone ?? ''), String(email ?? '')), designs }); }
+    // one timeline per room: AI pictures + versions synced from the visitor's device (designs), V1, V2… (db/history-admin.mjs)
+    try { return json(await adminTimeline(db(), storage(), String(phone ?? ''), String(email ?? ''), leadIds)); }
     catch (e) {
       console.error('client-history', (e as Error).message);
-      // the designs still show when the rooms and pictures cannot be read
-      return designs.length ? json({ rooms: [], designs, error: 'Could not read the rooms and pictures of this client.' }) : json({ error: 'Could not read the history of this client.' }, 502);
+      // the device versions still show when the rooms and pictures cannot be read
+      const dev = await adminTimeline(db(), storage(), '', '', leadIds).catch(() => null);
+      return dev?.rooms.length ? json({ ...dev, error: 'Could not read the rooms and pictures of this client.' }) : json({ error: 'Could not read the history of this client.' }, 502);
     }
   }
 

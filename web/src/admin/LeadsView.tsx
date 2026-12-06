@@ -5,7 +5,7 @@
 // their rooms are hidden at once and can be restored from "Recently deleted" for 30 days, then they are removed for good.
 import { useEffect, useMemo, useState } from 'react';
 import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
-import { api, type ClientDesign, type ClientRoom } from './api';
+import { api, type ClientRoom } from './api';
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt].map(cell).join(','))].join('\r\n') + '\r\n';
@@ -164,22 +164,23 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   );
 }
 
-/** A client's full history: their details, every visit, and their rooms with AI pictures (loaded from the server). */
+/** A client's full history: details, a timeline per room (V1, V2, V3… with picture, changes, prompt, model, time, cost and
+ *  the auto-check notes; device-only versions marked "quick preview"), and every visit. Click a picture: big view with
+ *  before/after against the version before it. */
 function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose(): void; onDelete(): void }) {
   const [rooms, setRooms] = useState<ClientRoom[] | null>(null);
-  const [designs, setDesigns] = useState<ClientDesign[]>([]);
   const [err, setErr] = useState('');
-  const [big, setBig] = useState<string | null>(null);
+  const [big, setBig] = useState<{ room: ClientRoom; i: number } | null>(null);
   useEffect(() => {
-    setRooms(null); setErr(''); setDesigns([]);
-    api.clientHistory(client.phone, client.email, client.visits.map((v) => v.id)).then((r) => { setRooms(r.rooms); setDesigns(r.designs ?? []); if (r.error) setErr(r.error); }).catch((e) => { setRooms([]); setErr(e.message); });
+    setRooms(null); setErr(''); setBig(null);
+    api.clientHistory(client.phone, client.email, client.visits.map((v) => v.id)).then((r) => { setRooms(r.rooms ?? []); if (r.error) setErr(r.error); }).catch((e) => { setRooms([]); setErr(e.message); });
   }, [client.key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-testid=confirm]')) (big ? setBig(null) : onClose()); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   });
-  const pics = rooms?.reduce((n, r) => n + r.generations.filter((g) => g.status === 'done').length, 0) ?? 0;
+  const pics = rooms?.reduce((n, r) => n + r.versions.filter((v) => v.imageUrl).length, 0) ?? 0;
   return (
     <div className="client-layer" data-testid="client-panel">
       <div className="client-dim" onClick={onClose} />
@@ -196,50 +197,51 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
           </div>
         </header>
 
-        <section>
-          <h4>Rooms and AI pictures</h4>
+        <section data-testid="client-timeline">
+          <h4>Rooms and versions</h4>
           {!rooms && <p className="hint">Loading…</p>}
           {err && <p className="hint">{err}</p>}
           {rooms && !rooms.length && !err && <p className="hint">No rooms saved for this client yet.</p>}
           {rooms?.map((r) => (
             <div className="client-room" key={r.id} data-testid="client-room">
               <div className="cr-head">
-                <img src={r.workUrl} alt="" onClick={() => setBig(r.workUrl)} />
+                {r.workUrl ? <img src={r.workUrl} alt="" /> : <div className="cr-none sm">no photo here</div>}
                 <div>
-                  <b>{r.source === 'upload' ? 'Own photo' : `Sample room${r.demoRoom ? ` (${r.demoRoom})` : ''}`}{r.roomType ? ` · ${ROOM_NAME[r.roomType] ?? r.roomType}` : ''}</b>
-                  <p className="hint">{when(r.createdAt)} · {r.generations.length} {r.generations.length === 1 ? 'picture' : 'pictures'} · <a href={r.originalUrl} target="_blank" rel="noopener noreferrer">original</a></p>
+                  <b data-testid="room-name">{r.name}</b>
+                  <p className="hint">{r.source === 'upload' ? 'Own photo' : 'Sample room'}{r.roomType ? ` · ${ROOM_NAME[r.roomType] ?? r.roomType}` : ''}{r.createdAt ? ` · ${when(r.createdAt)}` : ''} · {r.versions.length} {r.versions.length === 1 ? 'version' : 'versions'}
+                    {r.deviceOnly && ' · only on the visitor’s device'}{r.originalUrl && <> · <a href={r.originalUrl} target="_blank" rel="noopener noreferrer">original</a></>}</p>
                 </div>
               </div>
-              <div className="cr-gens">
-                {r.generations.slice().sort((a, b) => a.version - b.version).map((g) => (
-                  <div className="cr-gen" key={g.id}>
-                    {g.resultUrl ? <img src={g.resultUrl} alt={`AI ${g.version}`} onClick={() => setBig(g.resultUrl)} /> : <div className="cr-none">{g.status}</div>}
-                    <b>AI {g.version}</b>
-                    <p className="hint">{g.providerUsed ?? g.provider}{g.secs ? ` · ${g.secs}s` : ''} · {when(g.createdAt)}</p>
-                    {!!g.changes?.length && <ul>{g.changes.map((c, i) => <li key={i}>{c.hex && <i className="sw" style={{ background: c.hex }} />}<b>{c.label}</b> {c.line}</li>)}</ul>}
-                    {g.customText && <p className="hint">Note: “{g.customText}”</p>}
-                    {g.status === 'failed' && g.error && <p className="hint err">Failed: {g.error.slice(0, 200)}</p>}
-                    {g.prompt && <details><summary>Prompt</summary><pre>{g.prompt}</pre></details>}
-                  </div>
+              {!r.versions.length && <p className="hint">No versions yet.</p>}
+              <ol className="cr-line">
+                {r.versions.map((v, i) => (
+                  <li className={`cr-ver ${v.kind}`} key={v.id} data-testid="client-version">
+                    <div className="cr-pic">
+                      {v.imageUrl ? <img src={v.imageUrl} alt={`${v.label}`} data-testid="version-img" onClick={() => setBig({ room: r, i })} />
+                        : <div className="cr-none">{v.kind === 'quick' ? 'Quick preview · no AI picture' : v.status}</div>}
+                    </div>
+                    <div className="cr-info">
+                      <div className="cr-title">
+                        <b data-testid="version-label">{v.label}</b>
+                        {v.kind === 'quick' ? <span className="tag quick" data-testid="quick-tag">Quick preview</span> : <span className="tag">AI {v.aiVersion}</span>}
+                        {v.status === 'failed' && <span className="tag err">Failed</span>}
+                        <span className="hint">{v.createdAt ? when(v.createdAt) : 'on the visitor’s device'}</span>
+                      </div>
+                      {v.kind === 'ai' && <p className="hint cr-meta" data-testid="version-meta">
+                        {[v.model || v.providerUsed || v.provider, v.providerUsed && v.provider && v.providerUsed !== v.provider ? `asked ${v.provider}` : '', v.secs != null ? `${v.secs}s` : '', v.cost != null ? `$${v.cost.toFixed(3)}` : ''].filter(Boolean).join(' · ')}
+                      </p>}
+                      {v.changes.length ? <ul className="cr-changes">{v.changes.map((c, k) => <li key={k}>{c.hex && <i className="sw" style={{ background: c.hex }} />}<b>{c.label}</b>{c.line && <> → {c.line}</>}</li>)}</ul>
+                        : <p className="hint">No changes listed.</p>}
+                      {v.customText && <p className="hint">Note: “{v.customText}”</p>}
+                      {v.notes.map((n, k) => <p className="cr-note" key={k} data-testid="version-note">{n}</p>)}
+                      {v.error && <p className="hint err">Failed: {v.error.slice(0, 200)}</p>}
+                      {v.prompt && <details data-testid="version-prompt"><summary>AI prompt sent</summary><pre>{v.prompt}</pre></details>}
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
           ))}
-        </section>
-
-        <section data-testid="client-designs">
-          <h4>Designs</h4>
-          {rooms && !designs.length && <p className="hint">No designs synced from the visitor's device yet.</p>}
-          {designs.map((d) => {
-            const changes = Object.keys(d.data?.choices ?? {}).length, vers = d.data?.versions ?? [], drawn = d.data?.drawn?.length ?? 0;
-            return (
-              <div className="client-visit" key={d.clientId + d.roomKey} data-testid="client-design">
-                <b>{d.roomName || d.roomKey}</b>
-                <span className="hint"> · {changes} {changes === 1 ? 'change' : 'changes'} · {vers.length} {vers.length === 1 ? 'version' : 'versions'}{drawn ? ` · ${drawn} drawn ${drawn === 1 ? 'area' : 'areas'}` : ''} · last change {when(d.updatedAt)}</span>
-                {vers.length > 0 && <p className="hint">{vers.map((v) => v.label).filter(Boolean).join(' · ')}</p>}
-              </div>
-            );
-          })}
         </section>
 
         <section>
@@ -252,7 +254,51 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
           ))}
         </section>
       </aside>
-      {big && <div className="client-big" onClick={() => setBig(null)}><img src={big} alt="" /></div>}
+      {big && <BigView room={big.room} i={big.i} onMove={(i) => setBig({ room: big.room, i })} onClose={() => setBig(null)} />}
+    </div>
+  );
+}
+
+/** Big view of one version, with before/after against the previous version that has a picture (or the room photo for V1). */
+function BigView({ room, i, onMove, onClose }: { room: ClientRoom; i: number; onMove(i: number): void; onClose(): void }) {
+  const v = room.versions[i];
+  const [mode, setMode] = useState<'slider' | 'side' | 'one'>('slider');
+  const [cut, setCut] = useState(50);
+  let p = i - 1; while (p >= 0 && !room.versions[p].imageUrl) p--;
+  const before = p >= 0 ? { url: room.versions[p].imageUrl!, label: room.versions[p].label } : room.workUrl ? { url: room.workUrl, label: 'Room photo' } : null;
+  const withPic = room.versions.map((x, k) => (x.imageUrl ? k : -1)).filter((k) => k >= 0);
+  const at = withPic.indexOf(i), prev = withPic[at - 1], next = withPic[at + 1];
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft' && prev != null) onMove(prev); if (e.key === 'ArrowRight' && next != null) onMove(next); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  const m = before ? mode : 'one';
+  return (
+    <div className="client-big" data-testid="lightbox" onClick={onClose}>
+      <div className="cb-box" onClick={(e) => e.stopPropagation()}>
+        <div className="cb-bar">
+          <b>{room.name} · {v.label}</b>
+          <span className="hint">{before ? `before: ${before.label} · after: ${v.label}` : 'nothing earlier to compare with'}</span>
+          <span className="cb-grow" />
+          {before && (['slider', 'side', 'one'] as const).map((k) => <button key={k} className={`abtn${m === k ? ' primary' : ''}`} data-testid={`lb-mode-${k}`} onClick={() => setMode(k)}>{k === 'slider' ? 'Slider' : k === 'side' ? 'Side by side' : 'Only this'}</button>)}
+          <button className="abtn" disabled={prev == null} onClick={() => prev != null && onMove(prev)} aria-label="Previous version">←</button>
+          <button className="abtn" disabled={next == null} onClick={() => next != null && onMove(next)} aria-label="Next version">→</button>
+          <button className="abtn" onClick={onClose} data-testid="lb-close">Close</button>
+        </div>
+        {m === 'one' && <img className="cb-one" src={v.imageUrl!} alt={v.label} />}
+        {m === 'side' && before && <div className="cb-side" data-testid="lb-side">
+          <figure><img src={before.url} alt={before.label} /><figcaption>Before · {before.label}</figcaption></figure>
+          <figure><img src={v.imageUrl!} alt={v.label} /><figcaption>After · {v.label}</figcaption></figure>
+        </div>}
+        {m === 'slider' && before && <div className="cb-slide" data-testid="lb-slider">
+          <img src={before.url} alt={before.label} />
+          <img className="cb-after" src={v.imageUrl!} alt={v.label} style={{ clipPath: `inset(0 0 0 ${cut}%)` }} />
+          <i className="cb-handle" style={{ left: `${cut}%` }} />
+          <span className="cb-tag l">Before · {before.label}</span><span className="cb-tag r">After · {v.label}</span>
+          <input type="range" min={0} max={100} value={cut} onChange={(e) => setCut(Number(e.target.value))} aria-label="Before and after" data-testid="lb-range" />
+        </div>}
+      </div>
     </div>
   );
 }
