@@ -3,8 +3,8 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, readyOptions, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
-import { loadPatch, type RoomAssets } from '../loader';
+import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
+import type { RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
@@ -12,34 +12,6 @@ import { Ic } from './Flow';
 import { nameOf } from './Studio';
 
 interface Props { assets: RoomAssets; data: StudioData }
-
-/** Crop of the room with this ready option in place (real patch). */
-function OptionThumb({ assets, obj, patch }: { assets: RoomAssets; obj: RoomObject; patch: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let live = true;
-    loadPatch(assets, patch).then((img) => {
-      const c = ref.current;
-      if (!live || !c) return;
-      const [x, y, w, h] = obj.bbox;
-      const [RW, RH] = assets.room.size;
-      let cw = Math.max(w, h) * 1.25, ch = cw;
-      if (cw > RW) { cw = RW; ch = cw; }
-      if (ch > RH) { ch = RH; cw = ch; }
-      const sx = Math.min(RW - cw, Math.max(0, x + w / 2 - cw / 2));
-      const sy = Math.min(RH - ch, Math.max(0, y + h / 2 - ch / 2));
-      const k = c.width / cw;
-      const tmp = document.createElement('canvas');
-      tmp.width = img.width; tmp.height = img.height;
-      tmp.getContext('2d')!.putImageData(img, 0, 0);
-      const ctx = c.getContext('2d')!;
-      ctx.drawImage(assets.base, sx, sy, cw, ch, 0, 0, c.width, c.height);
-      ctx.drawImage(tmp, (x - sx) * k, (y - sy) * k, w * k, h * k);
-    });
-    return () => { live = false; };
-  }, [assets, obj, patch]);
-  return <canvas ref={ref} width={400} height={400} />;
-}
 
 export function Panel({ assets, data }: Props) {
   const selectedId = useStore((s) => s.selectedId);
@@ -139,7 +111,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const roomChoices = useStore((s) => s.choices[room.id]) ?? {};
   const s = useStore.getState;
   const own = obj ? data.typeOf(room.id, obj.id) : undefined;
-  const [sel, setSel] = useState<Choice>(() => (start ? { ...start, type: start.type ?? (start.product ? undefined : own?.id) } : {}));
+  // demo rooms use the real catalogue only: an old recoloured "ready option" (product) from a link starts a fresh pick
+  const [sel, setSel] = useState<Choice>(() => (start && !start.product ? { ...start, type: start.type ?? own?.id } : {}));
   const [hist, setHist] = useState<Choice[]>([]);
   const [out, setOut] = useState(false);
   const crumbs = useRef<HTMLDivElement>(null);
@@ -150,7 +123,6 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const types = obj ? data.typesFor(room.id, obj.id) : areaCat ? typesOf(data.dataset.categories.find((c) => c.id === areaCat) ?? { types: [] } as never) : [];
   const type = data.types.get(sel.type ?? '') ?? own;
   const crop = type && data.categoryOfType.get(type.id);
-  const products = obj ? readyOptions(obj).flatMap((o) => { const p = data.catalogue.products.find((x) => x.id === o.product); return p ? [{ p, patch: o.patch }] : []; }) : [];
   // a ready look is one variant in one colour (its "finish" is the colour id): its colour step offers that variant's colours only,
   // not every variant's (BUG-REPORT.md #7: L-shape colours under a 3-seater look)
   const lookVariant = sel.product && type ? (() => { const f = data.catalogue.products.find((x) => x.id === sel.product)?.finish; return (type.variants.find((v) => v.palette.some((c) => c.id === f)) ?? type.variants.find((v) => v.archivedColours?.some((c) => c.id === f)))?.id; })() : undefined;   // a current colour first, an archived one only if nothing else has it
@@ -182,7 +154,6 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     preview && !placeholder ? <span className="flat" style={cropBackground(previewSrc(preview), crop, 1, hex)} /> : <span className="flat" style={{ background: hex }} />;
   const optionsOf = (st: Step4): Opt[] => {
     if (st === 'type') return [
-      ...(obj ? products.map(({ p, patch }) => ({ id: `product:${p.id}`, name: p.name, spec: p.size ?? 'Ready look', img: <OptionThumb assets={assets} obj={obj} patch={patch} /> })) : []),
       ...types.map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
     // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)

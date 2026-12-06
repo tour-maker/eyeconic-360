@@ -8,6 +8,7 @@ import { choiceThumb, fullLine, looksFor, shortChoice, slotChanges, type StudioD
 import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
+import { loadLooks, lookImage } from '../looks';
 import { composite } from '../render/compositor';
 import { aiStatus, hasPhoto, quickJpeg, refreshPictures, startAi, toAreaPicks, toPicks } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
@@ -410,7 +411,9 @@ export function shotOf(assets: RoomAssets, data: StudioData, choices: Record<str
     const [W, H] = assets.room.size;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
-    shots.set(k, composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])).then(() => new Promise<string>((ok) => c.toBlob((b) => ok(b ? URL.createObjectURL(b) : c.toDataURL('image/jpeg', 0.9)), 'image/jpeg', 0.9))));
+    const quick = () => composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])).then(() => new Promise<string>((ok) => c.toBlob((b) => ok(b ? URL.createObjectURL(b) : c.toDataURL('image/jpeg', 0.9)), 'image/jpeg', 0.9)));
+    // a ready look in a demo room: its pre-made AI picture
+    shots.set(k, isCustom(assets.room.id) || drawn?.length ? quick() : loadLooks(assets.room.id).then((f) => lookImage(data, assets.room, choices, f) ?? quick()));
   }
   return shots.get(k)!;
 }

@@ -10,6 +10,7 @@ import { firstName, isCustom, useStore } from '../store';
 import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
+import { loadLooks, type LooksFile } from '../looks';
 import { Logo } from './Logo';
 
 const PATHS: Record<string, string> = {
@@ -226,11 +227,15 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
     s.start(s.roomId);
   };
   const thumb = (l: Look) => (data ? choiceThumb(choiceOf(l.items[0]), data).src : undefined);
+  // the theme's pre-made AI picture of this room (tools/make_looks.mjs) shows at once on the big picture
+  const [made, setMade] = useState<LooksFile | null>(null);
+  useEffect(() => { let live = true; if (s.roomId && !isCustom(s.roomId)) void loadLooks(s.roomId).then((f) => live && setMade(f)); return () => { live = false; }; }, [s.roomId]);
+  const madeImg = look && made?.looks.find((x) => x.id === look.id);
   return (
     <>
       <Top back={() => s.go('rooms')} title={first(s.lead?.name) ? `${first(s.lead?.name)}’s ${name.toLowerCase()}` : name} img={img} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
-        <img className="hero" src={img} alt="" />
+        <img className="hero" src={madeImg ? `${DATA}/rooms/${s.roomId}/${madeImg.image}` : img} alt="" data-testid="setup-hero" />
         <p className="lbl">Room size</p>
         <div className="seg" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
           {SIZES.map((z) => <button key={z} className={s.size === z ? 'on' : ''} onClick={() => useStore.setState({ size: z })} data-testid={`size-${z.toLowerCase()}`}>{z}</button>)}

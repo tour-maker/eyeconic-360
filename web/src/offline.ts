@@ -35,7 +35,10 @@ export async function offlineFiles(read: Reader = json): Promise<string[]> {
   for (const { id } of rooms) {
     const dir = `/studio/rooms/${id}/`;
     const room = await read<Room>(`${dir}room.json`);
-    for (const f of ['room.json', 'thumb.webp', room.photo, ...room.objects.flatMap((o) => [o.mask, ...o.options.map((x) => x.patch)])]) out.add(dir + f);
+    for (const f of ['room.json', 'thumb.webp', room.photo, ...room.objects.map((o) => o.mask)]) out.add(dir + f);
+    // the pre-made ready looks (tools/make_looks.mjs); a room without them has no looks.json
+    const looks = await read<{ looks?: { image: string }[] }>(`${dir}looks.json`).catch(() => null);
+    if (looks?.looks?.length) { out.add(`${dir}looks.json`); for (const l of looks.looks) out.add(dir + l.image); }
   }
   for (const c of d.categories)
     for (const t of typesOf(c))
