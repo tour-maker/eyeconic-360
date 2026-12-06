@@ -510,3 +510,12 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .edits .eh button::before{inset:-14px -6px}
 /* sheets on a phone held sideways: scroll instead of running off the screen */
 @media (orientation:landscape) and (max-height:560px){.sheet{overflow-y:auto}}
+/* own photo + AI: the original photo with "Making your design…" until the AI picture is ready (never the grey quick patches) */
+.making-design{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:220px;max-width:calc(100% - 32px);padding:10px 16px 12px;border-radius:14px;background:rgba(14,15,18,.82);backdrop-filter:blur(8px);color:#fff;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.making-design b{font-size:14px}
+.making-design span{font-size:12px;opacity:.8}
+.making-design i{display:block;width:100%;height:4px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.making-design em{display:block;height:100%;width:0;border-radius:2px;background:#fff;animation:making 32s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes making{to{width:92%}}
+@media (prefers-reduced-motion: reduce){.making-design em{animation:none;width:50%}}
+.what-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.what-grid .btn{margin:0}

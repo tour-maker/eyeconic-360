@@ -264,6 +264,7 @@ async function runAi(job: AiJob): Promise<void> {
     if (onShow && !s.selectedId && !s.chooser && !s.drawMode) s.setViewAi(job.roomId, g.version);   // swap the AI picture in
     s.notify(`AI preview ready for ${vname(job.roomId, job.vid)}`);   // per-part fallback notes stay in the database / admin history (#20)
   } catch {
+    useStore.setState((s) => ({ aiFailed: { ...s.aiFailed, [job.vid]: true } }));   // an own photo falls back to the quick preview
     // any AI error, timeout, refusal or limit (daily budget, per visitor): the visitor keeps the quick preview, which was
     // already announced as "Saved as Vn". Nothing about the failure is shown (BUG-REPORT #20).
   } finally {

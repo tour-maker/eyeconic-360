@@ -25,6 +25,15 @@ export function Stage({ assets, data }: Props) {
   const select = useStore((s) => s.select);
   const addDrawn = useStore((s) => s.addDrawn);
   const drawTool = useStore((s) => s.drawTool);
+  // own photo with the AI on (and online): the photo stays the original until the AI picture is ready, never the on-device
+  // quick patches (they look grey and blurry on real photos). The quick preview is the fallback: AI off, offline, or the AI failed.
+  const curVid = useStore((s) => { const l = s.versions[room.id] ?? []; return l[Math.min(s.verCur[room.id] ?? 0, l.length - 1)]?.id; });
+  const aiRun = useStore((s) => s.aiRun[room.id] ?? null);
+  const aiFailed = useStore((s) => !!(curVid && s.aiFailed[curVid]));
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => { const f = () => setOnline(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
+  const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();
+  const plain = isCustom(room.id) && aiOn && online && !aiFailed;
   const setDrawTool = useStore((s) => s.setDrawTool);
   const setDrawMode = useStore((s) => s.setDrawMode);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -72,7 +81,7 @@ export function Stage({ assets, data }: Props) {
   // redraw whenever choices change: only changed layers are rebuilt (layer cache), the rest are reused
   useEffect(() => {
     const ctx = canvasRef.current!.getContext('2d', { willReadFrequently: true })!;
-    const specs = layerSpecs(assets, choices ?? {}, drawn);
+    const specs = plain ? layerSpecs(assets, {}, []) : layerSpecs(assets, choices ?? {}, drawn);
     const t0 = performance.now();
     let cancelled = false;
     // crossfade: keep the previous frame on top and fade it out once the new one is drawn (300 ms)
@@ -96,7 +105,7 @@ export function Stage({ assets, data }: Props) {
       dbg.audit = () => pixelAudit(ctx.getImageData(0, 0, W, H), assets, specs.map((s) => s.mask));
     });
     return () => { cancelled = true; };
-  }, [assets, data, choices, drawn, W, H]);
+  }, [assets, data, choices, drawn, W, H, plain]);
 
   const fw = fit.w, fh = fit.h;
   const scale = fit.scale * view.zoom;
@@ -284,6 +293,13 @@ export function Stage({ assets, data }: Props) {
             </svg>
           )}
         </div>
+        {plain && aiRun && !aiRun.queued && aiRun.vid === curVid && !aiShot && !drawMode && !compare && (
+          <div className="making-design" role="status" aria-live="polite" data-testid="making-design">
+            <b>Making your design…</b>
+            <span>{aiRun.total} {aiRun.total === 1 ? 'change' : 'changes'} · about half a minute</span>
+            <i aria-hidden="true"><em /></i>
+          </div>
+        )}
         {showCompare && (
           <div className="compare-ui">
             <div className="compare-line" style={{ left: `${slider * 100}%` }}><span className="compare-knob" /></div>

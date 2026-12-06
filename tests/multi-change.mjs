@@ -2,6 +2,7 @@
 // item together. 1) quick preview (browser, switch off): every one of the four parts changes on the picture.
 // 2) AI path (server pipeline, fake models, real photos and outlines): one call per change, each part changes, nothing else.
 //   node tests/multi-change.mjs [baseUrl]
+process.env.AI_ENGINE = 'layers';   // this test covers the one-call-per-change engine (the default is one call for all: BUG-REPORT #22)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { chromium } from '../web/node_modules/playwright/index.mjs';

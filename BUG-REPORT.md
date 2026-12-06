@@ -277,3 +277,18 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
 - **What:** the demo rooms had no bathroom, so the Bathroom category (WC, wash basin, shower, bathroom tiles) could only be tried on an own photo; the welcome screen showed "Bathroom: coming soon".
 - **Fix:** new demo room **Bathroom** (`bathroom-01`) from the new phone-style test photo, with 8 marked areas: wall tiles, painted wall, floor tiles, ceiling, wash basin, toilet (WC), shower and ceiling light. They were cut with SAM 2.1 like the other rooms (`tools/add_bathroom.py`, which touches only this room) and added to both `index.json` files, the dataset's object map and the Bathroom room kind. The four demo rooms now cover all 10 categories.
 - **Test:** `category-sweep.mjs` (bathroom-01 added: every category button, every step) and `flow.mjs` (Bathroom offered, no longer "coming soon"). The live `tests/live/e2e.mjs` includes bathroom-01.
+
+### 22. Own photo + AI: Floor did not open its editor, outlines had no category, grey quick patches, slow per-change AI
+- **What (live, 390x844 and 1440x900):** tapping Floor/Wall/Ceiling/Furniture on an uploaded photo opened a "Change all / Mark just one part"
+  sheet, not the editor. Outlining first gave a colour-only "Drawn area 1" editor (no products, so no "add an AC here") and hid the category bar.
+  The photo showed the on-device quick patches (grey, blurry on real photos) before and while the AI worked. Since the final pass the AI made one
+  model call per change (about 25 s each), and "change all" on uploads used auto-detected boxes, which left rectangle edges.
+- **Cause:** the per-change "layers" engine (#18/#20) replaced the teammate's working engine (c4c064d): ONE Muse call with every change
+  (Nano Banana 2 as fallback), drawn parts red-marked and pasted back inside their outline only, "change all" keeping the model's own picture.
+- **Fix:** `web/db/generate.mjs` uses his one-call engine again, with our daily budget (booked per call), per-visitor limit, progress and cost.
+  `AI_ENGINE=layers` brings back the per-change engine. In the studio (AI on): a category tap opens its editor at once for the whole of it;
+  an outline without a category asks "What do you want here?" in the panel, then that category's editor opens (Electric for an AC).
+  The own photo stays the original with "Making your design…" until the AI picture is ready. The quick preview is now only the fallback (AI off,
+  offline, or the AI failed). AI off keeps the old sheet and the colour editor.
+- **Test:** `tests/own-photo-ai.mjs` (upload → tap Floor → editor → pick → Generate preview → original + "Making your design…" → AI picture;
+  outline → What → Electric editor; every category tap opens), in the final suite. Live: 5 changes in one Muse call, 20 s, $0.01.

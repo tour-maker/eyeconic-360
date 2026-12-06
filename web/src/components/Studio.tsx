@@ -175,7 +175,16 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // own photos: every category, the visitor draws the part
   const cats = custom ? all : all.filter((c) => mineOf(c).length);
   const openCat = (c: DataCategory) => {
-    if (custom) { setMarkCat(c); setOv('mark'); return; }   // own photo: change all of it, or (optionally) mark one part
+    if (custom) {
+      // own photo with the AI on: the category's editor opens at once for the WHOLE of it (the AI finds the floor itself);
+      // marking one part is optional (the Draw tool). AI off: the sheet that leads with drawing (BUG-REPORT #19).
+      const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();
+      if (!aiOn) { setMarkCat(c); setOv('mark'); return; }
+      const whole = drawn.find((d) => d.whole && d.cat === c.id);
+      if (whole) s.select(whole.id);
+      else s.addDrawn({ id: `area-${drawn.length + 1}`, label: `All ${c.name}`, cat: c.id, whole: true });
+      return;
+    }
     const mine = mineOf(c);
     if (!mine.length) return s.notify(`No ${c.name.toLowerCase()} to change in this room yet`);
     if (mine.length === 1) s.select(mine[0].id);

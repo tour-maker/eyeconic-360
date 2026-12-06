@@ -48,9 +48,40 @@ export function Panel({ assets, data }: Props) {
   const objects = data.objectsOf(assets.room);
   const obj = objects.find((o) => o.id === selectedId);
   const area = drawn?.find((d) => d.id === selectedId);
+  // a part outlined without a category: first ask what goes there, then that category's editor opens on it (BUG-REPORT #22)
+  const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();   // AI off: the colour editor (what the photo can show)
+  if (area && !area.cat && !area.whole && aiOn) return <WhatPicker key={`what-${area.id}`} assets={assets} data={data} areaId={area.id} />;
   if (obj || area) return <Editor key={selectedId!} assets={assets} data={data} obj={obj} areaId={area?.id} areaLabel={area?.label} areaCat={area?.cat} />;
   if (chooser) return <Chooser assets={assets} data={data} catId={chooser} />;
   return null;
+}
+
+/** The outlined part's question: which category (Floor, Electric for "add an AC here", …). */
+function WhatPicker({ assets, data, areaId }: Props & { areaId: string }) {
+  const s = useStore.getState;
+  const drawn = useStore((st) => st.drawn[assets.room.id]) ?? [];
+  const kind = data.kindOf(assets.room.id);
+  const cats = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
+  const [out, setOut] = useState(false);
+  const close = () => { setOut(true); window.setTimeout(() => { if (s().selectedId === areaId) s().select(null); }, 230); };
+  return (
+    <div className={`editor${out ? ' out' : ''}`} role="dialog" aria-label="What do you want here?" data-testid="panel" data-state="what">
+      <div className="top">
+        <button className="ib" onClick={close} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
+        <span className="title"><span>What do you want here?</span></span>
+        <span style={{ width: 38 }} />
+      </div>
+      <p className="lbl pad" style={{ padding: '0 12px' }}>Pick what to change or add in the part you marked</p>
+      <div className="what-grid" style={{ padding: '0 12px 12px' }} data-testid="what-sheet">
+        {cats.map((c) => (
+          <button key={c.id} className="btn sec" data-testid={`what-${c.id}`} onClick={() => {
+            const n = drawn.filter((d) => d.cat === c.id && !d.whole).length + 1;
+            s().setDrawnCat(areaId, c.id, `${c.name} ${n}`);
+          }}>{c.name}</button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** Crop of the photo around an object as it looks now (the drawn composite), or the original photo. */

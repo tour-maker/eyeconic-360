@@ -108,6 +108,8 @@ interface State {
   undoStep(): void;
   redoStep(): void;
   addDrawn(area: DrawnArea): void;
+  /** Give an outlined part its category (asked after drawing without one); its editor then opens for that category. */
+  setDrawnCat(id: string, cat: string, label: string): void;
   setCompare(on: boolean): void;
   setDrawMode(on: boolean): void;
   setDrawTool(t: DrawTool): void;
@@ -125,6 +127,8 @@ interface State {
   setViewAi(roomId: string, version: number | null): void;
   /** per room: the AI working in the background on a version (null when idle) */
   aiRun: Record<string, AiRun | null>;
+  /** versions (by id) whose AI picture could not be made: an own photo then shows the quick preview for them */
+  aiFailed: Record<string, boolean>;
   setAiRun(roomId: string, run: AiRun | null): void;
   /** link an AI picture that arrived later to its version (by version id) */
   linkAi(roomId: string, vid: string, ai: string): void;
@@ -161,6 +165,7 @@ export const useStore = create<State>((set, get) => ({
   viewAi: null,
   setViewAi: (roomId, version) => set({ viewAi: version == null ? null : { roomId, version } }),
   aiRun: {},
+  aiFailed: {},
   setAiRun: (roomId, run) => set((s) => ({ aiRun: { ...s.aiRun, [roomId]: run } })),
   linkAi: (roomId, vid, ai) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, ai } : v)) } })),
   earlier: [],
@@ -262,6 +267,10 @@ export const useStore = create<State>((set, get) => ({
   addDrawn: (area) => {
     const { roomId, drawn } = get();
     set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false, chooser: null, category: null });
+  },
+  setDrawnCat: (id, cat, label) => {
+    const { roomId, drawn } = get();
+    set({ drawn: { ...drawn, [roomId]: (drawn[roomId] ?? []).map((d) => (d.id === id ? { ...d, cat, label } : d)) }, selectedId: id, drawMode: false });
   },
   setDrawTool: (drawTool) => set({ drawTool }),
   openCustom: (name) => get().openCustoms([{ id: 'custom', name }]),
