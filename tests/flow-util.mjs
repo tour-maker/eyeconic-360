@@ -90,3 +90,16 @@ export async function editorTo(p, objectId, step) {
     await ((await on.count()) ? on.first() : p.locator('.grid .tile:not([data-testid^=option-])').first()).click(); await p.waitForTimeout(450);
   }
 }
+/** A real catalogue pick for an object (demo rooms have no ready-option tiles): the chosen or first tile on each step and a
+ *  different colour on the last, then Save. */
+export async function pickCatalogue(p, objectId) {
+  await p.evaluate((id) => window.__agneya.store.getState().select(id), objectId);
+  await p.waitForSelector('.editor .grid .tile');
+  for (let i = 0; i < 6 && await p.locator('.editor[data-state=object]:not(.out)').count(); i++) {
+    const st = await p.getAttribute('.editor:not(.out) .grid', 'data-step').catch(() => null);
+    if (!st) break;
+    const on = p.locator('.editor:not(.out) .grid .tile.on');
+    await (st !== 'colour' && await on.count() ? on.first() : p.locator('.editor:not(.out) .grid .tile:not(.on)').first()).click(); await p.waitForTimeout(450);
+  }
+  await saved(p);
+}

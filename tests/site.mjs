@@ -2,7 +2,7 @@
 // pixels, design links (new and old) restore the same design, compare, finish link.  Usage: node tests/site.mjs [baseUrl]
 // the local test server has no AI service: its 500 for /api/generate is expected (the app falls back to the instant preview)
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, toRooms, openRoom, choosePath, editorTo, saved } from './flow-util.mjs';
+import { stubLeads, toRooms, openRoom, choosePath, editorTo, saved, pickCatalogue } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../test-output/', import.meta.url).pathname;
 const browser = await chromium.launch();
@@ -35,10 +35,10 @@ async function audit(page, label) {
   results.push({ step: label, renderMs: ms, outsideChanged: a.outsideChanged, insideChanged: a.insideChanged });
   check(a.outsideChanged === 0, `${label}: ${a.outsideChanged} pixels changed outside`);
 }
-/** Ready option (type step) for an object, then Save. */
-async function option(p, obj, opt) {
-  await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
-  await p.click(`[data-testid=${opt}]`); await saved(p);
+/** A catalogue pick for an object, then Save (demo rooms have no recoloured ready-option tiles any more). */
+async function option(p, obj) {
+  await pickCatalogue(p, obj);
+  check(!(await p.locator('[data-testid^=option-]').count()), `${obj}: ready-option tiles`);
 }
 
 // ---------- Desktop 1440 (full-width layout, no phone frame) ----------
@@ -61,17 +61,17 @@ async function option(p, obj, opt) {
   // no pins on the photo
   check(await p.locator('.pin, [data-testid^=hotspot-]').count() === 0, 'pins still on the photo');
   // sofa ready option, then type + finish + colour; wall; curtains
-  await option(p, 'sofa-1', 'option-sofa-emerald-velvet'); await audit(p, 'desktop: sofa option');
+  await option(p, 'sofa-1'); await audit(p, 'desktop: sofa pick');
   await choosePath(p, 'sofa-1', ['type-sofa', 'variant-l-shape', 'surface-linen'], { save: false }); await editorTo(p, 'sofa-1', 'colour');
   await p.locator('.grid .tile:not(.on)').first().click(); await saved(p); await audit(p, 'desktop: sofa type + finish + colour');
   check(await p.evaluate(() => window.__agneya.store.getState().choices['living-01']['sofa-1'].variant) === 'l-shape', 'sofa variant not saved');
   await p.screenshot({ path: OUT + 'desktop-3-room.png' });
-  await option(p, 'curtains-1', 'option-curtain-green-velvet'); await audit(p, 'desktop: curtains option');
+  await option(p, 'curtains-1'); await audit(p, 'desktop: curtains pick');
   // bedroom AC via the rooms screen
   // leaving with pending changes asks first: Generate preview saves them as a version, then goes back
   await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=leave]'); await p.click('[data-testid=leave-generate]'); await settle(p, 800);
   await p.click('[data-testid=back]'); await openRoom(p, 'bedroom-01'); await roomReady(p);
-  await option(p, 'ac-1', 'option-ac-matte-black'); await audit(p, 'desktop: bedroom AC');
+  await option(p, 'ac-1'); await audit(p, 'desktop: bedroom AC');
   await p.click('[data-testid=tool-compare]'); await p.waitForSelector('.cmpbox img'); await settle(p, 900);
   await p.screenshot({ path: OUT + 'desktop-4-compare.png' });
   await p.click('[data-testid=compare-close]'); await settle(p);
@@ -119,9 +119,9 @@ for (const [name, opts] of [
   check(await p.locator('[data-testid=ver-now]').count() === 0 && await p.locator('[data-testid=ver-2].on').count() === 1, `${name}: a link design should be saved as V2`);
   await p.evaluate((id) => window.__agneya.store.getState().select(id), 'cushions-1'); await p.waitForSelector('.editor');
   await p.screenshot({ path: OUT + `${name}-2-editor.png` });
-  await p.tap('[data-testid=option-cushion-mustard]'); await saved(p);
+  await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' }); await pickCatalogue(p, 'cushions-1');
   await audit(p, `${name}: cushions`);
-  check(await p.evaluate(() => window.__agneya.store.getState().choices['bedroom-01']['cushions-1']?.product) === 'cushion-mustard', `${name}: mustard cushions not chosen`);
+  check(await p.evaluate(() => { const c = window.__agneya.store.getState().choices['bedroom-01']['cushions-1']; return !!c && !c.product && !!c.colour; }), `${name}: cushions not chosen from the catalogue`);
   check((await p.textContent('[data-testid=undo-toast]')).includes('→'), `${name}: no toast after Save`);
   const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   check(!wide, `${name}: page wider than the screen`);
