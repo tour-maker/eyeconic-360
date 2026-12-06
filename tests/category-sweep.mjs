@@ -67,12 +67,11 @@ for (const [vp, opts] of SIZES.filter(([n]) => !only || only.includes(n))) {
           check(await p.getAttribute('.editor', 'data-state') === 'object', `${c} › ${o.label}: no editor`);
           const t = (await p.locator('.editor .top .title span').last().textContent())?.trim();
           check(t === o.label.trim(), `${c} › ${o.label}: editor title "${t}"`);
-          // Back (close) returns to the picker
-          await p.click('[data-testid=panel-close]'); await s(500);
-          check(await p.locator('.editor[data-state=chooser]').count() === 1, `${c} › ${o.label}: closing did not return to the picker`);
+          // X closes to the room screen (the picker opens only from the category bar)
+          await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' }).catch(() => problems.push(`${c} › ${o.label}: closing did not go back to the room`)); await s(300);
           objects.push(o);
+          if (o !== ids[ids.length - 1]) { await p.click(btn); await s(600); }
         }
-        await p.click('[data-testid=panel-close]'); await p.waitForSelector('.editor', { state: 'detached' }).catch(() => problems.push(`${c}: picker did not close`)); await s(300);
       } else {
         const oid = (await st()).sel;
         objects.push({ id: oid, label: t1 });

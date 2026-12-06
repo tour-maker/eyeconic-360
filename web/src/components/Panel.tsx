@@ -89,9 +89,11 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
       <div className="grid" data-step="object">
         {objects.map((o) => {
           const own = data.typeOf(room.id, o.id)?.id;
+          // a changed object shows what was chosen (its catalogue swatch), an unchanged one the crop of the photo
+          const sw = choices[o.id] ? choiceThumb(choices[o.id], data, own) : {};
           return (
-            <button key={o.id} className="tile" onClick={() => s().selectInChooser(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`}>
-              {pics[o.id] ? <img src={pics[o.id]} alt="" /> : <img alt="" />}
+            <button key={o.id} className="tile" onClick={() => s().selectInChooser(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`} data-changed={choices[o.id] ? 'true' : undefined}>
+              {sw.src ? <img src={sw.src} alt="" /> : sw.hex ? <span className="flat hexpic" style={{ background: sw.hex }} /> : pics[o.id] ? <img src={pics[o.id]} alt="" /> : <img alt="" />}
               <span className="nm">{o.label}<em>{choices[o.id] ? shortChoice(choices[o.id], data, own) : 'Original'}</em></span>
             </button>
           );
@@ -228,16 +230,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     else { next = { ...sel }; if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]]; }
     setSel(next);
   };
-  // back to this object's own category picker (opened from it), else the room screen; never another category's picker.
+  // always back to the room screen (select(null) also drops the category picker it was opened from): the picker opens
+  // only from the category bar. Keeping it here made every finished object re-open "Choose what to change".
   // Only if this editor is still the one open: a category opened during the close animation stays open.
   const close = (then?: () => void) => {
     setOut(true);
     window.setTimeout(() => {
-      const now = s();
-      if (now.selectedId === id) {
-        const mine = obj && now.chooser && data.categoryOf(assets.room.id, obj.id)?.id === now.chooser;
-        if (mine) useStore.setState({ selectedId: null }); else now.select(null);
-      }
+      if (s().selectedId === id) s().select(null);
       then?.();
     }, 230);
   };

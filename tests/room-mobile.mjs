@@ -75,7 +75,7 @@ await p.waitForSelector('.editor');
 check(await visible(p, '[data-testid=step-undo]'), 'no undo in editor');
 check(await p.locator('.crumbs').count() === 1, 'no breadcrumb');
 const tiles = await p.$$eval('.grid .tile', (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
-check(tiles === 3, `tile columns ${tiles}`);   // 3 across: the photo stays in view above the editor (BUG-REPORT.md #8)
+check(tiles === 3, `tile columns ${tiles}`);   // 3 across on the full-screen editor
 const nmH = await p.$eval('.grid .tile .nm', (e) => e.getBoundingClientRect().height);
 check(nmH < 40, `tile label more than two lines (${nmH})`);
 await shot(p, '06-editor-type');

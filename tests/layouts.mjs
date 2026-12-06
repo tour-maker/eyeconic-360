@@ -29,8 +29,8 @@ for (const [w, h] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
   if (await p.locator('[data-testid^=choose-]').count()) { await p.locator('[data-testid^=choose-]').first().click(); }
   await p.waitForSelector('.editor .grid .tile'); await s(900); await shot('4-editor');
   const ed = await p.locator('.editor').boundingBox(), cols = new Set(await p.$$eval('.editor .grid .tile', (e) => e.map((x) => Math.round(x.getBoundingClientRect().left)))).size;
-  // upright tablet: the editor starts where the (shrunk) photo ends, so the photo stays in view (BUG-REPORT.md #8)
-  if (w === 768) { const ph = await p.locator('.photo').boundingBox(); check(Math.abs(ed.y - (ph.y + ph.height)) < 2 && ph.height >= 300 && ed.height >= 400 && cols === 3, `${n}: editor ${JSON.stringify(ed)} photo ${JSON.stringify(ph)}, ${cols} per row`); }
+  // upright tablet: the editor covers the screen (the photo is back when it closes)
+  if (w === 768) { check(Math.abs(ed.y) < 2 && Math.abs(ed.height - h) < 2 && cols === 3, `${n}: editor ${JSON.stringify(ed)}, ${cols} per row`); }
   if (w >= 1024) { check(Math.abs(ed.width - (w >= 1180 ? 420 : Math.min(460, Math.max(340, w * .4)))) < 2 && Math.round(ed.x + ed.width) === w, `${n}: editor ${JSON.stringify(ed)}`); check(cols >= 2 && cols <= 3, `${n}: ${cols} tiles per row`); }
   if (w === 1440) { const v = await p.locator('.photo').boundingBox(); check(v.width > 900 && ed.x >= v.x + v.width - 1, `${n}: photo hidden by the editor`); }
   // a real change (Compare needs a generated version: tool-compare generates the pending change first)
