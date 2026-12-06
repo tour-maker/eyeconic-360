@@ -36,8 +36,14 @@ const store = { put: async (k, b) => { files[k] = b; }, url: (k) => 'https://img
 const catalog = { v: [{ variant_id: U(10), variant_name: 'Curved', size_l: null, size_b: null, size_h: null, type_slug: 'sofa', type_name: 'Sofa', type_status: 'active', type_info: {}, category: 'furniture', variant_img: 'p/sofa.webp', variant_img_status: 'approved' }] };
 const impl = async (s, ...v) => {
   const q = s.join('?').replace(/\s+/g, ' ');
-  if (q.includes("from settings")) return [];
+  if (q.includes("from settings")) return db.settings ? [{ value: db.settings }] : [];
   if (q.includes('from variants')) return catalog.v;
+  // AI pipeline (#18): site-wide calls per day, cached layers, zone masks with their object ids
+  if (q.startsWith('select calls from ai_usage')) return [{ calls: db.calls ?? 0 }];
+  if (q.startsWith('insert into ai_usage')) { if ((db.calls ?? 0) >= v[0]) return []; db.calls = (db.calls ?? 0) + 1; return [{ calls: db.calls }]; }
+  if (q.startsWith('select storage_key from ai_layers')) return db.layers?.[v[0]] ? [{ storage_key: db.layers[v[0]] }] : [];
+  if (q.startsWith('insert into ai_layers')) { (db.layers ??= {})[v[0]] ??= v[3]; return []; }
+  if (q.includes('z.object_key, i.storage_key from room_zones')) return (db.zoneRows ?? []).filter((z) => v.some((x) => x?.list?.includes(z.id)));
   if (q.includes('count(*)')) return [{ n: db.count24 }];
   if (q.includes("status in ('queued','running')") && q.startsWith('select 1')) return db.busy ? [{}] : [];
   if (q.startsWith('insert into generations')) { db.gens.push(v); return [{ id: U(500), version: 1 }]; }
@@ -59,7 +65,8 @@ const providers = {
   grok: { name: 'Grok', keyEnv: 'T_GROK', ready: false, edit: async () => {} },
 };
 process.env.T_MUSE = process.env.T_NANO = process.env.T_GROK = 'x';
-const deps = { providers, fetchBuf: async (u) => urls[u] ?? files[u.replace('https://img.test/', '')] ?? (() => { throw new Error('no ' + u); })() };
+// sections 2-4: the earlier one-call path (all changes in one model call), kept as deps.together; section 6 tests the per-change pipeline
+const deps = { together: true, providers, fetchBuf: async (u) => urls[u] ?? files[u.replace('https://img.test/', '')] ?? (() => { throw new Error('no ' + u); })() };
 const sels = [{ zoneId: U(1), variantId: U(10) }];
 
 // dropdown: not-ready models hidden; default (muse) first
@@ -150,6 +157,147 @@ const gm = await startGeneration(sql, store, photoRoom, { selections: [{ area: {
 await gm._job;
 const fin = db.updates.find((u) => u.q.includes("status = 'done'"));
 assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'); db.sels = null;
+
+// 6. AI pipeline (BUG-REPORT #18): behind the admin switch; one AI edit per change, in order, each pasted back only inside its area
+{
+  const { composeLayers, FEATHER } = await import(new URL('db/composite.mjs', web));
+  const { layerKey } = await import(new URL('db/generate.mjs', web));
+  const W = 200, H = 150;
+  const band = (x, y, w, h) => sharp({ create: { width: W, height: H, channels: 3, background: '#000' } })
+    .composite([{ input: { create: { width: w, height: h, channels: 3, background: '#fff' } }, left: x, top: y }]).png().toBuffer();
+  const Z = { floor: U(21), wall: U(22), sofa: U(23) };
+  const masks = { floor: await band(0, 105, W, 45), wall: await band(0, 0, W, 45), sofa: await band(80, 58, 40, 30) };
+  for (const k of Object.keys(masks)) files[`m/${k}.png`] = masks[k];
+  db.zoneRows = Object.entries(Z).map(([k, id]) => ({ id, object_key: `${k}-1`, storage_key: `m/${k}.png` }));
+  const pRoom = { ...room, demoRoom: 'living-01', zones: Object.entries(Z).map(([k, id]) => ({ id, zone: k, label: k[0].toUpperCase() + k.slice(1), objectKey: `${k}-1` })) };
+  catalog.v = [...catalog.v,
+    { variant_id: U(11), variant_name: 'Italian', size_l: null, size_b: null, size_h: null, type_slug: 'marble', type_name: 'Marble', type_status: 'active', type_info: {}, category: 'floor', variant_img: 'p/floor.webp', variant_img_status: 'approved' },
+    { variant_id: U(12), variant_name: 'Matt', size_l: null, size_b: null, size_h: null, type_slug: 'paint', type_name: 'Paint', type_status: 'active', type_info: {}, category: 'wall', variant_img: null, variant_img_status: null }];
+  files['p/floor.webp'] = await solid(40, 40, '#ddd');
+  const COL = { Floor: '#22cc22', Wall: '#2222cc', Sofa: '#cccc22' };
+  const quickJpg = await solid(W, H, '#888888');
+  const quick = 'data:image/jpeg;base64,' + quickJpg.toString('base64');
+  const calls = [];
+  let behave = () => 'ok';                                    // per call: 'ok' | 'same' (returns the photo unchanged) | 'throw'
+  const fake = { muse: { name: 'Meta Muse', keyEnv: 'T_MUSE', ready: true, edit: async (a) => {
+    const line = a.prompt.split('EDIT TO MAKE:\n')[1].split('\n')[0].toLowerCase();
+    const what = ['Sofa', 'Wall', 'Floor'].find((k) => line.includes(k.toLowerCase())) ?? '?';
+    calls.push({ what, refs: a.refs.length, prompt: a.prompt });
+    const b = behave(what, calls.length);
+    if (b === 'throw') throw new Error('model down');
+    return { image: b === 'same' ? base : await solid(W, H, COL[what] ?? '#000'), model: 'fake-muse' };
+  } } };
+  const d6 = { providers: fake, fetchBuf: deps.fetchBuf };
+  const picks6 = [{ zoneId: Z.floor, variantId: U(11) }, { zoneId: Z.wall, variantId: U(12), colourName: 'Sage', hex: '#9caf88' }, { zoneId: Z.sofa, variantId: U(10) }];
+  const reset = () => { calls.length = 0; db.updates.length = 0; db.busy = false; db.count24 = 0; };
+  const lastDone = () => db.updates.filter((u) => u.q.includes("status = 'done'")).at(-1);
+  const finalPic = () => files[`clients/${room.clientId}/rooms/${room.id}/gen/v1.jpg`];
+
+  // switch OFF (default): refused before anything, no model call
+  reset(); db.settings = null;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.status === 403 && e.code === 'off' && /AI previews are off/.test(e.message));
+  assert.equal(calls.length, 0, 'switch off: no model call');
+  db.settings = { default: 'muse', enabled: ['muse'], pipeline: false };
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6 }, d6), /AI previews are off/);
+
+  // switch ON: three changes -> three calls, in order, each with only its own change; progress "x of 3"
+  reset(); db.settings = { default: 'muse', enabled: ['muse'], pipeline: true, dailyCap: 300, perVisitor: 10 }; db.calls = 0; db.layers = {};
+  let g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.deepEqual(calls.map((c) => c.what), ['Floor', 'Wall', 'Sofa'], 'one call per change, in order');
+  assert.ok(calls.every((c) => !/Make exactly/.test(c.prompt)), 'each call carries a single change');
+  assert.equal(calls[0].refs, 1, 'the floor sends its catalogue picture');
+  assert.match(calls[0].prompt, /match the reference exactly \(material, colour, pattern, finish\), in the room's perspective and lighting/);
+  assert.match(calls[2].prompt, /For the second image: match the reference exactly/);
+  const prog = db.updates.filter((u) => u.q.includes('progress =') && u.q.includes("status = 'running'")).map((u) => u.v[0]);
+  assert.deepEqual(prog.map((p) => `${p.done}/${p.total}`), ['0/3', '1/3', '2/3'], 'progress per change');
+  assert.deepEqual(prog.map((p) => p.current), ['Floor', 'Wall', 'Sofa']);
+  let fin6 = lastDone(); assert.ok(fin6, 'done');
+  assert.deepEqual(fin6.v.find((x) => Array.isArray(x)), [], 'no notes when every edit worked');
+  assert.ok(near(await px(finalPic(), 20, 130), [34, 204, 34], 20), 'floor area = floor edit');
+  assert.ok(near(await px(finalPic(), 20, 20), [34, 34, 204], 20), 'wall area = wall edit');
+  assert.ok(near(await px(finalPic(), 100, 72), [204, 204, 34], 20), 'sofa area = sofa edit');
+  assert.ok(near(await px(finalPic(), 20, 75), [204, 34, 34], 20), 'between the areas the photo is untouched');
+  assert.equal(db.calls, 3, 'three model calls counted against the daily cap');
+
+  // cache: the same version again (or a later version keeping these choices) costs no model call
+  reset();
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.equal(calls.length, 0, 'every layer came from the cache');
+  assert.equal(lastDone().v.find((x) => x && typeof x === 'object' && 'cached' in x).cached, 3);
+  // only the floor changed -> only the floor is made again; the wall and the sofa are cache hits
+  reset();
+  const picksB = [{ zoneId: Z.floor, variantId: U(11), colourName: 'Nero', hex: '#111111' }, picks6[1], picks6[2]];
+  g6 = await startGeneration(sql, store, pRoom, { selections: picksB, quick }, d6); await g6._job;
+  assert.deepEqual(calls.map((c) => c.what), ['Floor'], 'changing the floor replaces only the floor layer');
+
+  // check + retry: first answer leaves the area unchanged -> retried once -> ok
+  reset(); db.layers = {};
+  behave = (what, n) => (what === 'Wall' && n === 2 ? 'same' : 'ok');
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.deepEqual(calls.map((c) => c.what), ['Floor', 'Wall', 'Wall', 'Sofa'], 'the unchanged wall was retried once');
+  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), []);
+  // never changes -> retried once, then the quick preview's pixels for that part + a gentle note
+  reset(); db.layers = {};
+  behave = (what) => (what === 'Floor' ? 'same' : 'ok');
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.deepEqual(calls.map((c) => c.what), ['Floor', 'Floor', 'Wall', 'Sofa']);
+  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The floor kept the quick preview']);
+  assert.ok(near(await px(finalPic(), 20, 130), [136, 136, 136], 20), 'the floor shows the quick preview');
+  assert.ok(near(await px(finalPic(), 20, 20), [34, 34, 204], 20), 'the wall is still the AI edit');
+  assert.equal(Object.keys(db.layers).length, 2, 'a failed edit is never cached (only the wall and the sofa)');
+  behave = (what) => (what === 'Sofa' ? 'throw' : 'ok');
+  reset(); db.layers = {};
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The sofa kept the quick preview'], 'a model error ends the same way');
+  behave = () => 'ok';
+
+  // caps: site-wide calls per day, generations per visitor per day
+  reset(); db.layers = {}; db.calls = 299;
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.equal(calls.length, 1, 'only one call left today');
+  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The wall kept the quick preview', 'The sofa kept the quick preview']);
+  reset(); db.calls = 300;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'cap' && /resting for today/.test(e.message));
+  reset(); db.calls = 0; db.count24 = 10;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'visitor' && /Daily limit/.test(e.message));
+  db.settings = { ...db.settings, perVisitor: 3 }; db.count24 = 3;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), /Daily limit/);
+  reset(); db.settings.perVisitor = 10;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick: 'data:image/jpeg;base64,bm9wZQ==' }, d6), /could not be read/);
+  assert.equal(calls.length, 0);
+
+  // layer key: same part + pick + prompt -> same key; another room photo or another colour -> another key
+  const e1 = { objectKey: 'floor-1', variantId: U(11), mode: 'surface', label: 'Floor' };
+  assert.equal(layerKey(pRoom, e1, 'P'), layerKey({ ...pRoom, id: U(77) }, e1, 'P'), 'demo rooms share layers across visitors');
+  assert.notEqual(layerKey(pRoom, e1, 'P'), layerKey(pRoom, { ...e1, colourName: 'Nero' }, 'P'));
+  assert.notEqual(layerKey({ id: U(3), workImageId: 'a' }, e1, 'P'), layerKey({ id: U(3), workImageId: 'b' }, e1, 'P'));
+
+  // byte-identical outside: real demo photo + real floor and sofa masks, every pixel outside the dilated areas = the original
+  const R = new URL('../web/public/studio/rooms/living-01/', import.meta.url);
+  const photo = await sharp(new URL('photo.webp', R).pathname).jpeg({ quality: 92 }).toBuffer();
+  const { width: pw, height: ph } = await sharp(photo).metadata();
+  const realMasks = [await sharp(new URL('masks/floor-1.png', R).pathname).toBuffer(), await sharp(new URL('masks/sofa-1.png', R).pathname).toBuffer()];
+  const patchA = await sharp({ create: { width: pw, height: ph, channels: 3, background: '#10e010' } }).jpeg().toBuffer();
+  const patchB = await sharp({ create: { width: pw, height: ph, channels: 3, background: '#e01010' } }).jpeg().toBuffer();
+  const out6 = await composeLayers(photo, [{ patch: patchA, mask: realMasks[0] }, { patch: patchB, mask: realMasks[1] }]);
+  const orig = await sharp(photo).removeAlpha().raw().toBuffer();
+  const inside = new Uint8Array(pw * ph);
+  for (const m of realMasks) {
+    const g = await sharp(m).flatten({ background: '#000' }).resize(pw, ph, { fit: 'fill', kernel: 'nearest' }).removeAlpha().extractChannel(0).raw().toBuffer();
+    for (let i = 0; i < g.length; i++) if (g[i] > 127) inside[i] = 1;
+  }
+  const R2 = FEATHER + 2, dil = new Uint8Array(pw * ph);    // dilate by the feather + 2 px
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) if (inside[y * pw + x]) for (let dy = -R2; dy <= R2; dy++) { const yy = y + dy; if (yy < 0 || yy >= ph) continue; const row = yy * pw; for (let dx = -R2; dx <= R2; dx++) { const xx = x + dx; if (xx >= 0 && xx < pw) dil[row + xx] = 1; } }
+  let diff = 0, outsideN = 0, changedIn = 0, inN = 0;
+  for (let i = 0, p = 0; i < dil.length; i++, p += 3) {
+    if (!dil[i]) { outsideN++; diff += Math.abs(out6.raw[p] - orig[p]) + Math.abs(out6.raw[p + 1] - orig[p + 1]) + Math.abs(out6.raw[p + 2] - orig[p + 2]); }
+    if (inside[i]) { inN++; if (Math.abs(out6.raw[p] - orig[p]) + Math.abs(out6.raw[p + 1] - orig[p + 1]) > 30) changedIn++; }
+  }
+  assert.ok(outsideN > pw * ph * 0.2, 'a real outside region was compared');
+  assert.equal(diff, 0, 'outside every dilated area the RGB is byte-identical to the original');
+  assert.ok(changedIn / inN > 0.9, 'inside the areas the patches were pasted');
+  db.settings = null; db.zoneRows = null; db.calls = 0;
+}
 
 // 5. adapters: request shapes (fake network)
 const calls = [];

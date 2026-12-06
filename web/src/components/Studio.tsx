@@ -9,7 +9,7 @@ import { encodeDesign } from '../link';
 import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { composite } from '../render/compositor';
-import { generate as aiGenerate, hasPhoto, providers as aiProviders, refreshPictures, toAreaPicks, toPicks } from '../aiClient';
+import { aiStatus, hasPhoto, quickJpeg, refreshPictures, startAi, toAreaPicks, toPicks } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -114,46 +114,32 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // edits, removals and cancels are pending changes on top of the current version; only Generate preview makes a version
   const base = versions[cur]?.choices ?? {};
   const pending = [...new Set([...Object.keys(choices), ...Object.keys(base)])].filter((k) => JSON.stringify(choices[k]) !== JSON.stringify(base[k])).length;
-  // Generate preview: the AI (the admin's default model) when it can run, otherwise the instant composite on screen.
-  // Either way the pending changes become ONE new version; an AI picture is linked to it and opens in Compare.
+  // Generate preview: the quick (instant, on-device) preview is ALWAYS made first and saved as ONE new version, built on the
+  // version on show (its choices + the pending changes). Only when the admin switched "AI previews" on does the AI then make
+  // each change in the background ("AI 2 of 5"); its picture is linked to that version and swapped in when ready.
+  // Switch off (default), offline with the switch off, or no AI here: quick preview only, no AI request at all.
   const [busy, setBusy] = useState(false);
-  const skip = useRef(false);
   const generate = async () => {
     if (!pending || busy) return;
-    setBusy(true); skip.current = false;
+    setBusy(true);
     const lead = useStore.getState().lead;
-    let aiKey: string | undefined, why = '';
-    if (!navigator.onLine) why = 'offline';
-    else if (!lead) why = 'no visitor';
-    else if (custom && !hasPhoto(lead.id, roomId)) why = 'photo not saved';
-    else {
-      const { picks } = aiInput();
-      if (!picks.length) why = 'nothing the AI can change';
-      else {
-        try {
-          const models = await aiProviders();
-          const model = models.find((m) => m.default)?.id ?? models[0]?.id;
-          if (!model) why = 'no AI model';
-          else {
-            // at most 2 minutes, and the visitor can take the instant preview at any time
-            const g = await Promise.race([
-              aiGenerate(lead, roomId, picks, aiInput().note, model),
-              new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 120000)),
-              new Promise<never>((_, no) => { const t = setInterval(() => { if (skip.current) { clearInterval(t); no(new Error('skipped')); } }, 250); }),
-            ]);
-            await refreshPictures(lead, roomId);
-            aiKey = `ai${g.version}`;
-          }
-        } catch (e) { why = (e as Error).message || 'AI unavailable'; }
-      }
-    }
-    if (!aiKey) { try { await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ } }
-    useStore.getState().generateVersion('', aiKey);
+    const { picks, note } = aiInput();          // the whole new version: base choices + pending changes
+    let quick = '';
+    try { quick = await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ }
+    useStore.getState().generateVersion('');
     setBusy(false);
-    const v = `V${useStore.getState().versions[roomId]?.length ?? versions.length + 1}`;
-    if (aiKey) { s.notify(`AI preview saved as ${v}`); s.setViewAi(roomId, Number(aiKey.slice(2))); }
-    else s.notify(why === 'skipped' || why === 'nothing the AI can change' || why === 'no visitor' ? `Saved as ${v}` : `Saved as ${v} (instant preview: AI ${why === 'offline' ? 'needs internet' : 'not available right now'})`);
+    const list = useStore.getState().versions[roomId] ?? [];
+    const vid = list[list.length - 1]?.id ?? '';
+    s.notify(`Saved as V${list.length}`);
+    if (!lead || !vid || !picks.length || (custom && !hasPhoto(lead.id, roomId))) return;
+    void (async () => {
+      let q = '';
+      if (navigator.onLine && !(await aiStatus()).on) return;    // switch off: nothing more (not even the picture conversion)
+      try { q = await quickJpeg(quick, navigator.onLine ? 1600 : 1024); } catch { /* the AI works without it */ }
+      await startAi({ leadId: lead.id, roomId, vid, label: `V${list.length}`, picks, note, quick: q });
+    })();
   };
+  const aiRun = s.aiRun[roomId] ?? null;
   const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
   // leaving (Back, another room, another version) with pending changes asks first
   const after = useRef<null | (() => void)>(null);
@@ -234,6 +220,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {aiList.filter((g) => !versions.some((v) => v.ai === `ai${g.version}`)).map((g) => (
           <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
+        {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total}`}</span>}
       </div>
       <div className="photo" ref={photoRef} style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
@@ -301,17 +288,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </nav>
       )}
       {editor}
-      {busy && (
-        <div className="layer making" role="status" aria-live="polite" data-testid="making">
-          <div className="dim" />
-          <div className="sheet" style={{ textAlign: 'center' }}>
-            <span className="spinner" aria-hidden="true" />
-            <b style={{ display: 'block', fontSize: 17, margin: '10px 0 4px' }}>Making your preview…</b>
-            <p className="sub" style={{ margin: '0 0 14px' }}>Our AI is redesigning your room. This can take up to a minute.</p>
-            <button className="btn sec" onClick={() => { skip.current = true; }} data-testid="making-skip">Use the instant preview</button>
-          </div>
-        </div>
-      )}
       {ov && overlay(ov, out)}
       {s.toast && !ov && !editing && (
         <div className="toast" role="status" data-testid="undo-toast"><span>{s.toast}</span>

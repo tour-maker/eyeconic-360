@@ -9,12 +9,23 @@ export const PROVIDERS = {
   'nano-banana-2': { name: 'Nano Banana 2', keyEnv: 'GEMINI_KEY', edit: nano.edit, ready: true },
   grok: { name: 'Grok (Higgsfield)', keyEnv: 'HIGGSFIELD_KEY', edit: grok.edit, ready: grok.ready },
 };
-const DEFAULTS = { default: 'muse', enabled: ['muse', 'nano-banana-2'] };
+// pipeline: the admin's "AI previews: Off/On" switch (default OFF: Generate preview makes only the instant preview).
+// dailyCap: AI edits (model calls) per day for the whole site; perVisitor: generations per visitor per day.
+const DEFAULTS = { default: 'muse', enabled: ['muse', 'nano-banana-2'], pipeline: false, dailyCap: 300, perVisitor: 10 };
+const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 && v !== null && v !== '' ? Math.floor(Number(v)) : d);
 
 export async function aiSettings(sql) {
   let v = null;
   try { v = (await sql`select value from settings where key = 'ai'`)[0]?.value; } catch { /* use defaults */ }
-  return { default: v?.default || DEFAULTS.default, enabled: Array.isArray(v?.enabled) ? v.enabled : DEFAULTS.enabled };
+  return {
+    default: v?.default || DEFAULTS.default, enabled: Array.isArray(v?.enabled) ? v.enabled : DEFAULTS.enabled,
+    pipeline: v?.pipeline === true, dailyCap: num(v?.dailyCap, DEFAULTS.dailyCap), perVisitor: num(v?.perVisitor, DEFAULTS.perVisitor),
+  };
+}
+
+/** Is the AI on for visitors: the admin switch is on AND at least one model can run. */
+export async function aiOn(sql, providers = PROVIDERS) {
+  return (await aiSettings(sql)).pipeline && (await available(sql, providers)).length > 0;
 }
 
 /** Models the visitor may pick, default first. */

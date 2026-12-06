@@ -314,3 +314,9 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 .confirm-box h3 { margin: 0 0 8px; font-size: 17px; }
 .confirm-box p { margin: 0 0 18px; color: var(--a-muted); line-height: 1.45; }
 .confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+.ai-model input{font:inherit;font-size:12px;padding:3px 6px;border-radius:8px}
+.ai-model{white-space:nowrap;flex:none}
+.ai-model select{min-width:118px}
+.ai-switch{white-space:nowrap;flex:none}
+.ai-switch.on{background:#1f7a46;color:#fff;border-color:#1f7a46}

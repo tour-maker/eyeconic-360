@@ -1,6 +1,6 @@
-// One button: the floating "Generate preview" uses the AI (the admin's default model) when it is available, shows
-// "Making your preview…" while it works, saves ONE version linked to the AI picture and shows it in the main view;
-// with the AI down, skipped, or offline it saves the instant composite instead. Visitors never see an AI or model button.
+// One button: "Generate preview" ALWAYS saves the quick (instant, on-device) preview first as ONE new version.
+// Only when the admin switched "AI previews" on does the AI then work in the background ("AI 2 of 3") and its picture is
+// swapped in for that version when ready. Switch off (the default): no AI request at all. Visitors never see a model choice.
 // The AI server is answered here (no keys, no cost).   node tests/generate-preview.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, saved } from './flow-util.mjs';
@@ -10,24 +10,29 @@ const problems = [], notes = [];
 const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
 
-/** mode: 'ok' (done after one poll), 'down' (no models), 'slow' (never finishes) */
-async function fakeAi(ctx, mode, seen) {
-  const gen = (status) => ({ id: 'g1', roomId: 'srv-room', version: 1, status, provider: 'muse', providerUsed: 'muse', fellBack: false, resultUrl: status === 'done' ? `${BASE}/studio/rooms/living-01/thumb.webp` : null, pastedBack: true, error: null });
+/** mode: 'off' (switch off), 'on' (done after two polls, progress 1/3 then 3/3), 'down' (no models / 503), 'cap' (daily cap reached) */
+async function fakeAi(ctx, mode, seen, bodies) {
+  let polls = 0;
+  const gen = (status, done) => ({ id: 'g1', roomId: 'srv-room', version: 1, status, provider: 'muse', providerUsed: 'muse', fellBack: false, resultUrl: status === 'done' ? `${BASE}/studio/rooms/living-01/thumb.webp` : null, pastedBack: true, error: null, progress: { done, total: 3, current: ['Floor', 'Wall', 'Ceiling'][done] ?? '' }, notes: status === 'done' ? ['The ceiling kept the quick preview'] : [] });
   await ctx.route('**/api/rooms/demo', (r) => r.fulfill({ json: { token: 't', room: { id: 'srv-room' } } }));
   await ctx.route(/\/api\/generate(\/|\?|$)/, (r) => {
     const u = new URL(r.request().url()), m = r.request().method();
     seen.push(`${m} ${u.pathname}${u.search}`);
-    if (u.pathname.endsWith('/providers')) return mode === 'down' ? r.fulfill({ status: 503, json: { error: 'AI is off' } }) : r.fulfill({ json: { providers: [{ id: 'nano-banana-2', name: 'Nano Banana 2', default: true }, { id: 'muse', name: 'Meta Muse', default: false }] } });
-    if (m === 'POST') return r.fulfill({ status: 202, json: { generation: gen('running') } });
-    if (u.pathname.endsWith('/g1')) return r.fulfill({ json: { generation: gen(mode === 'ok' ? 'done' : 'running') } });
-    return r.fulfill({ json: { generations: mode === 'ok' && seen.some((x) => x.endsWith('/g1')) ? [gen('done')] : [] } });
+    if (u.pathname.endsWith('/providers')) return mode === 'down' ? r.fulfill({ status: 503, json: { error: 'AI is off' } }) : r.fulfill({ json: { providers: [{ id: 'nano-banana-2', name: 'Nano Banana 2', default: true }, { id: 'muse', name: 'Meta Muse', default: false }], on: mode !== 'off' } });
+    if (m === 'POST') {
+      bodies.push(r.request().postDataJSON());
+      if (mode === 'cap') return r.fulfill({ status: 429, json: { error: 'AI previews are resting for today. Your quick preview is saved.', code: 'cap' } });
+      return r.fulfill({ status: 202, json: { generation: gen('running', 0) } });
+    }
+    if (u.pathname.endsWith('/g1')) { polls++; return r.fulfill({ json: { generation: polls >= 2 ? gen('done', 3) : gen('running', 1) } }); }
+    return r.fulfill({ json: { generations: polls >= 2 ? [gen('done', 3)] : [] } });
   });
 }
 
-async function room(vp, mode, { offline = false } = {}) {
+async function room(vp, mode) {
   const opts = vp === 'phone' ? { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } } : { viewport: { width: 1440, height: 900 } };
   const ctx = await b.newContext({ serviceWorkers: 'block', ...opts });
-  await stubLeads(ctx); const seen = []; await fakeAi(ctx, mode, seen);
+  await stubLeads(ctx); const seen = [], bodies = []; await fakeAi(ctx, mode, seen, bodies);
   const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`${vp} ${mode}: ${e.message}`));
   await p.goto(BASE + '/'); await details(p); await p.click('[data-testid=how-demo]');
   await p.click('[data-testid=welcome-room-living-01]'); await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]'); await p.waitForTimeout(1200);
@@ -36,55 +41,90 @@ async function room(vp, mode, { offline = false } = {}) {
   // a change -> pending
   await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
   await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
-  if (offline) await ctx.setOffline(true);
   const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent.replace(/\s+/g, '') + (x.classList.contains('on') ? '*' : '') + (x.classList.contains('ai') ? '(ai)' : '')).join(' '));
-  return { p, ctx, seen, vers };
+  const toast = () => p.textContent('.toast').catch(() => '');
+  /** Generate preview: the quick version must be there at once (well under 3 s) */
+  const generate = async (label) => {
+    const t0 = Date.now();
+    await p.click('[data-testid=generate]');
+    await p.waitForSelector('[data-testid=generate]', { state: 'detached', timeout: 3000 }).catch(() => problems.push(`${label}: the quick version was not saved at once`));
+    check(Date.now() - t0 < 3000, `${label}: quick preview took ${Date.now() - t0} ms`);
+    check(!(await p.locator('[data-testid=making]').count()), `${label}: a blocking "Making your preview" screen is shown`);
+  };
+  return { p, ctx, seen, bodies, vers, toast, generate };
 }
 
-// 1. AI available: "Making your preview…", one version linked to the AI picture, shown in the main view
+// 1. switch OFF (default): the quick preview only, "Saved as V2", and NO AI request at all
 for (const vp of ['phone', 'desktop']) {
-  const { p, ctx, seen, vers } = await room(vp, 'ok');
-  await p.click('[data-testid=generate]');
-  await p.waitForSelector('[data-testid=making]', { timeout: 3000 }).catch(() => problems.push(`${vp}: no "Making your preview…"`));
-  check((await p.textContent('[data-testid=making]').catch(() => ''))?.includes('Making your preview'), `${vp}: making text`);
-  await p.screenshot({ path: `${OUT}generate-${vp}-making.png` });
-  await p.waitForSelector('[data-testid=ai-shot]', { timeout: 15000 }).catch(() => problems.push(`${vp}: the AI picture is not shown in the main view`));
-  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}generate-${vp}-ai-main.png` });
-  check(!(await p.locator('[data-testid=making]').count()), `${vp}: "Making your preview…" stuck`);
-  check(seen.some((x) => x.startsWith('POST /api/generate')) && JSON.stringify(seen).includes('providers'), `${vp}: the AI was not called: ${seen}`);
+  const { p, ctx, seen, vers, toast, generate } = await room(vp, 'off');
+  await generate(`${vp} off`);
+  check(/^Saved as V2$/.test((await toast())?.trim() ?? ''), `${vp} off: toast "${await toast()}"`);
+  check(await vers() === 'V1 V2*', `${vp} off: versions ${await vers()}`);
+  await p.waitForTimeout(1500);
+  check(!seen.some((x) => x.startsWith('POST')), `${vp} off: an AI request was sent: ${seen}`);
+  check(!(await p.locator('[data-testid=ai-progress], [data-testid=ai-shot]').count()), `${vp} off: AI progress or picture shown`);
+  notes.push(`${vp} off: ${await vers()}; calls ${[...new Set(seen.map((x) => x.split('?')[0]))].join(', ') || 'none'}`);
+  await ctx.close();
+}
+// 2. switch ON: quick version at once, then "AI 2 of 3" in the versions row, then the AI picture swapped in for V2
+for (const vp of ['phone', 'desktop']) {
+  const { p, ctx, seen, bodies, vers, toast, generate } = await room(vp, 'on');
+  await generate(`${vp} on`);
+  check(/Saved as V2/.test(await toast() ?? ''), `${vp} on: no quick "Saved as V2" (${await toast()})`);
+  await p.waitForSelector('[data-testid=ai-progress]', { timeout: 4000 }).catch(() => problems.push(`${vp} on: no AI progress`));
+  const texts = new Set();
+  for (let i = 0; i < 40 && !(await p.locator('[data-testid=ai-shot]').count()); i++) { const t = await p.textContent('[data-testid=ai-progress]').catch(() => null); if (t) texts.add(t.trim()); await p.waitForTimeout(250); }
+  check([...texts].some((t) => /^AI 1 of 3$/.test(t)) && [...texts].some((t) => /^AI 2 of 3$/.test(t)), `${vp} on: progress texts ${[...texts]}`);
+  await p.screenshot({ path: `${OUT}generate-${vp}-progress.png` }).catch(() => {});
+  await p.waitForSelector('[data-testid=ai-shot]', { timeout: 15000 }).catch(() => problems.push(`${vp} on: the AI picture was not swapped in`));
+  await p.waitForTimeout(400);
+  check(!(await p.locator('[data-testid=ai-progress]').count()), `${vp} on: progress stuck`);
   const v = await vers();
-  check(v === 'V1 V2✦*(ai)' || v === 'V1 V2*(ai)', `${vp}: versions after AI ${v}`);
-  check(!(await p.locator('[data-testid^=ver-ai-]').count()), `${vp}: the AI picture is listed twice (V2 and AI 1)`);
-  check(!(await p.locator('[data-testid=generate]').count()), `${vp}: changes still pending after Generate`);
-  notes.push(`${vp} AI: ${v}; calls ${[...new Set(seen.map((x) => x.split('?')[0]))].join(', ')}`);
+  check(v === 'V1 V2✦*(ai)', `${vp} on: versions after AI ${v}`);
+  check(!(await p.locator('[data-testid^=ver-ai-]').count()), `${vp} on: the AI picture is listed twice (V2 and AI 1)`);
+  check(/kept the quick preview/.test(await toast() ?? ''), `${vp} on: the gentle note is not shown (${await toast()})`);
+  const body = bodies[0] ?? {};
+  check(seen.filter((x) => x.startsWith('POST')).length === 1, `${vp} on: POSTs ${seen.filter((x) => x.startsWith('POST')).length}`);
+  check(/^data:image\/jpeg;base64,/.test(body.quick ?? '') && body.quick.length < 3_000_000, `${vp} on: the quick preview was not sent along (${String(body.quick).slice(0, 30)})`);
+  check(Array.isArray(body.selections) && body.selections.some((s) => s.objectKey === 'wall-1'), `${vp} on: picks ${JSON.stringify(body.selections)}`);
+  await p.screenshot({ path: `${OUT}generate-${vp}-ai-main.png` });
+  notes.push(`${vp} on: ${v}; progress ${[...texts].join(' -> ')}; quick ${Math.round((body.quick?.length ?? 0) / 1024)} KB`);
   await ctx.close();
 }
-// 2. AI down: instant preview, a clear message, still exactly one version
+// 3. switch ON but the daily cap is reached: the quick version stays, a gentle message
 {
-  const { p, ctx, vers } = await room('desktop', 'down');
-  await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached', timeout: 8000 });
-  const t = await p.textContent('.toast').catch(() => '');
-  check(/Saved as V2 \(instant preview: AI not available/.test(t ?? ''), `AI down: toast "${t}"`);
-  check(await vers() === 'V1 V2*', `AI down: versions ${await vers()}`);
-  check(!(await p.locator('[data-testid=making], [data-testid=compare-ui]').count()), 'AI down: a screen stayed open');
+  const { p, ctx, vers, toast, generate } = await room('desktop', 'cap');
+  await generate('cap');
+  await p.waitForFunction(() => /resting/.test(document.querySelector('.toast')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => problems.push(`cap: no gentle message (${'' + 0})`));
+  check(await vers() === 'V1 V2*', `cap: versions ${await vers()}`);
+  notes.push(`cap: "${await toast()}"`);
   await ctx.close();
 }
-// 3. AI slow: the visitor takes the instant preview
+// 4. AI down (no models): quick version, no POST
 {
-  const { p, ctx, vers } = await room('phone', 'slow');
-  await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=making]');
-  await p.waitForTimeout(1500); await p.click('[data-testid=making-skip]');
-  await p.waitForSelector('[data-testid=making]', { state: 'detached', timeout: 3000 }).catch(() => problems.push('skip: "Making your preview…" did not close'));
-  check(await vers() === 'V1 V2*', `skip: versions ${await vers()}`);
+  const { p, ctx, seen, vers, generate } = await room('desktop', 'down');
+  await generate('down'); await p.waitForTimeout(1200);
+  check(await vers() === 'V1 V2*', `down: versions ${await vers()}`);
+  check(!seen.some((x) => x.startsWith('POST')), 'down: the AI was called');
   await ctx.close();
 }
-// 4. offline: no AI call, the instant preview, the message says why
+// 5. offline with the switch ON: the quick version now, the AI request waits on the device and is sent when back online
 {
-  const { p, ctx, seen, vers } = await room('phone', 'ok', { offline: true });
-  await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached', timeout: 8000 });
-  check((await p.textContent('.toast').catch(() => ''))?.includes('AI needs internet'), 'offline: no "needs internet" message');
+  const { p, ctx, seen, vers, toast, generate } = await room('phone', 'on');
+  check(await p.evaluate(() => localStorage.getItem('eye_ai_on')) === '1', 'offline: the studio did not remember the switch is on');
+  await ctx.setOffline(true);
+  await generate('offline');
+  await p.waitForTimeout(800);
   check(!seen.some((x) => x.startsWith('POST')), 'offline: the AI was called');
   check(await vers() === 'V1 V2*', `offline: versions ${await vers()}`);
+  check(/back online/.test(await toast() ?? ''), `offline: toast "${await toast()}"`);
+  check((await p.textContent('[data-testid=ai-progress]').catch(() => ''))?.includes('AI when online'), 'offline: no "AI when online" chip');
+  check(await p.evaluate(() => JSON.parse(localStorage.getItem('eye_ai_queue') ?? '[]').length) === 1, 'offline: the request is not saved on the device');
+  await ctx.setOffline(false);
+  await p.waitForSelector('[data-testid=ai-shot]', { timeout: 20000 }).catch(() => problems.push('offline: the AI picture did not arrive after going online'));
+  check(seen.filter((x) => x.startsWith('POST')).length === 1, `offline: POSTs after online ${seen.filter((x) => x.startsWith('POST')).length}`);
+  check(await vers() === 'V1 V2✦*(ai)', `offline: versions after online ${await vers()}`);
+  notes.push(`offline -> online: ${await vers()}`);
   await ctx.close();
 }
 await b.close();

@@ -58,7 +58,7 @@ export async function createRoom(sql, store, { clientId, source, demoRoom, roomT
 
 const view = (store, r) => ({
   id: r.id, clientId: r.client_id, source: r.source, demoRoom: r.demo_room, roomType: r.room_type, tagSource: r.tag_source,
-  width: r.width, height: r.height, createdAt: r.created_at,
+  width: r.width, height: r.height, createdAt: r.created_at, workImageId: r.work_image_id ?? null,
   originalUrl: r.original_key && store.url(r.original_key), workUrl: r.work_key && store.url(r.work_key),
   zones: r.zones ?? [],
 });

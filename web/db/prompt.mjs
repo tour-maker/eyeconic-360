@@ -7,6 +7,7 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 export const MAX_REFS = 9;                 // Meta Muse takes 10 images in total: the room photo + 9 references
 export const MAX_EDITS = 8;
 export const CUSTOM_MAX = 300;
+export const REF_RULE = "match the reference exactly (material, colour, pattern, finish), in the room's perspective and lighting";
 
 /** Surfaces are recoloured or re-covered in place; everything else is a product that replaces an object. */
 export const SURFACE_CATEGORIES = ['floor', 'wall', 'ceiling'];
@@ -81,7 +82,8 @@ export function buildPrompt({ roomType, edits, customText }) {
     let ref = null, mark = null;
     if (e.markKey) { refs.push(e.markKey); mark = ORD[refs.length]; marks.push(mark); }
     if (e.refKey) { refs.push(e.refKey); ref = ORD[refs.length]; if (e.mode === 'area') marks.push(ref); }
-    return editLine(e, ref, mark);
+    // the catalogue picture of the chosen variant/colour: the model copies it, not a look-alike (BUG-REPORT #18)
+    return editLine(e, ref, mark) + (ref && e.mode !== 'area' ? `. For the ${ref} image: ${REF_RULE}` : '');
   });
   const custom = cleanCustom(customText);
   const n = refs.length;

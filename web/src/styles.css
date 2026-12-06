@@ -56,6 +56,8 @@ h1{font-family:var(--serif);font-size:22px;font-weight:650;letter-spacing:-.025e
 .vers button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vers button{transition:background .2s,color .2s}
 .vers button.save{color:var(--red2);border-style:dashed}
+.vers .ai-run{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:7px;border:1px dashed var(--line);font-size:11.5px;font-weight:600;color:var(--muted,inherit)}
+.vers .ai-run .spinner{width:12px;height:12px;border-width:2px;margin:0}
 .photo{position:relative;flex:1 1 auto;min-height:180px;overflow:hidden;background:var(--surface2)}
 .photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(to top,rgba(0,0,0,.32),transparent);pointer-events:none}
 .photo>img.fresh{animation:photoin .5s cubic-bezier(.2,.8,.2,1) both}
