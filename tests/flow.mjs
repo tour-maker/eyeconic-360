@@ -48,7 +48,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   check(await p.inputValue('[data-testid=lead-name]') === 'Test Visitor', `${name}: Back lost the name`);
   await p.click('[data-testid=lead-continue]'); await p.click('[data-testid=how-demo]');
   await p.waitForSelector('[data-testid=welcome-room-living-01]'); await s(500); await wide('rooms'); await shot('4-rooms');
-  for (const k of ['office', 'hall']) check((await p.textContent(`[data-testid=soon-${k}]`)).includes('coming soon'), `${name}: ${k} should be coming soon`);
+  check(await p.locator('[data-testid=welcome-room-office-01]').count() === 1 && !(await p.locator('[data-testid^=soon-]').count()), `${name}: Office should be a real room and Hall hidden (no coming-soon cards)`);
   check(await p.locator('[data-testid=welcome-room-bathroom-01]').count() === 1 && !(await p.locator('[data-testid=soon-bathroom]').count()), `${name}: the Bathroom demo room is not offered`);
   // each room shows only its categories, all of them in the bar
   for (const k of ds.roomKinds.filter((x) => x.room)) {

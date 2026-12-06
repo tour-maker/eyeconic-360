@@ -195,13 +195,10 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
       <Top back={() => go('how')} title={first(useStore.getState().lead?.name) ? `${first(useStore.getState().lead?.name)}, pick a room` : 'Choose a room'} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="rooms">
         <div className="rooms" aria-label="Rooms">
-          {kinds.map((k) => k.room && rooms.some((r) => r.id === k.room) ? (
+          {/* only kinds with a real demo photo: a kind without one (e.g. Hall) is hidden, never a blank card */}
+          {kinds.filter((k) => k.room && rooms.some((r) => r.id === k.room)).map((k) => (
             <button key={k.id} className={`rc${roomId === k.room ? ' on' : ''}`} onClick={() => pick(k.room!)} data-testid={`welcome-room-${k.room}`}>
               <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" loading="lazy" decoding="async" /><span>{roomLabel(k.id, k.name)}</span>
-            </button>
-          ) : (
-            <button key={k.id} className="rc" disabled aria-disabled="true" data-testid={`soon-${k.id}`}>
-              <span>{roomLabel(k.id, k.name)} · coming soon</span>
             </button>
           ))}
         </div>
