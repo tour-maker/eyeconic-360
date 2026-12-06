@@ -37,10 +37,15 @@ h1{font-family:var(--serif);font-size:22px;font-weight:650;letter-spacing:-.025e
 .title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-width:0}
 .title img{width:28px;height:28px;border-radius:14px;object-fit:cover;border:1.5px solid var(--line)}
 .title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif);font-size:16.5px;letter-spacing:-.01em}
-.choice{display:block;width:100%;text-align:left;border-radius:18px;box-shadow:0 10px 30px -18px rgba(60,40,20,.35);overflow:hidden;background:var(--surface);border:1px solid var(--line);margin-bottom:10px;transition:transform .12s}
+.choice{display:block;flex:none;height:auto;width:100%;text-align:left;border-radius:18px;box-shadow:0 10px 30px -18px rgba(60,40,20,.35);background:var(--surface);border:1px solid var(--line);margin-bottom:10px;transition:transform .12s}
+/* start/details screens: cards and blocks keep their full height (never squeezed by the column); the screen scrolls instead */
+#app:not(.room) .scr{overflow-y:auto}
+#app:not(.room) .scr>*{flex-shrink:0}
 .choice:active{transform:scale(.98)}
 .choice img{display:block;width:100%;height:150px;object-fit:cover}
-.choice .tx{padding:9px 12px}
+.choice img,.choice .upl{border-radius:17px 17px 0 0}
+.choice .tx{padding:12px 14px 14px}
+.choice .tx b,.choice .tx .sub{display:block;overflow-wrap:anywhere;white-space:normal}
 .choice b{font-family:var(--serif);font-size:17px;font-weight:600}
 .upl{height:150px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
 .seg{display:grid;gap:6px;margin-bottom:12px}
