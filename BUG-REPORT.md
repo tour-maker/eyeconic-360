@@ -149,3 +149,16 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
 - Everything else in the app deploys automatically.
 
 **Settings on this Mac:** only `ADMIN_PASSWORD`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` and `META_API_KEY` are set. Missing are `DATABASE_URL`, `S3_*`, `ROOM_TOKEN_SECRET`, `GEMINI_KEY`, `AI_IMAGE_KEY`, `LEADS_*`, `ADMIN_SECRET` and `GITHUB_TOKEN`. The visitor app works without them: no 500s, no blank screens, and the instant preview instead of AI.
+
+# Final production pass (6 Dec 2026, afternoon)
+
+### 15. Leads could not be deleted (and the test lead stayed)
+- **What:** the admin had no way to remove a lead (test leads, duplicates, a visitor asking to be forgotten).
+- **Fix:**
+  - **Leads tab:** tick boxes, a "Delete (n)" button, and a "Delete client" button in the client's panel, always behind a confirm.
+  - **Soft delete:** the client and their rooms are hidden at once (list, CSV, the visitor's "welcome back" history, the admin's history), but kept for 30 days.
+  - **Recently deleted:** lists them with Restore (one or ticked) and "Delete for good" (asks again). After 30 days they are removed for good, together with their rooms (existing cascades).
+  - **No resurrection:** a late retry from the visitor's device never brings a deleted lead back. The admin device's own copy is marked deleted too, so it does not come back as "this device only".
+  - **Admin-only API:** `POST /api/admin/leads-delete | leads-restore | leads-purge`. It answers 401 without login.
+  - **Database and file:** database migration `006_leads_soft_delete.sql` (adds `deleted_at`). It also works with the local leads file.
+- **Test:** `tests/db-leads-delete.mjs` (database) and `tests/admin-leads-delete.mjs` (admin UI at 1440x900 and 1024x768, API without login, CSV, late retry, restore, delete for good).

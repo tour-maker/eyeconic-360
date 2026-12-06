@@ -36,7 +36,9 @@ export const api = {
     return out;
   },
   clientHistory: (phone: string, email: string) => call<{ rooms: ClientRoom[] }>('client-history', 'POST', { phone, email }),
-  leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[] }>('leads'),
+  leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[]; deleted?: (Lead & { deletedAt: string })[]; restoreDays?: number }>('leads'),
+  /** soft delete (restorable), restore, or delete for good (only already deleted leads) */
+  leadsChange: (how: 'delete' | 'restore' | 'purge', ids: string[]) => call<{ ok: true; changed: number }>(`leads-${how}`, 'POST', { ids }),
   rooms: () => call<{ rooms: Room[]; products: Product[] }>('rooms'),
   approve: (roomId: string, objectId: string, product: string, approved: boolean) =>
     call<{ ok: true; storage: Storage }>('approve', 'POST', { roomId, objectId, product, approved }),

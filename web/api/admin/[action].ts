@@ -1,7 +1,7 @@
 // Admin API (Vercel function; also mounted by the Vite dev server). Only the /admin page calls it.
 //   POST login {password} · POST logout · GET session
 //   GET dataset · PUT dataset {dataset}
-//   GET leads (visitor details; never public)
+//   GET leads (visitor details; never public) · POST leads-delete | leads-restore | leads-purge {ids}
 //   POST preview {path, image} (square WebP) · POST ai-preview {prompt} (needs AI_IMAGE_KEY)
 //   GET rooms · POST approve {roomId, objectId, product, approved} · POST generate {roomId, objectId, product}
 // The password comes from ADMIN_PASSWORD (.env locally, Vercel environment variables live). It never
@@ -14,10 +14,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn } from '../lead.js';
-import { listLeads } from '../../db/leads.mjs';
+import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn, withLeadsFile } from '../lead.js';
+import { listLeads, listDeleted, deleteLeads, restoreLeads, purgeLeads, RESTORE_DAYS } from '../../db/leads.mjs';
 import { adminHistory } from '../../db/history.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
@@ -257,6 +257,24 @@ function mockPng(prompt: string): string {
   return `data:image/png;base64,${png.toString('base64')}`;
 }
 
+// ---------- leads file (no database, on this computer) ----------
+type FileLead = { id: string; createdAt: string; deletedAt?: string } & Record<string, unknown>;
+const leadsFile = () => join(leadsDir(), 'leads.json');
+/** leads/leads.json; with `purge`, leads deleted more than RESTORE_DAYS ago are removed for good first. */
+async function fileLeads(purge: boolean): Promise<FileLead[]> {
+  if (!existsSync(leadsFile())) return [];
+  const all = JSON.parse(await readFile(leadsFile(), 'utf8')) as FileLead[];
+  if (!purge) return all;
+  const cut = new Date(Date.now() - RESTORE_DAYS * 864e5).toISOString();
+  const keep = all.filter((l) => !l.deletedAt || l.deletedAt >= cut);
+  if (keep.length !== all.length) await withLeadsFile(() => writeLeadsFile(keep));
+  return keep;
+}
+async function writeLeadsFile(list: FileLead[]) {
+  await writeFile(leadsFile() + '.tmp', JSON.stringify(list, null, 1), { mode: 0o600 });
+  await rename(leadsFile() + '.tmp', leadsFile());
+}
+
 // ---------- handler ----------
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -316,14 +334,41 @@ async function handle(req: Request): Promise<Response> {
 
   if (action === 'leads' && req.method === 'GET') {
     try {
-      if (leadsDbOn()) return json({ store: 'database', leads: await listLeads(leadsDb()) });
-      if (sheetOn()) return json({ store: 'sheet', leads: (await sheet({ op: 'list' })).leads });
+      if (leadsDbOn()) return json({ store: 'database', leads: await listLeads(leadsDb()), deleted: await listDeleted(leadsDb()), restoreDays: RESTORE_DAYS });
+      if (sheetOn()) return json({ store: 'sheet', leads: (await sheet({ op: 'list' })).leads, deleted: [] });
     } catch (e) {
       return json({ error: (e as Error).message }, 502);
     }
-    if (!localMode()) return json({ store: 'none', leads: [] });
-    const file = join(leadsDir(), 'leads.json');
-    return json({ store: 'file', leads: existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : [] });
+    if (!localMode()) return json({ store: 'none', leads: [], deleted: [] });
+    const all = await fileLeads(true);
+    return json({ store: 'file', leads: all.filter((l) => !l.deletedAt), deleted: all.filter((l) => l.deletedAt).sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!)), restoreDays: RESTORE_DAYS });
+  }
+
+  // delete (soft, restorable for RESTORE_DAYS days) / restore / delete for good (only already deleted ones)
+  if ((action === 'leads-delete' || action === 'leads-restore' || action === 'leads-purge') && req.method === 'POST') {
+    const { ids } = (await req.json().catch(() => ({}))) as { ids?: unknown };
+    const list = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string' && /^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(x)) : [];
+    if (!list.length) return json({ error: 'Choose at least one lead.' }, 400);
+    if (leadsDbOn()) {
+      const f = action === 'leads-delete' ? deleteLeads : action === 'leads-restore' ? restoreLeads : purgeLeads;
+      return json({ ok: true, changed: await f(leadsDb(), list) });
+    }
+    if (sheetOn()) return json({ error: 'Leads in the Google Sheet are deleted in the sheet itself.' }, 501);
+    if (!localMode()) return json({ error: 'No lead store is set up on this server.' }, 503);
+    const changed = await withLeadsFile(async () => {
+      const all = await fileLeads(false), want = new Set(list), now = new Date().toISOString();
+      let n = 0;
+      const next = all.flatMap((l) => {
+        if (!want.has(l.id)) return [l];
+        if (action === 'leads-delete' && !l.deletedAt) { n++; return [{ ...l, deletedAt: now }]; }
+        if (action === 'leads-restore' && l.deletedAt) { n++; const { deletedAt, ...rest } = l; return [rest]; }
+        if (action === 'leads-purge' && l.deletedAt) { n++; return []; }
+        return [l];
+      });
+      if (n) await writeLeadsFile(next);
+      return n;
+    });
+    return json({ ok: true, changed });
   }
 
   // one client's rooms, AI pictures and prompts (the Leads tab opens this when a client is clicked)

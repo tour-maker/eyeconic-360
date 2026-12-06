@@ -9,7 +9,7 @@ export interface Lead {
   createdAt: string; updatedAt: string;
   room: string; choices: string[];
 }
-interface Stored extends Lead { sent?: boolean }
+export interface Stored extends Lead { sent?: boolean; deletedAt?: string }
 const LIST = 'eye_leads', NOW = 'eye_lead_now';
 
 export const cleanPhone = (s: string) => s.replace(/[\s()-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, '');
@@ -19,6 +19,18 @@ export const nameOk = (s: string) => s.trim().length >= 2 && s.trim().length <= 
 
 export const deviceLeads = (): Stored[] => { try { return JSON.parse(localStorage.getItem(LIST) ?? '[]'); } catch { return []; } };
 const write = (l: Stored[]) => { try { localStorage.setItem(LIST, JSON.stringify(l.slice(-2000))); } catch { /* storage full or blocked */ } };
+
+/** Admin on this device: mark leads deleted / restored / gone here too, so a deleted lead never comes back as "this device
+ *  only" and is never sent again. */
+export function markDeviceLeads(ids: string[], how: 'delete' | 'restore' | 'purge') {
+  const want = new Set(ids), now = new Date().toISOString();
+  write(deviceLeads().flatMap((l) => {
+    if (!want.has(l.id)) return [l];
+    if (how === 'purge') return [];
+    if (how === 'delete') return [{ ...l, deletedAt: l.deletedAt ?? now }];
+    const { deletedAt: _, ...rest } = l; return [rest];
+  }));
+}
 
 /** The visitor now using this tab (survives a refresh, cleared by New visitor). */
 export function loadLead(): Lead | null { try { return JSON.parse(sessionStorage.getItem(NOW) ?? 'null'); } catch { return null; } }
@@ -38,8 +50,8 @@ export async function sendPending() {
   if (sending) { again = true; return; }
   sending = true;
   try {
-    for (const l of deviceLeads().filter((x) => !x.sent)) {
-      const { sent: _, ...body } = l;
+    for (const l of deviceLeads().filter((x) => !x.sent && !x.deletedAt)) {
+      const { sent: _, deletedAt: __, ...body } = l;
       const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.stored) break; // no store yet or offline: stays here, tried again later
@@ -53,7 +65,7 @@ export async function sendPending() {
 // back online, back to this tab, or every minute: the browser does not always notice a connection returning
 window.addEventListener('online', () => void sendPending());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void sendPending(); });
-window.setInterval(() => { if (deviceLeads().some((l) => !l.sent)) void sendPending(); }, 60_000);
+window.setInterval(() => { if (deviceLeads().some((l) => !l.sent && !l.deletedAt)) void sendPending(); }, 60_000);
 
 /** "Sofa: L-shape · Velvet · Navy velvet" for every change in every room. */
 export async function summarise(choices: Record<string, Record<string, Choice>>, rooms: { id: string; name: string }[], data: StudioData, requests: Record<string, string[]> = {}): Promise<{ room: string; choices: string[] }> {

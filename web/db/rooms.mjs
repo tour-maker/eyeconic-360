@@ -40,7 +40,7 @@ export async function addImage(sql, store, key, body, kind, extra = {}) {
 
 /** Store the photos and the room row. Returns the room plus the secret token (shown once; only its hash is kept). */
 export async function createRoom(sql, store, { clientId, source, demoRoom, roomType, tagSource, original, originalExt, work, width, height, zones = [] }) {
-  const [lead] = await sql`select id from leads where id = ${clientId}`;
+  const [lead] = await sql`select id from leads where id = ${clientId} and deleted_at is null`;
   if (!lead) throw Object.assign(new Error('Unknown visitor. Save your details first.'), { status: 404 });
   const id = (await sql`select gen_random_uuid() as id`)[0].id;
   const base = `clients/${clientId}/rooms/${id}`;
@@ -107,7 +107,7 @@ export async function saveAutoZones(sql, store, roomId, clientId, zones, width, 
 
 /** Rooms of a returning visitor: every lead with this phone AND email (both must match), newest first, at most 50. */
 export async function roomsForVisitor(sql, store, phone, email) {
-  const rows = await select(sql, sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()})`);
+  const rows = await select(sql, sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()} and deleted_at is null)`);
   return rows.slice(0, 50).map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
 }
 

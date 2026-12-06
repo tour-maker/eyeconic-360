@@ -34,6 +34,8 @@ function clean(b: any): LeadRow | string {
 export const leadsDir = () => process.env.LEADS_DIR || resolve(process.cwd(), '..', 'leads');
 export const localMode = () => !process.env.VERCEL && existsSync(resolve(process.cwd(), '..', 'studio'));
 let queue: Promise<unknown> = Promise.resolve();
+/** Run a change of leads/leads.json after any save in progress (one writer at a time). */
+export function withLeadsFile<T>(fn: () => Promise<T>): Promise<T> { const run = queue.then(fn, fn); queue = run.catch(() => {}); return run; }
 function saveLocal(l: LeadRow) {
   const run = async () => {
     const file = join(leadsDir(), 'leads.json');
@@ -41,7 +43,9 @@ function saveLocal(l: LeadRow) {
     const list: LeadRow[] = existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : [];
     const old = list.find((x) => x.id === l.id);
     if (old && old.updatedAt > l.updatedAt) return;
-    await writeFile(file + '.tmp', JSON.stringify([...list.filter((x) => x.id !== l.id), l], null, 1), { mode: 0o600 });
+    // a deleted lead stays deleted when the visitor's device sends it again
+    const keep = (old as { deletedAt?: string } | undefined)?.deletedAt;
+    await writeFile(file + '.tmp', JSON.stringify([...list.filter((x) => x.id !== l.id), keep ? { ...l, deletedAt: keep } : l], null, 1), { mode: 0o600 });
     await rename(file + '.tmp', file);
   };
   return (queue = queue.then(run, run));
