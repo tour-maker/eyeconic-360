@@ -92,7 +92,10 @@ interface State {
   go(screen: Screen): void;
   setLead(l: Lead): void;
   setRoom(id: string): void;
+  /** Open one object (or close with null). Leaves any category picker: each category keeps to itself. */
   select(id: string | null): void;
+  /** A tile of the open category picker: opens its object and keeps the picker to come back to. */
+  selectInChooser(id: string): void;
   setCategory(id: string | null): void;
   setChooser(id: string | null): void;
   setStep(objectId: string, step: Step4): void;
@@ -205,7 +208,10 @@ export const useStore = create<State>((set, get) => ({
     set({ lead, screen: 'how', visitorId: lead.id });
   },
   setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
-  select: (id) => set({ selectedId: id, drawMode: false, ...(id ? {} : { chooser: null, category: null }) }),
+  // a plain select (category bar, photo tap, chip, Escape) always drops the picker: a picker left over from another
+  // category made finishing this object open that category's picker (BUG: Floor done -> Decor opened)
+  select: (id) => set({ selectedId: id, drawMode: false, chooser: null, category: null }),
+  selectInChooser: (id) => set({ selectedId: id, drawMode: false }),
   setCategory: (id) => set({ category: id, selectedId: null }),
   setChooser: (id) => set({ chooser: id, selectedId: null, category: id, drawMode: false }),
   setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
@@ -255,7 +261,7 @@ export const useStore = create<State>((set, get) => ({
   },
   addDrawn: (area) => {
     const { roomId, drawn } = get();
-    set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false });
+    set({ drawn: { ...drawn, [roomId]: [...(drawn[roomId] ?? []), area] }, selectedId: area.id, drawMode: false, chooser: null, category: null });
   },
   setDrawTool: (drawTool) => set({ drawTool }),
   openCustom: (name) => get().openCustoms([{ id: 'custom', name }]),
