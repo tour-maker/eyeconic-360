@@ -45,7 +45,7 @@ async function room(vp, mode) {
   // a change -> pending
   await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
   await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
-  const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent.replace(/\s+/g, '') + (x.classList.contains('on') ? '*' : '') + (x.classList.contains('ai') ? '(ai)' : '')).join(' '));
+  const vers = () => p.$$eval('.vers button:not([data-testid=history-open])', (e) => e.map((x) => x.textContent.replace(/\s+/g, '') + (x.classList.contains('on') ? '*' : '') + (x.classList.contains('ai') ? '(ai)' : '')).join(' '));
   const toast = () => p.textContent('.toast', { timeout: 1500 }).catch(() => '');
   /** Generate preview: the quick version must be there at once (well under 3 s) */
   const generate = async (label) => {
