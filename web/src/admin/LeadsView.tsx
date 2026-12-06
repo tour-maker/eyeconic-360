@@ -5,7 +5,7 @@
 // their rooms are hidden at once and can be restored from "Recently deleted" for 30 days, then they are removed for good.
 import { useEffect, useMemo, useState } from 'react';
 import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
-import { api, type ClientRoom } from './api';
+import { api, type ClientDesign, type ClientRoom } from './api';
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt].map(cell).join(','))].join('\r\n') + '\r\n';
@@ -167,11 +167,12 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
 /** A client's full history: their details, every visit, and their rooms with AI pictures (loaded from the server). */
 function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose(): void; onDelete(): void }) {
   const [rooms, setRooms] = useState<ClientRoom[] | null>(null);
+  const [designs, setDesigns] = useState<ClientDesign[]>([]);
   const [err, setErr] = useState('');
   const [big, setBig] = useState<string | null>(null);
   useEffect(() => {
-    setRooms(null); setErr('');
-    api.clientHistory(client.phone, client.email).then((r) => setRooms(r.rooms)).catch((e) => { setRooms([]); setErr(e.message); });
+    setRooms(null); setErr(''); setDesigns([]);
+    api.clientHistory(client.phone, client.email, client.visits.map((v) => v.id)).then((r) => { setRooms(r.rooms); setDesigns(r.designs ?? []); if (r.error) setErr(r.error); }).catch((e) => { setRooms([]); setErr(e.message); });
   }, [client.key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-testid=confirm]')) (big ? setBig(null) : onClose()); };
@@ -224,6 +225,21 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
               </div>
             </div>
           ))}
+        </section>
+
+        <section data-testid="client-designs">
+          <h4>Designs</h4>
+          {rooms && !designs.length && <p className="hint">No designs synced from the visitor's device yet.</p>}
+          {designs.map((d) => {
+            const changes = Object.keys(d.data?.choices ?? {}).length, vers = d.data?.versions ?? [], drawn = d.data?.drawn?.length ?? 0;
+            return (
+              <div className="client-visit" key={d.clientId + d.roomKey} data-testid="client-design">
+                <b>{d.roomName || d.roomKey}</b>
+                <span className="hint"> · {changes} {changes === 1 ? 'change' : 'changes'} · {vers.length} {vers.length === 1 ? 'version' : 'versions'}{drawn ? ` · ${drawn} drawn ${drawn === 1 ? 'area' : 'areas'}` : ''} · last change {when(d.updatedAt)}</span>
+                {vers.length > 0 && <p className="hint">{vers.map((v) => v.label).filter(Boolean).join(' · ')}</p>}
+              </div>
+            );
+          })}
         </section>
 
         <section>

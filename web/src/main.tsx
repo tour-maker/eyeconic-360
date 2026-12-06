@@ -4,6 +4,7 @@ import { App } from './App';
 import { startGlassWatch } from './glass';
 import { startOffline } from './offline';
 import { useStore } from './store';
+import { startSync } from './sync';
 import './styles.css';
 
 // test hook: lets the automated checks drive the store and read render timings
@@ -11,6 +12,7 @@ import './styles.css';
 
 startGlassWatch();
 startOffline();
+startSync();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -162,3 +162,15 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
   - **Admin-only API:** `POST /api/admin/leads-delete | leads-restore | leads-purge`. It answers 401 without login.
   - **Database and file:** database migration `006_leads_soft_delete.sql` (adds `deleted_at`). It also works with the local leads file.
 - **Test:** `tests/db-leads-delete.mjs` (database) and `tests/admin-leads-delete.mjs` (admin UI at 1440x900 and 1024x768, API without login, CSV, late retry, restore, delete for good).
+
+### 16. Designs and versions only on the device
+- **What:** a visitor's designs (choices per room, Generate preview versions, drawn areas, room names) were kept only in the open tab. Only the lead's text summary reached the database, so the team could not see the design itself, and a closed tab lost it.
+- **Where:** `web/src/store.ts` (choices, versions, drawn areas live only in memory); nothing sent them anywhere.
+- **Cause:** only leads had a "save on the device, send when online" path (`web/src/lead.ts`). Designs had no table and no endpoint.
+- **Fix:**
+  - **On the device first:** `web/src/sync.ts` keeps the newest copy per visitor and room in this browser (`eye_designs`), made ~2 s after the last change (and at once when the tab closes or the next visitor starts). It is sent at once, on reconnect, on return to the tab and every minute. It is marked sent only when the server says it was stored. A new visitor never touches the previous visitor's unsent copies (they belong to that lead id). Without a server (`backendReady()`) nothing is sent, so no failing requests.
+  - **Small:** choices, versions (choices + labels) and drawn outlines (only if small); never pictures (data:/blob: URLs are removed, on the device and on the server).
+  - **Server:** `POST /api/designs` (`web/api/designs.ts`), same guards as `/api/lead` (JSON only, same site, rate limit, 200 KB limit, lead id format). The lead must exist and not be deleted (deleted visitor: refused, and the device drops its copy). Without `DATABASE_URL` it answers 202 `stored:false` and the copy stays on the device.
+  - **Database:** migration `007_designs.sql`, table `designs` with one row per (lead, room). A resend updates that row, the newest `updated_at` wins, so a late retry never overwrites a newer design and never makes a duplicate. Designs of deleted leads are hidden; they go with the lead when it is removed for good.
+  - **Admin:** the client's panel in Leads shows a "Designs" section (room, number of changes, versions, last change).
+- **Test:** `tests/db-designs.mjs` (database: newest wins, no duplicates, older retry ignored, deleted lead refused and hidden) and `tests/sync.mjs` (offline visit with picks in two rooms and a Generate preview: nothing lost; back online exactly one POST per room with the newest copy; repeated syncs send nothing; the next visitor keeps the previous one's unsent copy).

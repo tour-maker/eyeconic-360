@@ -3,6 +3,8 @@ import type { Lead } from '../lead';
 import type { Dataset, Product, Room } from '../types';
 
 export interface ClientPicture { id: string; version: number; status: string; resultUrl: string | null; provider: string; providerUsed: string | null; createdAt: string; changes?: { label: string; line: string; hex: string | null }[]; prompt: string | null; customText: string | null; model: string | null; secs: number | null; drift: number | null; error: string | null }
+/** A room design synced from the visitor's device (api/designs.ts). */
+export interface ClientDesign { clientId: string; roomKey: string; roomName: string; updatedAt: string; data: { choices?: Record<string, unknown>; versions?: { label: string }[]; drawn?: unknown[]; requests?: string[] } }
 export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; originalUrl: string; generations: ClientPicture[] }
 
 export type Storage = 'local' | 'github' | 'readonly';
@@ -35,7 +37,7 @@ export const api = {
     if (typeof out.rev === 'number') rev = out.rev;
     return out;
   },
-  clientHistory: (phone: string, email: string) => call<{ rooms: ClientRoom[] }>('client-history', 'POST', { phone, email }),
+  clientHistory: (phone: string, email: string, ids: string[] = []) => call<{ rooms: ClientRoom[]; designs?: ClientDesign[]; error?: string }>('client-history', 'POST', { phone, email, ids }),
   leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[]; deleted?: (Lead & { deletedAt: string })[]; restoreDays?: number }>('leads'),
   /** soft delete (restorable), restore, or delete for good (only already deleted leads) */
   leadsChange: (how: 'delete' | 'restore' | 'purge', ids: string[]) => call<{ ok: true; changed: number }>(`leads-${how}`, 'POST', { ids }),
