@@ -112,8 +112,15 @@ export async function refreshPictures(l: Lead, studioRoomId: string) {
 
 /** After the details screen: earlier work for this phone + email (shown on the start screen). Silent on any failure. */
 export async function loadEarlier(l: Lead) {
-  if (!(await backendReady())) { useStore.setState({ earlier: [] }); return; } // offline at the expo, or no AI backend here: no earlier work, no failed request
+  // as in the teammate's version (3f378f3): only offline skips it. /api/history needs just the database, not the AI routes,
+  // so it must not wait for backendReady() (that hid the list on the Vercel site, where the AI routes are not served).
+  if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
   try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
+}
+// offline: the list hides quietly; back online: it is asked again for the visitor on screen
+if (typeof window !== 'undefined') {
+  window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
+  window.addEventListener('online', () => { const l = useStore.getState().lead; if (l?.phone && l.email) void loadEarlier(l); });
 }
 
 /** The studio's choices -> what the server needs. Only choices with a catalogue item (a variant) can go to the AI. */

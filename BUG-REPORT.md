@@ -292,3 +292,12 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
   offline, or the AI failed). AI off keeps the old sheet and the colour editor.
 - **Test:** `tests/own-photo-ai.mjs` (upload → tap Floor → editor → pick → Generate preview → original + "Making your design…" → AI picture;
   outline → What → Electric editor; every category tap opens), in the final suite. Live: 5 changes in one Muse call, 20 s, $0.01.
+
+### 23. "Your earlier work" (returning visitor) no longer showed on the Vercel site
+- **What:** a returning visitor (same phone + email) did not see "Your earlier work" under the upload card on eyeconic360.vercel.app.
+  On studio.360eye.tech it still worked.
+- **Cause:** the stabilisation checkpoint (49c001a) made the history lookup wait for `backendReady()`, which asks `/api/generate/providers`.
+  Vercel does not serve that AI route (404), so the lookup was skipped, although `/api/history` only needs the database.
+- **Fix:** `loadEarlier` is back to the teammate's version (3f378f3): only offline skips it. Offline, the list hides quietly; back online,
+  it is asked again. Privacy is unchanged: the server matches phone AND email, and deleted leads are excluded.
+- **Test:** `tests/earlier-ui.mjs` (AI routes 404 as on Vercel; shown under the upload card; hidden offline, back online; listed), in the final suite.

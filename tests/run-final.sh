@@ -34,7 +34,7 @@ fi
 
 BASE=${1:-http://localhost:4300}
 curl -s -o /dev/null -m 10 "$BASE/" || { echo "Nothing answers at $BASE (start the built site first, e.g. npx vite preview --port 4300)"; exit 2; }
-for t in smoke-ui room-mobile room-column compare-menu flow site custom rotate names-shared layouts generate-preview own-photo-ai retry layout-rules finish categories-independent; do
+for t in smoke-ui room-mobile room-column compare-menu flow site custom rotate names-shared layouts generate-preview own-photo-ai earlier-ui retry layout-rules finish categories-independent; do
   if [ -f "tests/$t.mjs" ]; then run "$t" node "tests/$t.mjs" "$BASE"; else skip "$t" missing; fi
 done
 run "offline (built site)" node tests/offline.mjs
