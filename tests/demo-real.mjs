@@ -32,7 +32,8 @@ const openDemo = async (p, room, look) => {
   await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await p.waitForTimeout(900);
   return hero;
 };
-const shotLoaded = (p) => p.$eval('[data-testid=look-shot]', (i) => i.complete && i.naturalWidth > 0).catch(() => false);
+// the picture must finish loading (over the internet a 90 KB image needs a moment): wait up to 5 s
+const shotLoaded = (p) => p.waitForFunction(() => { const i = document.querySelector('[data-testid=look-shot]'); return !!(i && i.complete && i.naturalWidth > 0); }, null, { timeout: 5000 }).then(() => true, () => false);
 
 for (const [W, H] of [[390, 844], [1440, 900]]) {
   const tag = `${W}x${H}`, touch = W < 900;
