@@ -72,7 +72,8 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
   const objects = data.objectsOf(room).filter((o) => data.categoryOf(room.id, o.id)?.id === catId);
   const [pics, setPics] = useState<Record<string, string>>({});
   useEffect(() => { setPics(Object.fromEntries(objects.map((o) => [o.id, cropOf(assets, o)]))); }, [assets, catId, JSON.stringify(choices)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () => { setOut(true); window.setTimeout(() => s().select(null), 230); };
+  // closes only if this picker is still the one open (a category opened meanwhile stays open)
+  const close = () => { setOut(true); window.setTimeout(() => { if (s().chooser === catId && !s().selectedId) s().select(null); }, 230); };
   const head = objects[0] && pics[objects[0].id];
   return (
     <div className={`editor${out ? ' out' : ''}`} role="dialog" aria-label={cat?.name} data-testid="panel" data-state="chooser">
@@ -86,7 +87,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
         {objects.map((o) => {
           const own = data.typeOf(room.id, o.id)?.id;
           return (
-            <button key={o.id} className="tile" onClick={() => s().select(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`}>
+            <button key={o.id} className="tile" onClick={() => s().selectInChooser(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`}>
               {pics[o.id] ? <img src={pics[o.id]} alt="" /> : <img alt="" />}
               <span className="nm">{o.label}<em>{choices[o.id] ? shortChoice(choices[o.id], data, own) : 'Original'}</em></span>
             </button>
@@ -225,7 +226,19 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     else { next = { ...sel }; if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]]; }
     setSel(next);
   };
-  const close = (then?: () => void) => { setOut(true); window.setTimeout(() => { if (s().chooser) useStore.setState({ selectedId: null }); else s().select(null); then?.(); }, 230); };
+  // back to this object's own category picker (opened from it), else the room screen; never another category's picker.
+  // Only if this editor is still the one open: a category opened during the close animation stays open.
+  const close = (then?: () => void) => {
+    setOut(true);
+    window.setTimeout(() => {
+      const now = s();
+      if (now.selectedId === id) {
+        const mine = obj && now.chooser && data.categoryOf(assets.room.id, obj.id)?.id === now.chooser;
+        if (mine) useStore.setState({ selectedId: null }); else now.select(null);
+      }
+      then?.();
+    }, 230);
+  };
   const label = nameOf(data, assets, id, areaLabel);
   const save = (from: Choice = sel) => {
     const c: Choice = { ...from };
