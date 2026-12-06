@@ -7,6 +7,7 @@ import { choiceOf, choiceThumb, looksFor } from '../data';
 import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, isCustom, useStore } from '../store';
+import { historyNext } from '../historyFlag';
 import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
@@ -105,6 +106,7 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       choices: { ...st.choices, [id]: {} }, versions: { ...st.versions, [id]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [id]: 0 },
       undo: st.undo.filter((u) => u.roomId !== id), redo: [],
     }));
+    historyNext();   // the room opens straight into its History (versions and AI pictures)
     useStore.getState().start(id);
   };
   /** An uploaded photo reopens in the studio as "your photo", with its AI pictures; the server copy is the one the AI works on. */
@@ -124,6 +126,7 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height);
       setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
       rememberRoom(lead.id, 'custom', { id: r.id, token: r.token });
+      historyNext();
       useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
       useStore.setState((st) => ({ ai: { ...st.ai, custom: doneOf(r) } }));
     } catch { useStore.getState().notify('Could not open this photo. Please check your connection.'); } finally { setOpening(''); }

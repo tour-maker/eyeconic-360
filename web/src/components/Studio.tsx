@@ -13,6 +13,8 @@ import { aiStatus, hasPhoto, quickJpeg, refreshPictures, startAi, toAreaPicks, t
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
+import { History, useHistoryThumbs } from './History';
+import { takeHistoryNext } from '../historyFlag';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { Logo } from './Logo';
@@ -42,7 +44,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark' | 'history';
 const NO_AI: import('../aiClient').AiGen[] = [];
 const MODEL_NAMES: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2' };
 
@@ -84,6 +86,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   }, []);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
+  useHistoryThumbs(assets, data);
+  useEffect(() => { if (takeHistoryNext()) setOv('history'); }, [roomId]);
   const [draft, setDraft] = useState('');
   const custom = isCustom(roomId);
   const editing = !!(s.selectedId || s.chooser);
@@ -230,6 +234,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
         {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI · ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total} ${aiRun.total === 1 ? 'change' : 'changes'}`}</span>}
+        <button className="hist" onClick={() => setOv('history')} data-testid="history-open"><Ic n="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" s={13} />History</button>
       </div>
       <div className="photo" ref={photoRef} style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
@@ -396,6 +401,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
         onDone={(k) => { s.setViewAi(roomId, Number(k.slice(2))); setOv(null); }} />);
     }
+    if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); s.setViewAi(roomId, g); }} />;
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
