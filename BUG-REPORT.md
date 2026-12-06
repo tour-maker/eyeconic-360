@@ -255,3 +255,8 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
   - **AI off:** the sheet leads with "Draw around the floor". The second button is "Choose for the whole room", and the sheet says plainly that the choice is saved but the photo stays as it is.
   - **AI on:** "Change all floor" stays first (the AI finds the area, see #20).
 - **Test:** `layout-rules.mjs` (own photo at 5 sizes: drawing is the main button and the note is there); `custom.mjs`, `finish.mjs` and `names-shared.mjs` pass.
+
+### 21. Demo rooms covered only 9 of the 10 categories (no Bathroom)
+- **What:** the demo rooms had no bathroom, so the Bathroom category (WC, wash basin, shower, bathroom tiles) could only be tried on an own photo; the welcome screen showed "Bathroom: coming soon".
+- **Fix:** new demo room **Bathroom** (`bathroom-01`) from the new phone-style test photo, with 8 marked areas: wall tiles, painted wall, floor tiles, ceiling, wash basin, toilet (WC), shower and ceiling light. They were cut with SAM 2.1 like the other rooms (`tools/add_bathroom.py`, which touches only this room) and added to both `index.json` files, the dataset's object map and the Bathroom room kind. The four demo rooms now cover all 10 categories.
+- **Test:** `category-sweep.mjs` (bathroom-01 added: every category button, every step) and `flow.mjs` (Bathroom offered, no longer "coming soon"). The live `tests/live/e2e.mjs` includes bathroom-01.

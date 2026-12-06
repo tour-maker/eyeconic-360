@@ -12,7 +12,7 @@ const problems = [], notes = [];
 const check = (ok, m) => { if (!ok) problems.push(m); return ok; };
 const ORDER = ['type', 'variant', 'finish', 'colour'];
 const b = await chromium.launch();
-const rooms = ['living-01', 'kitchen-01', 'bedroom-01'];
+const rooms = ['living-01', 'kitchen-01', 'bedroom-01', 'bathroom-01'];
 
 const SIZES = [['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined, viewport: { width: 390, height: 844 } }],
   ['phone-844x390', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }],

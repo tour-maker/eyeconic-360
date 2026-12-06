@@ -103,7 +103,7 @@ for (const size of sizes) {
     const who = identity(size);
     await p.goto(BASE + '/'); await details(p, who); await lead(who, 'e2e demo');
     await p.click('[data-testid=how-demo]'); await p.waitForSelector('[data-testid=welcome-room-living-01]'); await p.waitForTimeout(600);
-    const rooms = ['living-01', 'kitchen-01', 'bedroom-01'];
+    const rooms = ['living-01', 'kitchen-01', 'bedroom-01', 'bathroom-01'];
     for (const room of rooms) {
       const t = `${tag} ${room}`;
       await p.click(`[data-testid=welcome-room-${room}]`); await p.waitForSelector('[data-testid=open-room]'); await p.click('[data-testid=open-room]');

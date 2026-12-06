@@ -35820,6 +35820,16 @@
       "stool-1": "bar-stool",
       "rug-1": "carpet",
       "ceiling-1": "false-ceiling"
+    },
+    "bathroom-01": {
+      "tiles-1": "bathroom-tiles",
+      "wall-1": "paint",
+      "floor-1": "vitrified-tile",
+      "ceiling-1": "plain-ceiling",
+      "basin-1": "wash-basin",
+      "wc-1": "wc",
+      "shower-1": "shower",
+      "light-1": "pendant"
     }
   },
   "prompt": "{type}, {variant}, {finish}, {colour}, shown in a warm contemporary Indian home, photorealistic interior photograph, soft natural daylight, calm neutral styling with brass, wood and green plants, sharp detail, square 1:1, no people, no text, no logos",
@@ -36040,7 +36050,7 @@
     {
       "id": "bathroom",
       "name": "Bathroom",
-      "room": null,
+      "room": "bathroom-01",
       "categories": [
         "floor",
         "wall",
