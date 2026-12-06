@@ -95,10 +95,10 @@ function Admin() {
               <button className={`abtn ai-switch${ai.pipeline ? ' on' : ''}`} aria-pressed={!!ai.pipeline} data-testid="admin-ai-switch"
                 title="Off: Generate preview makes only the quick on-device preview, no AI requests. On: each change is also made by the AI."
                 onClick={() => setAi({ pipeline: !ai.pipeline }, ai.pipeline ? 'AI previews turned off.' : 'AI previews turned on.')}>AI previews: {ai.pipeline ? 'On' : 'Off'}</button>
-              <label className="ai-model" title="AI edits per day for the whole site (each change is one edit)">Per day
+              <label className="ai-model" title="AI edits per day for the whole site (each change is one edit)">/day
                 <input type="number" min={0} value={ai.dailyCap ?? 300} data-testid="admin-ai-cap" style={{ width: 64 }} onChange={(e) => setAi({ dailyCap: n(e.target.value, 300) }, 'Daily AI limit changed.')} />
               </label>
-              <label className="ai-model" title="Generate previews per visitor per day">Per visitor
+              <label className="ai-model" title="Generate previews per visitor per day">/visitor
                 <input type="number" min={0} value={ai.perVisitor ?? 10} data-testid="admin-ai-visitor" style={{ width: 52 }} onChange={(e) => setAi({ perVisitor: n(e.target.value, 10) }, 'Per-visitor limit changed.')} />
               </label>
               <label className="ai-model" title="Model used by Generate preview. Save the dataset to apply.">AI model

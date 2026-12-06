@@ -255,9 +255,9 @@ async function runAi(job: AiJob): Promise<void> {
     const g = await generate(lead, job.roomId, job.picks, job.note, model, (g) => {
       if (g.progress?.total) useStore.getState().setAiRun(job.roomId, { vid: job.vid, done: g.progress.done, total: g.progress.total, current: g.progress.current });
     }, job.quick || undefined);
+    useStore.getState().linkAi(job.roomId, job.vid, `ai${g.version}`);   // linked first, so it never shows as a loose "AI n" button
     await refreshPictures(lead, job.roomId);
     const s = useStore.getState();
-    s.linkAi(job.roomId, job.vid, `ai${g.version}`);
     const list = s.versions[job.roomId] ?? [];
     const onShow = s.roomId === job.roomId && list[Math.min(s.verCur[job.roomId] ?? 0, list.length - 1)]?.id === job.vid;
     if (onShow && !s.selectedId && !s.chooser && !s.drawMode) s.setViewAi(job.roomId, g.version);   // swap the AI picture in

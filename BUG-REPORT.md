@@ -130,6 +130,45 @@ Each bug: what, where, cause, fix, and the automated test that now guards it.
 - `offline.mjs`: the one "is the AI here?" check is now an allowed, silent request when offline, like history.
 - `finish.mjs` (new): Finish at 5 sizes, for demo rooms and own photos. It checks the QR code, the link opening the design, WhatsApp to the visitor's number with the link, Copy link (reads the clipboard), Save image (a real JPG of 200–400 KB) and New visitor (everything cleared).
 
+### 18. Generate preview: AI pipeline (behind the admin switch, default off)
+**The rule:** everything AI sits behind one admin switch, and it is **OFF by default**. With it off, "Generate preview" makes only the quick (instant, on-device) preview and sends **no AI request at all**. The server refuses too (403, code `off`), so an old copy of the app cannot start the AI either.
+
+**The switch.** It sits in the `/admin` header, next to the AI model: **"AI previews: Off/On"**, plus **Per day** (AI edits per day for the whole site, default 300) and **Per visitor** (generations per visitor per day, default 10). It is saved with the dataset in settings key `ai` as `{default, enabled, pipeline, dailyCap, perVisitor}`. `GET /api/generate/providers` now also returns `on`.
+
+**Before switching it on (live server):** run `cd web && node db/migrate.mjs 008_ai_pipeline.sql`. It adds `generations.progress`, `generations.notes` and the tables `ai_layers` and `ai_usage`. It is also appended to `schema.sql`. Safe to run twice.
+
+**What works:**
+- **Quick preview first, always.** It is ready at once (offline too) and saved as the new version: "Saved as Vn". With the switch on, the AI then works in the background. The versions row shows "AI 2 of 5", and when the picture is ready it is linked to that version (V2 ✦) and swapped in if that version is still on screen.
+- **One AI edit per change, in order** (`db/generate.mjs` runLayers):
+  - Each change gets its own model call, carrying only that change.
+  - The result is pasted back **only inside that change's outline**, with a 10 px soft edge (`composite.mjs` composeLayers).
+  - Pixels outside every outline are byte-identical to the original in the composite. Tested exactly on the living-01 photo: 0 difference outside the outlines widened by 12 px. The saved picture is a JPEG (q92), so the delivered file adds normal JPEG noise (mean about 0.1).
+- **Check, retry, fallback.**
+  - Each edit must really change its area (mean change at least 6/255, env `AI_MIN_CHANGE`). If not, it is retried once.
+  - If it still fails (or the model errors, or the daily cap runs out mid-way), that part uses the visitor's **quick-preview pixels**. The studio sends its quick preview with the request: a JPEG of 1600 px or less, about 260 KB; the server accepts up to 3 MB.
+  - A gentle note follows: "The floor kept the quick preview".
+- **Catalogue reference.** The chosen variant/colour picture, already resolved by `selections.mjs`, is sent along. The prompt now says "match the reference exactly (material, colour, pattern, finish), in the room's perspective and lighting".
+- **Versions as layers.**
+  - A version = the original photo + its choices.
+  - Generate starts from the version on show: new version = its choices + the pending changes. Editing an older version adds a new version built on it (`base`), and later versions stay as they are.
+  - The server always composes original + one layer per change, and never re-edits an edited picture.
+  - Layers are cached in `ai_layers` (key = photo + part + variant/colour/finish + prompt). An unchanged part costs no model call, and changing the floor again remakes only the floor layer. Demo rooms share layers across visitors.
+- **Budget.** `ai_usage` counts model calls per day. When a cap is reached, the visitor keeps the quick preview and sees "AI previews are resting for now…".
+- **Offline with the switch on.** The quick version is saved now. The AI request waits on the device (`localStorage`, at most 5) with an "AI when online" chip, is sent when the connection returns, and its picture is linked to that version.
+
+**OFF / not done (invisible to visitors):**
+- **"AI finds objects"** (a Gemini vision pass per photo), **"Add something" spots**, the soft placeholder for spots, and smart snap. Not built in this pass: nothing of it is in the app, so visitors see nothing. Demo rooms keep their outlines, and own photos keep drawing.
+- **The free-text request** ("Describe a change") is not sent to the AI in per-change mode, because it has no area and could change anything. It is still saved on the generation row.
+- **A "change all" pick (no outline) on an own photo** becomes a whole-picture layer. It replaces any layer before it in the same version.
+- Versions live in the tab only (as before). After a reload, a queued AI picture still arrives, as an "AI n" button.
+
+**Tests (fake models, no keys):**
+- `generate.mjs`: switch off refused with no call; 3 changes give 3 calls in order, each with one change; progress 0/3, 1/3, 2/3; each area takes its own edit; catalogue reference text; cache hit (0 calls), and only the changed floor remade; retry once, then quick fallback + note; model error; site cap mid-job and at start; per-visitor cap; byte-identical outside on the real photo.
+- `generate-preview.mjs`: off = no POST and "Saved as V2"; on = "AI 1 of 3" → "AI 2 of 3" → the AI picture swapped in, with the quick JPEG and picks sent; cap message; AI down; offline queue → sent when online.
+- `versions.mjs`: V1 → floor → V2; wall → V3 keeps the V2 floor; open V2, ceiling → V4 = V2 floor + ceiling, no V3 wall. Checked on the quick path, and with the switch on (the AI requests carry exactly those parts).
+- `multi-change.mjs`: Floor + Wall + Ceiling + sofa/stool/bed in living-01, kitchen-01 and bedroom-01. All four change in the quick preview; on the AI path, 4 calls in order on the real photos and outlines, each part 99–100% its edit, nothing else moved.
+- Migration checked on a throwaway Postgres: applies twice; the cap counter stops at the cap.
+
 ## Status of this pass
 
 All tests pass on the final build (6 Dec, 01:40), against a local copy of the real server running **without** the teammate's database settings:

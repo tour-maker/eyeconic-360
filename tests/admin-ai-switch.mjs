@@ -1,0 +1,33 @@
+// Admin header: "AI previews: Off/On" (default Off) + Per day (300) + Per visitor (10) next to the AI model. Never saves.
+// Usage: node tests/admin-ai-switch.mjs [baseUrl]   (password read from web/.env, never printed)
+import { readFileSync } from 'node:fs';
+import { chromium } from '../web/node_modules/playwright/index.mjs';
+const ROOT = new URL('../', import.meta.url).pathname;
+const BASE = process.argv[2] ?? 'http://localhost:5173';
+const PASSWORD = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
+const problems = [];
+const check = (ok, m) => { if (!ok) problems.push(m); };
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+p.on('pageerror', (e) => problems.push(e.message));
+p.on('dialog', (d) => d.accept());
+await p.goto(BASE + '/admin');
+await p.fill('[data-testid=password]', PASSWORD);
+await p.click('[data-testid=login]');
+await p.waitForSelector('[data-testid=admin-ai-switch]', { timeout: 20000 });
+const sw = p.locator('[data-testid=admin-ai-switch]');
+check((await sw.textContent())?.trim() === 'AI previews: Off', `default: "${await sw.textContent()}"`);
+check(await p.inputValue('[data-testid=admin-ai-cap]') === '300', `per day ${await p.inputValue('[data-testid=admin-ai-cap]')}`);
+check(await p.inputValue('[data-testid=admin-ai-visitor]') === '10', `per visitor ${await p.inputValue('[data-testid=admin-ai-visitor]')}`);
+await sw.click();
+check((await sw.textContent())?.trim() === 'AI previews: On' && await sw.getAttribute('aria-pressed') === 'true', 'switch did not turn on');
+await p.fill('[data-testid=admin-ai-cap]', '120');
+await p.fill('[data-testid=admin-ai-visitor]', '4');
+await p.selectOption('[data-testid=admin-ai-model]', 'nano-banana-2');
+check((await sw.textContent())?.trim() === 'AI previews: On', 'changing the model turned the switch off');
+check(await p.inputValue('[data-testid=admin-ai-cap]') === '120' && await p.inputValue('[data-testid=admin-ai-visitor]') === '4', 'limits lost after changing the model');
+const box = await p.locator('.admin-end').boundingBox();
+check(box && box.x + box.width <= 1440, 'the admin header overflows at 1440 px');
+await p.screenshot({ path: ROOT + 'test-output/admin-ai-switch.png' });
+await b.close();
+if (problems.length) { console.log('Problems:\n- ' + problems.join('\n- ')); process.exitCode = 1; } else console.log('admin ai switch ok');
