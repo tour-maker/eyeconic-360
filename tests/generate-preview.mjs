@@ -127,6 +127,7 @@ for (const mode of ['cap', 'visitor', 'error', 'failed']) {
 // 5. offline with the switch ON: the quick version now, the AI request waits on the device and is sent when back online
 {
   const { p, ctx, seen, vers, toast, generate } = await room('phone', 'on');
+  await p.waitForFunction(() => localStorage.getItem('eye_ai_on') === '1', null, { timeout: 8000 }).catch(() => {});   // remembered by the first server check (design sync)
   check(await p.evaluate(() => localStorage.getItem('eye_ai_on')) === '1', 'offline: the studio did not remember the switch is on');
   await ctx.setOffline(true);
   await generate('offline');

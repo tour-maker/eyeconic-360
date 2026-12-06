@@ -518,4 +518,6 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .making-design em{display:block;height:100%;width:0;border-radius:2px;background:#fff;animation:making 32s cubic-bezier(.2,.6,.4,1) forwards}
 @keyframes making{to{width:92%}}
 @media (prefers-reduced-motion: reduce){.making-design em{animation:none;width:50%}}
+.making-design.offline-note{top:12px;bottom:auto;padding:8px 14px}
+.making-design.offline-note b{font-size:13px}
 .what-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.what-grid .btn{margin:0}

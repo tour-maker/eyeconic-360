@@ -1,0 +1,25 @@
+{
+ "engine": "muse",
+ "looks": [
+  {
+   "id": "modern",
+   "name": "Modern",
+   "image": "looks/modern.webp"
+  },
+  {
+   "id": "royal",
+   "name": "Royal",
+   "image": "looks/royal.webp"
+  },
+  {
+   "id": "minimal",
+   "name": "Minimal",
+   "image": "looks/minimal.webp"
+  },
+  {
+   "id": "warm",
+   "name": "Warm",
+   "image": "looks/warm.webp"
+  }
+ ]
+}

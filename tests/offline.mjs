@@ -4,7 +4,7 @@
 //   node tests/offline.mjs https://...   the live site, through a proxy that is switched off
 import http from 'node:http'; import net from 'node:net'; import { readFileSync, existsSync, cpSync, mkdtempSync, writeFileSync, rmSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { details, prep, choosePath, editorTo, saved } from './flow-util.mjs';
+import { details, prep, choosePath, editorTo, saved, pickCatalogue } from './flow-util.mjs';
 const LIVE = process.argv[2];
 const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'test-output/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');
@@ -45,10 +45,12 @@ async function visit(p, name, shots) { // the whole visit, with no internet
   const backTo = async (id) => { for (let k = 0; k < 6 && !(await p.locator(`[data-testid=${id}]`).isVisible().catch(() => false)); k++) { await tap('back'); if (await p.locator('[data-testid=leave-generate]').isVisible().catch(() => false)) await tap('leave-generate'); } };
   for (const [room, obj] of [['kitchen-01', 'cabinets-1'], ['bedroom-01', 'bed-1'], ['living-01', 'sofa-1']]) {
     await tap(`welcome-room-${room}`); await tap('open-room'); await p.waitForSelector('[data-testid=composite]', { timeout: 20000 }); await p.waitForFunction(() => window.__agneya?.audit); await s(p, 900);
-    await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
-    await prep(p, 'option-x'); const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(p, 300);
-    await saved(p); await s(p, 400);
-    const a = await p.evaluate(() => window.__agneya.audit()); check(a.outsideChanged === 0 && a.insideChanged > 0, `${name} ${room}: ${JSON.stringify(a)}`);
+    // the room opens on a ready look: its pre-made AI picture, stored for offline use
+    check(await p.$eval('[data-testid=look-shot]', (i) => i.complete && i.naturalWidth > 0).catch(() => false), `${name} ${room}: ready look picture not shown offline`);
+    await pickCatalogue(p, obj); await s(p, 400);
+    // a custom choice offline: the original photo and a short note (no on-device patches)
+    check(await p.locator('[data-testid=offline-note]').count() === 1, `${name} ${room}: no "Preview needs internet" note`);
+    const a = await p.evaluate(() => window.__agneya.audit()); check(a.outsideChanged === 0 && a.insideChanged === 0, `${name} ${room}: patches drawn offline ${JSON.stringify(a)}`);
     if (room !== 'living-01') await backTo('welcome-room-living-01');
   }
   await choosePath(p, 'wall-1', ['type-wallpaper', 'variant-botanical'], { save: false }); await editorTo(p, 'wall-1', 'colour');

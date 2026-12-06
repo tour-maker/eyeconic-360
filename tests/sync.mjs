@@ -4,7 +4,7 @@
 // a new visitor does not lose the previous visitor's unsent copy. /api/lead and /api/designs are stubbed and recorded.
 //   node tests/sync.mjs http://localhost:4310
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details, prep, saved, generate } from './flow-util.mjs';
+import { stubLeads, details, prep, saved, generate, pickCatalogue } from './flow-util.mjs';
 const BASE = process.argv[2] || 'http://localhost:4310';
 const problems = []; const check = (ok, m) => { if (!ok) problems.push(m); else console.log('ok -', m); };
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
@@ -18,9 +18,7 @@ const p = await ctx.newPage(); p.on('dialog', (d) => d.accept()); p.on('pageerro
 const s = (ms) => p.waitForTimeout(ms);
 const queue = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('eye_designs') ?? '{}')));
 const pick = async (obj) => {
-  await p.evaluate((id) => window.__agneya.store.getState().select(id), obj); await p.waitForSelector('.editor .grid .tile');
-  await prep(p, 'option-x'); const opt = p.locator('[data-testid^=option-]').first(); await opt.waitFor(); await opt.evaluate((e) => e.click()); await s(300);
-  await saved(p);
+  await pickCatalogue(p, obj);
 };
 const openRoom = async (id) => {
   const name = await p.evaluate((r) => { const st = window.__agneya.store.getState(); st.start(r); return st.rooms.find((x) => x.id === r)?.name; }, id);

@@ -6,6 +6,8 @@ export { layerSpecs, maskForDrawn };
 import { composite, pixelAudit } from '../render/compositor';
 import type { StudioData } from '../data';
 import { isCustom, useStore, type Stroke } from '../store';
+import { loadLooks, lookImage, type LooksFile } from '../looks';
+import { reachable } from '../net';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -32,8 +34,23 @@ export function Stage({ assets, data }: Props) {
   const aiFailed = useStore((s) => !!(curVid && s.aiFailed[curVid]));
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => { const f = () => setOnline(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
+  // navigator.onLine is not enough (stand Wi-Fi without internet): ask the server again whenever the choices change
+  useEffect(() => {
+    let live = true;
+    const check = () => void reachable().then((ok) => live && setOnline(ok));
+    check();
+    const t = online ? 0 : window.setInterval(check, 11_000);   // offline: notice when the internet is back
+    return () => { live = false; window.clearInterval(t); };
+  }, [choices, online]);
   const aiOn = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })();
-  const plain = isCustom(room.id) && aiOn && online && !aiFailed;
+  // demo rooms work the same (real images only, no on-device recolouring): a ready look shows its pre-made AI picture at once
+  // (also offline); offline, a custom choice keeps the original photo with a short note instead of grey patches.
+  const [looks, setLooks] = useState<LooksFile | null>(null);
+  useEffect(() => { let live = true; setLooks(null); if (!isCustom(room.id)) void loadLooks(room.id).then((f) => live && setLooks(f)); return () => { live = false; }; }, [room.id]);
+  const lookShot = useMemo(() => (isCustom(room.id) ? null : lookImage(data, room, choices, looks)), [data, room, choices, looks]);
+  const changed = !!choices && Object.keys(choices).length > 0;
+  const offlineNote = !online && changed && !lookShot;
+  const plain = (aiOn && online && !aiFailed) || offlineNote;
   const setDrawTool = useStore((s) => s.setDrawTool);
   const setDrawMode = useStore((s) => s.setDrawMode);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -271,6 +288,7 @@ export function Stage({ assets, data }: Props) {
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
+          {lookShot && !drawMode && !compare && <img src={lookShot} className="shot look-shot" alt="Ready look" draggable={false} data-testid="look-shot" />}
           {aiShot && !drawMode && !selectedId && !compare && <img src={aiShot} className="shot ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />}
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
@@ -299,6 +317,9 @@ export function Stage({ assets, data }: Props) {
             <span>{aiRun.total} {aiRun.total === 1 ? 'change' : 'changes'} · about half a minute</span>
             <i aria-hidden="true"><em /></i>
           </div>
+        )}
+        {offlineNote && !aiShot && !drawMode && !compare && !selectedId && (
+          <div className="making-design offline-note" role="status" data-testid="offline-note"><b>Preview needs internet; your choices are saved</b></div>
         )}
         {showCompare && (
           <div className="compare-ui">

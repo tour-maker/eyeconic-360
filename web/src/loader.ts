@@ -201,10 +201,7 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
       baseCanvas.height = h;
       baseCanvas.getContext('2d')!.putImageData(photoPixels, 0, 0);
       const assets: RoomAssets = { room, photo, photoPixels, base: baseCanvas, masks, patches: new Map() };
-      // warm this room's option patches once the page is idle, so the first tap is instant
-      const warm = () => room.objects.forEach((o) => o.options.forEach((opt) => loadPatch(assets, opt.patch, true).catch(() => {})));
-      const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => void) | undefined;
-      setTimeout(() => (idle ? idle(warm, { timeout: 3000 }) : warm()), 1200);
+      // the old recoloured option patches are no longer used (demo rooms show real catalogue choices only)
       return assets;
     })();
     roomCache.set(roomId, p);
