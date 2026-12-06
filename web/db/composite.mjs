@@ -63,3 +63,54 @@ export async function cleanMask(mask, w, h) {
   const png = await sharp(g, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
   return { png, bbox: n ? [x0, y0, x1 - x0 + 1, y1 - y0 + 1] : null, share: n / (w * h) };
 }
+
+// ---- AI pipeline (BUG-REPORT #18): one AI edit per change, each pasted back only inside its own area ----
+
+/** Decode any image to raw RGB at w x h. */
+export const rgbOf = (img, w, h) => sharp(img).resize(w, h, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+/** Decode a mask to one byte per pixel (255 inside, 0 outside) at w x h. */
+export async function maskOf(img, w, h) {
+  const g = await raw(sharp(img).flatten({ background: '#000' }), w, h, 1);
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < g.length; i++) if (g[i] > 127) m[i] = 255;
+  return m;
+}
+export const FEATHER = 10;                           // px of soft edge around an area (8-12 px)
+/** Soft alpha of a mask: 255 inside, fading to 0 over about FEATHER px outside the edge, exactly 0 further away. */
+export async function softOf(mask, w, h, feather = FEATHER) {
+  const s = await sharp(Buffer.from(mask), { raw: { width: w, height: h, channels: 1 } }).blur(Math.max(0.5, feather / 3)).extractChannel(0).raw().toBuffer();
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = mask[i] ? 255 : Math.min(255, s[i] * 2);   // solid inside, the fade only outside
+  return out;
+}
+/** How much an edit changed the area: mean absolute RGB difference inside the mask (0-255). */
+export function changeInside(base, patch, mask) {
+  let sum = 0, n = 0;
+  for (let i = 0, p = 0; i < mask.length; i++, p += 3) if (mask[i]) { sum += (Math.abs(patch[p] - base[p]) + Math.abs(patch[p + 1] - base[p + 1]) + Math.abs(patch[p + 2] - base[p + 2])) / 3; n++; }
+  return n ? sum / n : 0;
+}
+/** Paste `patch` (raw RGB) onto `cur` (raw RGB, changed in place) through the soft alpha. Where alpha is 0 the bytes are not touched. */
+export function pasteSoft(cur, patch, soft) {
+  for (let i = 0, p = 0; i < soft.length; i++, p += 3) {
+    const a = soft[i];
+    if (!a) continue;
+    if (a === 255) { cur[p] = patch[p]; cur[p + 1] = patch[p + 1]; cur[p + 2] = patch[p + 2]; continue; }
+    const k = a / 255;
+    for (let c = 0; c < 3; c++) cur[p + c] = Math.round(patch[p + c] * k + cur[p + c] * (1 - k));
+  }
+  return cur;
+}
+/**
+ * Original + layers, in order. layers: [{ patch: image, mask: image | null }] (no mask = the whole picture).
+ * Returns { raw, width, height, final (JPEG) }. Outside every feathered area `raw` is byte-identical to the original.
+ */
+export async function composeLayers(base, layers, feather = FEATHER) {
+  const { width: w, height: h } = await sharp(base).metadata();
+  const cur = Buffer.from(await sharp(base).removeAlpha().raw().toBuffer());
+  for (const l of layers) {
+    const patch = await rgbOf(l.patch, w, h);
+    if (!l.mask) { patch.copy(cur); continue; }
+    pasteSoft(cur, patch, await softOf(await maskOf(l.mask, w, h), w, h, feather));
+  }
+  return { raw: cur, width: w, height: h, final: await sharp(cur, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 92 }).toBuffer() };
+}
