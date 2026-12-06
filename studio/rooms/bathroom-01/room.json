@@ -242,5 +242,98 @@
       "allowFinishes": true,
       "allowCustom": true
     }
-  ]
+  ],
+  "lookItems": {
+    "modern": [
+      {
+        "slot": "floor",
+        "type": "marble",
+        "variant": "italian",
+        "surface": "honed",
+        "colour": "statuario_white"
+      },
+      {
+        "slot": "bathroom-tiles",
+        "type": "bathroom-tiles",
+        "variant": "wall",
+        "surface": "gloss",
+        "colour": "bathroom_tiles_grey_large"
+      },
+      {
+        "slot": "ceiling",
+        "type": "plain-ceiling",
+        "variant": "flat",
+        "surface": "matt",
+        "colour": "plain_ceiling_white"
+      }
+    ],
+    "royal": [
+      {
+        "slot": "floor",
+        "type": "marble",
+        "variant": "book-matched",
+        "surface": "honed",
+        "colour": "calacatta_gold"
+      },
+      {
+        "slot": "bathroom-tiles",
+        "type": "bathroom-tiles",
+        "variant": "wall",
+        "surface": "gloss",
+        "colour": "bathroom_tiles_green_zellige"
+      },
+      {
+        "slot": "ceiling",
+        "type": "false-ceiling",
+        "variant": "cove-lit",
+        "surface": "matt",
+        "colour": "false_ceiling_white"
+      }
+    ],
+    "minimal": [
+      {
+        "slot": "floor",
+        "type": "vitrified-tile",
+        "variant": "800-x-1600",
+        "surface": "matt",
+        "colour": "vitrified_tile_light_grey"
+      },
+      {
+        "slot": "bathroom-tiles",
+        "type": "bathroom-tiles",
+        "variant": "wall",
+        "surface": "gloss",
+        "colour": "bathroom_tiles_white_subway"
+      },
+      {
+        "slot": "ceiling",
+        "type": "plain-ceiling",
+        "variant": "flat",
+        "surface": "matt",
+        "colour": "plain_ceiling_white"
+      }
+    ],
+    "warm": [
+      {
+        "slot": "floor",
+        "type": "vitrified-tile",
+        "variant": "wood-look-plank",
+        "surface": "matt",
+        "colour": "oak"
+      },
+      {
+        "slot": "bathroom-tiles",
+        "type": "bathroom-tiles",
+        "variant": "wall",
+        "surface": "matt"
+      },
+      {
+        "slot": "ceiling",
+        "type": "plain-ceiling",
+        "variant": "flat",
+        "surface": "matt",
+        "colour": "warm_white"
+      }
+    ]
+  }
 }

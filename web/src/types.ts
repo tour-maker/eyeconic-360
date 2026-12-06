@@ -123,7 +123,8 @@ export interface RoomObject {
   bbox: [number, number, number, number]; hotspot: [number, number]; layer: number;
   options: RoomOption[]; allowFinishes: boolean; allowCustom: boolean;
 }
-export interface Room { id: string; name: string; photo: string; size: [number, number]; objects: RoomObject[] }
+/** lookItems: room-specific items for a ready look (by look id), used instead of the look's shared items (e.g. bathroom-safe materials). */
+export interface Room { id: string; name: string; photo: string; size: [number, number]; objects: RoomObject[]; lookItems?: Record<string, SlotChoice[]> }
 
 /**
  * What a visitor chose for one object. Every part is optional; an empty choice is the original.

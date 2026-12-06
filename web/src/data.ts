@@ -233,8 +233,10 @@ export function lookIsOn(data: StudioData, room: Room, look: Look, choices: Reco
   const ids = Object.keys(ch);
   return ids.length > 0 && ids.every((id) => sameChoice(choices[id], ch[id], data.typeOf(room.id, id)?.id));
 }
-/** Looks that change something in this room. */
-export const looksFor = (data: StudioData, room: Room): Look[] => (data.dataset.looks ?? []).filter((l) => Object.keys(slotChanges(data, room, l.items)).length > 0);
+/** Looks that change something in this room (with the room's own items when room.json has them, e.g. the bathroom). */
+export const looksFor = (data: StudioData, room: Room): Look[] => (data.dataset.looks ?? [])
+  .map((l) => (room.lookItems?.[l.id]?.length ? { ...l, items: room.lookItems[l.id] } : l))
+  .filter((l) => Object.keys(slotChanges(data, room, l.items)).length > 0);
 
 /** Up to 2 "Goes well with" suggestions after a choice: the colour's own list, else the variant's. Only what the room has and does not show yet. */
 export function suggestionsFor(data: StudioData, room: Room, objectId: string, c: Choice | undefined, choices: Record<string, Choice>): SlotChoice[] {

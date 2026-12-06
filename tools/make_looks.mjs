@@ -56,7 +56,7 @@ for (const { id: roomId } of rooms) {
   const kind = d.roomKinds.find((k) => k.room === roomId);
   for (const look of d.looks ?? []) {
     const edits = [];
-    for (const it of look.items) {
+    for (const it of room.lookItems?.[look.id] ?? look.items) {   // the room's own items when it has them (bathroom)
       const t = types.get(it.type), v = t?.variants.find((x) => x.id === it.variant);
       if (!t || !v) continue;
       const col = v.palette.find((c) => c.id === it.colour) ?? v.archivedColours?.find((c) => c.id === it.colour) ?? allColours.get(it.colour);
