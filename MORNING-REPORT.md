@@ -1,41 +1,37 @@
-# Morning report: 2026-12-06 (overnight run)
+# Morning report: 2026-12-07 (overnight run)
 
-Safe point: git tag **`expo-safe-1`** (commit 6364a9c), on both remotes. Live now: **9de6770** on studio.360eye.tech and eyeconic360.vercel.app.
+Live now: **96ab2e9** on studio.360eye.tech and eyeconic360.vercel.app. Both remotes are on the same commit. The previous report was added to the end of `MORNING-REPORT-earlier.md`.
 
 ## Done
-1. **Categories are independent (visitor app).** Finishing a category closes back to the room. A multi-object category goes back to its own picker. Back, X, Undo and Escape never jump to another category.
-   - Cause: a "which one?" picker left over from another category (for example Decor) stayed set, and finishing Floor reopened it.
-   - Test: `tests/categories-independent.mjs` (390x844, 768x1024, 1440x900). It also passes on the live site.
-2. **Admin cleanup.**
-   - Top bar on one row: logo, tabs, an "AI: On · $x today" pill (switch, usage, limits and model in its panel), one Saved/Unsaved/Saving chip, and a "⋯ More" menu (offline, Download JSON, Log out).
-   - Dataset toolbar: "Tools ▾" plus Save.
-   - Tested at 1024, 1280, 1440 and 1920 in `tests/admin-bars.mjs`. All admin tests pass.
-3. **Own photo + AI (the teammate's engine is back).**
-   - Generate preview makes ONE Meta Muse call with every change (Nano Banana 2 as backup), as in his commit c4c064d, using `META_MUSE` + `GEMINI_KEY`.
-   - Our safety nets stay: $5 a day, 10 previews per visitor per hour, quiet fallback, progress, versions.
-   - Tapping Floor (or any category) on an own photo opens its editor at once and changes the whole floor. No outline is needed.
-   - Outlining is optional. The panel then asks "What do you want here?" (for example Electric → AC).
-   - The photo stays the original with "Making your design…" until the AI picture is ready. The grey quick preview is now only the fallback.
-   - Test: `tests/own-photo-ai.mjs`, added to the final suite.
-4. **Live test with the 6 photos** (phone + desktop): floor + wall + ceiling in one preview, plus "add a split AC here". No problems. See `~/Downloads/test-photos/final-sheet.png`.
-   - Editors open in 30–60 ms.
-   - An AI preview takes 19–47 s. Before, it was about 25 s per change, so 4 changes took about 100 s.
-5. **Cleanup.** All test leads are deleted (0 left). AI spend today: $0.25 for the whole site.
+1. **Room list: no blank cards.**
+   - The 2 blank cards were **Office** and **Hall**. Both were room kinds in the catalogue with no room photo.
+   - **Office** is now a real demo room (`office-01`) from `office.jpg`. Marked areas: wall, floor, ceiling, blinds and ceiling light.
+   - Office has 4 ready looks with office-safe materials (no sofa, curtains or limewash). They cost $0.04 of the $0.10 budget and are included in "Prepare for offline".
+   - The desk, chair and shelves are not marked, because the catalogue has no types for them.
+   - **Hall**, and any room kind without a photo, is now hidden.
+   - Test: `tests/room-list.mjs`. It passes locally and on both live sites.
+2. **Editor bugs (demo rooms and own photos).**
+   - Cause: the editor's close went "back to the picker". It cleared the chosen object but left the category picker set, so "Choose what to change" opened again after every save, and the Undo toast stayed hidden.
+   - Now the last step of any object saves, shows Undo and closes to the room. The picker opens only from the category bar. X in an object's editor also goes to the room. If you'd rather X goes back to the picker, it's a one-line change in `Editor.close` in `Panel.tsx`.
+   - The editor and picker are **full screen** on phones and upright tablets, and fill the full right column on desktop.
+   - The picker shows a **changed object's chosen swatch** instead of the photo crop.
+   - Test: `tests/editor-close.mjs` (390x844, 768x1024, 1440x900; Furniture, Bedroom and Decor, plus an own photo). It failed before the fix and passes now, locally and on both live sites.
+   - Several old tests expected the old behaviour, so their expectations were updated: categories-independent, category-sweep, smoke-ui, layout-rules, layouts and room-mobile.
+3. **Earlier today**
+   - The bathroom ready looks were remade with bathroom-safe materials, and their choice lists are now bathroom-specific (via `lookItems` in the room's room.json).
+   - The start-screen cards no longer cut off their text.
+4. **Tests on the merged build:** all passed. They were room-list, editor-close, categories-independent, category-sweep, demo-real, start-cards, bath-look-items, layout-rules, layouts and flow.
+5. **Server data.** The deploy copied the Office room files to the server. The server keeps its own catalogue file, so I added only the 2 Office entries to it (objectMap and the Office room link). Its own `ai` setting was kept.
+   - Backup made before the change: `/root/backups/20261207-023459/` on the server (dataset.json, rooms index.json and all room files).
+6. **Cleanup.** No test leads were created (0 in the database). Local servers are stopped.
 
 ## Not done / known
-- **Admin "Generate missing"** still needs an OpenAI key (`AI_IMAGE_KEY`), so it shows placeholders. We'll switch it to Meta Muse after the expo, as you said. The admin now shows "No image AI key: placeholders only", which is accurate.
-- **Muse sometimes keeps a floor almost as it was.** It happened twice, on the phone runs (living room, bedroom). Generating again usually fixes it.
-- **The AI places an item exactly where it is outlined.** For example, an outline over the exhaust window replaced the window.
-- **Pushing `.github/workflows/deploy.yml`** still needs the workflow scope: `gh auth refresh -h github.com -u tour-maker -s workflow`.
+- `tests/smoke-ui.mjs` (it waits for a details form) and `tests/room-mobile.mjs` (V1/V2 marks) fail the same way on the commit **before** these changes. They are older test problems, not caused by tonight's work, and were not fixed.
+- Office walls use the paint/panelling types (an office isn't a wet room). The Royal office look has walnut fluted panelling.
+- Tablets that ran "Prepare for offline" before tonight need to run it again to get Office and the new bathroom pictures.
 
 ## How to roll back
-- **Only the AI engine (fastest, no deploy):** on the server, add `AI_ENGINE=layers` to `/etc/eyeconic.env` and run `systemctl restart eyeconic-studio`. That brings back the one-call-per-change engine.
-- **Everything to the safe point:**
-  ```
-  git checkout -b rollback expo-safe-1
-  git push -f eyeconic rollback:main
-  git push -f origin rollback:main
-  ```
-  Then deploy Vercel from that commit (the archive method).
-  - This needs force-push approval.
-  - It doesn't change data. The database backup is in `/root/backups/20261206-124353-ai-on-bathroom`.
+- **Code, to before tonight's merge:** `git revert -m 1 96ab2e9` (editor) and `git revert 7556c0a` (Office + room list). Then push both remotes and deploy as usual.
+- **Safe tags:** `expo-safe-2` (bc71751) and `expo-safe-1` (6364a9c).
+- **Server data:** restore `dataset.json` from `/root/backups/20261207-023459/` to `/opt/eyeconic/web/public/studio/catalogue/`. Rooms: `tar -C /opt/eyeconic/web/public -xzf /root/backups/20261207-023459/studio-rooms.tgz`.
+- **Earlier bathroom images:** `/root/backups/20261206-234508/`, and `studio/rooms/bathroom-01/looks-archive-20261206/` in the repo.
