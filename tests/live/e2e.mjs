@@ -28,7 +28,9 @@ async function pickAndSave(p) {
   }
   return !(await p.locator('.editor').count());
 }
-const tilesWithoutPicture = (p, sel) => p.$$eval(sel, (e) => e.filter((t) => {
+// pictures may still be on their way on a cold first load: wait up to 8 s for every tile image before judging
+const tilesWithoutPicture = async (p, sel) => { await p.waitForFunction((s) => [...document.querySelectorAll(`${s} img`)].every((i) => i.complete), sel, { timeout: 8000 }).catch(() => {}); return tilesNow(p, sel); };
+const tilesNow = (p, sel) => p.$$eval(sel, (e) => e.filter((t) => {
   const i = t.querySelector('img'); const sw = t.querySelector('.hexpic, .sw, .flat, [style*=background]'); const cv = t.querySelector('canvas');
   return !(i ? i.complete && i.naturalWidth > 0 : sw || (cv && cv.width > 0));
 }).length);
