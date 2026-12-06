@@ -20,7 +20,7 @@ const money = (v, d) => (ok(v) ? Math.round(Number(v) * 100) / 100 : d);
 /** US$ per model call (env overrides): Muse 0.01, Nano Banana / Grok 0.04; one zone-detection pass 0.003. */
 const envNum = (k, d) => (ok(process.env[k]) ? Number(process.env[k]) : d);
 export function costOf(pid) {
-  if (pid === 'zones') return envNum('AI_COST_ZONES', 0.003);
+  if (pid === 'zones' || pid === 'verify') return envNum(pid === 'verify' ? 'AI_COST_VERIFY' : 'AI_COST_ZONES', 0.003);
   if (pid === 'muse') return envNum('AI_COST_MUSE', 0.01);
   return envNum('AI_COST_NANO', 0.04);
 }

@@ -7,6 +7,7 @@ import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeIns
 import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
 import { detect } from './zones.mjs';
+import { checkChanges, stressPrompt } from './verify.mjs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
@@ -98,24 +99,44 @@ async function runJob(sql, store, { id, version, room, built, chosen, total = 1,
 
       const order = [chosen, ...(await available(sql, providers)).map((a) => a.id).filter((x) => x !== chosen)];
       const errors = [];
-      let made = null;
-      for (const pid of order) {
-        if (budget !== null) {                              // each call is booked against today's budget first (quiet when over)
-          if (!(await takeCall(sql, costOf(pid), budget))) { errors.push(`${pid}: daily budget reached`); continue; }
-          spent.calls++; spent.cost += costOf(pid);
+      const book = async (pid) => {                          // each call is booked against today's budget first (quiet when over)
+        if (budget === null) return true;
+        if (!(await takeCall(sql, costOf(pid), budget))) { errors.push(`${pid}: daily budget reached`); return false; }
+        spent.calls++; spent.cost += costOf(pid); return true;
+      };
+      const make = async (prompt) => {
+        for (const pid of order) {
+          if (!(await book(pid))) continue;
+          try { return { ...(await providers[pid].edit({ room: base, refs, prompt, width: room.width, height: room.height })), pid }; }
+          catch (e) { errors.push(`${pid}: ${String(e?.message).slice(0, 300)}`); console.error('generation', id, pid, e?.message); }
         }
-        try { made = { ...(await providers[pid].edit({ room: base, refs, prompt: built.prompt, width: room.width, height: room.height })), pid }; break; }
-        catch (e) { errors.push(`${pid}: ${String(e?.message).slice(0, 300)}`); console.error('generation', id, pid, e?.message); }
-      }
+        return null;
+      };
+      let made = await make(built.prompt);
       if (!made) throw new Error(errors.join(' | '));
+      let done = await composite({ base, out: made.image, masks, grow: built.grow });
 
-      const done = await composite({ base, out: made.image, masks, grow: built.grow });
+      // did every change really happen? (Gemini yes/no per change). One missed: redo once with it stressed (BUG-REPORT #24)
+      const notes = [];
+      const items = sels.map((x, i) => ({ i, text: [x.label, x.line].filter(Boolean).join(': ') })).filter((x) => x.text);
+      if (budget !== null && !deps.noVerify && process.env.AI_VERIFY !== 'off' && items.length && await book('verify')) {
+        const check = await (deps.checkChanges ?? checkChanges)(base, done.final, items);
+        const missed = (check ?? []).filter((c) => !c.done).map((c) => items.find((x) => x.i === c.i)?.text).filter(Boolean);
+        if (missed.length) {
+          notes.push(`Checked: missed ${missed.join('; ')}. Made again once.`);
+          await sql`update generations set progress = ${sql.json({ done: 0, total, current: 'again', retry: true })} where id = ${id}`;
+          const again = await make(stressPrompt(built.prompt, missed));
+          if (again) { made = again; done = await composite({ base, out: made.image, masks, grow: built.grow }); }
+          else notes.push('The second try could not be made; the first picture is kept.');
+        } else if (check) notes.push('Checked: every change is there.');
+      }
+
       const dir = `clients/${room.clientId}/rooms/${room.id}/gen`;
       const rawId = await addImage(sql, store, `${dir}/v${version}-raw.png`, made.image, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });
       const finId = await addImage(sql, store, `${dir}/v${version}.jpg`, done.final, 'generated', { width: room.width, height: room.height, model: made.model, prompt: built.prompt });
       await sql`update generations set status = 'done', provider_used = ${made.pid}, model = ${made.model}, result_image_id = ${finId}, raw_image_id = ${rawId},
         secs = ${Math.round((Date.now() - t0) / 100) / 10}, drift = ${done.drift}, pasted_back = ${done.pastedBack}, error = ${errors.length ? errors.join(' | ').slice(0, 1000) : null},
-        progress = ${sql.json({ done: total, total, current: '', calls: spent.calls })}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
+        notes = ${sql.json(notes)}, progress = ${sql.json({ done: total, total, current: '', calls: spent.calls })}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
     } catch (e) {
       await sql`update generations set status = 'failed', error = ${String(e?.message).slice(0, 1000)}, secs = ${Math.round((Date.now() - t0) / 100) / 10}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
       throw e;
