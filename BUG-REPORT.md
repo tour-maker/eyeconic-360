@@ -229,3 +229,18 @@ All tests pass on the final build (6 Dec, 01:40), against a local copy of the re
 - `versions.mjs`: V1 → floor → V2; wall → V3 keeps the V2 floor; open V2, ceiling → V4 = V2 floor + ceiling, no V3 wall. Checked on the quick path, and with the switch on (the AI requests carry exactly those parts).
 - `multi-change.mjs`: Floor + Wall + Ceiling + sofa/stool/bed in living-01, kitchen-01 and bedroom-01. All four change in the quick preview; on the AI path, 4 calls in order on the real photos and outlines, each part 99–100% its edit, nothing else moved.
 - Migration checked on a throwaway Postgres: applies twice; the cap counter stops at the cap.
+
+## Status of the final pass (6 Dec 2026, 16:30)
+
+- **All tests pass:**
+  - Local suite at 390x844, 844x390, 768x1024, 1024x768 and 1440x900: 19 visitor tests including category-sweep, versions, multi-change and sync, plus the admin tests (all, bulk, leads delete) and 11 database tests on a throwaway Postgres.
+  - Live on both sites: e2e at the 5 sizes (demo, upload, every category, Generate preview, Compare, Finish, New visitor), Wi-Fi off then sync (lead and 21 designs reached the database), AI switch OFF (no AI request) and ON once (5 changes, 5 AI edits, 79 s, no fallback), admin checks.
+- **Cleanup:** every test lead (14, including "TEST server check") was deleted and then deleted for good through the admin API, with their rooms and designs. The throwaway test database is removed. Their photos stay as unused files on the image server.
+- **AI switch:** OFF (settings `ai.pipeline = false`).
+- **Not done:**
+  - "AI finds objects", "Add something" spots and smart snap (4b) are not built and invisible (#18).
+  - **The new deploy workflow is not pushed.** The eyeconic GitHub login lacks the `workflow` permission. The served room files still deploy (they are inside `dist`; the new server script merges them). Room-only commits do not trigger a deploy, and the admin's source copy (`/opt/eyeconic/studio/rooms`) is not updated yet. Fix: `gh auth refresh -h github.com -u tour-maker -s workflow`, then restore `.github/workflows/deploy.yml` from commit c322df6 and push.
+- **Backups (server):**
+  - `/root/backups/20261206-0845-final-pass/`: database, studio folders, leads, build, old deploy script.
+  - `/root/backups/20261206-0933-before-migrations/`: database before migrations 007 and 008.
+  - `/usr/local/bin/eyeconic-deploy.bak`: the old deploy script.
