@@ -1,5 +1,5 @@
 // Each category keeps to itself: finishing the last step saves (toast with Undo) and closes to the room screen;
-// a picker category (Furniture, Decor...) goes back to ITS OWN picker after one object; opening a category from the bar,
+// a picker category (Furniture, Decor...) too: its picker opens only from the category bar; opening a category from the bar,
 // a tap on the photo, a "Your designs" chip, Undo, X or Escape never shows another category's picker or editor.
 // Demo rooms (living-01: Floor, Furniture x3; bedroom-01: Floor, Decor x2) and one uploaded photo, at 3 sizes.
 //   node tests/categories-independent.mjs [baseUrl]      (uploads need tests/fixtures: see tests/make_fixtures.py)
@@ -84,8 +84,11 @@ for (const [vp, opts] of SIZES) {
   await p.click(`[data-testid=choose-${sofa}]`); await s(600);
   await atEditor(sofa, 'a Furniture tile opens its object');
   await complete();
-  await atPicker('furniture', 'Furniture', `after finishing ${sofa}`);
+  await atRoom(`after finishing ${sofa}`);
   check(!!(await st()).choices[sofa], `${sofa} choice not saved`);
+  check(await p.locator('[data-testid=undo-toast-btn]').count() === 1, `no toast with Undo after finishing ${sofa}`);
+  await p.click('[data-testid=cat-furniture]'); await s(600);
+  await atPicker('furniture', 'Furniture', 'Furniture re-opened from the bar');
   await close(); await atRoom('X on the Furniture picker');
   // Undo on the toast: takes the change back, opens nothing
   if (await p.locator('[data-testid=undo-toast-btn]').count()) { await p.click('[data-testid=undo-toast-btn]'); await s(500); await atRoom('Undo on the toast'); }
@@ -141,7 +144,9 @@ for (const [vp, opts] of SIZES) {
   check(decor.length >= 2 && !decor.includes('floor-1'), `Decor picker shows ${decor.join(',')}`);
   await p.click(`[data-testid=choose-${decor[0]}]`); await s(600);
   await complete();
-  await atPicker('artifacts', 'Decor', `after finishing ${decor[0]}`);
+  await atRoom(`after finishing ${decor[0]}`);
+  await p.click('[data-testid=cat-artifacts]'); await s(600);
+  await atPicker('artifacts', 'Decor', 'Decor re-opened from the bar');
   if (await reachable('[data-testid=cat-floor]')) {
     await p.click('[data-testid=cat-floor]'); await s(600);
     await atEditor('floor-1', 'Floor from the bar over the Decor picker');

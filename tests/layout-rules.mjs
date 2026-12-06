@@ -44,8 +44,15 @@ async function rules(p, where, touch) {
   check(!r.overlap.length, `${where}: buttons on top of each other: ${r.overlap.join(', ')}`);
   if (touch) check(!r.small.length, `${where}: touch targets under 44 px: ${r.small.join(', ')}`);
 }
-/** With the editor open the photo still shows (at least a third of the screen's photo area, not under the editor). */
+/** With the editor open: upright phones and tablets show it full screen (the photo is back when it closes); elsewhere the
+ *  photo still shows beside it. */
 async function photoInView(p, where) {
+  const vw = p.viewportSize();
+  if (vw.height > vw.width && vw.width < 1180) {
+    const ed = await p.$eval('.editor', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.left, r.right]; });
+    check(Math.abs(ed[0]) <= 1 && Math.abs(ed[1] - vw.height) <= 1 && Math.abs(ed[2]) <= 1 && Math.abs(ed[3] - vw.width) <= 1, `${where}: the editor is not full screen (${ed.map(Math.round)})`);
+    return;
+  }
   const v = await p.evaluate(() => {
     const ph = document.querySelector('.photo').getBoundingClientRect(), ed = document.querySelector('.editor').getBoundingClientRect();
     const w = Math.max(0, Math.min(ph.right, ed.right) - Math.max(ph.left, ed.left)), h = Math.max(0, Math.min(ph.bottom, ed.bottom) - Math.max(ph.top, ed.top));

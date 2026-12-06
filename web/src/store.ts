@@ -94,7 +94,7 @@ interface State {
   setRoom(id: string): void;
   /** Open one object (or close with null). Leaves any category picker: each category keeps to itself. */
   select(id: string | null): void;
-  /** A tile of the open category picker: opens its object and keeps the picker to come back to. */
+  /** A tile of the open category picker: opens its object (the picker stays under it; saving or closing the editor goes to the room screen). */
   selectInChooser(id: string): void;
   setCategory(id: string | null): void;
   setChooser(id: string | null): void;

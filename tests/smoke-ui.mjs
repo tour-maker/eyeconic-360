@@ -33,7 +33,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   check(!(await p.locator('[data-testid=ai-preview], [data-testid=tool-ai], [data-testid=ai-model]').count()), `${n}: an AI button is visible to the visitor`);
   await p.click('[data-testid=prompt-open]'); await p.fill('[data-testid=prompt-text]', 'Brass lamp'); await p.click('[data-testid=prompt-generate]'); await s(400);
   check(await vers() === 'V1 V2 V3*', `${n}: a request made a version ${await vers()}`);
-  // a category with several objects: the picker window, then an object's editor, Back (close) returns
+  // a category with several objects: the picker window, then an object's editor, X closes to the room
   const cats = await p.$$eval('.catbar [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid));
   let found = false;
   for (const c of cats) {
@@ -49,8 +49,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     await s(400); await p.screenshot({ path: `${OUT}ui-${n}-picker.png` });
     await p.locator('[data-state=chooser] .tile').first().click(); await p.waitForSelector('[data-state=object]');
     await p.click('[data-testid=panel-close]'); await s(500);
-    check(await p.locator('[data-state=chooser]').count() === 1, `${n}: closing the editor did not return to the picker`);
-    await p.click('[data-testid=panel-close]'); await s(400);
+    check(await p.locator('.editor').count() === 0, `${n}: closing the editor did not go back to the room screen`);
   }
   // tile names: full width, wrap instead of "…"
   await p.locator('.catbar [data-testid^=cat-]').first().click(); await s(300);

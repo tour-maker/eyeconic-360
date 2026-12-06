@@ -319,14 +319,13 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 }
 /* tablet, upright: photo full width at its own shape, the designs list fills the space, category bar below;
-   the editor is a bottom sheet over 85 % of the height with 3 tiles per row */
+   the editor covers the screen with 3 tiles per row */
 @media (min-width:760px) and (max-width:1179px) and (min-height:561px) and (orientation:portrait){
  #app.room .photo{flex:none;width:100%;aspect-ratio:var(--ar,1.333);min-height:0}
  #app.room .edits{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
  #app.room .edits .row{display:none}
  #app.room .edits .elist{display:block;flex:1;min-height:0;margin:0 -10px;padding:0 10px}
  .catbar .cat{flex:0 0 96px}
- .editor{top:15%;border-radius:24px 24px 0 0;box-shadow:0 -20px 50px -10px rgba(0,0,0,.35)}
  .grid{grid-template-columns:repeat(3,1fr);gap:10px}
 }
 /* tablet on its side and computers: photo left, a right column with header, versions, designs and categories */
@@ -486,16 +485,13 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
 .vers button.ai small{color:var(--red2);font-weight:700}
 
-/* the editor never hides the photo (BUG-REPORT.md #8): upright phones and tablets shrink the photo to the top part
-   and the editor starts right under it (--edtop, measured); phones on their side use the right column as a drawer */
-@media (max-width:759px) and (orientation:portrait){
- #app.room.panel-open>.photo{flex:none;height:36%;min-height:0}
- #app.room .editor{top:var(--edtop,0px);border-radius:22px 22px 0 0;box-shadow:0 -16px 40px -12px rgba(0,0,0,.5)}
- #app.room .editor .grid{grid-template-columns:repeat(3,1fr);gap:8px}
+/* the editor and the category picker cover the whole screen on upright phones and tablets (X / back at the top; the
+   photo is back when they close); phones on their side use the right column as a drawer */
+@media (max-width:1179px) and (orientation:portrait){
+ #app.room .editor{inset:0;border-radius:0;box-shadow:none}
 }
-@media (min-width:760px) and (max-width:1179px) and (min-height:561px) and (orientation:portrait){
- #app.room.panel-open .photo{aspect-ratio:auto;height:44%}
- #app.room .editor{top:var(--edtop,15%)}
+@media (max-width:759px) and (orientation:portrait){
+ #app.room .editor .grid{grid-template-columns:repeat(3,1fr);gap:8px}
 }
 @media (orientation:landscape) and (max-height:560px){
  #app.room .editor{left:58%;width:auto;border-left:1px solid var(--line);box-shadow:-16px 0 40px -16px rgba(0,0,0,.45)}

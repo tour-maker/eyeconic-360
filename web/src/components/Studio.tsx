@@ -1,7 +1,7 @@
 // The room screen (markup and classes from eyeconic360-mobile-prototype.html): header, versions row, the photo with
 // Compare / Describe a change, "Your designs", and the category bar. Popups: compare (full screen), describe a change,
 // your designs, your rooms, and finish (QR, WhatsApp, copy link, new visitor).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
 import { choiceThumb, fullLine, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
@@ -75,16 +75,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
   const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
   const [ov, setOv] = useState<Ov>(null);
-  // the editor starts where the photo ends (phones and tablets held upright), so the photo stays in view while choosing
-  const photoRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const ph = photoRef.current, app = ph?.closest<HTMLElement>('#app');
-    if (!ph || !app) return;
-    const set = () => app.style.setProperty('--edtop', `${Math.round(ph.getBoundingClientRect().bottom - app.getBoundingClientRect().top)}px`);
-    set();
-    const ro = new ResizeObserver(set); ro.observe(ph); ro.observe(app);
-    return () => { ro.disconnect(); app.style.removeProperty('--edtop'); };
-  }, []);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
   useHistoryThumbs(assets, data);
@@ -237,7 +227,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI · ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total} ${aiRun.total === 1 ? 'change' : 'changes'}`}</span>}
         <button className="hist" onClick={() => setOv('history')} data-testid="history-open"><Ic n="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" s={13} />History</button>
       </div>
-      <div className="photo" ref={photoRef} style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
+      <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
         {!s.drawMode && <div className="ov">{/* hidden while drawing: a tap near the corner must not open another screen */}
           {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
