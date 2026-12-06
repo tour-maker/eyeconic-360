@@ -1,6 +1,8 @@
 # Every push to main that changes the website or server code builds it and deploys it to the VPS
-# (https://studio.360eye.tech). Catalogue data (studio/, web/public/studio) is NOT deployed from git:
-# it lives in Supabase and on the VPS. See README "Studio on the VPS".
+# (https://studio.360eye.tech), together with the room files (studio/rooms, web/public/studio/rooms). Room files are
+# merged on the VPS (tools/eyeconic-deploy.sh): files edited there by the admin are kept, nothing is deleted.
+# The catalogue (dataset.json) is NOT deployed from git: it lives in the database and the studio server publishes it
+# to the files itself (web/db/publish.mjs). See README "Studio on the VPS".
 # Secrets (GitHub > Settings > Secrets and variables > Actions): VPS_HOST, VPS_SSH_KEY, VPS_KNOWN_HOSTS.
 name: Deploy to VPS
 
@@ -9,7 +11,7 @@ on:
     branches: [main]
     paths:
       - 'web/**'
-      - '!web/public/studio/**'
+      - 'studio/rooms/**'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -48,8 +50,8 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # the key can only run /usr/local/bin/eyeconic-deploy on the VPS: it swaps the build in,
-          # restarts the studio and rolls back if the health check fails
-          tar -C web -cf - dist dist-server | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$VPS_HOST" deploy
+          # merges the room files, restarts the studio and rolls back if the health check fails (tools/eyeconic-deploy.sh)
+          tar -cf - -C web dist dist-server -C .. studio/rooms | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$VPS_HOST" deploy
 
       - name: Check the live site
         run: |

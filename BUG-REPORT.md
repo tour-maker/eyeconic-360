@@ -130,6 +130,21 @@ Each bug: what, where, cause, fix, and the automated test that now guards it.
 - `offline.mjs`: the one "is the AI here?" check is now an allowed, silent request when offline, like history.
 - `finish.mjs` (new): Finish at 5 sizes, for demo rooms and own photos. It checks the QR code, the link opening the design, WhatsApp to the visitor's number with the link, Copy link (reads the clipboard), Save image (a real JPG of 200–400 KB) and New visitor (everything cleared).
 
+### 17. Site and admin read different catalogues; room files not deployed
+- **What:** on the live studio the admin showed one catalogue and the visitor site another. Admin saves seemed to go through but the site never changed, and a hand import (`db/import.mjs --apply`) never reached the site. Room changes pushed to git never reached the server.
+- **Where:** VPS (studio.360eye.tech): `web/api/admin/[action].ts`, `web/server/server.ts`, `web/db/import.mjs`, `.github/workflows/deploy.yml` and `/usr/local/bin/eyeconic-deploy`.
+- **Cause:**
+  - The admin reads the catalogue from the database. The site reads the file `/studio/catalogue/dataset.json`. Only an admin save rewrote that file, and only after saving to the database.
+  - On the VPS the admin was in **read-only mode**: there was no `GITHUB_TOKEN` and no `studio/rooms/index.json`. Every save wrote the database, then failed with a 503 when writing the files, so the site kept the old file.
+  - `import.mjs` replaced the tables but never touched the served files, and did not change the revision.
+  - The deploy sent only `dist` and `dist-server`, and the workflow skipped `web/public/studio/**`, so room files never left git.
+- **Fix:**
+  - The VPS server marks itself (`EYECONIC_SERVER=1`), so the admin always saves plain files there (`local`), whatever files exist.
+  - A catalogue publisher (`web/db/publish.mjs`) runs in the server. At start and every 30 s it reads the revision (`settings._rev`). When the revision moves, it builds the catalogue from the database and writes both files (`/opt/eyeconic/studio/catalogue` and `web/public/studio/catalogue`) if they differ. Each write is a temp file plus a rename, so it is never half-written. It never writes an empty catalogue, and logs one line per publish.
+  - `import.mjs --apply` raises the revision (also after `--replace`), so an import reaches the site within 30 s.
+  - The deploy also sends `studio/rooms`, and the workflow runs on room changes. The new deploy script (`tools/eyeconic-deploy.sh`) merges room files into both live room folders. It copies a file only when it is missing on the server, unchanged since the last deploy (it keeps a list of each file's checksum, `/opt/eyeconic/.rooms-manifest`), or already the same. Files edited on the server are kept and reported as "kept …", and it never deletes anything. It backs up both room folders first (`/opt/eyeconic/backups/rooms-*.tgz`, last 5). Old archives without rooms still deploy as before.
+- **Test:** `tests/catalogue-publish.mjs` (empty database writes nothing; a save reaches both files within one tick; identical content is not rewritten; an import raises the revision and is published; an emptied database leaves the files alone). `tests/deploy-merge.sh` (missing files copied, untouched files updated, admin-edited files kept, nothing deleted, list of checksums updated, dry run, archive without rooms; run with `sh` and `dash`). `db-sync.mjs` and `db-roundtrip.mjs` still pass.
+
 ## Status of this pass
 
 All tests pass on the final build (6 Dec, 01:40), against a local copy of the real server running **without** the teammate's database settings:

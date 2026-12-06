@@ -39,6 +39,7 @@ try {
   await sql.begin(async (tx) => {
     const counts = await tx`select (select count(*) from categories)::int as c, (select count(*) from images)::int as i`;
     if ((counts[0].c || counts[0].i) && !replace) throw new Error('The catalogue tables already hold data. Add --replace to empty them first.');
+    const oldRev = Number((await tx`select value from settings where key = '_rev'`)[0]?.value ?? 0);
     if (replace) await tx.unsafe(`truncate ${TABLES.join(', ')} restart identity cascade`);
     for (const t of TABLES) {
       const list = rows[t].map((r) => {
@@ -49,6 +50,11 @@ try {
       for (let i = 0; i < list.length; i += 1000) await tx`insert into ${tx(t)} ${tx(list.slice(i, i + 1000))}`;
       console.log(`  saved ${t}`);
     }
+    // a new revision (always above the old one, even after --replace emptied settings): the VPS server's
+    // catalogue publisher sees it within 30 s and rewrites the visitor files from the database
+    await tx`insert into settings (key, value) values ('_rev', ${tx.json(oldRev + 1)})
+             on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    console.log(`  revision ${oldRev + 1}`);
   });
   console.log('Done.');
 } catch (e) {
