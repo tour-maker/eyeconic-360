@@ -4,13 +4,14 @@
 import { resolveSelections } from './selections.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
 import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside } from './composite.mjs';
-import { addImage, addClientZone } from './rooms.mjs';
-import { PROVIDERS, available, aiSettings } from './providers/index.mjs';
+import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
+import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
+import { detect } from './zones.mjs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const MAX_PARALLEL = () => Number(process.env.GEN_PARALLEL || 3);   // calls to models at the same time
-const PER_DAY = (s) => Number(process.env.GEN_PER_DAY || s.perVisitor);   // per visitor per 24 h (admin: perVisitor, default 10): protects the model bill
+const PER_HOUR = (s) => Number(process.env.GEN_PER_HOUR || s.perVisitorHour);   // AI previews per visitor per hour (admin: perVisitorHour, default 10): protects the model bill
 const MIN_CHANGE = () => Number(process.env.AI_MIN_CHANGE || 6);    // an AI edit must change its area by at least this much (mean RGB difference, 0-255)
 export const MAX_QUICK = 3 * 1024 * 1024;                           // the visitor's quick preview, sent along as the fallback picture
 const fail = (status, message, code) => Object.assign(new Error(message), { status, code });
@@ -42,9 +43,10 @@ export async function startGeneration(sql, store, room, { selections, customText
 
   const edits = await resolveSelections(sql, room, selections);
 
-  const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 day'`;
-  if (n >= PER_DAY(settings)) throw fail(429, 'Daily limit reached. Please come back tomorrow.', 'visitor');
-  if (!deps.together && settings.dailyCap - await callsToday(sql) <= 0) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
+  // both limits are quiet for the visitor (BUG-REPORT #20): the studio keeps its quick preview and shows no error
+  const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour'`;
+  if (n >= PER_HOUR(settings)) throw fail(429, 'Limit reached for now. Your quick preview is saved.', 'visitor');
+  if (!deps.together && (await usageToday(sql)).cost + Math.min(...avail.map((a) => costOf(a.id))) > settings.dailyBudgetUsd) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
   const quickBuf = deps.together ? null : await readQuick(quick);
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
 
@@ -73,7 +75,7 @@ export async function startGeneration(sql, store, room, { selections, customText
             ${sql.json(picks)}, ${cleanCustom(customText) || null}, ${built.prompt}, ${chosen}, 'queued')
     returning id, version`;
   const job = (deps.together ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen }, deps)
-    : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, cap: settings.dailyCap }, deps)).catch((e) => console.error('generation', g.id, e?.message));
+    : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, budget: settings.dailyBudgetUsd }, deps)).catch((e) => console.error('generation', g.id, e?.message));
   return { id: g.id, version: g.version, status: 'queued', _job: job };
 }
 
@@ -125,15 +127,15 @@ async function readQuick(q) {
   return buf;
 }
 
-/** Model calls made today (whole site). */
-export async function callsToday(sql) {
-  try { return (await sql`select calls from ai_usage where day = current_date`)[0]?.calls ?? 0; } catch { return 0; }
+/** Model calls and their cost (US$) today, whole site. No table / no database: zeros. */
+export async function usageToday(sql) {
+  try { const r = (await sql`select calls, cost from ai_usage where day = current_date`)[0]; return { calls: Number(r?.calls ?? 0), cost: Number(r?.cost ?? 0) }; } catch { return { calls: 0, cost: 0 }; }
 }
-/** Count one model call against today's cap; false when the cap is reached (then the call must not be made). */
-export async function takeCall(sql, cap) {
-  if (!(cap > 0)) return false;
-  const r = await sql`insert into ai_usage (day, calls) values (current_date, 1)
-    on conflict (day) do update set calls = ai_usage.calls + 1 where ai_usage.calls < ${cap} returning calls`;
+/** Book one call of `cost` US$ against today's budget; false when it would go over (then the call must not be made). */
+export async function takeCall(sql, cost, budget) {
+  if (!(budget > 0) || cost > budget) return false;
+  const r = await sql`insert into ai_usage (day, calls, cost) values (current_date, 1, ${cost})
+    on conflict (day) do update set calls = ai_usage.calls + 1, cost = ai_usage.cost + ${cost} where ai_usage.cost + ${cost} <= ${budget} returning calls`;
   return r.length > 0;
 }
 
@@ -144,13 +146,49 @@ export function layerKey(room, e, prompt) {
   return createHash('sha256').update(JSON.stringify([roomRef(room), part, e.variantId ?? null, e.colourId ?? null, e.colourName ?? null, e.hex ?? null, e.finishName ?? null, e.mode, prompt])).digest('hex').slice(0, 40);
 }
 
-/** Try the chosen model, then the others. Returns { image, model, pid }, or null with the reasons in `errors`. */
-async function callModel(order, providers, args, errors) {
+/** Try the chosen model, then the others; each call is booked against today's budget first (spent.cost adds up).
+ *  Returns { image, model, pid }, or null with the reasons in `errors`. */
+async function callModel(sql, order, providers, args, errors, budget, spent) {
   for (const pid of order) {
+    const cost = costOf(pid);
+    if (!(await takeCall(sql, cost, budget))) { errors.push(`${pid}: daily budget reached`); continue; }
+    spent.calls++; spent.cost += cost;
     try { return { ...(await providers[pid].edit(args)), pid }; }
     catch (e) { errors.push(`${pid}: ${String(e?.message).slice(0, 300)}`); }
   }
   return null;
+}
+
+const SURFACE_ZONE = { floor: 'floor', wall: 'wall', ceiling: 'ceiling' };
+/**
+ * "Change all the floor" on an uploaded photo (BUG-REPORT #20): the area = the room's auto zones of that kind (floor, wall,
+ * ceiling, or the item's type, e.g. every sofa). No auto zones yet: the AI finds them once (zones.mjs detect, booked against the
+ * budget) and they are saved, so the next time costs nothing. Returns a mask PNG, or null (nothing found: that part is skipped).
+ */
+async function wholeArea(sql, store, room, e, ctx) {
+  const want = SURFACE_ZONE[e.category] ?? e.typeSlug;
+  if (!want) return null;
+  if (!ctx.auto) {
+    const rows = await sql`select z.zone, i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.source = 'auto'`;
+    ctx.auto = await Promise.all(rows.map(async (r) => ({ zone: r.zone, mask: await ctx.get(store.url(r.storage_key)) })));
+  }
+  if (!ctx.auto.length && !ctx.detected) {
+    ctx.detected = true;
+    if (await takeCall(sql, costOf('zones'), ctx.budget)) {
+      ctx.spent.calls++; ctx.spent.cost += costOf('zones');
+      try {
+        const found = await (ctx.detect ?? detect)(ctx.base, ctx.w, ctx.h);
+        if (found.length) await saveAutoZones(sql, store, room.id, room.clientId, found, ctx.w, ctx.h);
+        ctx.auto = found.map((z) => ({ zone: z.zone, mask: z.mask }));
+      } catch (err) { ctx.errors.push(`zones: ${String(err?.message).slice(0, 200)}`); }
+    } else ctx.errors.push('zones: daily budget reached');
+  }
+  const parts = ctx.auto.filter((z) => z.zone === want);
+  if (!parts.length) return null;
+  if (parts.length === 1) return parts[0].mask;
+  const u = new Uint8Array(ctx.w * ctx.h);                 // several of them (two sofas): one area
+  for (const p of parts) { const m = await maskOf(p.mask, ctx.w, ctx.h); for (let i = 0; i < u.length; i++) if (m[i]) u[i] = 255; }
+  return sharp(Buffer.from(u), { raw: { width: ctx.w, height: ctx.h, channels: 1 } }).png().toBuffer();
 }
 
 const partName = (e) => String(e.shown || e.label || 'part').toLowerCase();
@@ -160,7 +198,7 @@ const partName = (e) => String(e.shown || e.label || 'part').toLowerCase();
  * Each change: its own model call with only that change, checked (did its area really change?), retried once, else the
  * quick preview's pixels for that area and a gentle note. Layers are cached, so a change already made on this photo costs no call.
  */
-async function runLayers(sql, store, { id, version, room, edits, chosen, quick, cap }, deps) {
+async function runLayers(sql, store, { id, version, room, edits, chosen, quick, budget }, deps) {
   const providers = deps.providers ?? PROVIDERS;
   const get = deps.fetchBuf ?? defaultFetch;
   await slot(async () => {
@@ -177,14 +215,20 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
       const zone = new Map(zoneRows.map((r) => [r.id, r]));
       const order = [chosen, ...(await available(sql, providers)).map((a) => a.id).filter((x) => x !== chosen)];
       const layers = [], notes = [], errors = [], used = [];
-      let calls = 0, hits = 0;
+      const spent = { calls: 0, cost: 0 };
+      const ctx = { get, base, w, h, budget, spent, errors, detect: deps.detect };
+      let hits = 0;
       for (let i = 0; i < edits.length; i++) {
         const e = edits[i];
         if (i) await progress(i, String(e.shown || e.label || ''));
         const z = e.zoneId ? zone.get(e.zoneId) : null;
         if (z?.object_key) e.objectKey = z.object_key;
         if (e.zoneId && !z && !e.maskPng) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }     // no outline saved for it: never edit outside an area
-        const maskBuf = e.maskPng ?? (z ? await get(store.url(z.storage_key)) : null);   // no mask: a "change all" (the whole picture)
+        let maskBuf = e.maskPng ?? (z ? await get(store.url(z.storage_key)) : null);   // no mask: a "change all" (the whole picture)
+        if (!maskBuf && !room.demoRoom) {                // "change all" on an uploaded photo: the area the AI found, never the whole picture
+          maskBuf = await wholeArea(sql, store, room, e, ctx);
+          if (!maskBuf) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }
+        }
         const mask = maskBuf ? await maskOf(maskBuf, w, h) : new Uint8Array(w * h).fill(255);
         const built = buildPrompt({ roomType: room.roomType, edits: [e] });             // only this change (free text has no area: kept on the row, not sent)
         const key = layerKey(room, e, built.prompt);
@@ -195,10 +239,8 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
         const refs = await Promise.all(built.refs.map((k) => get(store.url(k))));
         let made = null;
         for (let attempt = 0; attempt < 2 && !made; attempt++) {
-          if (!(await takeCall(sql, cap))) { errors.push('daily cap reached'); break; }
-          calls++;
-          const out = await callModel(order, providers, { room: base, refs, prompt: built.prompt, width: w, height: h }, errors);
-          if (!out) continue;
+          const out = await callModel(sql, order, providers, { room: base, refs, prompt: built.prompt, width: w, height: h }, errors, budget, spent);
+          if (!out) { if (errors.at(-1)?.endsWith('daily budget reached')) break; continue; }
           const rgb = await rgbOf(out.image, w, h);
           const change = changeInside(baseRgb, rgb, mask);
           if (change >= MIN_CHANGE()) made = { ...out, rgb, change };
@@ -218,13 +260,14 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
           notes.push(`The ${partName(e)} kept the quick preview`);
         }
       }
+      if (!layers.length) throw new Error(`nothing to change: ${notes.join('; ')}`);   // e.g. no floor found in the photo: the visitor keeps the quick preview
       const done = await composeLayers(base, layers);
       const dir = `clients/${room.clientId}/rooms/${room.id}/gen`;
       const model = used.at(-1)?.model ?? (hits ? 'cache' : 'quick');
       const finId = await addImage(sql, store, `${dir}/v${version}.jpg`, done.final, 'generated', { width: w, height: h, model });
       await sql`update generations set status = 'done', provider_used = ${used.at(-1)?.pid ?? chosen}, model = ${model}, result_image_id = ${finId},
-        secs = ${Math.round((Date.now() - t0) / 100) / 10}, pasted_back = ${true}, notes = ${sql.json(notes)},
-        progress = ${sql.json({ done: total, total, current: '', calls, cached: hits })},
+        secs = ${Math.round((Date.now() - t0) / 100) / 10}, pasted_back = ${true}, notes = ${sql.json(notes)}, cost = ${Math.round(spent.cost * 10000) / 10000},
+        progress = ${sql.json({ done: total, total, current: '', calls: spent.calls, cached: hits })},
         error = ${errors.length ? errors.join(' | ').slice(0, 1000) : null} where id = ${id}`;
     } catch (e) {
       await sql`update generations set status = 'failed', error = ${String(e?.message).slice(0, 1000)}, secs = ${Math.round((Date.now() - t0) / 100) / 10} where id = ${id}`;

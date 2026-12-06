@@ -38,13 +38,16 @@ const impl = async (s, ...v) => {
   const q = s.join('?').replace(/\s+/g, ' ');
   if (q.includes("from settings")) return db.settings ? [{ value: db.settings }] : [];
   if (q.includes('from variants')) return catalog.v;
-  // AI pipeline (#18): site-wide calls per day, cached layers, zone masks with their object ids
-  if (q.startsWith('select calls from ai_usage')) return [{ calls: db.calls ?? 0 }];
-  if (q.startsWith('insert into ai_usage')) { if ((db.calls ?? 0) >= v[0]) return []; db.calls = (db.calls ?? 0) + 1; return [{ calls: db.calls }]; }
+  // AI pipeline (#18, #20): site-wide calls and cost per day (v = [cost, cost, cost, budget]), cached layers, zone masks with their object ids
+  if (q.startsWith('select calls, cost from ai_usage')) return [{ calls: db.calls ?? 0, cost: String(db.cost ?? 0) }];
+  if (q.startsWith('insert into ai_usage')) { if ((db.cost ?? 0) + v[1] > v[3] + 1e-9) return []; db.calls = (db.calls ?? 0) + 1; db.cost = Math.round(((db.cost ?? 0) + v[1]) * 1e4) / 1e4; return [{ calls: db.calls }]; }
+  // "change all" on an uploaded photo (#20): the room's auto zones, and saving the zones the AI found
+  if (q.includes("from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ? and z.source = 'auto'")) return db.autoRows ?? [];
+  if (q.startsWith('delete from room_zones')) return [];
   if (q.startsWith('select storage_key from ai_layers')) return db.layers?.[v[0]] ? [{ storage_key: db.layers[v[0]] }] : [];
   if (q.startsWith('insert into ai_layers')) { (db.layers ??= {})[v[0]] ??= v[3]; return []; }
   if (q.includes('z.object_key, i.storage_key from room_zones')) return (db.zoneRows ?? []).filter((z) => v.some((x) => x?.list?.includes(z.id)));
-  if (q.includes('count(*)')) return [{ n: db.count24 }];
+  if (q.includes('count(*)')) { db.countQ = q; return [{ n: db.count24 }]; }
   if (q.includes("status in ('queued','running')") && q.startsWith('select 1')) return db.busy ? [{}] : [];
   if (q.startsWith('insert into generations')) { db.gens.push(v); return [{ id: U(500), version: 1 }]; }
   if (q.startsWith('select selections')) return [{ selections: db.sels ?? [{ zoneId: U(1) }] }];
@@ -97,7 +100,8 @@ assert.match(bad.v[0], /muse: boom1 \| nano-banana-2: boom2/);
 // 4. refusals
 await assert.rejects(startGeneration(sql, store, room, { selections: sels, provider: 'grok' }, { ...deps, providers: run }), /not available/);
 db.count24 = 20;
-await assert.rejects(startGeneration(sql, store, room, { selections: sels }, { ...deps, providers: run }), /Daily limit/);
+await assert.rejects(startGeneration(sql, store, room, { selections: sels }, { ...deps, providers: run }), (e) => e.code === 'visitor' && e.status === 429);
+assert.match(db.countQ, /interval '1 hour'/, 'the per-visitor rule counts AI previews per hour');
 db.count24 = 0; db.busy = true;
 await assert.rejects(startGeneration(sql, store, room, { selections: sels }, { ...deps, providers: run }), /already being made/);
 await assert.rejects(startGeneration(sql, store, room, { selections: [] }, { ...deps, providers: run }), /at least one/);
@@ -201,7 +205,7 @@ assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'
   await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6 }, d6), /AI previews are off/);
 
   // switch ON: three changes -> three calls, in order, each with only its own change; progress "x of 3"
-  reset(); db.settings = { default: 'muse', enabled: ['muse'], pipeline: true, dailyCap: 300, perVisitor: 10 }; db.calls = 0; db.layers = {};
+  reset(); db.settings = { default: 'muse', enabled: ['muse'], pipeline: true, dailyBudgetUsd: 5, perVisitorHour: 10 }; db.calls = 0; db.cost = 0; db.layers = {};
   let g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
   assert.deepEqual(calls.map((c) => c.what), ['Floor', 'Wall', 'Sofa'], 'one call per change, in order');
   assert.ok(calls.every((c) => !/Make exactly/.test(c.prompt)), 'each call carries a single change');
@@ -217,7 +221,9 @@ assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'
   assert.ok(near(await px(finalPic(), 20, 20), [34, 34, 204], 20), 'wall area = wall edit');
   assert.ok(near(await px(finalPic(), 100, 72), [204, 204, 34], 20), 'sofa area = sofa edit');
   assert.ok(near(await px(finalPic(), 20, 75), [204, 34, 34], 20), 'between the areas the photo is untouched');
-  assert.equal(db.calls, 3, 'three model calls counted against the daily cap');
+  assert.equal(db.calls, 3, 'three model calls counted');
+  assert.equal(db.cost, 0.03, 'and their cost (Muse 0.01 each) booked against the daily budget');
+  assert.ok(fin6.q.includes('cost =') && fin6.v.includes(0.03), 'the generation keeps what it cost');
 
   // cache: the same version again (or a later version keeping these choices) costs no model call
   reset();
@@ -251,18 +257,29 @@ assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'
   assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The sofa kept the quick preview'], 'a model error ends the same way');
   behave = () => 'ok';
 
-  // caps: site-wide calls per day, generations per visitor per day
-  reset(); db.layers = {}; db.calls = 299;
+  // limits (#20): a daily COST budget for the whole site, AI previews per visitor per HOUR. The studio stays quiet on both.
+  reset(); db.layers = {}; db.cost = 4.99;
   g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
-  assert.equal(calls.length, 1, 'only one call left today');
-  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The wall kept the quick preview', 'The sofa kept the quick preview']);
-  reset(); db.calls = 300;
-  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'cap' && /resting for today/.test(e.message));
-  reset(); db.calls = 0; db.count24 = 10;
-  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'visitor' && /Daily limit/.test(e.message));
-  db.settings = { ...db.settings, perVisitor: 3 }; db.count24 = 3;
-  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), /Daily limit/);
-  reset(); db.settings.perVisitor = 10;
+  assert.equal(calls.length, 1, 'budget for only one more call today');
+  assert.deepEqual(lastDone().v.find((x) => Array.isArray(x)), ['The wall kept the quick preview', 'The sofa kept the quick preview'], 'the rest keep the quick preview');
+  assert.equal(db.cost, 5);
+  reset(); db.cost = 4.995;                        // the next call (0.01) would go over: refused before any model call
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'cap' && e.status === 429);
+  assert.equal(calls.length, 0, 'budget reached: no model call');
+  reset(); db.cost = 0.5; db.settings = { ...db.settings, dailyBudgetUsd: 0.5 };
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'cap');
+  assert.equal(calls.length, 0, 'the admin budget is used');
+  db.settings.dailyBudgetUsd = 5; db.cost = 0;
+  reset(); db.count24 = 10;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'visitor' && e.status === 429);
+  assert.match(db.countQ, /interval '1 hour'/);
+  db.settings = { ...db.settings, perVisitorHour: 3 }; db.count24 = 3;
+  await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6), (e) => e.code === 'visitor');
+  db.count24 = 2; reset(); db.count24 = 2; db.layers = {};
+  g6 = await startGeneration(sql, store, pRoom, { selections: picks6, quick }, d6); await g6._job;
+  assert.equal(calls.length, 3, 'under the hourly limit the AI runs');
+  reset(); db.settings.perVisitorHour = 10;
+  assert.equal(calls.length, 0);
   await assert.rejects(startGeneration(sql, store, pRoom, { selections: picks6, quick: 'data:image/jpeg;base64,bm9wZQ==' }, d6), /could not be read/);
   assert.equal(calls.length, 0);
 
@@ -296,7 +313,42 @@ assert.ok(fin && fin.v.includes(false), 'mixed with a change-all: no paste-back'
   assert.ok(outsideN > pw * ph * 0.2, 'a real outside region was compared');
   assert.equal(diff, 0, 'outside every dilated area the RGB is byte-identical to the original');
   assert.ok(changedIn / inN > 0.9, 'inside the areas the patches were pasted');
-  db.settings = null; db.zoneRows = null; db.calls = 0;
+  // "Change all the floor" on an UPLOADED photo (#20): the AI finds the floor once (zones.mjs detect, mocked), the zones are
+  // saved, and only that area is edited. Nothing found for a part: that part is skipped, never a whole-picture edit.
+  const uRoom = { ...room, source: 'upload', demoRoom: null, workImageId: 'w-up', zones: [] };
+  const detected = [];
+  let found = () => [{ id: 'auto-1', zone: 'floor', label: 'Floor', bbox: [0, 105, W, 45], mask: masks.floor, source: 'auto' }];
+  const dU = { ...d6, detect: async (buf, w, h) => { detected.push([w, h]); return found(); } };
+  const wholePicks = [{ area: { label: 'All Floor', whole: true }, variantId: U(11) }, { area: { label: 'All Wall', whole: true }, variantId: U(12), colourName: 'Sage', hex: '#9caf88' }];
+  reset(); db.layers = {}; db.autoRows = []; db.zones = 0; db.cost = 0; db.calls = 0;
+  g6 = await startGeneration(sql, store, uRoom, { selections: wholePicks, quick }, dU); await g6._job;
+  assert.deepEqual(detected, [[W, H]], 'detection ran once, on the work photo');
+  assert.equal(db.zones, 1, 'the zone it found is saved (the cache for next time)');
+  assert.deepEqual(calls.map((c) => c.what), ['Floor'], 'the floor is edited; no wall was found, so no wall call');
+  assert.ok(near(await px(finalPic(), 20, 130), [34, 204, 34], 20), 'the found floor area takes the AI edit');
+  assert.ok(near(await px(finalPic(), 20, 20), [204, 34, 34], 20), 'the wall area keeps the photo (no whole-picture edit)');
+  assert.ok(near(await px(finalPic(), 20, 75), [204, 34, 34], 20), 'outside the floor the photo is untouched');
+  assert.equal(lastDone().v.find((x) => Array.isArray(x)).length, 1, 'one internal note (the wall), kept in the database only');
+  assert.equal(db.cost, 0.013, 'detection (0.003) + one Muse edit (0.01) booked');
+  // the saved zones are used next time: no second detection
+  reset(); db.layers = {}; db.autoRows = [{ zone: 'floor', storage_key: 'm/floor.png' }];
+  g6 = await startGeneration(sql, store, uRoom, { selections: wholePicks.slice(0, 1), quick }, dU); await g6._job;
+  assert.equal(detected.length, 1, 'zones already found: no detection');
+  assert.deepEqual(calls.map((c) => c.what), ['Floor']);
+  assert.ok(near(await px(finalPic(), 20, 130), [34, 204, 34], 20) && near(await px(finalPic(), 20, 20), [204, 34, 34], 20));
+  // nothing found at all: no model call, nothing replaces the picture; the job ends quietly (the visitor keeps the quick preview)
+  reset(); db.layers = {}; db.autoRows = []; found = () => [];
+  const before = finalPic();
+  g6 = await startGeneration(sql, store, uRoom, { selections: wholePicks.slice(0, 1), quick }, dU); await g6._job;
+  assert.equal(detected.length, 2, 'detection tried (the room had no zones)');
+  assert.equal(calls.length, 0, 'nothing found: no AI edit at all');
+  assert.ok(!lastDone() && db.updates.some((u) => u.q.includes("status = 'failed'")), 'no AI picture: the quick preview stays');
+  assert.equal(finalPic(), before, 'no new picture was saved');
+  // a detection failure is quiet too
+  reset(); db.layers = {}; found = () => { throw new Error('vision down'); };
+  g6 = await startGeneration(sql, store, uRoom, { selections: wholePicks.slice(0, 1), quick }, dU); await g6._job;
+  assert.equal(calls.length, 0);
+  db.settings = null; db.zoneRows = null; db.calls = 0; db.cost = 0; db.autoRows = null;
 }
 
 // 5. adapters: request shapes (fake network)

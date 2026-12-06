@@ -103,8 +103,8 @@ export interface Dataset {
   /** AI for the visitor's Generate preview (settings key "ai", read by db/providers): the default model and the models allowed */
   ai?: { default: string; enabled: string[];
     /** "AI previews" switch (default off: Generate preview makes only the quick on-device preview) */ pipeline?: boolean;
-    /** AI edits per day, whole site (default 300) */ dailyCap?: number;
-    /** generations per visitor per day (default 10) */ perVisitor?: number };
+    /** what the AI may cost per day, whole site, US$ (default 5) */ dailyBudgetUsd?: number;
+    /** AI previews per visitor per hour (default 10) */ perVisitorHour?: number };
   optionGroups: OptionGroup[];
   roomKinds: RoomKind[];
   categories: DataCategory[];

@@ -188,7 +188,8 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
 
 // ---- AI previews behind the admin switch (BUG-REPORT #18) ----
 // Generate preview always saves the quick (on-device) preview first. Only when the admin turned "AI previews" on does the
-// AI then work in the background, one change at a time ("AI 2 of 5"), and its picture is linked to that version when ready.
+// AI then work in the background, one change at a time ("AI · 2 of 5 changes"), and its picture is linked to that version when ready.
+// Whatever goes wrong with the AI, the visitor keeps the quick preview and sees no error (BUG-REPORT #20).
 
 /** The admin switch, as the server reports it (asked at most every 30 s). The last answer is kept for offline use. */
 let status: { at: number; p: Promise<{ on: boolean; model: string }> } | null = null;
@@ -261,11 +262,10 @@ async function runAi(job: AiJob): Promise<void> {
     const list = s.versions[job.roomId] ?? [];
     const onShow = s.roomId === job.roomId && list[Math.min(s.verCur[job.roomId] ?? 0, list.length - 1)]?.id === job.vid;
     if (onShow && !s.selectedId && !s.chooser && !s.drawMode) s.setViewAi(job.roomId, g.version);   // swap the AI picture in
-    s.notify(`AI preview ready for ${vname(job.roomId, job.vid)}${g.notes?.length ? `. ${g.notes.join('. ')}` : ''}`);
-  } catch (e) {
-    const code = (e as { code?: string }).code;
-    useStore.getState().notify(code === 'cap' || code === 'visitor' ? 'AI previews are resting for now. Your quick preview is saved.'
-      : code === 'off' ? `Saved as ${vname(job.roomId, job.vid)}` : 'The AI preview could not be made this time. Your quick preview is saved.');
+    s.notify(`AI preview ready for ${vname(job.roomId, job.vid)}`);   // per-part fallback notes stay in the database / admin history (#20)
+  } catch {
+    // any AI error, timeout, refusal or limit (daily budget, per visitor): the visitor keeps the quick preview, which was
+    // already announced as "Saved as Vn". Nothing about the failure is shown (BUG-REPORT #20).
   } finally {
     useStore.getState().setAiRun(job.roomId, null);
   }

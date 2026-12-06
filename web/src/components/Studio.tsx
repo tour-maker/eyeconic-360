@@ -116,7 +116,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const pending = [...new Set([...Object.keys(choices), ...Object.keys(base)])].filter((k) => JSON.stringify(choices[k]) !== JSON.stringify(base[k])).length;
   // Generate preview: the quick (instant, on-device) preview is ALWAYS made first and saved as ONE new version, built on the
   // version on show (its choices + the pending changes). Only when the admin switched "AI previews" on does the AI then make
-  // each change in the background ("AI 2 of 5"); its picture is linked to that version and swapped in when ready.
+  // each change in the background ("AI · 2 of 5 changes"); its picture is linked to that version and swapped in when ready.
   // Switch off (default), offline with the switch off, or no AI here: quick preview only, no AI request at all.
   const [busy, setBusy] = useState(false);
   const generate = async () => {
@@ -220,7 +220,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {aiList.filter((g) => !versions.some((v) => v.ai === `ai${g.version}`)).map((g) => (
           <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
         ))}
-        {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total}`}</span>}
+        {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI · ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total} ${aiRun.total === 1 ? 'change' : 'changes'}`}</span>}
       </div>
       <div className="photo" ref={photoRef} style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
         {stage}
