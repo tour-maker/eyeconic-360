@@ -46,7 +46,7 @@ async function room(vp, mode) {
   await p.evaluate(() => window.__agneya.store.getState().select('wall-1')); await p.waitForSelector('[data-state=object] .grid .tile');
   await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
   const vers = () => p.$$eval('.vers button', (e) => e.map((x) => x.textContent.replace(/\s+/g, '') + (x.classList.contains('on') ? '*' : '') + (x.classList.contains('ai') ? '(ai)' : '')).join(' '));
-  const toast = () => p.textContent('.toast').catch(() => '');
+  const toast = () => p.textContent('.toast', { timeout: 1500 }).catch(() => '');
   /** Generate preview: the quick version must be there at once (well under 3 s) */
   const generate = async (label) => {
     const t0 = Date.now();
@@ -77,7 +77,7 @@ for (const vp of ['phone', 'desktop']) {
   check(/Saved as V2/.test(await toast() ?? ''), `${vp} on: no quick "Saved as V2" (${await toast()})`);
   await p.waitForSelector('[data-testid=ai-progress]', { timeout: 4000 }).catch(() => problems.push(`${vp} on: no AI progress`));
   const texts = new Set();
-  for (let i = 0; i < 40 && !(await p.locator('[data-testid=ai-shot]').count()); i++) { const t = await p.textContent('[data-testid=ai-progress]').catch(() => null); if (t) texts.add(t.trim()); await p.waitForTimeout(250); }
+  for (let i = 0; i < 40 && !(await p.locator('[data-testid=ai-shot]').count()); i++) { const t = await p.textContent('[data-testid=ai-progress]', { timeout: 500 }).catch(() => null); if (t) texts.add(t.trim()); await p.waitForTimeout(250); }
   check([...texts].some((t) => /^AI · 1 of 4 changes$/.test(t)) && [...texts].some((t) => /^AI · 2 of 4 changes$/.test(t)), `${vp} on: progress texts ${[...texts]}`);
   await p.screenshot({ path: `${OUT}generate-${vp}-progress.png` }).catch(() => {});
   await p.waitForSelector('[data-testid=ai-shot]', { timeout: 15000 }).catch(() => problems.push(`${vp} on: the AI picture was not swapped in`));
