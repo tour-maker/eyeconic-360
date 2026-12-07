@@ -26,7 +26,7 @@ export function KitSection({ client, rooms, designs }: { client: Client; rooms: 
   async function make() {
     setBusy(true); setMsg('');
     try {
-      const [{ buildKit, quickShot }, { budgetText, sizeText, showroomName, downloadKit, storeKit }, { loadRoomJson, loadStudioData }, { encodeDesign }] =
+      const [{ buildKit, renderCandidates, roomLook }, { budgetText, sizeText, showroomName, downloadKit, storeKit }, { loadRoomJson, loadStudioData }, { encodeDesign, publicOrigin }] =
         await Promise.all([import('../kit/kit'), import('../kit/share'), import('../loader'), import('../link')]);
       const data = await loadStudioData();
       const latest = client.visits[0] as typeof client.visits[number] & { budget?: unknown };
@@ -34,17 +34,19 @@ export function KitSection({ client, rooms, designs }: { client: Client; rooms: 
         const choices = (d.data.choices ?? {}) as Record<string, Choice>, drawn = (d.data.drawn ?? []) as DrawnArea[];
         const room = await loadRoomJson(d.roomKey).catch(() => undefined);
         const cr = rooms?.find((r) => r.roomKey === d.roomKey);
-        const ai = (cr?.versions ?? []).filter((v) => v.imageUrl && v.kind === 'ai').reverse().map((v) => v.imageUrl!);
+        // each synced version with the AI picture made for it (only a picture of exactly these choices is shown as the render)
+        const aiUrl = (ai?: string) => { const n = ai ? Number(ai.replace(/^ai/, '')) : NaN; return (cr?.versions ?? []).find((v) => v.kind === 'ai' && v.aiVersion === n && v.imageUrl)?.imageUrl; };
+        const versions = ((d.data.versions ?? []) as { label?: string; choices?: Record<string, Choice>; ai?: string }[]).map((v) => ({ choices: v.choices ?? {}, src: aiUrl(v.ai) }));
         return {
           id: d.roomKey, name: d.roomName || room?.name || 'Room', room, choices, drawn, size: sizeText(d.data.roomSize ?? d.data.size),
-          renders: [...ai, room ? await quickShot(data, d.roomKey, choices, drawn) : cr?.workUrl],
-          renderNotes: [...ai.map(() => 'AI concept render'), 'Studio preview'],
+          look: roomLook(data, room, choices, (d.data.versions as { label?: string }[] | undefined)?.[0]?.label),
+          renders: await renderCandidates(data, d.roomKey, room, choices, drawn, versions, room ? undefined : cr?.workUrl),
         };
       }));
       const first = input.find((r) => r.room);
       const path = first ? await encodeDesign(first.id, Object.fromEntries(input.map((r) => [r.id, r.choices])), data).catch(() => '') : '';
       const kit = await buildKit({ data, showroom: showroomName(data), visitor: client.name, budget: budgetText(latest?.budget), rooms: input,
-        link: path && path !== '/' ? `${location.origin}${path}${path.includes('?') ? '&' : '?'}s=1` : undefined });
+        link: path && path !== '/' ? `${publicOrigin()}${path}${path.includes('?') ? '&' : '?'}s=1` : undefined });
       downloadKit(kit);
       const kept = await storeKit(ids[0], kit);
       setMsg(kept ? `Design kit made (${kit.pages} pages) and kept with the client.` : `Design kit made (${kit.pages} pages) and downloaded. This server keeps no copy.`);

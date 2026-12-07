@@ -1,40 +1,53 @@
 // Design kit: a landscape 16:9 PDF of a visitor's rooms, in the style of a designer's client presentation:
-//   cover (showroom, visitor, rooms, size, budget, date) · about · per room: palette + item-code table + render,
+//   cover (visitor, rooms, size, budget, look, date) · about · per room: palette + item-code table + render,
 //   the render full page, a furniture & decor board, a finishes & lighting board · next steps (QR of the design link).
 // Item codes are room + item: LR-FL (living room floor), MB-BD (master bedroom bed) ... Used by the visitor's Finish
-// sheet (kit/share.ts) and by the admin's client panel (admin/LeadsView.tsx). Pages are drawn on a canvas with our own
-// fonts and colours, then written by kit/pdf.ts (no dependency).
+// sheet (kit/share.ts) and by the admin's client panel (admin/KitSection.tsx). Branded 360Eye; colours follow the
+// room's ready look (kit/theme.ts: Royal, Warm, Modern, Minimal, else the 360Eye theme). Pages are drawn on a canvas
+// with our embedded fonts, then written by kit/pdf.ts (no dependency).
 import qrcode from 'qrcode-generator';
-import { choiceThumb, isEmpty, optionsFor, variantPreview, type StudioData } from '../data';
+import { isEmpty, lookIsOn, looksFor, optionsFor, previewSrc, sameChoice, variantPreview, choiceThumb, type StudioData } from '../data';
 import { loadRoom } from '../loader';
 import { layerSpecs } from '../layers';
 import { loadLooks, lookImage } from '../looks';
 import { composite } from '../render/compositor';
+import { publicUrl } from '../link';
 import type { DrawnArea } from '../store';
 import type { Choice, Room } from '../types';
-import { makePdf, type LinkArea, type PdfPage, type TextRun } from './pdf';
-import logoSvg from '../../public/brand/360eye-logo.svg?raw';
-import serifMed from '../fonts/Gambetta-Medium.woff2';
-import serifSemi from '../fonts/Gambetta-Semibold.woff2';
-import sansReg from '../fonts/Switzer-Regular.woff2';
-import sansMed from '../fonts/Switzer-Medium.woff2';
-import sansSemi from '../fonts/Switzer-Semibold.woff2';
+import { makePdf, type PdfPage } from './pdf';
+import {
+  BRAND, KitPage, LH, SPACE, TRACK, TYPE, alpha, avgHex, drawBrand, drawChip, drawEyebrow, drawFooter, drawRule, drawTag,
+  kitLogo, loadImg, loadKitFonts, themeFor, two, type KitTheme,
+} from './theme';
 
+export { avgHex } from './theme';
 export const NOTE = 'AI concept visuals; exact products confirmed later.';
-export const DEFAULT_SHOWROOM = 'Agneya';
+/** Printed when the render is an AI picture of another (the latest saved) version. */
+export const NOTE_MISMATCH = 'Render shows your latest saved version; it may differ from the list.';
+/** Printed when the render is the studio's own composite of the choices (no AI picture). */
+export const NOTE_PREVIEW = 'Studio preview of your choices';
+export const NOTE_CHIP = 'Shown: variant style; colour as chip';
+/** No showroom name unless the dataset sets one (it is then a secondary line only). */
+export const DEFAULT_SHOWROOM = '';
 
+export interface KitRender { src: string | null | undefined; note?: string; warn?: string }
 export interface KitRoomInput {
   id: string; name: string; room?: Room; choices: Record<string, Choice>; drawn?: DrawnArea[];
   /** "12 × 14 ft (3.7 × 4.3 m)" or empty (shown as —) */
   size?: string;
-  /** render candidates, best first (the latest AI picture ...); the quick on-device preview is the last resort */
-  renders?: (string | null | undefined)[];
-  /** what the render is ("AI concept render", "Quick preview") per candidate; default AI */
+  /** the ready look the room is on (id or name: royal, warm …): sets the colours of its pages */
+  look?: string | null;
+  /** render candidates, best first (renderCandidates()); a plain URL is an AI render (renderNotes for its label) */
+  renders?: (KitRender | string | null | undefined)[];
   renderNotes?: string[];
 }
 export interface KitInput { data: StudioData; showroom?: string; visitor: string; date?: Date; budget?: string; link?: string; rooms: KitRoomInput[] }
-export interface KitItem { code: string; group: 'furniture' | 'finishes'; part: string; type: string; variant: string; finish: string; colour: string; hex?: string; pic?: string; picFit: 'cover' | 'contain' }
-export interface KitRoom { id: string; name: string; prefix: string; size: string; items: KitItem[]; palette: { name: string; hex: string }[]; render?: HTMLImageElement; renderNote: string }
+export interface KitItem {
+  code: string; group: 'furniture' | 'finishes'; part: string; type: string; variant: string; finish: string; colour: string; hex?: string; pic?: string; picFit: 'cover' | 'contain';
+  /** the picture shows the variant in another colour: the chosen colour is shown as a chip */
+  chip?: boolean;
+}
+export interface KitRoom { id: string; name: string; prefix: string; size: string; items: KitItem[]; palette: { name: string; hex: string }[]; render?: HTMLImageElement; renderNote: string; renderWarn?: string; look?: string; theme: KitTheme }
 export interface Kit { blob: Blob; pages: number; fileName: string; rooms: KitRoom[] }
 
 // ---------- codes ----------
@@ -77,57 +90,73 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
     const group: KitItem['group'] = FINISH_CATS.has(cat ?? '') || t?.id === 'bathroom-tiles' ? 'finishes' : 'furniture';
-    // furniture shows its picture (the colour's own photo, else the variant's); finishes show their swatch
-    let pic: string | undefined;
-    if (group === 'furniture' && t && v) {
-      const own = c.colour ? optionsFor(t, v.id).colours.find((k) => k.id === c.colour) : undefined;
-      const p = own?.preview && !own.previewPlaceholder ? variantPreview(t, v, data.libraryOf, own, 512) : variantPreview(t, v, data.libraryOf, undefined, 512);
-      if (!p.placeholder) pic = p.src;
+    // The picture must show the chosen variant in the chosen colour: the colour's own picture of THIS variant; else the
+    // variant's picture with the colour as a chip (furniture: the style matters), or a drawn sample in the colour (finishes).
+    let pic: string | undefined, chip = false;
+    if (!product && t && v) {
+      const own = c.colour ? v.palette.find((k) => k.id === c.colour) : undefined;
+      if (own?.preview && !own.previewPlaceholder && !own.previewBad) pic = previewSrc(own.preview);
+      else if (!c.colour) { const p = variantPreview(t, v, data.libraryOf, undefined, 512); pic = p.src; }
+      else {
+        const lib = optionsFor(t, v.id).colours.find((k) => k.id === c.colour) ?? data.colours.get(c.colour);
+        const vp = variantPreview(t, v, data.libraryOf, undefined, 512);
+        if (group === 'furniture' && !vp.placeholder) { pic = vp.src; chip = true; }
+        else if (group === 'finishes' && lib?.preview && !lib.previewPlaceholder && !v.palette.length) pic = previewSrc(lib.preview); // the type's shared colour picture
+        else pic = variantPreview(t, v, data.libraryOf, lib ? { ...lib, preview: undefined } : undefined, 512).src; // drawn in the colour
+      }
     }
-    const th = choiceThumb(c, data, ownType);
-    pic ??= product?.thumb || th.src;
+    if (!pic) { const th = choiceThumb(c, data, ownType); pic = product?.thumb || th.src; }
+    const hex = colour?.hex || (c.colour ? data.colours.get(c.colour)?.hex : undefined);
     out.push({
       code: n > 1 ? `${base}${n}` : base, group, part,
       type: product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
       variant: product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
       finish: c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
-      colour: colour?.name ?? '—', hex: colour?.hex || th.hex, pic, picFit: group === 'furniture' ? 'contain' : 'cover',
+      colour: colour?.name ?? '—', hex, pic, chip: chip && !!colour, picFit: product && group === 'furniture' ? 'contain' : 'cover',
       order: group === 'finishes' ? (['FL', 'WL', 'CL'].indexOf(objectCode(slot, part)) + 4) % 4 : 10,
     });
   }
   return out.sort((a, b) => a.order - b.order || a.code.localeCompare(b.code)).map(({ order: _, ...x }) => x);
 }
 
-// ---------- pictures ----------
-async function loadImg(src: string | null | undefined): Promise<HTMLImageElement | null> {
-  if (!src) return null;
-  const tryLoad = (url: string, cors: boolean) => new Promise<HTMLImageElement | null>((ok) => {
-    const im = new Image();
-    if (cors) im.crossOrigin = 'anonymous';
-    im.onload = () => ok(im); im.onerror = () => ok(null);
-    im.src = url;
+// ---------- which look, which picture ----------
+/** Same design: the same parts changed, each to the same choice (key order and empty choices ignored). */
+export function sameChoices(data: StudioData, roomId: string, a: Record<string, Choice> | undefined, b: Record<string, Choice> | undefined): boolean {
+  const keys = (x?: Record<string, Choice>) => Object.keys(x ?? {}).filter((k) => !isEmpty(x![k])).sort();
+  const ka = keys(a), kb = keys(b);
+  if (ka.join('|') !== kb.join('|')) return false;
+  return ka.every((k) => {
+    const x = a![k], y = b![k];
+    if (x.product || y.product || x.note || y.note || x.refName || y.refName) return JSON.stringify(x) === JSON.stringify(y);
+    return sameChoice(x, y, data.typeOf(roomId, k)?.id);
   });
-  const other = /^https?:/i.test(src) && new URL(src, location.href).origin !== location.origin;
-  const im = await tryLoad(src, other);
-  if (im) return im;
-  if (!other) return null;
-  try { // no CORS headers on the image host: go through a blob
-    const b = await (await fetch(src, { mode: 'cors' })).blob();
-    return await tryLoad(URL.createObjectURL(b), false);
-  } catch { return null; }
 }
-/** Average colour of a picture ("#a89f8e"), for items without a catalogue hex. */
-export function avgHex(im: CanvasImageSource): string | undefined {
-  try {
-    const c = document.createElement('canvas'); c.width = c.height = 12;
-    const g = c.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(im, 0, 0, 12, 12);
-    const d = g.getImageData(0, 0, 12, 12).data;
-    let r = 0, gr = 0, b = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++; }
-    if (!n) return undefined;
-    return '#' + [r, gr, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('');
-  } catch { return undefined; } // a picture from another site without CORS
+/** The ready look a room is on (all its parts as the look has them), else the look it started from, else `fallback`. */
+export function roomLook(data: StudioData, room: Room | undefined, choices: Record<string, Choice>, startLabel?: string, fallback?: string | null): string | undefined {
+  if (!room) return fallback ?? undefined;
+  const looks = looksFor(data, room);
+  const on = looks.find((l) => lookIsOn(data, room, l, choices));
+  if (on) return on.id;
+  const start = startLabel ? looks.find((l) => l.name.toLowerCase() === startLabel.toLowerCase() || l.id === startLabel.toLowerCase()) : undefined;
+  return start?.id ?? fallback ?? undefined;
+}
+/** Render candidates, best first: an AI picture made for exactly these choices (newest first) or the pre-made look
+ *  picture of exactly these choices; else the latest version's AI picture (with NOTE_MISMATCH); else the studio's
+ *  composite of the choices (NOTE_PREVIEW). `versions` oldest first, with their AI picture's URL when they have one. */
+export async function renderCandidates(data: StudioData, roomId: string, room: Room | undefined, choices: Record<string, Choice>, drawn: DrawnArea[],
+  versions: { choices: Record<string, Choice>; src?: string | null }[], fallbackSrc?: string | null): Promise<KitRender[]> {
+  const out: KitRender[] = [];
+  const withAi = versions.filter((v) => v.src);
+  for (const v of withAi.slice().reverse()) if (sameChoices(data, roomId, v.choices, choices)) out.push({ src: v.src, note: 'AI concept render' });
+  if (room && !drawn.length && !roomId.startsWith('custom') && Object.keys(choices).length) {
+    const look = lookImage(data, room, choices, await loadLooks(roomId).catch(() => null));
+    if (look) out.push({ src: look, note: 'AI concept render' });
+  }
+  const latest = versions[versions.length - 1];
+  if (latest?.src && !sameChoices(data, roomId, latest.choices, choices)) out.push({ src: latest.src, note: 'AI concept render', warn: NOTE_MISMATCH });
+  out.push({ src: room ? await quickShot(data, roomId, choices, drawn) : null, note: 'Studio preview', warn: NOTE_PREVIEW });
+  if (fallbackSrc) out.push({ src: fallbackSrc, note: 'Studio preview', warn: NOTE_MISMATCH });
+  return out;
 }
 
 /** The studio's own preview of a room's design (pre-made look picture, else the on-device composite), as a URL. */
@@ -146,119 +175,24 @@ export async function quickShot(data: StudioData, roomId: string, choices: Recor
   } catch { return undefined; }
 }
 
-// ---------- drawing ----------
-const PX: [number, number] = [1920, 1080];
-const C = { paper: '#F5F1EA', card: '#FFFDF9', band: '#ECE5D9', ink: '#1C1C1E', muted: '#6B665E', line: '#E0D8C9', gold: '#B08D57', red: '#D63A24', dark: '#141416', dark2: '#1F1F23', light: '#F3EFE8', lightMuted: '#A39E96' };
-const SERIF = '"KitSerif", Georgia, "Times New Roman", serif';
-const SANS = '"KitSans", -apple-system, "Helvetica Neue", Arial, sans-serif';
-let fontsReady: Promise<void> | null = null;
-function loadFonts() {
-  return (fontsReady ??= (async () => {
-    const list: [string, string, string][] = [['KitSerif', serifMed, '500'], ['KitSerif', serifSemi, '600'], ['KitSans', sansReg, '400'], ['KitSans', sansMed, '500'], ['KitSans', sansSemi, '600']];
-    await Promise.all(list.map(async ([f, url, w]) => {
-      try { const ff = new FontFace(f, `url(${url})`, { weight: w }); await ff.load(); document.fonts.add(ff); } catch { /* system font instead */ }
-    }));
-  })());
-}
-
-interface TOpt { size: number; w?: number; serif?: boolean; color?: string; ls?: number; align?: 'left' | 'right' | 'center'; maxW?: number; upper?: boolean }
-class Pg {
-  c = document.createElement('canvas');
-  g: CanvasRenderingContext2D;
-  text: TextRun[] = [];
-  links: LinkArea[] = [];
-  constructor(bg: string) {
-    this.c.width = PX[0]; this.c.height = PX[1];
-    this.g = this.c.getContext('2d')!;
-    this.g.fillStyle = bg; this.g.fillRect(0, 0, PX[0], PX[1]);
-    this.g.textBaseline = 'alphabetic';
-  }
-  font(o: TOpt) {
-    const g = this.g as CanvasRenderingContext2D & { letterSpacing?: string };
-    g.font = `${o.w ?? (o.serif ? 500 : 400)} ${o.size}px ${o.serif ? SERIF : SANS}`;
-    if ('letterSpacing' in g) g.letterSpacing = `${o.ls ?? 0}px`;
-    g.fillStyle = o.color ?? C.ink;
-  }
-  measure(s: string, o: TOpt) { this.font(o); return this.g.measureText(o.upper ? s.toUpperCase() : s).width; }
-  fit(s: string, o: TOpt, maxW: number) {
-    if (this.measure(s, o) <= maxW) return s;
-    let t = s;
-    while (t.length > 1 && this.measure(t + '…', o) > maxW) t = t.slice(0, -1);
-    return t.trimEnd() + '…';
-  }
-  /** Draw one line (ellipsis past maxW); returns its width. */
-  t(s: string, x: number, y: number, o: TOpt) {
-    let str = o.upper ? s.toUpperCase() : s;
-    if (o.maxW) str = this.fit(str, { ...o, upper: false }, o.maxW);
-    const w = this.measure(str, { ...o, upper: false });
-    const left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
-    this.g.fillText(str, left, y);
-    this.text.push({ x: left, y, size: o.size, text: str });
-    return w;
-  }
-  /** Wrapped text; returns the y of the next line. */
-  wrap(s: string, x: number, y: number, maxW: number, lh: number, o: TOpt, maxLines = 99) {
-    const words = (o.upper ? s.toUpperCase() : s).split(/\s+/).filter(Boolean);
-    const lines: string[] = [];
-    let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (cur && this.measure(next, { ...o, upper: false }) > maxW) { lines.push(cur); cur = w; } else cur = next;
-    }
-    if (cur) lines.push(cur);
-    lines.slice(0, maxLines).forEach((l, i) => {
-      const last = i === maxLines - 1 && lines.length > maxLines;
-      this.t(last ? l + ' …' : l, x, y + i * lh, { ...o, upper: false, maxW });
-    });
-    return y + Math.min(lines.length, maxLines) * lh;
-  }
-  rect(x: number, y: number, w: number, h: number, fill: string, r = 0) {
-    this.g.fillStyle = fill;
-    this.g.beginPath(); this.g.roundRect(x, y, w, h, r); this.g.fill();
-  }
-  stroke(x: number, y: number, w: number, h: number, color: string, r = 0) {
-    this.g.strokeStyle = color; this.g.lineWidth = 2;
-    this.g.beginPath(); this.g.roundRect(x + 1, y + 1, w - 2, h - 2, r); this.g.stroke();
-  }
-  /** a picture filling the box (cropped), or fitting inside it */
-  img(im: HTMLImageElement | null | undefined, x: number, y: number, w: number, h: number, fit: 'cover' | 'contain' = 'cover', r = 0, bg?: string) {
-    if (bg) this.rect(x, y, w, h, bg, r);
-    if (!im || !im.naturalWidth) return false;
-    const g = this.g;
-    g.save();
-    g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
-    const s = fit === 'cover' ? Math.max(w / im.naturalWidth, h / im.naturalHeight) : Math.min(w / im.naturalWidth, h / im.naturalHeight);
-    const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
-    g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-    g.restore();
-    return true;
-  }
-  async jpeg(): Promise<PdfPage> {
-    const b = await new Promise<Blob | null>((ok) => this.c.toBlob(ok, 'image/jpeg', 0.86));
-    const jpeg = b ? new Uint8Array(await b.arrayBuffer()) : new Uint8Array(atob(this.c.toDataURL('image/jpeg', 0.86).split(',')[1]).split('').map((ch) => ch.charCodeAt(0)));
-    this.c.width = 1; // free the memory
-    return { jpeg, px: PX, text: this.text, links: this.links };
-  }
-}
-
-async function logoImage(light: boolean) {
-  const svg = light ? logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="#F3EFE8"') : logoSvg;
-  return loadImg(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
-}
-
-const two = (n: number) => String(n).padStart(2, '0');
+// ---------- file ----------
 const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const safe = (s: string) => s.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'visitor';
-export const kitFileName = (showroom: string, visitor: string, d = new Date()) => `${safe(showroom)}-design-kit-${safe(visitor.split(/\s+/)[0] ?? '')}-${d.toISOString().slice(0, 10)}.pdf`;
+/** 360eye-design-kit-riya-2026-12-07.pdf (the first argument is kept for older callers and ignored). */
+export const kitFileName = (_showroom: string, visitor: string, d = new Date()) => `360eye-design-kit-${safe(visitor.split(/\s+/)[0] ?? '')}-${d.toISOString().slice(0, 10)}.pdf`;
+
+const W = 1920, H = 1080, M = SPACE.margin;
 
 /** Make the kit. */
 export async function buildKit(input: KitInput): Promise<Kit> {
-  await loadFonts();
+  await loadKitFonts();
   const { data } = input;
-  const showroom = (input.showroom || DEFAULT_SHOWROOM).trim();
+  const showroom = (input.showroom ?? DEFAULT_SHOWROOM).trim();
   const visitor = input.visitor.trim() || 'Our client';
+  const first = visitor.split(/\s+/)[0];
   const date = input.date ?? new Date();
   const budget = input.budget?.trim() || '—';
+  const link = input.link ? publicUrl(input.link) : undefined;
   const prefixes = new Map<string, number>();
   const rooms: KitRoom[] = [];
   for (const r of input.rooms) {
@@ -266,18 +200,20 @@ export async function buildKit(input: KitInput): Promise<Kit> {
     const k = (prefixes.get(prefix) ?? 0) + 1; prefixes.set(prefix, k);
     if (k > 1) prefix = `${prefix}${k}`;
     const items = roomItems(data, r, prefix);
-    let render: HTMLImageElement | undefined, renderNote = 'AI concept render';
-    for (const [i, src] of (r.renders ?? []).entries()) {
-      const im = await loadImg(src);
-      if (im) { render = im; renderNote = r.renderNotes?.[i] ?? renderNote; break; }
+    let render: HTMLImageElement | undefined, renderNote = 'AI concept render', renderWarn: string | undefined;
+    for (const [i, c] of (r.renders ?? []).entries()) {
+      const cand: KitRender = typeof c === 'string' || !c ? { src: c, note: r.renderNotes?.[i] } : c;
+      const im = await loadImg(cand.src);
+      if (im) { render = im; renderNote = cand.note ?? renderNote; renderWarn = cand.warn; break; }
     }
-    rooms.push({ id: r.id, name: r.name, prefix, size: r.size?.trim() || '—', items, palette: [], render, renderNote });
+    const lookName = r.look ? (data.dataset.looks ?? []).find((l) => l.id === r.look || l.name.toLowerCase() === String(r.look).toLowerCase())?.name ?? r.look : undefined;
+    rooms.push({ id: r.id, name: r.name, prefix, size: r.size?.trim() || '—', items, palette: [], render, renderNote, renderWarn, look: lookName, theme: themeFor(lookName) });
   }
   // item pictures (and a sampled colour where the catalogue has no hex)
   const pics = new Map<string, HTMLImageElement | null>();
   await Promise.all(rooms.flatMap((r) => r.items).map(async (it) => { if (it.pic && !pics.has(it.pic)) pics.set(it.pic, await loadImg(it.pic)); }));
   for (const r of rooms) {
-    for (const it of r.items) if (!it.hex && it.pic && pics.get(it.pic)) it.hex = avgHex(pics.get(it.pic)!);
+    for (const it of r.items) if (!it.hex && it.pic && pics.get(it.pic) && !it.chip) it.hex = avgHex(pics.get(it.pic)!);
     const seen = new Set<string>();
     for (const it of r.items) {
       if (!it.hex || seen.has(it.hex.toLowerCase())) continue;
@@ -286,203 +222,219 @@ export async function buildKit(input: KitInput): Promise<Kit> {
     }
     r.palette = r.palette.slice(0, 6);
   }
-  const logoLight = await logoImage(true), logo = await logoImage(false);
+  const T0 = rooms[0]?.theme ?? themeFor(null);
+  await Promise.all([...new Set(rooms.map((r) => r.theme.logo).concat(T0.logo, 'full'))].map((c) => kitLogo(c)));
 
   const pages: PdfPage[] = [];
-  const foot = (p: Pg, dark = false, right = 1830, left = 90) => {
-    const col = dark ? C.lightMuted : C.muted;
-    p.t(`${showroom} · Design kit · ${visitor}`, left, 1048, { size: 15, ls: 3, upper: true, color: col, maxW: right - left - 120 });
-    p.t(two(pages.length + 1), right, 1048, { size: 15, ls: 2, color: col, align: 'right' });
-  };
-  const eyebrow = (p: Pg, s: string, x: number, y: number, color = C.gold, maxW?: number) => p.t(s, x, y, { size: 19, ls: 5, upper: true, color, w: 500, maxW });
+  const footLabel = `${BRAND} · Design kit · ${visitor}`;
+  const foot = (p: KitPage, o: { onPanel?: boolean; left?: number; right?: number } = {}) => drawFooter(p, footLabel, pages.length + 1, o);
 
-  // 1. cover
+  // 1. cover (the first room's look)
   {
-    const p = new Pg(C.dark);
-    eyebrow(p, 'Design kit · interior studio', 110, 170);
-    let size = 150;
-    while (size > 64 && p.measure(showroom, { size, serif: true, upper: true, ls: 6 }) > 700) size -= 4;
-    p.t(showroom, 108, 175 + size, { size, serif: true, upper: true, ls: 6, color: C.light, maxW: 720 });
-    const y0 = 175 + size + 60;
-    p.rect(110, y0, 90, 3, C.gold);
-    p.t('Interior design kit for', 110, y0 + 80, { size: 30, color: C.lightMuted });
-    let vs = 60;
-    while (vs > 38 && p.measure(visitor, { size: vs, serif: true }) > 700) vs -= 2;
-    p.t(visitor, 110, y0 + 150, { size: vs, serif: true, color: C.light, maxW: 700 });
+    const T = T0, p = new KitPage(T.panel, T);
+    const LW = 880, inner = LW - 2 * M;
+    await drawBrand(p, M, 86, { onPanel: true, h: 60, second: showroom || undefined });
+    const looks = [...new Set(rooms.map((r) => r.look).filter(Boolean))];
+    drawEyebrow(p, `Interior design kit${looks.length === 1 ? ` · ${looks[0]} look` : ''}`, M, 360, T.panelAccent, inner);
+    const nameLines = p.lines(visitor, inner, { size: 96, serif: true });
+    const vs = nameLines.length > 1 ? p.fitSize(visitor, { size: 96, serif: true }, inner, 60) : 96;
+    const ny = 360 + 34 + vs;
+    p.wrap(visitor, M, ny, inner, LH(vs), { size: vs, serif: true, color: T.panelInk }, 2);
+    const nh = Math.min(p.lines(visitor, inner, { size: vs, serif: true }).length, 2);
+    const ry = ny + (nh - 1) * LH(vs) + 44;
+    drawRule(p, M, ry, T.panelAccent);
     const sizes = rooms.filter((r) => r.size !== '—');
     const rows: [string, string][] = [
       [rooms.length === 1 ? 'Room' : 'Rooms', rooms.map((r) => r.name).join(' · ') || '—'],
       ['Size', sizes.length ? sizes.map((r) => (rooms.length > 1 ? `${r.name} ${r.size}` : r.size)).join(' · ') : '—'],
       ['Budget', budget],
+      ['Look', looks.join(' · ') || 'Your own choices'],
       ['Date', fmtDate(date)],
     ];
-    let y = y0 + 240;
+    let y = ry + 96;
     for (const [k, v] of rows) {
-      p.t(k, 110, y, { size: 16, ls: 4, upper: true, color: C.lightMuted, w: 500 });
-      p.t(v, 290, y, { size: 24, color: C.light, maxW: 520 });
-      p.rect(110, y + 22, 710, 1, '#2E2E33');
-      y += 58;
+      p.t(k, M, y, { size: TYPE.caption, ls: TRACK.caption, upper: true, color: T.panelMuted, w: 600 });
+      p.t(v, M + 170, y, { size: TYPE.body + 2, color: T.panelInk, maxW: inner - 170 });
+      p.rect(M, y + 24, inner, 1, T.panelLine);
+      y += 62;
     }
-    if (logoLight) p.img(logoLight, 110, 960, 41, 60, 'contain');
-    p.t('360Eye', 166, 1000, { size: 22, w: 600, color: C.light });
+    p.t(NOTE, M, SPACE.footer, { size: TYPE.caption, color: T.panelMuted, maxW: inner });
     // renders, side by side
     const shown = rooms.filter((r) => r.render).slice(0, 3);
-    const x0 = 880, W = 1920 - x0, gap = 8;
-    if (!shown.length) { p.rect(x0, 0, W, 1080, C.dark2); if (logoLight) p.img(logoLight, x0 + W / 2 - 70, 440, 140, 200, 'contain'); }
+    const x0 = LW, RW = W - x0, gap = 8;
+    if (!shown.length) {
+      p.rect(x0, 0, RW, H, T.panel2);
+      const lg = await kitLogo(T.logo);
+      if (lg) p.img(lg, x0 + RW / 2 - 70, 440, 140, 200, 'contain');
+    }
     shown.forEach((r, i) => {
-      const w = (W - gap * (shown.length - 1)) / shown.length, x = x0 + i * (w + gap);
-      p.img(r.render, x, 0, w, 1080, 'cover');
-      p.rect(x + 24, 1000, Math.min(w - 48, 420), 50, 'rgba(14,14,16,.72)', 4);
-      p.t(`${two(i + 1)} · ${r.name}`, x + 44, 1032, { size: 17, ls: 4, upper: true, color: C.light, maxW: Math.min(w - 48, 420) - 40 });
+      const w = (RW - gap * (shown.length - 1)) / shown.length, x = x0 + i * (w + gap);
+      p.img(r.render, x, 0, w, H, 'cover');
+      const label = `${two(i + 1)} · ${r.name}`, lw = Math.min(w - 48, p.measure(label, { size: TYPE.caption, ls: TRACK.caption, upper: true }) + 48);
+      p.rect(x + 24, H - 84, lw, 48, alpha(T.panel, 0.82), 24);
+      p.t(label, x + 48, H - 53, { size: TYPE.caption, ls: TRACK.caption, upper: true, color: T.panelInk, maxW: lw - 48 });
     });
     pages.push(await p.jpeg());
   }
 
   // 2. about
   {
-    const p = new Pg(C.paper);
-    eyebrow(p, 'About this kit', 110, 130);
-    let y = p.wrap(`Your rooms, designed with ${showroom}.`, 110, 230, 760, 80, { size: 68, serif: true }, 3);
-    y = p.wrap(`${visitor.split(/\s+/)[0]}, this kit collects the ${rooms.length === 1 ? 'room' : `${rooms.length} rooms`} you designed with us: for each room its colour palette, an item code for every choice, the final concept render, and boards of the furniture and the finishes you picked. Share it with your family, bring it back to the showroom, and quote the item codes for any change.`, 110, y + 30, 760, 40, { size: 25, color: C.muted }, 7);
-    y += 30;
-    eyebrow(p, 'In this kit', 110, y, C.gold);
-    y += 46;
+    const T = T0, p = new KitPage(T.paper, T);
+    const LW = 780;
+    drawEyebrow(p, 'About this kit', M, 150);
+    let y = p.wrap(`Your ${rooms.length === 1 ? 'room' : 'rooms'}, designed on ${BRAND}.`, M, 150 + 40 + TYPE.title, LW, LH(TYPE.title), { size: TYPE.title, serif: true }, 3);
+    drawRule(p, M, y - 30);
+    y = p.wrap(`${first}, this kit collects the ${rooms.length === 1 ? 'room' : `${rooms.length} rooms`} you designed: for each room its colour palette, an item code for every choice, the concept render, and boards of the furniture and the finishes you picked. Share it with your family, bring it along to your next meeting, and quote the item codes for any change.`, M, y + 40, LW, LH(TYPE.lead), { size: TYPE.lead, color: T.muted }, 7);
+    y += SPACE.l;
+    drawEyebrow(p, 'In this kit', M, y);
+    y += 50;
     for (const [i, r] of rooms.slice(0, 5).entries()) {
-      p.t(two(i + 1), 110, y, { size: 22, w: 600, color: C.gold });
-      p.t(`${r.name}`, 160, y, { size: 22, w: 500, maxW: 420 });
-      p.t(`${r.prefix} · ${r.items.length} ${r.items.length === 1 ? 'item' : 'items'}`, 870, y, { size: 20, color: C.muted, align: 'right' });
-      p.rect(110, y + 16, 760, 1, C.line);
-      y += 46;
-      if (y > 1000) break;
+      p.t(two(i + 1), M, y, { size: TYPE.body, w: 600, color: T.accent });
+      p.t(r.name, M + 56, y, { size: TYPE.body, w: 500, maxW: 420 });
+      p.t(`${r.prefix} · ${r.items.length} ${r.items.length === 1 ? 'item' : 'items'}${r.look ? ` · ${r.look}` : ''}`, M + LW, y, { size: TYPE.small, color: T.muted, align: 'right' });
+      p.rect(M, y + 18, LW, 1, T.line);
+      y += 52;
+      if (y > 960) break;
     }
     const card = (x: number, yy: number, w: number, h: number, title: string, body: string) => {
-      p.rect(x, yy, w, h, C.card, 6); p.stroke(x, yy, w, h, C.line, 6);
-      p.t(title, x + 32, yy + 54, { size: 24, w: 600, maxW: w - 64 });
-      p.wrap(body, x + 32, yy + 98, w - 64, 31, { size: 20, color: C.muted }, Math.floor((h - 110) / 31));
+      p.rect(x, yy, w, h, T.card, SPACE.radius); p.stroke(x, yy, w, h, T.line, SPACE.radius);
+      p.rect(x + 36, yy + 40, 36, 3, T.accent);
+      p.t(title, x + 36, yy + 96, { size: TYPE.h3, serif: true, maxW: w - 72 });
+      p.wrap(body, x + 36, yy + 142, w - 72, LH(TYPE.body - 1), { size: TYPE.body - 1, color: T.muted }, Math.floor((h - 160) / LH(TYPE.body - 1)));
     };
-    const ex = rooms[0]?.prefix ?? 'LR';
-    card(1000, 130, 395, 300, 'Three views per room', 'A palette and item list with the final concept render, then a furniture & decor board and a finishes & lighting board.');
-    card(1415, 130, 395, 300, 'Item codes', `Every choice has a code: room + item, like ${ex}-FL for the floor or ${ex}-WL for the walls. Quote the codes for any change.`);
-    card(1000, 450, 395, 300, 'Same room, your choices', 'Each render keeps your room as it is and changes only what you chose in the studio.');
-    card(1415, 450, 395, 300, 'Made on 360Eye', 'Open your design link (QR on the last page) any time to try more options.');
-    p.rect(1000, 770, 810, 220, C.card, 6); p.stroke(1000, 770, 810, 220, C.line, 6);
-    p.t('Please note', 1032, 824, { size: 24, w: 600 });
-    p.t(NOTE, 1032, 868, { size: 21, w: 500, color: C.ink, maxW: 746 });
-    p.wrap('Renders and boards are AI-generated concept visuals that show the look and feel. Exact products, brands, sizes and shades are confirmed later in the detailed quotation.', 1032, 908, 746, 31, { size: 20, color: C.muted }, 3);
+    const ex = rooms[0]?.prefix ?? 'LR', cx = 1000, cw = (W - M - cx - 20) / 2;
+    card(cx, 150, cw, 320, 'Three views per room', 'A palette and item list with the concept render, then a furniture & decor board and a finishes & lighting board.');
+    card(cx + cw + 20, 150, cw, 320, 'Item codes', `Every choice has a code: room + item, like ${ex}-FL for the floor or ${ex}-WL for the walls. Quote the codes for any change.`);
+    card(cx, 490, cw, 320, 'Same room, your choices', 'Each render keeps your room as it is and changes only what you chose in the studio.');
+    card(cx + cw + 20, 490, cw, 320, `Made on ${BRAND}`, 'Open your design link (QR on the last page) any time to try more options.');
+    p.rect(cx, 830, W - M - cx, 170, T.band, SPACE.radius);
+    p.t('Please note', cx + 36, 874, { size: TYPE.body, w: 600 });
+    p.wrap(`${NOTE} Renders and boards are concept visuals that show the look and feel; exact products, sizes and shades come with the detailed quotation.`, cx + 36, 912, W - M - cx - 72, LH(TYPE.small), { size: TYPE.small, color: T.muted }, 3);
     foot(p);
     pages.push(await p.jpeg());
   }
 
-  // 3. per room
-  const TABLE_ROWS_MORE = 20;
+  // 3. per room (its own look's colours)
+  const TABLE_ROWS_MORE = 18;
   const cols = [{ k: 'code', t: 'Code', w: 104 }, { k: 'part', t: 'Item', w: 140 }, { k: 'type', t: 'Type', w: 150 }, { k: 'variant', t: 'Variant', w: 170 }, { k: 'finish', t: 'Finish', w: 112 }, { k: 'colour', t: 'Colour', w: 164 }] as const;
-  const table = (p: Pg, items: KitItem[], x: number, y: number, scale: number, rowH = 37) => {
+  const table = (p: KitPage, items: KitItem[], x: number, y: number, scale: number, rowH = 38) => {
+    const T = p.theme, tw = cols.reduce((n, c) => n + c.w, 0) * scale;
     let cx = x;
-    for (const c of cols) { p.t(c.t, cx, y, { size: 15, ls: 3, upper: true, color: C.gold, w: 500 }); cx += c.w * scale; }
-    p.rect(x, y + 14, cols.reduce((n, c) => n + c.w, 0) * scale, 1, C.line);
-    let ry = y + 52;
+    for (const c of cols) { p.t(c.t, cx, y, { size: TYPE.caption - 1, ls: TRACK.caption, upper: true, color: T.accent, w: 600 }); cx += c.w * scale; }
+    p.rect(x, y + 16, tw, 2, T.accent);
+    let ry = y + 54;
     for (const it of items) {
       cx = x;
       for (const c of cols) {
         const w = c.w * scale - 12;
         if (c.k === 'colour') {
-          if (it.hex) { p.rect(cx, ry - 15, 16, 16, it.hex, 8); p.stroke(cx, ry - 15, 16, 16, 'rgba(0,0,0,.12)', 8); }
-          p.t(it.colour !== '—' ? it.colour : it.hex?.toUpperCase() ?? '—', cx + (it.hex ? 24 : 0), ry, { size: 18, maxW: w - (it.hex ? 24 : 0) });
-        } else p.t(it[c.k], cx, ry, { size: 18, w: c.k === 'code' ? 600 : 400, color: c.k === 'code' ? C.ink : c.k === 'part' ? C.ink : C.muted, maxW: w });
+          if (it.hex) { p.rect(cx, ry - 15, 16, 16, it.hex, 8); p.stroke(cx, ry - 15, 16, 16, 'rgba(0,0,0,.15)', 8, 1.5); }
+          p.t(it.colour !== '—' ? it.colour : it.hex?.toUpperCase() ?? '—', cx + (it.hex ? 26 : 0), ry, { size: TYPE.small, maxW: w - (it.hex ? 26 : 0) });
+        } else p.t(it[c.k], cx, ry, { size: TYPE.small, w: c.k === 'code' ? 600 : 400, color: c.k === 'code' || c.k === 'part' ? T.ink : T.muted, maxW: w });
         cx += c.w * scale;
       }
-      p.rect(x, ry + 13, cols.reduce((n, c) => n + c.w, 0) * scale, 1, C.line);
+      p.rect(x, ry + 14, tw, 1, T.line);
       ry += rowH;
     }
     return ry;
   };
   for (const [ri, r] of rooms.entries()) {
+    const T = r.theme;
     // A. palette, item codes, render
     {
-      const p = new Pg(C.paper);
-      const L = 100, LW = 840;
-      eyebrow(p, `Room ${two(ri + 1)}${r.size !== '—' ? ` · ${r.size}` : ''}`, L, 110, C.gold, LW);
-      p.t(r.prefix, L - 4, 250, { size: 140, serif: true, color: C.ink });
-      const pw = p.measure(r.prefix, { size: 140, serif: true });
-      p.t(r.name, L + pw + 30, 250, { size: 54, serif: true, upper: true, ls: 2, maxW: LW - pw - 30 });
-      p.t([`Size ${r.size}`, `Budget ${budget}`, `${r.items.length} ${r.items.length === 1 ? 'item' : 'items'}`].join('  ·  '), L, 305, { size: 22, color: C.muted, maxW: LW });
-      eyebrow(p, 'Palette', L, 372, C.gold);
+      const p = new KitPage(T.paper, T);
+      const LW = 840, RX = 1000;
+      drawEyebrow(p, [`Room ${two(ri + 1)}`, r.look ? `${r.look} look` : '', r.size !== '—' ? r.size : ''].filter(Boolean).join(' · '), M, 120, T.accent, LW);
+      p.t(r.prefix, M - 4, 252, { size: TYPE.display, serif: true, color: T.accent });
+      const pw = p.measure(r.prefix, { size: TYPE.display, serif: true });
+      p.t(r.name, M + pw + 28, 248, { size: TYPE.h2, serif: true, maxW: LW - pw - 28 });
+      p.t([`Budget ${budget}`, `${r.items.length} ${r.items.length === 1 ? 'item' : 'items'}`, r.renderNote].join('  ·  '), M, 304, { size: TYPE.small, color: T.muted, maxW: LW });
+      drawEyebrow(p, 'Palette', M, 380);
       const n = Math.max(r.palette.length, 1), gap = 14, sw = Math.min(128, (LW - gap * (n - 1)) / n);
-      if (!r.palette.length) p.t('Original colours of the room', L, 420, { size: 20, color: C.muted });
+      if (!r.palette.length) p.t('Original colours of the room', M, 430, { size: TYPE.body, color: T.muted });
       r.palette.forEach((c, i) => {
-        const x = L + i * (sw + gap);
-        p.rect(x, 392, sw, 64, c.hex, 4); p.stroke(x, 392, sw, 64, 'rgba(0,0,0,.10)', 4);
-        p.t(c.name, x, 486, { size: 17, w: 500, maxW: sw });
-        p.t(c.hex, x, 510, { size: 14, ls: 1.5, color: C.muted, maxW: sw });
+        const x = M + i * (sw + gap);
+        p.rect(x, 400, sw, 68, c.hex, 4); p.stroke(x, 400, sw, 68, 'rgba(0,0,0,.10)', 4);
+        p.t(c.name, x, 498, { size: TYPE.caption + 1, w: 500, maxW: sw });
+        p.t(c.hex, x, 522, { size: TYPE.caption - 2, ls: 1.5, color: T.muted, maxW: sw });
       });
-      // up to 11 rows here (closer together when there are many), the rest on the next page
-      const first = r.items.length <= 11 ? r.items.length : 10, rowH = Math.max(30, Math.min(37, 353 / Math.max(first, 1)));
-      if (r.items.length) table(p, r.items.slice(0, first), L, 580, 1, rowH);
-      else p.t('No changes chosen: the room as it is.', L, 640, { size: 22, color: C.muted });
-      if (r.items.length > first) p.t(`+ ${r.items.length - first} more items on the next page`, L, 966, { size: 17, color: C.muted });
-      p.t(NOTE, L, 1004, { size: 17, color: C.muted, maxW: LW });
-      foot(p, false, 940, L);
-      if (!p.img(r.render, 1000, 0, 920, 1080, 'cover')) {
-        p.rect(1000, 0, 920, 1080, C.band);
-        r.palette.forEach((c, i) => p.rect(1000, (1080 / r.palette.length) * i, 920, 1080 / r.palette.length + 1, c.hex));
+      drawEyebrow(p, 'Item codes', M, 590);
+      // up to 9 rows here (closer together when there are many), the rest on the next page
+      const firstN = r.items.length <= 9 ? r.items.length : 8, rowH = Math.max(32, Math.min(40, 330 / Math.max(firstN, 1)));
+      if (r.items.length) table(p, r.items.slice(0, firstN), M, 636, 1, rowH);
+      else p.t('No changes chosen: the room as it is.', M, 690, { size: TYPE.body, color: T.muted });
+      if (r.items.length > firstN) p.t(`+ ${r.items.length - firstN} more items on the next page`, M, 972, { size: TYPE.caption + 1, color: T.muted });
+      foot(p, { right: RX - 60 });
+      if (!p.img(r.render, RX, 0, W - RX, H, 'cover')) {
+        p.rect(RX, 0, W - RX, H, T.band);
+        r.palette.forEach((c, i) => p.rect(RX, (H / r.palette.length) * i, W - RX, H / r.palette.length + 1, c.hex));
       }
+      if (r.render && r.renderWarn) drawTag(p, r.renderWarn, RX + 30, H - 30, W - RX - 60);
       pages.push(await p.jpeg());
     }
     // A2. the rest of a long item list
-    for (let start = r.items.length <= 11 ? 11 : 10; start < r.items.length; start += TABLE_ROWS_MORE) {
-      const p = new Pg(C.paper);
-      eyebrow(p, `${r.prefix} · ${r.name} · item codes (continued)`, 100, 110);
-      table(p, r.items.slice(start, start + TABLE_ROWS_MORE), 100, 180, 1720 / 840);
-      p.t(NOTE, 100, 1004, { size: 17, color: C.muted });
+    for (let start = r.items.length <= 9 ? 9 : 8; start < r.items.length; start += TABLE_ROWS_MORE) {
+      const p = new KitPage(T.paper, T);
+      drawEyebrow(p, `${r.prefix} · ${r.name} · item codes (continued)`, M, 120);
+      table(p, r.items.slice(start, start + TABLE_ROWS_MORE), M, 190, (W - 2 * M) / 840);
       foot(p);
       pages.push(await p.jpeg());
     }
-    // B. the final render, full page
+    // B. the render, full page
     if (r.render) {
-      const p = new Pg(C.dark);
-      p.img(r.render, 0, 0, 1920, 1080, 'cover');
-      p.rect(60, 818, 940, 202, 'rgba(14,14,16,.74)', 6);
-      eyebrow(p, `Final concept render · ${r.prefix}`, 100, 870, C.gold, 860);
-      p.t(r.name, 100, 940, { size: 56, serif: true, color: C.light, maxW: 860 });
-      p.t(`${r.renderNote} · ${r.items.length} ${r.items.length === 1 ? 'choice' : 'choices'} · ${NOTE}`, 100, 988, { size: 19, color: C.lightMuted, maxW: 860 });
+      const p = new KitPage(T.panel, T);
+      p.img(r.render, 0, 0, W, H, 'cover');
+      const bx = 60, bw = 960, bh = r.renderWarn ? 236 : 200, by = H - 60 - bh;
+      p.rect(bx, by, bw, bh, alpha(T.panel, 0.84), SPACE.radius);
+      p.rect(bx, by, 6, bh, T.panelAccent);
+      drawEyebrow(p, `${r.renderNote} · ${r.prefix}${r.look ? ` · ${r.look} look` : ''}`, bx + 44, by + 54, T.panelAccent, bw - 88);
+      p.t(r.name, bx + 44, by + 120, { size: TYPE.h1, serif: true, color: T.panelInk, maxW: bw - 88 });
+      p.t(`${r.items.length} ${r.items.length === 1 ? 'choice' : 'choices'} · ${NOTE}`, bx + 44, by + 166, { size: TYPE.small, color: T.panelMuted, maxW: bw - 88 });
+      if (r.renderWarn) p.t(r.renderWarn, bx + 44, by + 202, { size: TYPE.small, w: 500, color: T.panelAccent, maxW: bw - 88 });
       p.g.shadowColor = 'rgba(0,0,0,.6)'; p.g.shadowBlur = 8;
-      p.t(two(pages.length + 1), 1860, 1048, { size: 15, ls: 2, color: C.light, align: 'right' });
-      p.g.shadowBlur = 0;
+      p.t(two(pages.length + 1), W - 60, SPACE.footer, { size: TYPE.caption, ls: TRACK.caption, w: 600, color: '#FFFFFF', align: 'right' });
+      p.g.shadowBlur = 0; p.g.shadowColor = 'transparent';
       pages.push(await p.jpeg());
     }
     // C/D. boards
     for (const group of ['furniture', 'finishes'] as const) {
       const items = r.items.filter((x) => x.group === group);
       if (!items.length) continue;
-      const p = new Pg(C.paper);
-      p.rect(60, 46, 1800, 76, C.band, 4);
-      p.t(`${r.prefix} · ${r.name} — ${group === 'furniture' ? 'Furniture & decor' : 'Finishes & lighting'}`, 92, 98, { size: 34, serif: true, upper: true, ls: 1, maxW: 1740 });
-      // the render beside the board (as in a designer's board) when there is room: up to 9 items
-      const withRender = !!r.render && items.length <= 9;
-      const gx = 60, gy = 150, gw = withRender ? 1180 : 1800, gh = 860, gap = 20;
-      const list = items.slice(0, withRender ? 9 : 12);
+      const p = new KitPage(T.paper, T);
+      drawEyebrow(p, `${r.prefix} · ${r.name}${r.look ? ` · ${r.look} look` : ''}`, M, 110);
+      p.t(group === 'furniture' ? 'Furniture & decor' : 'Finishes & lighting', M, 110 + 22 + TYPE.h2, { size: TYPE.h2, serif: true, maxW: W - 2 * M });
+      // the render beside the board (as in a designer's board) when there is room: up to 6 items
+      const withRender = !!r.render && items.length <= 6;
+      const gx = M, gy = 210, gw = withRender ? 1140 : W - 2 * M, gh = 760, gap = 24;
+      const list = items.slice(0, withRender ? 6 : 12);
+      const chips = list.some((it) => it.chip), foot2 = chips ? 82 : 56;
       // the column count that gives the biggest pictures; cards no taller than their picture needs
       let nc = 1, best = 0;
       for (let k = 1; k <= Math.min(4, list.length); k++) {
-        const rows = Math.ceil(list.length / k), side = Math.min((gw - gap * (k - 1)) / k - 32, (gh - gap * (rows - 1)) / rows - 108);
+        const rows = Math.ceil(list.length / k), side = Math.min((gw - gap * (k - 1)) / k - 32, (gh - gap * (rows - 1)) / rows - 64 - foot2);
         if (side > best + 1) { best = side; nc = k; }
       }
       const nr = Math.ceil(list.length / nc);
-      const cw = Math.min((gw - gap * (nc - 1)) / nc, best * 1.3 + 32), ch = Math.min((gh - gap * (nr - 1)) / nr, best + 108);
+      const cw = Math.min((gw - gap * (nc - 1)) / nc, best * 1.35 + 32), ch = Math.min((gh - gap * (nr - 1)) / nr, best + 64 + foot2);
       list.forEach((it, i) => {
         const x = gx + (i % nc) * (cw + gap), y = gy + Math.floor(i / nc) * (ch + gap);
-        p.rect(x, y, cw, ch, C.card, 6); p.stroke(x, y, cw, ch, C.line, 6);
-        p.t(it.code, x + 22, y + 40, { size: 20, w: 600, maxW: 110 });
-        const cwid = p.measure(it.code, { size: 20, w: 600 });
-        p.t(it.part, x + 34 + cwid, y + 40, { size: 20, maxW: cw - 56 - cwid });
+        p.rect(x, y, cw, ch, T.card, SPACE.radius); p.stroke(x, y, cw, ch, T.line, SPACE.radius);
+        p.t(it.code, x + 22, y + 42, { size: TYPE.small + 1, w: 600, color: T.accent, maxW: 120 });
+        const cwid = p.measure(it.code, { size: TYPE.small + 1, w: 600 });
+        p.t(it.part, x + 36 + cwid, y + 42, { size: TYPE.small + 1, maxW: cw - 58 - cwid });
         const im = it.pic ? pics.get(it.pic) : null;
-        const ix = x + 16, iy = y + 58, iw = cw - 32, ih = ch - 58 - 50;
-        if (!p.img(im, ix, iy, iw, ih, it.picFit, 4, group === 'furniture' ? '#FFFFFF' : undefined)) p.rect(ix, iy, iw, ih, it.hex ?? C.band, 4);
-        p.t([it.variant, it.finish, it.colour].filter((s) => s !== '—').join(' · ') || it.type, x + 22, y + ch - 20, { size: 17, color: C.muted, maxW: cw - 44 });
+        const ix = x + 16, iy = y + 62, iw = cw - 32, ih = ch - 62 - foot2;
+        if (!p.img(im, ix, iy, iw, ih, it.picFit, 4, group === 'furniture' ? '#FFFFFF' : undefined)) p.rect(ix, iy, iw, ih, it.hex ?? T.band, 4);
+        if (it.chip && it.colour !== '—') drawChip(p, ix + 12, iy + ih - 64, { name: it.colour, hex: it.hex }, { size: TYPE.small, maxW: iw - 24 });
+        p.t([it.variant, it.finish, it.colour].filter((s) => s !== '—').join(' · ') || it.type, x + 22, y + ch - (chips ? 50 : 22), { size: TYPE.caption + 1, color: T.ink, maxW: cw - 44 });
+        if (it.chip) p.t(NOTE_CHIP, x + 22, y + ch - 22, { size: TYPE.caption - 1, color: T.muted, maxW: cw - 44 });
       });
-      if (items.length > list.length) p.t(`+ ${items.length - list.length} more in the item list`, gx, 1020, { size: 17, color: C.muted });
-      const right = gx + nc * cw + (nc - 1) * gap + 30;
-      if (withRender) p.img(r.render, right, 150, 1860 - right, 860, 'cover', 6);
+      if (items.length > list.length) p.t(`+ ${items.length - list.length} more in the item list`, gx, 1000, { size: TYPE.caption + 1, color: T.muted });
+      const right = gx + nc * cw + (nc - 1) * gap + 40;
+      if (withRender) {
+        p.img(r.render, right, gy, W - M - right, gh, 'cover', SPACE.radius);
+        if (r.renderWarn) drawTag(p, r.renderWarn, right + 20, gy + gh - 20, W - M - right - 40);
+      }
       foot(p);
       pages.push(await p.jpeg());
     }
@@ -490,47 +442,48 @@ export async function buildKit(input: KitInput): Promise<Kit> {
 
   // 4. next steps
   {
-    const p = new Pg(C.dark);
-    eyebrow(p, 'Next steps', 110, 130);
-    p.t('From kit to finished room', 110, 220, { size: 64, serif: true, color: C.light, maxW: 960 });
+    const T = T0, p = new KitPage(T.panel, T);
+    drawEyebrow(p, 'Next steps', M, 150, T.panelAccent);
+    p.t('From kit to finished room', M, 150 + 40 + TYPE.title, { size: TYPE.title, serif: true, color: T.panelInk, maxW: 960 });
     const steps: [string, string][] = [
       ['Review the kit', 'Go through each room with your family and note the item codes you would like to change.'],
       ['Change anything', 'Open your design link to try other options, or tell us the codes and we change them for you.'],
-      ['Confirm the products', 'We match every code to real products, sizes and shades, with a detailed quotation.'],
+      ['Confirm the products', 'Every code is matched to real products, sizes and shades, with a detailed quotation.'],
       ['Bring it home', 'Order, delivery and installation, room by room.'],
     ];
-    let y = 330;
+    let y = 400;
     steps.forEach(([t, d], i) => {
-      p.rect(110, y - 46, 900, 1, '#2E2E33');
-      p.t(two(i + 1), 110, y, { size: 22, w: 600, color: C.gold });
-      p.t(t, 180, y, { size: 26, w: 600, color: C.light, maxW: 830 });
-      p.wrap(d, 180, y + 40, 830, 32, { size: 21, color: C.lightMuted }, 2);
-      y += 150;
+      p.rect(M, y - 50, 920, 1, T.panelLine);
+      p.t(two(i + 1), M, y, { size: TYPE.h3, serif: true, color: T.panelAccent });
+      p.t(t, M + 72, y, { size: TYPE.h3, w: 600, color: T.panelInk, maxW: 850 });
+      p.wrap(d, M + 72, y + 42, 850, LH(TYPE.body), { size: TYPE.body, color: T.panelMuted }, 2);
+      y += 145;
     });
     // the design link
-    const bx = 1180, by = 160, bw = 630, bh = 760;
-    p.rect(bx, by, bw, bh, C.paper, 6);
-    eyebrow(p, 'Your design', bx + 50, by + 70, C.gold);
-    if (input.link) {
-      const qr = qrcode(0, 'M'); qr.addData(input.link); qr.make();
-      const m = qr.getModuleCount(), size = 360, cell = size / m, qx = bx + (bw - size) / 2, qy = by + 110;
-      p.rect(qx - 20, qy - 20, size + 40, size + 40, '#FFFFFF', 6);
-      p.g.fillStyle = C.ink;
+    const bx = 1180, by = 150, bw = W - M - bx, bh = 800;
+    p.rect(bx, by, bw, bh, T.paper, SPACE.radius);
+    drawEyebrow(p, 'Your design', bx + 50, by + 70, T.accent);
+    if (link) {
+      const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+      const m = qr.getModuleCount(), size = 380, cell = size / m, qx = bx + (bw - size) / 2, qy = by + 120;
+      p.rect(qx - 20, qy - 20, size + 40, size + 40, '#FFFFFF', SPACE.radius);
+      p.g.fillStyle = '#111111';
       for (let rr = 0; rr < m; rr++) for (let cc = 0; cc < m; cc++) if (qr.isDark(rr, cc)) p.g.fillRect(Math.floor(qx + cc * cell), Math.floor(qy + rr * cell), Math.ceil(cell), Math.ceil(cell));
-      p.links.push({ x: qx, y: qy, w: size, h: size, url: input.link });
-      p.t('Scan to open and change your design', bx + bw / 2, qy + size + 80, { size: 22, w: 600, align: 'center', maxW: bw - 80 });
-      p.t(input.link.replace(/^https?:\/\//, ''), bx + bw / 2, qy + size + 118, { size: 16, color: C.muted, align: 'center', maxW: bw - 80 });
-      p.links.push({ x: bx + 40, y: qy + size + 96, w: bw - 80, h: 30, url: input.link });
+      p.links.push({ x: qx, y: qy, w: size, h: size, url: link });
+      p.t('Scan to open and change your design', bx + bw / 2, qy + size + 84, { size: TYPE.body + 1, w: 600, align: 'center', maxW: bw - 80 });
+      p.t(link.replace(/^https?:\/\//, ''), bx + bw / 2, qy + size + 122, { size: TYPE.caption, color: T.muted, align: 'center', maxW: bw - 80 });
+      p.links.push({ x: bx + 40, y: qy + size + 98, w: bw - 80, h: 32, url: link });
     } else {
-      if (logo) p.img(logo, bx + bw / 2 - 70, by + 150, 140, 200, 'contain');
-      p.wrap(`Ask us at ${showroom} to open your design again in the 360Eye studio.`, bx + 50, by + 450, bw - 100, 34, { size: 24, color: C.ink }, 4);
+      const lg = await kitLogo('full');
+      if (lg) p.img(lg, bx + bw / 2 - 70, by + 150, 140, 200, 'contain');
+      p.wrap(`Ask us to open your design again in the ${BRAND} studio.`, bx + 50, by + 450, bw - 100, LH(TYPE.h3), { size: TYPE.h3, serif: true }, 3);
     }
-    p.t(`${visitor} · ${fmtDate(date)}`, bx + 50, by + bh - 50, { size: 18, color: C.muted, maxW: bw - 100 });
-    p.t(NOTE, 110, 990, { size: 19, color: C.lightMuted, maxW: 960 });
-    foot(p, true);
+    p.rect(bx + 50, by + bh - 96, bw - 100, 1, T.line);
+    p.t(`${visitor} · ${fmtDate(date)}`, bx + 50, by + bh - 50, { size: TYPE.small, color: T.muted, maxW: bw - 100 });
+    foot(p, { onPanel: true });
     pages.push(await p.jpeg());
   }
 
-  const blob = makePdf(pages, [960, 540], { title: `${showroom} design kit · ${visitor}`, author: `${showroom} · 360Eye` });
+  const blob = makePdf(pages, [960, 540], { title: `${BRAND} design kit · ${visitor}`, author: showroom ? `${BRAND} · ${showroom}` : BRAND });
   return { blob, pages: pages.length, fileName: kitFileName(showroom, visitor, date), rooms };
 }

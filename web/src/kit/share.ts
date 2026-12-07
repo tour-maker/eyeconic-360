@@ -5,7 +5,9 @@ import { loadRoomJson } from '../loader';
 import { useStore } from '../store';
 import { roomSizeLine } from '../roomSize';
 import { tierName } from '../tier';
-import { buildKit, DEFAULT_SHOWROOM, quickShot, type Kit, type KitRoomInput } from './kit';
+import type { Choice } from '../types';
+import { publicUrl } from '../link';
+import { buildKit, DEFAULT_SHOWROOM, renderCandidates, roomLook, type Kit, type KitRoomInput } from './kit';
 
 type S = ReturnType<typeof useStore.getState>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
@@ -29,10 +31,10 @@ export function budgetText(v: unknown): string {
   const s = str(v);
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
-/** The showroom's name: the dataset's brand settings when there are any, else the default. */
-export function showroomName(data: StudioData, s?: unknown): string {
-  const d = data.dataset as any, st = s as any;
-  return str(st?.showroom?.name) || str(d?.showroom?.name) || str(d?.brand?.showroom) || str(d?.brand?.name) || DEFAULT_SHOWROOM;
+/** The showroom's name when the dataset's brand settings set one (a secondary line in the kit), else ''. */
+export function showroomName(data: StudioData, _s?: unknown): string {
+  const d = data.dataset as any;
+  return str(d?.showroom?.name) || str(d?.brand?.showroom) || DEFAULT_SHOWROOM;
 }
 /** "Large · 14' x 20' (4.3 x 6.1 m)": the size the visitor picked for the room (Medium when not picked). */
 const roomSizeOf = (s: S, roomId: string) => {
@@ -40,14 +42,13 @@ const roomSizeOf = (s: S, roomId: string) => {
   return roomSizeLine(roomId, name, s.roomSizes?.[roomId] ?? 'Medium');
 };
 
-/** The latest AI picture of a room (the one on show first), else nothing. */
-function aiPictures(s: S, roomId: string): string[] {
-  const list = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
-  const shown = s.viewAi?.roomId === roomId ? list.find((g) => g.version === s.viewAi!.version) : undefined;
-  return [shown, ...list.slice().reverse()].flatMap((g) => (g?.resultUrl ? [g.resultUrl] : []));
+/** The room's saved versions (oldest first) with the URL of the AI picture made for each, when there is one. */
+function versionPictures(s: S, roomId: string): { choices: Record<string, Choice>; src?: string | null }[] {
+  const done = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
+  return (s.versions[roomId] ?? []).map((v) => ({ choices: v.choices, src: v.ai ? done.find((g) => `ai${g.version}` === v.ai)?.resultUrl : undefined }));
 }
 
-/** Every room this visitor designed (the open one first if nothing else), with its render. */
+/** Every room this visitor designed (the open one first if nothing else), with its look and the render for its choices. */
 export async function visitorRooms(data: StudioData, currentRoomId: string): Promise<KitRoomInput[]> {
   const s = useStore.getState();
   const ids = s.rooms.map((r) => r.id).filter((id) => Object.values(s.choices[id] ?? {}).some((c) => !isEmpty(c)));
@@ -56,11 +57,11 @@ export async function visitorRooms(data: StudioData, currentRoomId: string): Pro
   return Promise.all(ids.map(async (id) => {
     const room = await loadRoomJson(id).catch(() => undefined);
     const choices = s.choices[id] ?? {}, drawn = s.drawn[id] ?? [];
-    const ai = aiPictures(s, id);
+    const versions = s.versions[id] ?? [];
     return {
       id, name: s.rooms.find((r) => r.id === id)?.name ?? room?.name ?? 'Room', room, choices, drawn, size: roomSizeOf(s, id),
-      renders: [...ai, await quickShot(data, id, choices, drawn)],
-      renderNotes: [...ai.map(() => 'AI concept render'), 'Studio preview'],
+      look: roomLook(data, room, choices, versions[0]?.label, id === s.roomId ? s.look : null),
+      renders: await renderCandidates(data, id, room, choices, drawn, versionPictures(s, id)),
     };
   }));
 }
@@ -97,7 +98,7 @@ export function downloadKit(kit: Kit) {
 /** WhatsApp: the PDF itself through the phone's share sheet where it can take files, else a wa.me message with the
  *  kit's link (and the PDF downloaded, to attach by hand). Returns how it was sent. */
 export async function shareKit(kit: Kit, o: { phone?: string; first?: string; url?: string | null; designLink?: string }): Promise<'shared' | 'link' | 'cancelled'> {
-  const text = `Hi ${o.first || 'there'}, here is your design kit${o.url ? `: ${o.url}` : '.'}${o.designLink ? `\nYour design: ${o.designLink}` : ''}`;
+  const text = `Hi ${o.first || 'there'}, here is your design kit${o.url ? `: ${o.url}` : '.'}${o.designLink ? `\nYour design: ${publicUrl(o.designLink)}` : ''}`;
   const file = new File([kit.blob], kit.fileName, { type: 'application/pdf' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Design kit', text }); return 'shared'; }
