@@ -25,6 +25,8 @@ export function getConfig(sql: any, id: unknown): Promise<CatalogueConfig & { da
 export function createConfig(sql: any, showroomId: string, name: string, dataset: any): Promise<CatalogueConfig>;
 export function saveConfig(sql: any, id: number, dataset: any): Promise<CatalogueConfig>;
 export function renameConfig(sql: any, id: number, name: string): Promise<CatalogueConfig>;
+export function configByName(sql: any, showroomId: string, name: string): Promise<CatalogueConfig | null>;
+export function deleteConfig(sql: any, id: unknown): Promise<{ id: number; showroomId: string; name: string }>;
 export function setActiveConfig(sql: any, showroomId: string, configId: number | null): Promise<Showroom>;
 export function showroomDataset(sql: any, slug: string, loadMaster: () => Promise<any>): Promise<any | null>;
 export function tagLead(sql: any, leadId: string, slug: unknown): Promise<void>;

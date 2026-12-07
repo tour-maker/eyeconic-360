@@ -26,6 +26,24 @@ ADMIN_PASSWORD login, the admin API, `/api/lead` and the visitor site work as be
 - Server checks: every admin action checks the role and the showroom (`web/api/_showrooms.ts`). A showroom admin
   can't use the master catalogue, previews, room pipeline or AI actions, or anything that belongs to another showroom.
 
+- Configs (Showrooms / My showroom page, in-app confirm dialogs): **Save config** (saves what is open in the Dataset tab
+  under a name; an existing name asks to overwrite; action `config-save`), **Copy config** (from the master or a config
+  of the showroom), **Rename**, **Delete** (`config-delete`; the active config can't be deleted), **Set active**. Each
+  row shows when it was last saved.
+- **Export catalogue** (per showroom, any of its configs): a 16:9 PDF (cover with name + logo, contents, a board per
+  category, then each type's variants with pictures, finishes, colours + hex; tier and prices only with "Include
+  prices") and `<showroom>-catalogue-boards.zip` (one PNG per category board). Drawn in the browser
+  (`web/src/kit/catalogue.ts`, `kit/pdf.ts`, `kit/zip.ts`). Archived types and hidden colours are left out.
+
+## Demo for manual testing
+```
+cd web && npm run build && npm run build:server && cd ..
+ADMIN_PASSWORD=some-throwaway-password tests/start-showroom-demo.sh    # PGlite 5440 + app on 0.0.0.0:4400, then seeds
+```
+Seeds Agneya Surat (surat.admin@test.local / surat-test-pass-1) and Demo Showroom (demo.admin@test.local /
+demo-test-pass-1; one floor type hidden, one tier changed), each with an active copy of the master. Ctrl+C stops it.
+Test: `node tests/showroom-configs.mjs http://localhost:4313` (configs UI + export; starts its own servers).
+
 ## Turn it on locally
 ```
 cd web && npm run build && npm run build:server

@@ -5,7 +5,8 @@ import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
 import { api, setTarget, type AdminUser, type Storage } from './api';
-import { ShowroomsView, type Editing } from './ShowroomsView';
+import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
+import { useDialog } from './Dialog';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
 import { Menu } from './Menu';
@@ -99,15 +100,12 @@ function Admin() {
     if (dirty && !confirm('Leave without saving your dataset changes?')) return;
     setTarget(e.configId); setDataset(null); setDirty(false); setEditing(e); setView('dataset');
   };
+  const [dlg, dialogNode] = useDialog();
   const saveAs = async () => {
-    const name = prompt('Name of the new config')?.trim();
-    if (!name || !dataset) return;
+    if (!dataset) return;
     const sid = editing?.showroomId ?? user?.showroomId ?? 'agneya';
-    try {
-      const { config } = await api.configSaveAs(sid, name, dataset);
-      setTarget(config.id); setDirty(false); setEditing({ showroomId: sid, showroomName: editing?.showroomName ?? sid, configId: config.id, configName: name });
-      notify(`Saved as ${name}. Make it active on the Showrooms page.`, true);
-    } catch (e) { notify((e as Error).message); }
+    const config = await saveConfigFlow(dlg, sid, dataset, notify);
+    if (config) { setTarget(config.id); setDirty(false); setEditing({ showroomId: sid, showroomName: editing?.showroomName ?? sid, configId: config.id, configName: config.name }); }
   };
   // today's AI use for the header, refreshed every minute (BUG-REPORT #20)
   const [usage, setUsage] = useState<{ calls: number; cost: number } | null>(null);
@@ -136,7 +134,7 @@ function Admin() {
           {showrooms && user && dataset && (
             <span className="hint" data-testid="editing" title="The catalogue the Dataset tab edits">
               {editing ? `${editing.showroomName} · ${editing.configName}` : showroomAdmin ? 'Active config' : 'Master catalogue'}
-              <button className="abtn" style={{ marginLeft: 6 }} onClick={saveAs} data-testid="save-as-config">Save as config</button>
+              <button className="abtn" style={{ marginLeft: 6 }} onClick={saveAs} data-testid="save-as-config">Save config</button>
             </span>
           )}
           {dataset && !showroomAdmin && (() => {
@@ -190,10 +188,11 @@ function Admin() {
           </Menu>
         </div>
       </header>
-      {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} />
+      {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
         : view === 'leads' ? <LeadsView notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
+      {dialogNode}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
     </div>
   );
