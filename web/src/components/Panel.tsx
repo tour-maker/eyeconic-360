@@ -3,7 +3,7 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
+import { choiceThumb, fullLine, groupName, isEmpty, isMultiCategory, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
@@ -97,6 +97,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
           return (
             <button key={o.id} className="tile" onClick={() => s().selectInChooser(o.id)} aria-label={`Change ${o.label}`} data-testid={`choose-${o.id}`} data-changed={choices[o.id] ? 'true' : undefined}>
               {sw.src ? <img src={sw.src} alt="" /> : sw.hex ? <span className="flat hexpic" style={{ background: sw.hex }} /> : pics[o.id] ? <img src={pics[o.id]} alt="" /> : <img alt="" />}
+              {sw.src && sw.chip && <i className="cchip" style={{ background: sw.hex }} data-testid={`chip-colour-${o.id}`} />}
               <span className="nm">{o.label}<em>{choices[o.id] ? shortChoice(choices[o.id], data, own) : 'Original'}</em></span>
             </button>
           );
@@ -149,13 +150,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   }
   const has = (st: Step4) => (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
   const complete = sel.product ? true : steps.every(has);
-  // a category with several objects (Furniture, Decor ...): a reopened object starts at Type, its choice ticked;
-  // a single surface (Floor, Wall, Ceiling) opens at its last step as before
+  // a multi-object category (Furniture, Curtains & rugs, Electric, Decor ...): a reopened object starts at Type, its
+  // choice ticked; a single surface (Floor, Wall, Ceiling) opens at its last step as before. Decided by the category,
+  // not by how many of it this photo has (one curtain or one chandelier used to open at Colour).
   const [stepAt, setStepAt] = useState(() => {
     if (!start || isEmpty(start)) return 0;
-    const cat = obj && data.categoryOf(room.id, obj.id)?.id;
-    const several = !!cat && data.objectsOf(room).filter((o) => data.categoryOf(room.id, o.id)?.id === cat).length > 1;
-    return several ? 0 : steps.length - 1;
+    const cat = obj ? data.categoryOf(room.id, obj.id)?.id : areaCat;
+    return isMultiCategory(cat) ? 0 : steps.length - 1;
   });
   const at = Math.min(stepAt, steps.length - 1);
   const step = steps[at];
