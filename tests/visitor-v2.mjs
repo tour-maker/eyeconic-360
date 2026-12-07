@@ -1,7 +1,7 @@
 // Visitor v2 at 390x844 and 1440x900: Finish & share for every visitor (opens the take-home sheet from V1), no arrow
 // buttons on the editor breadcrumb, the budget is how many options a list shows (Low 3 / Mid 6 / High all, no tier
 // tags), a reopened furniture object starts at Type with its choice ticked, "demo area" wording, and each demo area's
-// own categories in the bar. The sofa type gets 12 variants in the test (dataset.json answered by the test).
+// own categories in the bar. Rooms open with no catalogue choice made, so the Type is picked before the variants. The sofa type gets 12 variants in the test (dataset.json answered by the test).
 //   node tests/visitor-v2.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details } from './flow-util.mjs';
@@ -47,7 +47,10 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     await p.click('[data-testid=cat-furniture]'); await p.waitForSelector('[data-testid=choose-sofa-1]');
     await p.click('[data-testid=choose-sofa-1]'); await p.waitForSelector('[data-testid=current-choice]');
     check(await p.locator('[data-testid=crumbs-left], [data-testid=crumbs-right], .hs-arrow').count() === 0, `${n}: breadcrumb arrows`);
-    await p.click('[data-testid=step-variant]'); await s(350);
+    // rooms open with the AI theme picture and no catalogue choice made (commit 6ebd913), so the sofa has no Type yet:
+    // pick the sofa type first, then the variants list is reachable
+    if (await p.locator('[data-testid=step-variant]').isDisabled()) { await p.click('[data-testid=type-sofa]'); await s(500); }
+    if (await p.getAttribute('.grid.stepin', 'data-step') !== 'variant') { await p.click('[data-testid=step-variant]'); await s(350); }
     const k = await p.locator('[data-step=variant] .tile:not(.on)').count();   // the current choice is always added
     check(await p.locator('[data-testid=tier-tag], .tile .tier').count() === 0, `${n}: tier tags shown`);
     await p.click('[data-testid=panel-close]'); await s(400);
