@@ -83,7 +83,10 @@ export const api = {
   configRename: (configId: number, name: string) => call<{ ok: true; config: CatalogueConfig }>('config-rename', 'POST', { configId, name }),
   configActivate: (showroomId: string, configId: number | null) => call<{ ok: true; showroom: Showroom }>('config-activate', 'POST', { showroomId, configId }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
+  /** design kit PDFs kept with these leads (api/kit.ts), newest first */
+  kits: (ids: string[]) => call<{ kits: KitInfo[] }>(`kits?ids=${encodeURIComponent(ids.join(','))}`),
 };
+export interface KitInfo { id: string; clientId: string; createdAt: string; pages: number; rooms: string; size: number; url: string }
 
 export const savedMessage = (s: Storage) =>
   s === 'github' ? 'Saved to GitHub. The live site updates in about a minute.' : 'Saved to the database. Visitors see it now.';

@@ -19,6 +19,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { dbOn as leadsDbOn, leadsDb, leadsDir, localMode, sheet, sheetOn, withLeadsFile } from '../lead.js';
+import { kitsFor } from '../kit';
 import { listLeads, listDeleted, deleteLeads, restoreLeads, purgeLeads, RESTORE_DAYS } from '../../db/leads.mjs';
 import { adminTimeline } from '../../db/history-admin.mjs';
 import { connect } from '../../db/client.mjs';
@@ -410,6 +411,9 @@ async function handle(req: Request): Promise<Response> {
       return dev?.rooms.length ? json({ ...dev, error: 'Could not read the rooms and pictures of this client.' }) : json({ error: 'Could not read the history of this client.' }, 502);
     }
   }
+
+  // design kits (PDF) kept with these leads (api/kit.ts)
+  if (action === 'kits' && req.method === 'GET') return json({ kits: await kitsFor((url.searchParams.get('ids') ?? '').split(',').slice(0, 200)).catch(() => []) });
 
   if (action === 'rooms' && req.method === 'GET') {
     const index = JSON.parse(await readText('studio/rooms/index.json', origin)) as { id: string; name: string }[];

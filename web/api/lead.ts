@@ -16,7 +16,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
 const iso = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : new Date().toISOString());
 
-export interface LeadRow { id: string; name: string; phone: string; email: string; consent: true; createdAt: string; updatedAt: string; room: string; choices: string[] }
+export interface LeadRow { id: string; name: string; phone: string; email: string; consent: true; createdAt: string; updatedAt: string; room: string; choices: string[];
+  /** value | premium | luxury */ budget?: string; /** "Living room: Medium · 12' x 16' (3.7 x 4.9 m)" */ sizes?: string[] }
 
 function clean(b: any): LeadRow | string {
   const l: LeadRow = {
@@ -24,6 +25,9 @@ function clean(b: any): LeadRow | string {
     createdAt: iso(b?.createdAt), updatedAt: iso(b?.updatedAt), room: text(b?.room, 120),
     choices: Array.isArray(b?.choices) ? b.choices.slice(0, 60).map((c: unknown) => text(c, 400)).filter(Boolean) : [],
   };
+  if (['value', 'premium', 'luxury'].includes(b?.budget)) l.budget = b.budget;
+  const sizes = Array.isArray(b?.sizes) ? b.sizes.slice(0, 20).map((c: unknown) => text(c, 120)).filter(Boolean) : [];
+  if (sizes.length) l.sizes = sizes;
   if (!/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(l.id)) return 'Bad id.';
   if (l.name.length < 2) return 'Name is missing.';
   if (!/^[6-9]\d{9}$/.test(l.phone)) return 'Phone must be a 10-digit Indian mobile number.';

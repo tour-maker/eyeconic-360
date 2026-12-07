@@ -1,0 +1,109 @@
+// The visitor's design kit: gather their rooms from the store, make the PDF (kit/kit.ts), keep a copy with the lead
+// (POST /api/kit; skipped quietly when the server has no store), share it on WhatsApp or download it.
+import { isEmpty, type StudioData } from '../data';
+import { loadRoomJson } from '../loader';
+import { useStore } from '../store';
+import { roomSizeLine } from '../roomSize';
+import { tierName } from '../tier';
+import { buildKit, DEFAULT_SHOWROOM, quickShot, type Kit, type KitRoomInput } from './kit';
+
+type S = ReturnType<typeof useStore.getState>;
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+
+/** Room size, in whatever shape the room size picker stores it: "12 × 14 ft", {label}, {ft:[l,w], m:[l,w]}, {l, w, unit} … ('' when none). */
+export function sizeText(v: unknown): string {
+  if (!v) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v !== 'object') return '';
+  const o = v as Record<string, any>;
+  const pair = (a: unknown, unit: string) => (Array.isArray(a) && a.length >= 2 ? `${a[0]} × ${a[1]} ${unit}` : a && typeof a === 'object' && ('l' in a || 'L' in a) ? `${(a as any).l ?? (a as any).L} × ${(a as any).w ?? (a as any).W} ${unit}` : '');
+  const ft = pair(o.ft ?? o.feet, 'ft'), m = pair(o.m ?? o.metres ?? o.meters, 'm');
+  const dims = ft && m ? `${ft} (${m})` : ft || m || (o.l != null && o.w != null ? `${o.l} × ${o.w}${o.unit ? ` ${o.unit}` : ''}` : o.length != null && o.width != null ? `${o.length} × ${o.width}${o.unit ? ` ${o.unit}` : ''}` : '');
+  const tier = str(o.label ?? o.name ?? o.size ?? o.tier);
+  return [tier, dims].filter(Boolean).join(' · ') || str(o.text);
+}
+/** Budget tier (Value / Premium / Luxury), from the visitor or the lead; '' when none. */
+export function budgetText(v: unknown): string {
+  if (!v) return '';
+  if (typeof v === 'object') return str((v as any).label ?? (v as any).name ?? (v as any).tier);
+  const s = str(v);
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+/** The showroom's name: the dataset's brand settings when there are any, else the default. */
+export function showroomName(data: StudioData, s?: unknown): string {
+  const d = data.dataset as any, st = s as any;
+  return str(st?.showroom?.name) || str(d?.showroom?.name) || str(d?.brand?.showroom) || str(d?.brand?.name) || DEFAULT_SHOWROOM;
+}
+/** "Large · 14' x 20' (4.3 x 6.1 m)": the size the visitor picked for the room (Medium when not picked). */
+const roomSizeOf = (s: S, roomId: string) => {
+  const name = s.rooms.find((r) => r.id === roomId)?.name ?? '';
+  return roomSizeLine(roomId, name, s.roomSizes?.[roomId] ?? 'Medium');
+};
+
+/** The latest AI picture of a room (the one on show first), else nothing. */
+function aiPictures(s: S, roomId: string): string[] {
+  const list = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
+  const shown = s.viewAi?.roomId === roomId ? list.find((g) => g.version === s.viewAi!.version) : undefined;
+  return [shown, ...list.slice().reverse()].flatMap((g) => (g?.resultUrl ? [g.resultUrl] : []));
+}
+
+/** Every room this visitor designed (the open one first if nothing else), with its render. */
+export async function visitorRooms(data: StudioData, currentRoomId: string): Promise<KitRoomInput[]> {
+  const s = useStore.getState();
+  const ids = s.rooms.map((r) => r.id).filter((id) => Object.values(s.choices[id] ?? {}).some((c) => !isEmpty(c)));
+  for (const id of Object.keys(s.choices)) if (!ids.includes(id) && Object.values(s.choices[id]).some((c) => !isEmpty(c))) ids.push(id);
+  if (!ids.includes(currentRoomId)) ids.unshift(currentRoomId);
+  return Promise.all(ids.map(async (id) => {
+    const room = await loadRoomJson(id).catch(() => undefined);
+    const choices = s.choices[id] ?? {}, drawn = s.drawn[id] ?? [];
+    const ai = aiPictures(s, id);
+    return {
+      id, name: s.rooms.find((r) => r.id === id)?.name ?? room?.name ?? 'Room', room, choices, drawn, size: roomSizeOf(s, id),
+      renders: [...ai, await quickShot(data, id, choices, drawn)],
+      renderNotes: [...ai.map(() => 'AI concept render'), 'Studio preview'],
+    };
+  }));
+}
+
+/** Make the visitor's kit. */
+export async function visitorKit(data: StudioData, currentRoomId: string, link?: string): Promise<Kit> {
+  const s = useStore.getState();
+  return buildKit({
+    data, showroom: showroomName(data, s), visitor: s.lead?.name ?? '', link: link || undefined,
+    budget: tierName(s.budget ?? (s.lead as any)?.budget) || budgetText((s.lead as any)?.budget),
+    rooms: await visitorRooms(data, currentRoomId),
+  });
+}
+
+/** Keep the kit with the lead. Returns where it can be opened, or null when the server keeps no copy (no store, offline). */
+export async function storeKit(leadId: string, kit: Kit): Promise<{ id: string; url: string } | null> {
+  try {
+    const res = await fetch(`/api/kit?leadId=${encodeURIComponent(leadId)}&pages=${kit.pages}&rooms=${encodeURIComponent(kit.rooms.map((r) => r.name).join(', ').slice(0, 200))}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: kit.blob, signal: AbortSignal.timeout(60_000) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.stored || typeof out.url !== 'string') return null;
+    return { id: String(out.id), url: new URL(out.url, location.origin).href };
+  } catch { return null; }
+}
+
+export function downloadKit(kit: Kit) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(kit.blob);
+  a.download = kit.fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/** WhatsApp: the PDF itself through the phone's share sheet where it can take files, else a wa.me message with the
+ *  kit's link (and the PDF downloaded, to attach by hand). Returns how it was sent. */
+export async function shareKit(kit: Kit, o: { phone?: string; first?: string; url?: string | null; designLink?: string }): Promise<'shared' | 'link' | 'cancelled'> {
+  const text = `Hi ${o.first || 'there'}, here is your design kit${o.url ? `: ${o.url}` : '.'}${o.designLink ? `\nYour design: ${o.designLink}` : ''}`;
+  const file = new File([kit.blob], kit.fileName, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Design kit', text }); return 'shared'; }
+    catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
+  }
+  if (!o.url) downloadKit(kit);
+  window.open(`https://wa.me/${o.phone ? `91${o.phone}` : ''}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  return 'link';
+}
