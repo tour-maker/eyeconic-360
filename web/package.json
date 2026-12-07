@@ -22,6 +22,7 @@
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",

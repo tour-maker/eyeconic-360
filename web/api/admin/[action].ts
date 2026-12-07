@@ -25,6 +25,8 @@ import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
 import { usageToday } from '../../db/generate.mjs';
+import { showroomsOn } from '../../db/showrooms.mjs';
+import { showroomsAdmin } from '../_showrooms.js';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -290,6 +292,21 @@ async function handle(req: Request): Promise<Response> {
   if (req.method !== 'GET' && !(req.headers.get('content-type') || '').includes('application/json'))
     return json({ error: 'Send JSON.' }, 415);
 
+  // Showrooms (FEATURE_SHOWROOMS=1, api/_showrooms.ts): roles, email logins and showroom scope. Off: nothing changes.
+  let superViaShowrooms = false;
+  if (showroomsOn()) {
+    const r = await showroomsAdmin(req, action, {
+      db, dbOn, legacyOk: sessionOk, checkDataset, clearLegacyCookie: cookie('', 0),
+      sessionInfo: () => ({ storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() }),
+      masterDataset: async (o) => {
+        if (dbOn()) { const { dataset } = await readDataset(db()); if (dataset.categories.length) return dataset; }
+        return JSON.parse(await readText('studio/catalogue/dataset.json', o));
+      },
+    });
+    if (r instanceof Response) return r;
+    superViaShowrooms = r === 'super';
+  } else if (action === 'config') return json({ showrooms: false });
+
   if (action === 'login' && req.method === 'POST') {
     if (!password()) return json({ error: 'ADMIN_PASSWORD is not set on the server.' }, 503);
     const { password: given } = (await req.json().catch(() => ({}))) as { password?: string };
@@ -305,7 +322,7 @@ async function handle(req: Request): Promise<Response> {
     if (!sessionOk(req)) return json({ ok: false });
     return json({ ok: true, storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() });
   }
-  if (!sessionOk(req)) return json({ error: 'Please log in.' }, 401);
+  if (!superViaShowrooms && !sessionOk(req)) return json({ error: 'Please log in.' }, 401);
 
   if (action === 'dataset') {
     if (req.method === 'GET') {

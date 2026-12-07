@@ -10,6 +10,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { connect } from '../db/client.mjs';
 import { saveLead } from '../db/leads.mjs';
+import { showroomsOn, tagLead } from '../db/showrooms.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
@@ -82,7 +83,11 @@ export async function POST(req: Request): Promise<Response> {
   const l = clean(body);
   if (typeof l === 'string') return json({ error: l }, 400);
   try {
-    if (dbOn()) await saveLead(leadsDb(), l);
+    if (dbOn()) {
+      await saveLead(leadsDb(), l);
+      // the showroom link the visitor came through (FEATURE_SHOWROOMS=1 only)
+      if (showroomsOn()) await tagLead(leadsDb(), l.id, (body as { showroom?: unknown })?.showroom).catch((e: Error) => console.error('lead showroom tag:', e.message));
+    }
     else if (sheetOn()) await sheet({ op: 'save', lead: l });
     else if (localMode()) await saveLocal(l);
     else return json({ ok: true, stored: false }, 202);

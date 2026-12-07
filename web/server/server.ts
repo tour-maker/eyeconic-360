@@ -15,6 +15,7 @@ import * as rooms from '../api/rooms';
 import * as designs from '../api/designs';
 import * as generate from '../api/generate';
 import * as history from '../api/history';
+import * as showroom from '../api/showroom';
 import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
 import { startPublisher } from '../db/publish.mjs';
@@ -110,6 +111,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
   if (path === '/api/designs') return api(req, res, designs);
+  if (path.startsWith('/api/showroom/')) return api(req, res, showroom); // 404 unless FEATURE_SHOWROOMS=1
   // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls
   // this and it writes one tiny row. Refused when the request came through nginx (those carry X-Forwarded-For).
   if (path === '/healthz/db') {
