@@ -19,6 +19,7 @@ import { takeHistoryNext } from '../historyFlag';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { Logo } from './Logo';
+import { KitButtons } from '../kit/KitButtons';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
@@ -592,6 +593,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
         <button className="btn pri" onClick={wa} disabled={!link} data-testid="share"><Ic n="wa" s={17} />Send to client on WhatsApp</button>
         <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
+        <KitButtons data={data} roomId={assets.room.id} link={link} />
         <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
       </div>
       {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it opens the studio.</p>}
