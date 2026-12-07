@@ -58,7 +58,7 @@ function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean):
       >
         <Logo h={58} mono />
         <h1>360Eye Studio admin</h1>
-        {withEmail && <label>Email<input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="Leave empty for the Agneya password" data-testid="email" /></label>}
+        {withEmail && <label>Email<input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="Leave empty for the 360Eye password" data-testid="email" /></label>}
         <label>Password<input type="password" autoFocus={!withEmail} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="abtn primary" disabled={!pw || busy} data-testid="login">{busy ? 'Checking' : 'Log in'}</button>

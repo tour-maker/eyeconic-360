@@ -20,7 +20,7 @@ import { buildPrompt } from '../db/prompt.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const LEAD_ID = /^s_[0-9]{8}_[a-z0-9]{3,10}$/;
-const DEMO_TYPE: Record<string, string> = { living: 'living_room', kitchen: 'kitchen', bedroom: 'bedroom', bathroom: 'bathroom', dining: 'dining_room' };
+export const DEMO_TYPE: Record<string, string> = { living: 'living_room', kitchen: 'kitchen', bedroom: 'bedroom', bathroom: 'bathroom', dining: 'dining_room' };
 const demoDir = () => resolve(process.cwd(), 'public', 'studio', 'rooms');
 
 let pool: any;

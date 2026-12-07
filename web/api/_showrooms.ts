@@ -112,7 +112,7 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
     if (cfgId == null) {
       if (isSuper) return 'super';
       const s = await S.getShowroom(needDb(), w.showroomId);
-      if (s.activeConfigId == null) return json({ error: 'This showroom has no catalogue yet. Ask Agneya to copy one.' }, 404);
+      if (s.activeConfigId == null) return json({ error: 'This showroom has no catalogue yet. Ask 360Eye to copy one.' }, 404);
       cfgId = s.activeConfigId;
     }
     const sql = needDb();
@@ -167,7 +167,7 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
     const role = b.role ?? (isSuper ? 'admin' : 'staff');
     if (!isSuper && role !== 'staff') return json({ error: 'A workspace admin can only add staff.' }, 403);
     const showroomId = role === 'super' ? null : isSuper ? b.showroomId : (b.showroomId == null ? w.showroomId : mine(b.showroomId));
-    if (role === 'admin' && showroomId === S.MASTER) return json({ error: 'Agneya staff log in as super admin.' }, 400);
+    if (role === 'admin' && showroomId === S.MASTER) return json({ error: '360Eye staff log in as super admin.' }, 400);
     let tempPassword: string | undefined;
     const password = role === 'staff' ? undefined : (b.password || (tempPassword = S.tempPassword()));
     const user = await S.createUser(needDb(), { name: b.name, phone: b.phone, email: b.email, password, role, showroomId });

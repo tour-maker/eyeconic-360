@@ -68,7 +68,7 @@ categories = [
     {"id": "kitchen", "name": "Kitchen", "types": ["kitchen_cabinets", "countertop"]},
     {"id": "decor", "name": "Decor", "types": ["wall_art"]},
 ]
-P = lambda i, t, n, fin, size, tags, prompt: {"id": i, "type": t, "name": n, "brand": "Agneya Select", "finish": fin, "size": size, "price": None, "tags": tags, "thumb": f"thumbs/{i}.jpg", "prompt": prompt}
+P = lambda i, t, n, fin, size, tags, prompt: {"id": i, "type": t, "name": n, "brand": "360Eye Select", "finish": fin, "size": size, "price": None, "tags": tags, "thumb": f"thumbs/{i}.jpg", "prompt": prompt}
 products = [
     P("wall-sage-paint", "wall", "Sage paint wall", "sage", "Full wall", ["calm", "modern"], "smooth matte sage green painted wall"),
     P("wall-fluted-walnut", "wall", "Fluted walnut panel", "walnut", "Full wall", ["luxury", "modern"], "fluted wood panel feature wall, walnut"),

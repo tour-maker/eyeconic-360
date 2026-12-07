@@ -203,7 +203,7 @@ export async function getBranding(sql, showroomId) {
   const id = typeof showroomId === 'string' && SLUG.test(showroomId) ? showroomId : MASTER;
   const [s] = (await sql`select id, name, branding from showrooms where id = ${id}`).concat(await sql`select id, name, branding from showrooms where id = ${MASTER}`);
   const b = s?.branding ?? {};
-  return { showroomId: s?.id ?? MASTER, name: s?.name ?? 'Agneya', logoUrl: b.logoUrl ?? null, colours: { primary: b.colours?.primary ?? null, accent: b.colours?.accent ?? null } };
+  return { showroomId: s?.id ?? MASTER, name: s?.name ?? '360Eye', logoUrl: b.logoUrl ?? null, colours: { primary: b.colours?.primary ?? null, accent: b.colours?.accent ?? null } };
 }
 
 // ---------- catalogue configs ----------

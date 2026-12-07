@@ -8,6 +8,8 @@ import { THEMES, BUDGETS, BUDGET_NAMES, restyleOf, restylePrompt } from '../db/r
 import { buildPrompt, cleanCustom, MAX_REFS, MAX_EDITS, CUSTOM_MAX, SURFACE_CATEGORIES } from '../db/prompt.mjs';
 import * as promptMod from '../db/prompt.mjs';
 import { layerKey, MAX_QUICK } from '../db/generate.mjs';
+import * as genMod from '../db/generate.mjs';
+import { DEMO_TYPE } from './rooms';
 import * as themeCache from '../db/themeCache.mjs';
 import { stressPrompt } from '../db/verify.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from '../db/providers/index.mjs';
@@ -36,8 +38,10 @@ const isSet = (k: string) => !!process.env[k];
 async function demoRooms(): Promise<{ id: string; name: string }[]> {
   try { return JSON.parse(await readFile(web('public', 'studio', 'rooms', 'index.json'), 'utf8')); } catch { return []; }
 }
-// roomType of a demo area: api/rooms.ts keeps the map (DEMO_TYPE) unexported, so it is derived from the id the same way.
-const demoType = (id: string) => ({ living: 'living_room', kitchen: 'kitchen', bedroom: 'bedroom', bathroom: 'bathroom', dining: 'dining_room' } as Record<string, string>)[id.split('-')[0]] ?? 'other';
+// roomType of a demo area: Meet's DEMO_TYPE map from api/rooms.ts, the same lookup it uses.
+const demoType = (id: string) => DEMO_TYPE[id.split('-')[0]] ?? 'other';
+// generate.mjs exports (not in its .d.mts): restyleBuild, MIN_CHANGE, MAX_PARALLEL
+const G: any = genMod;
 
 const SAMPLE_THEME = THEMES[0];
 
@@ -75,11 +79,11 @@ export async function pipelineInfo(sql: any | null) {
           { label: `restylePrompt (sample: ${SAMPLE_THEME.name}, luxury, living room, no products)`, text: restylePrompt({ roomType: 'living_room', theme: SAMPLE_THEME, budget: 'luxury' }) },
           { label: 'buildPrompt (sample: one floor change, no picture)', text: buildPrompt({ roomType: 'living_room', edits: [{ label: 'floor', category: 'floor', typeName: 'Floor', variantName: 'sample', mode: 'surface' }] }).prompt },
         ] },
-      { id: 'model', title: 'Model (Muse, backup)', source: 'db/providers/index.mjs', settings: { default: settings.default, enabled: settings.enabled, aiPreviewsOn: settings.pipeline, dailyBudgetUsd: settings.dailyBudgetUsd, perVisitorHour: settings.perVisitorHour, parallel: process.env.GEN_PARALLEL || '3 (default)', models },
+      { id: 'model', title: 'Model (Muse, backup)', source: 'db/providers/index.mjs', settings: { default: settings.default, enabled: settings.enabled, aiPreviewsOn: settings.pipeline, dailyBudgetUsd: settings.dailyBudgetUsd, perVisitorHour: settings.perVisitorHour, parallel: G.MAX_PARALLEL(), models },
         blocks: [{ label: 'Order', text: 'The chosen model first, then every other available model as backup, each call booked against the daily budget first.' }] },
       { id: 'check', title: 'Check', source: 'db/verify.mjs (checkChanges)', settings: { model: verifyModel, modelEnv: 'VERIFY_MODEL', keyEnv: 'GEMINI_KEY', keySet: isSet('GEMINI_KEY'), costUsd: costOf('verify'), aiVerifyEnv: process.env.AI_VERIFY === 'off' ? 'off' : 'on (default)' },
         blocks: [{ label: 'When it runs', text: 'Only for edits, never for theme pictures (check: !restyle); only with a daily budget; off when AI_VERIFY=off; one yes/no per change.' }] },
-      { id: 'retry', title: 'Retry', source: 'db/verify.mjs (stressPrompt), db/generate.mjs', settings: { retriesAfterCheck: 1, layerAttempts: 2, minChangeEnv: process.env.AI_MIN_CHANGE ? 'set' : '6 (default)' },
+      { id: 'retry', title: 'Retry', source: 'db/verify.mjs (stressPrompt), db/generate.mjs', settings: { minChange: G.MIN_CHANGE(), retriesAfterCheck: '1 (written inline in runJob, not a constant)', layerAttempts: '2 (written inline in runLayers, not a constant)' },
         blocks: [{ label: 'stressPrompt (sample: one missed change)', text: stressPrompt('<the prompt above>', ['Floor: sample']) }] },
       { id: 'cache', title: 'Cache', source: 'db/themeCache.mjs (themeSlot), db/generate.mjs (layerKey)', settings: { themeKeyFields: ['demo room', 'size', 'theme id', 'budget', 'prompt', 'reference keys', 'room photo sha256'], themeKeyPrefix: 'theme:', layerKeyFields: ['room ref', 'part', 'variantId', 'colourId', 'colourName', 'hex', 'finishName', 'mode', 'prompt'] },
         blocks: [{ label: 'Rule', text: 'Demo-room theme pictures only, never uploads or edits; every colour/finish name must be in the published catalogue. Same key = no model call.' }] },
@@ -130,7 +134,7 @@ export async function pipelinePreview(sql: any | null, body: any) {
   if (!restyle && !edits.length) throw Object.assign(new Error('Pick a theme, or turn on the products.'), { status: 400 });
   // the same call startGeneration makes (restyleBuild / buildPrompt)
   const built = restyle
-    ? { prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits } as any), refs: edits.map((e) => e.refKey).filter(Boolean) as string[] }
+    ? G.restyleBuild(room, restyle, edits) as { prompt: string; refs: string[] }
     : buildPrompt({ roomType: room.roomType, edits, customText: body?.customText });
   let urlOf = (k: string) => (k.startsWith('catalogue/') ? `/studio/${k}` : k);
   if (sql) { try { const st = storage(); urlOf = (k) => (k.startsWith('catalogue/') ? `/studio/${k}` : st.url(k)); } catch { /* keep */ } }

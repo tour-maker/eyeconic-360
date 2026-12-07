@@ -13,9 +13,9 @@ import { themeSlot, findTheme, saveTheme, sizeOf } from './themeCache.mjs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-const MAX_PARALLEL = () => Number(process.env.GEN_PARALLEL || 3);   // calls to models at the same time
+export const MAX_PARALLEL = () => Number(process.env.GEN_PARALLEL || 3);   // calls to models at the same time
 const PER_HOUR = (s) => Number(process.env.GEN_PER_HOUR || s.perVisitorHour);   // AI previews per visitor per hour (admin: perVisitorHour, default 10): protects the model bill
-const MIN_CHANGE = () => Number(process.env.AI_MIN_CHANGE || 6);    // an AI edit must change its area by at least this much (mean RGB difference, 0-255)
+export const MIN_CHANGE = () => Number(process.env.AI_MIN_CHANGE || 6);    // an AI edit must change its area by at least this much (mean RGB difference, 0-255)
 export const MAX_QUICK = 3 * 1024 * 1024;                           // the visitor's quick preview, sent along as the fallback picture
 const fail = (status, message, code) => Object.assign(new Error(message), { status, code });
 
@@ -34,7 +34,7 @@ const defaultFetch = async (url) => {
 };
 
 const line = (e) => (e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
-const restyleBuild = (room, restyle, edits) => ({ prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) });
+export const restyleBuild = (room, restyle, edits) => ({ prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) });
 const restylePicks = (restyle, edits) => [{ label: 'Whole room', line: `${restyle.theme.name} · ${BUDGET_NAMES[restyle.budget]} budget`, hex: null },
   ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))];
 
