@@ -11,10 +11,20 @@ export interface ClientDesign { clientId: string; roomKey: string; roomName: str
 export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; name: string; createdAt: string | null; workUrl: string | null; originalUrl: string | null; roomKey: string | null; deviceOnly?: boolean; versions: ClientVersion[] }
 
 export type Storage = 'local' | 'github' | 'readonly';
+export interface AdminUser { id?: number; email: string | null; role: 'super' | 'admin'; showroomId: string | null }
+export interface Branding { logoUrl?: string; colours?: { primary?: string; accent?: string } }
+export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean }
+export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 
 // Revision of the catalogue this page opened (set by GET dataset, sent back by every save).
 // The server refuses a save made on an older revision, so two editors cannot overwrite each other.
 let rev: number | null = null;
+// Showrooms (FEATURE_SHOWROOMS=1): the catalogue config being edited; null = the master catalogue (or, for a showroom
+// admin, their active config, whose id the server sends back as X-Config).
+let target: number | null = null;
+export const setTarget = (id: number | null) => { target = id; };
+export const getTarget = () => target;
+const ds = () => (target ? `dataset?config=${target}` : 'dataset');
 
 async function call<T>(action: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await fetch(`/api/admin/${action}`, {
@@ -26,6 +36,8 @@ async function call<T>(action: string, method = 'GET', body?: unknown): Promise<
   const data = await res.json().catch(() => ({}));
   const r = res.headers.get('X-Rev');
   if (r !== null) rev = Number(r);
+  const cfg = res.headers.get('X-Config');
+  if (cfg !== null) target = Number(cfg);
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data as T;
 }
@@ -34,9 +46,9 @@ export const api = {
   session: () => call<{ ok: boolean; storage?: Storage; repo?: string | null; ai?: boolean }>('session'),
   login: (password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { password }),
   logout: () => call('logout', 'POST', {}),
-  dataset: () => call<Dataset>('dataset'),
+  dataset: () => call<Dataset>(ds()),
   saveDataset: async (dataset: Dataset) => {
-    const out = await call<{ ok: true; storage: Storage; rev?: number }>('dataset', 'PUT', { dataset, rev });
+    const out = await call<{ ok: true; storage: Storage; rev?: number }>(ds(), 'PUT', { dataset, rev });
     if (typeof out.rev === 'number') rev = out.rev;
     return out;
   },
@@ -57,6 +69,19 @@ export const api = {
       return out;
     }),
   aiPreview: (prompt: string) => call<{ ok: true; image: string }>('ai-preview', 'POST', { prompt }),
+  // ----- showrooms (FEATURE_SHOWROOMS=1; api/_showrooms.ts) -----
+  config: () => call<{ showrooms: boolean }>('config').catch(() => ({ showrooms: false })),
+  loginEmail: (email: string, password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { email, password }),
+  me: () => call<{ ok: boolean; storage?: Storage; ai?: boolean; showrooms?: boolean; user?: AdminUser }>('session'),
+  showrooms: () => call<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string }>('showrooms'),
+  showroomCreate: (id: string, name: string) => call<{ ok: true; showroom: Showroom }>('showroom-create', 'POST', { id, name }),
+  showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
+  userCreate: (email: string, password: string, showroomId: string) => call<{ ok: true; user: AdminUser }>('user-create', 'POST', { email, password, showroomId }),
+  userReset: (userId: number, password: string) => call<{ ok: true }>('user-reset', 'POST', { userId, password }),
+  configCreate: (showroomId: string, name: string, from: 'master' | number) => call<{ ok: true; config: CatalogueConfig }>('config-create', 'POST', { showroomId, name, from }),
+  configSaveAs: (showroomId: string, name: string, dataset: Dataset) => call<{ ok: true; config: CatalogueConfig }>('config-save-as', 'POST', { showroomId, name, dataset }),
+  configRename: (configId: number, name: string) => call<{ ok: true; config: CatalogueConfig }>('config-rename', 'POST', { configId, name }),
+  configActivate: (showroomId: string, configId: number | null) => call<{ ok: true; showroom: Showroom }>('config-activate', 'POST', { showroomId, configId }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
   /** design kit PDFs kept with these leads (api/kit.ts), newest first */
   kits: (ids: string[]) => call<{ kits: KitInfo[] }>(`kits?ids=${encodeURIComponent(ids.join(','))}`),

@@ -4,7 +4,8 @@ import './admin.css';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
-import { api, type Storage } from './api';
+import { api, setTarget, type AdminUser, type Storage } from './api';
+import { ShowroomsView, type Editing } from './ShowroomsView';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
 import { Menu } from './Menu';
@@ -30,8 +31,9 @@ function download(d: Dataset) {
   a.click();
 }
 
-function Login({ onDone }: { onDone(s: Storage, ai: boolean): void }) {
+function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean): void; withEmail?: boolean }) {
   const [pw, setPw] = useState('');
+  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -42,7 +44,7 @@ function Login({ onDone }: { onDone(s: Storage, ai: boolean): void }) {
           setBusy(true);
           setError('');
           try {
-            const r = await api.login(pw);
+            const r = withEmail && email.trim() ? await api.loginEmail(email.trim(), pw) : await api.login(pw);
             onDone(r.storage, !!r.ai);
           } catch (err) {
             setError((err as Error).message);
@@ -53,7 +55,8 @@ function Login({ onDone }: { onDone(s: Storage, ai: boolean): void }) {
       >
         <Logo h={58} mono />
         <h1>360Eye Studio admin</h1>
-        <label>Password<input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
+        {withEmail && <label>Email<input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="Leave empty for the Agneya password" data-testid="email" /></label>}
+        <label>Password<input type="password" autoFocus={!withEmail} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="abtn primary" disabled={!pw || busy} data-testid="login">{busy ? 'Checking' : 'Log in'}</button>
       </form>
@@ -65,7 +68,12 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads'>('dataset');
+  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads' | 'showrooms'>('dataset');
+  // Showrooms (FEATURE_SHOWROOMS=1): who is logged in, and which catalogue config the Dataset tab edits (null = master)
+  const [showrooms, setShowrooms] = useState(false);
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const showroomAdmin = showrooms && user?.role === 'admin';
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -79,10 +87,28 @@ function Admin() {
 
   useEffect(() => {
     api.session().then((s) => { if (s.ok && s.storage) { setStorage(s.storage); setAi(!!s.ai); } }).catch(() => {}).finally(() => setChecked(true));
+    api.config().then((c) => setShowrooms(!!c.showrooms));
   }, []);
   useEffect(() => {
+    if (storage && showrooms) api.me().then((s) => setUser(s.user ?? null)).catch(() => {});
+  }, [storage, showrooms]);
+  useEffect(() => {
     if (storage) api.dataset().then(setDataset).catch((e) => notify(e.message));
-  }, [storage, notify]);
+  }, [storage, notify, editing]);
+  const edit = (e: Editing) => {
+    if (dirty && !confirm('Leave without saving your dataset changes?')) return;
+    setTarget(e.configId); setDataset(null); setDirty(false); setEditing(e); setView('dataset');
+  };
+  const saveAs = async () => {
+    const name = prompt('Name of the new config')?.trim();
+    if (!name || !dataset) return;
+    const sid = editing?.showroomId ?? user?.showroomId ?? 'agneya';
+    try {
+      const { config } = await api.configSaveAs(sid, name, dataset);
+      setTarget(config.id); setDirty(false); setEditing({ showroomId: sid, showroomName: editing?.showroomName ?? sid, configId: config.id, configName: name });
+      notify(`Saved as ${name}. Make it active on the Showrooms page.`, true);
+    } catch (e) { notify((e as Error).message); }
+  };
   // today's AI use for the header, refreshed every minute (BUG-REPORT #20)
   const [usage, setUsage] = useState<{ calls: number; cost: number } | null>(null);
   useEffect(() => {
@@ -94,7 +120,7 @@ function Admin() {
   }, [storage]);
 
   if (!checked) return null;
-  if (!storage) return <Login onDone={(s, a) => { setStorage(s); setAi(a); }} />;
+  if (!storage) return <Login withEmail={showrooms} onDone={(s, a) => { setStorage(s); setAi(a); }} />;
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';
   return (
     <div className="admin">
@@ -102,11 +128,18 @@ function Admin() {
         <div className="admin-brand" title="360Eye Studio admin"><Logo h={26} mono /><span className="brand-long">360Eye Studio admin</span><span className="brand-short">Admin</span></div>
         <nav className="admin-tabs" role="tablist">
           <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">Dataset</button>
-          <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>
+          {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>}
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
+          {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My showroom' : 'Showrooms'}</button>}
         </nav>
         <div className="admin-end">
-          {dataset && (() => {
+          {showrooms && user && dataset && (
+            <span className="hint" data-testid="editing" title="The catalogue the Dataset tab edits">
+              {editing ? `${editing.showroomName} · ${editing.configName}` : showroomAdmin ? 'Active config' : 'Master catalogue'}
+              <button className="abtn" style={{ marginLeft: 6 }} onClick={saveAs} data-testid="save-as-config">Save as config</button>
+            </span>
+          )}
+          {dataset && !showroomAdmin && (() => {
             // AI for the visitor's Generate preview: the on/off switch (default OFF), today's use, the budget, the per-visitor limit and the model
             // (visitors never see a model choice). Saved with the dataset (settings key "ai", read by db/providers).
             // The bar shows one pill with the live state; the controls live in its dropdown.
@@ -152,12 +185,13 @@ function Admin() {
               <OfflineButton notify={notify} />
               <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button>
               <button className="abtn" role="menuitem" data-testid="logout"
-                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); }}>Log out</button>
+                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
             </>)}
           </Menu>
         </div>
       </header>
-      {!dataset ? <div className="view center">Loading</div> : view === 'dataset'
+      {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} />
+        : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
         : view === 'leads' ? <LeadsView notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}

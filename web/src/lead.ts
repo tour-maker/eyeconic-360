@@ -3,6 +3,7 @@
 import { describe, type StudioData } from './data';
 import { loadRoomJson } from './loader';
 import type { Choice } from './types';
+import { showroomSlug } from './showroom';
 
 export interface Lead {
   id: string; name: string; phone: string; email: string; consent: true;
@@ -56,7 +57,8 @@ export async function sendPending() {
   try {
     for (const l of deviceLeads().filter((x) => !x.sent && !x.deletedAt)) {
       const { sent: _, deletedAt: __, ...body } = l;
-      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      const sr = showroomSlug();
+      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sr ? { ...body, showroom: sr } : body), signal: AbortSignal.timeout(15000) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.stored) break; // no store yet or offline: stays here, tried again later
       write(deviceLeads().map((x) => (x.id === l.id && x.updatedAt === l.updatedAt ? { ...x, sent: true } : x)));

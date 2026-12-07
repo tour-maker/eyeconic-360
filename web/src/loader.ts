@@ -1,6 +1,7 @@
 // Loader: reads catalogue + room files once and caches decoded pixels for the renderer.
 import { buildData, type StudioData } from './data';
 import { getBlob } from './net';
+import { showroomDataset } from './showroom';
 import type { Catalogue, Dataset, Room, RoomObject } from './types';
 
 export const DATA = '/studio';
@@ -94,7 +95,7 @@ export function loadCatalogue(): Promise<Catalogue> {
 
 /** Products + dataset in one object. */
 export async function loadStudioData(): Promise<StudioData> {
-  const [c, d] = await Promise.all([loadCatalogue(), json<Dataset>(`${DATA}/catalogue/dataset.json`)]);
+  const [c, d] = await Promise.all([loadCatalogue(), showroomDataset<Dataset>().then((x) => x ?? json<Dataset>(`${DATA}/catalogue/dataset.json`))]);
   return buildData(c, d);
 }
 
