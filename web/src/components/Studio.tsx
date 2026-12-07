@@ -4,13 +4,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, looksFor, shortChoice, slotChanges, type StudioData } from '../data';
+import { choiceThumb, fullLine, slotChanges, shortChoice, type StudioData } from '../data';
 import { encodeDesign } from '../link';
-import { DATA, type RoomAssets } from '../loader';
+import { DATA, loadImage, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { loadLooks, lookImage } from '../looks';
+import { restyleOf } from '../../db/restyle.mjs';
+import { themeAreas, themeItems } from '../themeItems';
 import { composite } from '../render/compositor';
-import { aiStatus, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks } from '../aiClient';
+import { aiStatus, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -106,19 +108,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const list: Version[] = [{ label: 'Original', choices: {} }, ...(Object.keys(now).length ? [{ label: 'Your design', choices: { ...now } }] : [])];
     useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: list }, verCur: { ...x.verCur, [roomId]: list.length - 1 } }));
   }, [roomId]);
-  // the theme picked on the size + theme screen is part of the starting look: V1 = the photo with the theme.
-  // No undo step and no V2: V2 is made by the visitor's first change.
-  useEffect(() => {
-    const st = useStore.getState();
-    if (!st.pendingLook || st.roomId !== roomId) return;
-    const look = looksFor(data, room).find((l) => l.id === st.look);
-    useStore.setState({ pendingLook: false });
-    if (!look) return;
-    const start: Record<string, Choice> = {};
-    for (const [oid, c] of Object.entries(slotChanges(data, room, look.items))) if (c) start[oid] = c;
-    useStore.setState((x) => ({ choices: { ...x.choices, [roomId]: start }, versions: { ...x.versions, [roomId]: [{ label: look.name, choices: start }] }, verCur: { ...x.verCur, [roomId]: 0 } }));
-  }, [roomId, s.pendingLook]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // edits, removals and cancels are pending changes on top of the current version; only Generate preview makes a version
   const base = versions[cur]?.choices ?? {};
   const pending = [...new Set([...Object.keys(choices), ...Object.keys(base)])].filter((k) => JSON.stringify(choices[k]) !== JSON.stringify(base[k])).length;
@@ -129,8 +118,11 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const [busy, setBusy] = useState(false);
   const generate = async () => {
     if (!pending || busy) return;
+    const version = versions[cur];
+    if (version?.id && s.aiRun[roomId]?.vid === version.id) { s.notify('Please wait for this picture to finish first.'); return; }
+    const from = version?.ai ?? version?.from;
+    if (from) { await editPicture(from); return; }
     setBusy(true);
-    const lead = useStore.getState().lead;
     const { picks, note } = aiInput();          // the whole new version: base choices + pending changes
     let quick = '';
     try { quick = await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ }
@@ -139,21 +131,42 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const list = useStore.getState().versions[roomId] ?? [];
     const vid = list[list.length - 1]?.id ?? '';
     s.notify(`Saved as V${list.length}`);
+    void sendToAi(vid, list.length, picks, note, quick);
+  };
+  /** Editing a version the AI made: the next picture is made from THAT picture, with only the new changes and their
+   *  product pictures. Never from the original, so everything already in the picture stays. */
+  const editPicture = async (from: string) => {
+    const { picks, keys, note } = aiInput();
+    const changedNow = picks.filter((_, i) => JSON.stringify(choices[keys[i]!]) !== JSON.stringify(base[keys[i]!]));
+    if (!changedNow.length) { s.notify('Pick a new product to change this picture. To remove changes, go back to V1.'); return; }
+    if (!navigator.onLine || !(await aiStatus()).on) { s.notify('AI previews are off, so this picture cannot be changed now.'); return; }
+    useStore.getState().generateVersion('');
+    useStore.setState((x) => { const l = [...(x.versions[roomId] ?? [])]; l[l.length - 1] = { ...l[l.length - 1], from }; return { versions: { ...x.versions, [roomId]: l } }; });
+    const list = useStore.getState().versions[roomId] ?? [];
+    const vid = list[list.length - 1]?.id ?? '';
+    s.notify(`Saved as V${list.length}`);
+    await sendToAi(vid, list.length, changedNow, note, '', Number(from.slice(2)));
+    if (useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this change. Please try again.');
+  };
+  /** The AI picture for a saved version (uploads the visitor's own photo first when the server has no copy). */
+  const sendToAi = async (vid: string, number: number, picks: AiJob['picks'], note: string, quick: string, from?: number) => {
+    const lead = useStore.getState().lead;
     if (!lead || !vid || !picks.length) return;
-    void (async () => {
-      // an own photo with no copy on the server (picked before the server was up, or the tab was reloaded): send it now
-      if (custom && !hasPhoto(lead.id, roomId)) {
-        try {
-          const blob = await (await fetch(assets.photo.src)).blob();
-          await saveOriginal(lead, new File([blob], 'photo.png', { type: blob.type || 'image/png' }), roomId);
-        } catch { /* no copy: the quick preview stays */ }
-        if (!hasPhoto(lead.id, roomId)) return;
-      }
-      let q = '';
-      if (navigator.onLine && !(await aiStatus()).on) return;    // switch off: nothing more (not even the picture conversion)
-      try { q = await quickJpeg(quick, navigator.onLine ? 1600 : 1024); } catch { /* the AI works without it */ }
-      await startAi({ leadId: lead.id, roomId, vid, label: `V${list.length}`, picks, note, quick: q });
-    })();
+    // an own photo with no copy on the server (picked before the server was up, or the tab was reloaded): send it now
+    if (custom && !hasPhoto(lead.id, roomId)) {
+      try {
+        const blob = await (await fetch(assets.photo.src)).blob();
+        await saveOriginal(lead, new File([blob], 'photo.png', { type: blob.type || 'image/png' }), roomId);
+      } catch { /* no copy: the quick preview stays */ }
+      if (!hasPhoto(lead.id, roomId)) return;
+    }
+    let q = '';
+    // a demo room has no on-device preview: say why its photo does not change
+    const noQuick = !custom && !drawn.length;
+    if (navigator.onLine && !(await aiStatus()).on) { if (noQuick) useStore.getState().notify('AI previews are off, so the photo stays as it is.'); return; }    // switch off: nothing more (not even the picture conversion)
+    try { q = await quickJpeg(quick, navigator.onLine ? 1600 : 1024); } catch { /* the AI works without it */ }
+    await startAi({ leadId: lead.id, roomId, vid, label: `V${number}`, picks, note, quick: q, ...(from ? { base: from } : {}) });
+    if (noQuick && !from && useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this picture. Please try again.');
   };
   const aiRun = s.aiRun[roomId] ?? null;
   const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
@@ -224,6 +237,36 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
     const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
     return { picks, skipped, keys, note };
+  }
+
+  // The theme picked before the room opened: V1 stays the original photo, V2 is the AI's redesign of the whole room in
+  // that theme at the visitor's budget (db/restyle.mjs), generated from the pictures of the theme's catalogue products
+  // (src/themeItems.ts). V2 also holds those products, so they show under Your designs.
+  const wanted = custom ? s.themeFor[roomId] : s.pendingLook && s.roomId === roomId ? s.look : null;
+  useEffect(() => { if (wanted) void applyTheme(wanted); }, [roomId, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function applyTheme(themeId: string) {
+    const st = useStore.getState();
+    // Taken before any await, and only by the first call: React's development mode runs the effect twice, which made
+    // V2 and V3 (and paid for two pictures).
+    if (custom ? !st.themeFor[roomId] : !st.pendingLook) return;
+    useStore.setState((x) => (custom ? { themeFor: Object.fromEntries(Object.entries(x.themeFor).filter(([k]) => k !== roomId)) } : { pendingLook: false }));
+    const picked = restyleOf({ theme: themeId, budget: st.budget });
+    if (!picked) return;
+    if (!navigator.onLine || !(await aiStatus()).on) { st.notify('AI previews are off, so the theme picture was not made.'); return; }
+    if (useStore.getState().roomId !== roomId) return;
+    const name = st.rooms.find((r) => r.id === roomId)?.name ?? room.name;
+    const items = themeItems(data, custom ? null : room, name, themeId, picked.budget);
+    const { areas, choices: start } = custom ? themeAreas(items, data) : { areas: [], choices: slotChanges(data, room, items) };
+    useStore.setState((x) => ({ drawn: { ...x.drawn, [roomId]: [...(x.drawn[roomId] ?? []), ...areas] }, choices: { ...x.choices, [roomId]: start } }));
+    useStore.getState().generateVersion(picked.theme.name);
+    const list = useStore.getState().versions[roomId] ?? [];
+    const vid = list[list.length - 1]?.id ?? '';
+    const products = items.map((i) => {
+      const col = i.colour ? data.colours.get(i.colour) : undefined;
+      return { area: { label: data.types.get(i.type)?.name ?? i.slot, whole: true }, type: i.type, variant: i.variant, colour: i.colour, colourName: col?.name, hex: col?.hex, surfaceName: i.surface ? data.surfaces.get(i.surface)?.name : undefined };
+    });
+    await sendToAi(vid, list.length, [{ restyle: { theme: themeId, budget: picked.budget } }, ...products], '', '');
+    if (useStore.getState().aiFailed[vid]) useStore.getState().notify(`Could not make the ${picked.theme.name} picture. Please try again.`);
   }
 
   // compare needs two versions (V1 + a generated one) or an AI picture; pending changes are not a version
@@ -478,7 +521,7 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     return p;
   });
   useEffect(() => { useStore.setState({ compareAi: null }); }, []);
-  const aiUrl = (k: string) => ai.find((g) => `ai${g.version}` === k)?.resultUrl ?? undefined;
+  const aiUrl = (k: string) => { const id = versions[Number(k)]?.ai ?? versions[Number(k)]?.from ?? k; return ai.find((g) => `ai${g.version}` === id)?.resultUrl ?? undefined; };
   const imgOf = (k: string): Promise<string> => { const u = aiUrl(k); return u ? Promise.resolve(u) : shotOf(assets, data, of(k), drawn); };
   const [x, setX] = useState(50);
   const [src, setSrc] = useState<{ b?: string; a?: string }>({});
@@ -576,15 +619,17 @@ function QrCode({ text }: { text: string }) {
 export const caption = (first: string, room: string) => (first ? `${first}’s ${room.toLowerCase()} · 360Eye` : `360Eye · ${room}`);
 
 /** The design photo as a JPG download: the photo as it is, and a dark band under it with the light logo and the room name. */
-export async function downloadDesign(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string], first: string) {
+export async function downloadDesign(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string], first: string, aiSrc?: string | null) {
   const [W, H] = assets.room.size;
   const c = document.createElement('canvas');
   const band = Math.round(H * 0.09);
   c.width = W; c.height = H + band;
   const g = c.getContext('2d')!;
   const pic = document.createElement('canvas'); pic.width = W; pic.height = H;
-  await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? []));
-  g.drawImage(pic, 0, 0);
+  // the version's AI picture when there is one, else the studio's own preview
+  const shot = aiSrc ? await loadImage(aiSrc).catch(() => null) : null;
+  if (shot) g.drawImage(shot, 0, 0, W, H);
+  else { await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])); g.drawImage(pic, 0, 0); }
   g.fillStyle = '#0E0E10'; g.fillRect(0, H, W, band);
   const lh = band * 0.66, mark = new Image();
   mark.src = URL.createObjectURL(new Blob([logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="#F3EFE8"')], { type: 'image/svg+xml' })); // one-colour light logo on dark
@@ -621,7 +666,8 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const first = firstOf(lead?.name);
   const drawn = useStore((s) => s.drawn[assets.room.id]);
   const [saving, setSaving] = useState(false);
-  const saveImage = async () => { setSaving(true); await downloadDesign(assets, data, choices[assets.room.id] ?? {}, drawn ?? [], first); setSaving(false); };
+  const saveImage = async () => { setSaving(true); const st = useStore.getState(), id = assets.room.id, v = st.versions[id]?.[st.verCur[id] ?? 0];
+    await downloadDesign(assets, data, choices[id] ?? {}, drawn ?? [], first, v?.ai ? st.ai[id]?.find((x) => `ai${x.version}` === v.ai)?.resultUrl : null); setSaving(false); };
   const wa = () => {
     const id = assets.room.id, st = useStore.getState(), nm = st.rooms.find((r) => r.id === id)?.name ?? assets.room.name;
     const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design (${nm}, ${roomSizeLine(id, nm, st.roomSizes[id] ?? 'Medium')}): ${link}`;

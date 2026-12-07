@@ -38,7 +38,7 @@ export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 /** A version = the original photo + its choices (one layer per changed part). Generate preview starts from the version on
  *  show: new version = its choices + the pending changes; later versions stay as they are. */
 export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string;
-  /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** index of the version it was built on */ base?: number }
+  /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** made by editing this AI picture ('ai3'): shown until its own is ready */ from?: string; /** index of the version it was built on */ base?: number }
 /** The AI working on a version in the background ("AI 2 of 5"). */
 export interface AiRun { vid: string; done: number; total: number; current: string; queued?: boolean }
 
@@ -90,6 +90,8 @@ interface State {
   setBudget(b: Tier): void;
   look: string | null;
   pendingLook: boolean;
+  /** uploaded photos: the theme picked for each, until its V2 is made */
+  themeFor: Record<string, string>;
   versions: Record<string, Version[]>;
   verCur: Record<string, number>;
   /** true once a design link in the URL has been read */
@@ -210,6 +212,7 @@ export const useStore = create<State>((set, get) => ({
   },
   look: null,
   pendingLook: false,
+  themeFor: {},
   versions: {},
   verCur: {},
   ready: false,
@@ -316,6 +319,7 @@ export const useStore = create<State>((set, get) => ({
         requests: strip(s.requests),
         roomSizes: strip(s.roomSizes),
         pendingLook: false,
+        themeFor: {},
       };
     }),
   setCompare: (on) => set({ compare: on, drawMode: false }),

@@ -118,8 +118,7 @@ async function demo(req: Request): Promise<Response> {
   const p = await prepare(original);
   const zones = [];
   for (const o of meta.objects ?? []) {
-    if (!o.mask || !/^[\w./-]+$/.test(o.mask) || o.mask.includes('..')) continue;
-    zones.push({ id: String(o.id), zone: String(o.type), label: o.label, bbox: o.bbox, mask: await readFile(resolve(dir, o.mask)), source: 'demo' });
+    zones.push({ id: String(o.id), zone: String(o.type), label: o.label, bbox: o.bbox, source: 'demo' });   // the part's name only, no outline
   }
   const store = storage(), sql = db();
   const { id, token } = await createRoom(sql, store, {

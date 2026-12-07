@@ -143,6 +143,7 @@ ${editBlock}${customBlock}
 
 PRESERVE THE ORIGINAL (strict):
 - The output must be the SAME photograph as the first image: same aspect ratio, framing, crop, camera position, lens and perspective.
+- The ARCHITECTURE is fixed. Never move, add, remove, resize or reshape walls, corners, beams, columns, windows, window frames, doors, openings, niches, cut-outs, stairs or the ceiling height and outline. A new wall or ceiling material follows the existing surfaces exactly.
 - Everything except the object(s) named above must stay pixel-identical: walls, floor, ceiling, windows, doors, decor, other furniture, existing shadows and reflections, colours, white balance, exposure, grain and sharpness.
 - Do NOT re-render, restyle, relight, beautify, upscale, denoise, zoom, re-crop or "improve" the photo. Do NOT add, remove or move any other object. No text or watermark.
 - Every object that is NOT named in the edit stays exactly as in the first image, in the same place with the same shape, size and colour: in particular coffee tables, side tables, dining tables, armchairs, TV unit, plants, lamps, rugs, curtains and decor. Never remove one of them, and never swap one for another.

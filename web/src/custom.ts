@@ -111,5 +111,5 @@ export async function makeCustomAssets(canvas: HTMLCanvasElement, name: string, 
   photo.src = URL.createObjectURL(blob);
   await photo.decode();
   const room: Room = { id, name, photo: photo.src, size: [w, h], objects: [] };
-  return { room, photo, photoPixels, base, masks: new Map(), patches: new Map() };
+  return { room, photo, photoPixels, base };
 }

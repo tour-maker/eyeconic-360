@@ -59,7 +59,7 @@ export async function POST(req: Request): Promise<Response> {
     const sql = db(), store = storage();
     const room = await getRoom(sql, store, String(body?.roomId ?? ''), tokenOf(req));
     if (!room) return json({ error: 'Room not found.' }, 404);
-    const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick });
+    const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick, base: body?.base });
     return json({ generation: gen }, 202);
   } catch (e) { return fail(e); }
 }

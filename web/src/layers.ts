@@ -46,12 +46,7 @@ export function layerSpecs(assets: RoomAssets, choices: Record<string, Choice>, 
   const specs: LayerSpec[] = [];
   for (const [objectId, choice] of Object.entries(choices)) {
     if (!changesPixels(choice)) continue; // a type/variant alone is recorded, not drawn
-    const obj = assets.room.objects.find((o) => o.id === objectId);
-    if (obj) {
-      const patch = choice.product ? obj.options.find((o) => o.product === choice.product)?.patch : undefined;
-      specs.push({ objectId, layer: obj.layer, mask: assets.masks.get(objectId)!, choice, patch });
-      continue;
-    }
+    // only areas the visitor drew: a demo room's own parts have no outline, only the AI changes them
     const area = drawn.find((d) => d.id === objectId);
     const mask = area && maskForDrawn(assets, area);
     if (mask) specs.push({ objectId, layer: 100, mask, choice });

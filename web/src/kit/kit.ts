@@ -168,6 +168,7 @@ export async function quickShot(data: StudioData, roomId: string, choices: Recor
       const look = lookImage(data, assets.room, choices, await loadLooks(roomId));
       if (look) return look;
     }
+    if (!roomId.startsWith('custom') && !drawn.length) return undefined;   // a demo room has no on-device preview
     const [W, H] = assets.room.size;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     await composite(c.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn));

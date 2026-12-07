@@ -9,6 +9,7 @@ import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
 import { Ic } from './Flow';
 import { BudgetPick } from './Budget';
+import { THEMES } from '../../db/restyle.mjs';
 
 type Rect = { x: number; y: number; w: number; h: number }; // fractions of the page
 
@@ -26,7 +27,7 @@ export function CustomCard() {
     openCustom(name);
   };
   /** every photo becomes its own room: custom, custom-2, … with the visitor's names */
-  const openAll = async (canvases: HTMLCanvasElement[], names: string[]) => {
+  const openAll = async (canvases: HTMLCanvasElement[], names: string[], theme: string) => {
     setBusy('Opening your photos');
     try {
       const list = [];
@@ -41,6 +42,7 @@ export function CustomCard() {
       }
       setNamed(null);
       useStore.getState().openCustoms(list);
+      if (theme) useStore.setState({ themeFor: Object.fromEntries(list.map((r) => [r.id, theme])) });
     } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
   };
 
@@ -91,7 +93,7 @@ export function CustomCard() {
       <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />
       {/* brochures: not offered on the start screen any more (kept for links and tests) */}
       <input ref={pdfRef} type="file" hidden accept="application/pdf,.pdf" onChange={(e) => onFile('pdf', e.target.files?.[0])} data-testid="file-pdf" />
-      {named && createPortal(<NameRooms photos={named} busy={!!busy} onClose={() => setNamed(null)} onUse={(names) => openAll(named, names)} />, document.getElementById('app') ?? document.body)}
+      {named && createPortal(<NameRooms photos={named} busy={!!busy} onClose={() => setNamed(null)} onUse={(names, theme) => openAll(named, names, theme)} />, document.getElementById('app') ?? document.body)}
       {pdf && createPortal(<PdfPicker doc={pdf} onClose={() => setPdf(null)} onUse={async (c) => { setPdf(null); await open(c, 'Your brochure'); }} />, document.body)}
     </>
   );
@@ -114,13 +116,14 @@ export function uniqueNames(names: string[]) {
 
 /** After upload: one row per photo with tap-to-pick room names (Other = type a name). "Select several" names many photos
  *  at once. Then the budget, then the rooms open. */
-function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement[]; busy: boolean; onClose(): void; onUse(names: string[]): void }) {
+function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement[]; busy: boolean; onClose(): void; onUse(names: string[], theme: string): void }) {
   const [srcs] = useState(() => photos.map((c) => { const t = document.createElement('canvas'), k = 200 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d')!.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.8); }));
   const [names, setNames] = useState(() => photos.map((_, i) => `Room ${i + 1}`));
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const budget = useStore((s) => s.budget);
   const setBudget = useStore((s) => s.setBudget);
+  const [theme, setTheme] = useState('modern');
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const set = (i: number, v: string) => setNames((n) => n.map((x, j) => (j === i ? v : x)));
   const choose = (list: number[], q: string) => {
@@ -163,9 +166,14 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
             </div>
           ))}
         </div>
-        <div className="names-budget"><BudgetPick value={budget} onPick={setBudget} /></div>
+        <div className="names-budget"><BudgetPick value={budget} onPick={setBudget} />
+          <p className="lbl">Theme</p>
+          <div className="chips bulk" role="radiogroup" aria-label="Theme" data-testid="names-theme">
+            {[...THEMES, { id: '', name: 'No theme' }].map((t) => <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'on' : ''} onClick={() => setTheme(t.id)} data-testid={`upload-theme-${t.id || 'none'}`}>{t.name}</button>)}
+          </div>
+        </div>
         <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
-        <button className="btn pri" disabled={busy} onClick={() => onUse(final)} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
+        <button className="btn pri" disabled={busy} onClick={() => onUse(final, theme)} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
       </div>
     </div>
   );

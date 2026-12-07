@@ -3,6 +3,7 @@
 // a restart loses running jobs, so recoverStuck() marks them failed at startup (the visitor can press Generate again).
 import { resolveSelections } from './selections.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
+import { restyleOf, restylePrompt, BUDGET_NAMES } from './restyle.mjs';
 import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom } from './composite.mjs';
 import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
@@ -32,7 +33,7 @@ const defaultFetch = async (url) => {
 };
 
 /** Check everything, save a queued row, start the job, return at once. */
-export async function startGeneration(sql, store, room, { selections, customText, provider, quick }, deps = {}) {
+export async function startGeneration(sql, store, room, { selections, customText, provider, quick, base }, deps = {}) {
   const providers = deps.providers ?? PROVIDERS;
   const settings = await aiSettings(sql);
   // ABSOLUTE RULE: nothing AI runs unless the admin switched "AI previews" on (default off). deps.together = the earlier one-call path (tests).
@@ -42,7 +43,24 @@ export async function startGeneration(sql, store, room, { selections, customText
   const chosen = provider || avail[0].id;
   if (!avail.some((a) => a.id === chosen)) throw fail(400, 'That model is not available.');
 
-  const edits = await resolveSelections(sql, room, selections);
+  // base = change an earlier picture of this room: it becomes the photo the model edits
+  const editing = base !== undefined && base !== null;
+  if (editing) {
+    const [from] = Number.isInteger(base) ? await sql`select i.storage_key from generations g join images i on i.id = g.result_image_id
+      where g.room_id = ${room.id} and g.version = ${base} and g.status = 'done'` : [];
+    if (!from) throw fail(400, 'That picture is not available any more.');
+    room = { ...room, workUrl: store.url(from.storage_key) };
+  }
+
+  // a theme picture: the whole room redesigned (db/restyle.mjs), no catalogue items
+  // The rest of the selections are the catalogue products it must use: their pictures are the references.
+  const wanted = Array.isArray(selections) ? selections[0]?.restyle : undefined;
+  const restyle = wanted ? restyleOf(wanted) : null;
+  if (wanted && !restyle) throw fail(400, 'That theme is not available.');
+  const items = restyle ? selections.slice(1) : selections;
+  const edits = restyle && !items.length ? [] : await resolveSelections(sql, room, items);
+  // an earlier picture may hold several of a kind (two sofas): a new product replaces each one
+  if (editing) for (const e of edits) if (e.mode === 'product' && !e.areaMask) e.label = `${e.label} (every ${String(e.typeName).toLowerCase()} in the picture)`;
 
   // both limits are quiet for the visitor (BUG-REPORT #20): the studio keeps its quick preview and shows no error
   const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour'`;
@@ -52,7 +70,7 @@ export async function startGeneration(sql, store, room, { selections, customText
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
 
   // drawn areas (visitor's own photo): save each as a zone and make its red-marked helper picture
-  if (edits.some((e) => e.areaMask)) {
+  if (!restyle && edits.some((e) => e.areaMask)) {
     const base = await (deps.fetchBuf ?? defaultFetch)(room.workUrl);
     for (const e of edits.filter((x) => x.areaMask)) {
       const m = await cleanMask(e.areaMask, room.width, room.height);
@@ -65,24 +83,27 @@ export async function startGeneration(sql, store, room, { selections, customText
       delete e.areaMask;
     }
   }
-  const built = buildPrompt({ roomType: room.roomType, edits, customText });
+  const built = restyle ? { prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) } : buildPrompt({ roomType: room.roomType, edits, customText });
   built.grow = edits.some((e) => e.mode === 'product' && e.markKey);   // an item swapped inside a drawn outline: the new item may be a little wider, so let it blend past the outline
 
   // what the visitor sees later on the right of the picture: which part, and what it became (kept next to the ids)
   const line = (e) => (e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
-  const picks = edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId, label: String(e.shown || e.label || '').slice(0, 60), line: line(e), hex: e.hex ?? null }));
+  const picks = restyle ? [{ label: 'Whole room', line: `${restyle.theme.name} · ${BUDGET_NAMES[restyle.budget]} budget`, hex: null },
+    ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))] : edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId, label: String(e.shown || e.label || '').slice(0, 60), line: line(e), hex: e.hex ?? null }));
   const [g] = await sql`insert into generations (room_id, client_id, version, selections, custom_text, prompt, provider, status)
     values (${room.id}, ${room.clientId}, (select coalesce(max(version), 0) + 1 from generations where room_id = ${room.id}),
             ${sql.json(picks)}, ${cleanCustom(customText) || null}, ${built.prompt}, ${chosen}, 'queued')
     returning id, version`;
   // the engine (BUG-REPORT #22): ONE model call with every change, as in the teammate's working version (c4c064d): drawn parts are
   // red-marked and pasted back inside their outline only; "change all" keeps the model's picture. AI_ENGINE=layers = one call per change.
-  const job = (deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, total: edits.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
+  // the room outlines belong to the original photo: on an earlier picture they would cut the new item off
+  const noPaste = editing && !edits.some((e) => e.maskPng);
+  const job = (editing || restyle || deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, check: !restyle, noPaste, total: picks.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
     : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, budget: settings.dailyBudgetUsd }, deps)).catch((e) => console.error('generation', g.id, e?.message));
   return { id: g.id, version: g.version, status: 'queued', _job: job };
 }
 
-async function runJob(sql, store, { id, version, room, built, chosen, total = 1, budget = null }, deps) {
+async function runJob(sql, store, { id, version, room, built, chosen, total = 1, budget = null, check: verify = true, noPaste = false }, deps) {
   const providers = deps.providers ?? PROVIDERS;
   const get = deps.fetchBuf ?? defaultFetch;
   await slot(async () => {
@@ -93,7 +114,8 @@ async function runJob(sql, store, { id, version, room, built, chosen, total = 1,
       const [base, ...refs] = await Promise.all([get(room.workUrl), ...built.refs.map((k) => get(store.url(k)))]);
       const sels = (await sql`select selections from generations where id = ${id}`)[0].selections;
       const zoneIds = sels.map((s) => s.zoneId).filter(Boolean);
-      const hasWhole = zoneIds.length < sels.length;       // a "change all" has no outline to paste back into: the model's picture is kept as it is
+      // demo rooms have no outlines: their picture is kept as the model made it, like a "change all"
+      const hasWhole = noPaste || !!room.demoRoom || zoneIds.length < sels.length;
       const maskRows = hasWhole || !zoneIds.length ? [] : await sql`select i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}`;
       const masks = await Promise.all(maskRows.map((m) => get(store.url(m.storage_key))));
 
@@ -119,7 +141,7 @@ async function runJob(sql, store, { id, version, room, built, chosen, total = 1,
       // did every change really happen? (Gemini yes/no per change). One missed: redo once with it stressed (BUG-REPORT #24)
       const notes = [];
       const items = sels.map((x, i) => ({ i, text: [x.label, x.line].filter(Boolean).join(': ') })).filter((x) => x.text);
-      if (budget !== null && !deps.noVerify && process.env.AI_VERIFY !== 'off' && items.length && await book('verify')) {
+      if (verify && budget !== null && !deps.noVerify && process.env.AI_VERIFY !== 'off' && items.length && await book('verify')) {
         const check = await (deps.checkChanges ?? checkChanges)(base, done.final, items);
         const missed = (check ?? []).filter((c) => !c.done).map((c) => items.find((x) => x.i === c.i)?.text).filter(Boolean);
         if (missed.length) {
@@ -240,7 +262,7 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
       const { width: w, height: h } = await sharp(base).metadata();
       const baseRgb = await rgbOf(base, w, h);
       const zoneIds = edits.map((e) => e.zoneId).filter(Boolean);
-      const zoneRows = zoneIds.length ? await sql`select z.id, z.object_key, i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}` : [];
+      const zoneRows = zoneIds.length && !room.demoRoom ? await sql`select z.id, z.object_key, i.storage_key from room_zones z join images i on i.id = z.mask_image_id where z.room_id = ${room.id} and z.id in ${sql(zoneIds)}` : [];
       const zone = new Map(zoneRows.map((r) => [r.id, r]));
       const order = [chosen, ...(await available(sql, providers)).map((a) => a.id).filter((x) => x !== chosen)];
       const layers = [], notes = [], errors = [], used = [];
@@ -252,7 +274,7 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
         if (i) await progress(i, String(e.shown || e.label || ''));
         const z = e.zoneId ? zone.get(e.zoneId) : null;
         if (z?.object_key) e.objectKey = z.object_key;
-        if (e.zoneId && !z && !e.maskPng) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }     // no outline saved for it: never edit outside an area
+        if (e.zoneId && !z && !e.maskPng && !room.demoRoom) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }     // no outline saved for it: never edit outside an area
         let maskBuf = e.maskPng ?? (z ? await get(store.url(z.storage_key)) : null);   // no mask: a "change all" (the whole picture)
         if (!maskBuf && !room.demoRoom) {                // "change all" on an uploaded photo: the area the AI found, never the whole picture
           maskBuf = await wholeArea(sql, store, room, e, ctx);

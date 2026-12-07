@@ -1,6 +1,6 @@
 // Renderer: original photo at the bottom + one layer per changed object, in layer order.
 // Every layer's alpha is 0 outside its object's mask, so pixels outside a selection never change.
-import { loadPatch, type MaskData, type RoomAssets } from '../loader';
+import { type MaskData, type RoomAssets } from '../loader';
 import type { StudioData } from '../data';
 import type { Choice } from '../types';
 import { recolour, resurface } from './recolour';
@@ -10,8 +10,6 @@ export interface LayerSpec {
   layer: number;
   mask: MaskData;
   choice: Choice;
-  /** option patch path for product choices */
-  patch?: string;
 }
 
 const layerCache = new WeakMap<RoomAssets, Map<string, Promise<HTMLCanvasElement>>>();
@@ -39,41 +37,13 @@ function photoCrop(assets: RoomAssets, m: MaskData): ImageData {
   return out;
 }
 
-/** Patch pixels with alpha clamped to the mask (safety net for AI patches with soft edges outside). */
-function clampedPatch(patch: ImageData, m: MaskData): ImageData {
-  if (patch.width !== m.w || patch.height !== m.h) throw new Error(`Patch is ${patch.width}x${patch.height}, mask bbox is ${m.w}x${m.h}`);
-  const out = new ImageData(new Uint8ClampedArray(patch.data), m.w, m.h);
-  for (let i = 0; i < m.bits.length; i++) if (!m.bits[i]) out.data[i * 4 + 3] = 0;
-  return out;
-}
-
-/** Photo crop with a patch blended on top (used as the base for "finish on top of a product"). */
-function blendOver(base: ImageData, top: ImageData): ImageData {
-  const out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height);
-  const o = out.data, t = top.data;
-  for (let p = 0; p < o.length; p += 4) {
-    const a = t[p + 3] / 255;
-    if (!a) continue;
-    o[p] = t[p] * a + o[p] * (1 - a);
-    o[p + 1] = t[p + 1] * a + o[p + 1] * (1 - a);
-    o[p + 2] = t[p + 2] * a + o[p + 2] * (1 - a);
-  }
-  return out;
-}
-
 async function buildLayer(assets: RoomAssets, data: StudioData, spec: LayerSpec): Promise<HTMLCanvasElement> {
   const m = spec.mask;
   const c = spec.choice;
   const hex = c.colour ? data.colours.get(c.colour)?.hex : undefined;
   const sheen = c.surface ? data.surfaces.get(c.surface) : undefined;
   if (c.colour && !hex) throw new Error(`Unknown colour ${c.colour}`);
-  let base = photoCrop(assets, m);
-  if (c.product) {
-    if (!spec.patch) throw new Error('This option has no approved patch');
-    const patch = clampedPatch(await loadPatch(assets, spec.patch), m);
-    if (!hex && !sheen) return toCanvas(patch);
-    base = blendOver(base, patch);
-  }
+  const base = photoCrop(assets, m);
   if (hex) return toCanvas(recolour(base, m.bits, m.alpha, hex, sheen));
   if (sheen) return toCanvas(resurface(base, m.bits, m.alpha, sheen));
   throw new Error('Nothing to draw');

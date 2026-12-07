@@ -1,18 +1,15 @@
 // Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
 // choose a room -> room size and theme. Then the room screen (Studio.tsx).
 import { savePhoto } from '../session';
-import { useEffect, useState, type FormEvent } from 'react';
-import { DATA, loadRoomJson, setCustomAssets } from '../loader';
+import { useState, type FormEvent } from 'react';
+import { DATA, setCustomAssets } from '../loader';
 import { makeCustomAssets } from '../custom';
-import { choiceOf, choiceThumb, looksFor } from '../data';
+import { THEMES } from '../../db/restyle.mjs';
 import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, isCustom, useStore } from '../store';
 import { historyNext } from '../historyFlag';
-import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
-import { SmallImg } from './SmallImg';
-import { loadLooks, type LooksFile } from '../looks';
 import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
@@ -224,44 +221,36 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
 function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const s = useStore();
   const data = s.data;
-  const [room, setRoom] = useState<Room | null>(null);
-  useEffect(() => { let live = true; if (s.roomId && !isCustom(s.roomId)) loadRoomJson(s.roomId).then((r) => live && setRoom(r)).catch(() => {}); return () => { live = false; }; }, [s.roomId]);
-  const looks: Look[] = data && room ? looksFor(data, room) : [];
-  const look = looks.find((l) => l.id === s.look) ?? looks[0];
+  const look = THEMES.find((t) => t.id === s.look) ?? THEMES[0];
   const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');
   const img = `${DATA}/rooms/${s.roomId}/thumb.webp`;
   const size = s.roomSizes[s.roomId] ?? 'Medium';
   const open = () => {
     s.setRoomSize(s.roomId, size);   // kept for this room (default Medium), shown on the room screen and saved with the lead
-    // a fresh start in this room: V1 = the original photo with the theme (applied once the room has loaded)
+    // a fresh start in this room: V1 = the original photo, V2 = the theme (made once the room has loaded)
     useStore.setState((st) => ({
-      look: look?.id ?? null, pendingLook: !!look,
+      look: look.id, pendingLook: true,
       choices: { ...st.choices, [st.roomId]: {} },
       versions: { ...st.versions, [st.roomId]: [{ label: 'Original', choices: {} }] }, verCur: { ...st.verCur, [st.roomId]: 0 },
       undo: st.undo.filter((u) => u.roomId !== st.roomId), redo: [],
     }));
     s.start(s.roomId);
   };
-  const thumb = (l: Look) => (data ? choiceThumb(choiceOf(l.items[0]), data).src : undefined);
-  // the theme's pre-made AI picture of this room (tools/make_looks.mjs) shows at once on the big picture
-  const [made, setMade] = useState<LooksFile | null>(null);
-  useEffect(() => { let live = true; if (s.roomId && !isCustom(s.roomId)) void loadLooks(s.roomId).then((f) => live && setMade(f)); return () => { live = false; }; }, [s.roomId]);
-  const madeImg = look && made?.looks.find((x) => x.id === look.id);
   return (
     <>
       <Top back={() => s.go('rooms')} title={first(s.lead?.name) ? `${first(s.lead?.name)}’s ${name.toLowerCase()}` : name} img={img} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
-        <img className="hero" src={madeImg ? `${DATA}/rooms/${s.roomId}/${madeImg.image}` : img} alt="" data-testid="setup-hero" />
+        <img className="hero" src={img} alt="" data-testid="setup-hero" />
         <p className="lbl">Room size</p>
         <SizePick roomId={s.roomId} name={name} value={size} onPick={(z) => s.setRoomSize(s.roomId, z)} />
-        {looks.length > 0 && <p className="lbl">Theme</p>}
-        <div className="themes">
-          {looks.map((l) => <button key={l.id} className={look?.id === l.id ? 'on' : ''} onClick={() => useStore.setState({ look: l.id })} data-testid={`theme-${l.id}`}>{thumb(l) ? <SmallImg src={thumb(l)!} size={120} alt="" /> : <img alt="" />}{l.name}</button>)}
-        </div>
-        {/* asked once the ready look is picked; changeable later from the room screen */}
+        {/* before the themes: their pictures and items follow the budget; changeable later from the room screen */}
         <BudgetPick value={s.budget} onPick={s.setBudget} />
+        <p className="lbl">Theme</p>
+        <div className="chips bulk" role="radiogroup" aria-label="Theme" style={{ marginBottom: 14 }}>
+          {THEMES.map((t) => <button key={t.id} type="button" role="radio" aria-checked={look.id === t.id} className={look.id === t.id ? 'on' : ''} onClick={() => useStore.setState({ look: t.id })} data-testid={`theme-${t.id}`}>{t.name}</button>)}
+        </div>
         <button className="btn pri" onClick={open} data-testid="open-room">Open {name.toLowerCase()}</button>
-        <p className="note" style={{ textAlign: 'center' }} data-testid="setup-summary">{roomSizeLine(s.roomId, name, size)}{look ? ` · ${look.name} theme` : ''}</p>
+        <p className="note" style={{ textAlign: 'center' }} data-testid="setup-summary">{roomSizeLine(s.roomId, name, size)}{` · ${look.name} theme`}</p>
       </div>
     </>
   );

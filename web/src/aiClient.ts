@@ -15,7 +15,9 @@ export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
 export interface AiAreaPick { area: { mask?: string; label: string; whole?: boolean }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
-export type AnyPick = AiPick | AiAreaPick
+/** The whole room redesigned in a theme at a budget (db/restyle.mjs). Sent first; the catalogue products to use follow it. */
+export interface AiRestylePick { restyle: { theme: string; budget: string | null } }
+export type AnyPick = AiPick | AiAreaPick | AiRestylePick
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -87,9 +89,9 @@ const POLL_MS = 3000;
 
 /** Start a picture and wait for it (polls every 3 s, up to 6 minutes). Throws a sentence the visitor can read.
  *  quick = the studio's quick preview (JPEG data URL): the server uses its pixels for any part the AI could not do. */
-export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string): Promise<AiGen> {
+export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string, base?: number): Promise<AiGen> {
   const srv = await serverRoom(l, studioRoomId);
-  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}) }, srv.token))).generation;
+  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
   onWait?.(g);
   for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
     await new Promise((r) => setTimeout(r, POLL_MS));
@@ -234,7 +236,7 @@ export async function quickJpeg(src: string, max = 1600): Promise<string> {
   return c.toDataURL('image/jpeg', 0.85);
 }
 
-export interface AiJob { leadId: string; roomId: string; vid: string; label: string; picks: AnyPick[]; note: string; quick: string }
+export interface AiJob { leadId: string; roomId: string; vid: string; label: string; picks: AnyPick[]; note: string; quick: string; /** change this earlier AI picture (its number), not the room photo */ base?: number }
 const Q_KEY = 'eye_ai_queue';
 const readQ = (): AiJob[] => { try { return JSON.parse(localStorage.getItem(Q_KEY) ?? '[]'); } catch { return []; } };
 const writeQ = (q: AiJob[]) => { try { localStorage.setItem(Q_KEY, JSON.stringify(q.slice(-5))); } catch { try { localStorage.setItem(Q_KEY, JSON.stringify(q.slice(-5).map((j) => ({ ...j, quick: '' })))); } catch { /* full */ } } };
@@ -268,7 +270,7 @@ async function runAi(job: AiJob): Promise<void> {
   try {
     const g = await generate(lead, job.roomId, job.picks, job.note, model, (g) => {
       if (g.progress?.total) useStore.getState().setAiRun(job.roomId, { vid: job.vid, done: g.progress.done, total: g.progress.total, current: g.progress.current });
-    }, job.quick || undefined);
+    }, job.quick || undefined, job.base);
     useStore.getState().linkAi(job.roomId, job.vid, `ai${g.version}`);   // linked first, so it never shows as a loose "AI n" button
     await refreshPictures(lead, job.roomId);
     const s = useStore.getState();

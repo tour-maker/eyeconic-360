@@ -45,7 +45,7 @@ const roomSizeOf = (s: S, roomId: string) => {
 /** The room's saved versions (oldest first) with the URL of the AI picture made for each, when there is one. */
 function versionPictures(s: S, roomId: string): { choices: Record<string, Choice>; src?: string | null }[] {
   const done = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
-  return (s.versions[roomId] ?? []).map((v) => ({ choices: v.choices, src: v.ai ? done.find((g) => `ai${g.version}` === v.ai)?.resultUrl : undefined }));
+  return (s.versions[roomId] ?? []).map((v) => ({ choices: v.choices, src: v.ai || v.from ? done.find((g) => `ai${g.version}` === (v.ai ?? v.from))?.resultUrl : undefined }));
 }
 
 /** Every room this visitor designed (the open one first if nothing else), with its look and the render for its choices. */

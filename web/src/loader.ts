@@ -2,7 +2,7 @@
 import { buildData, type StudioData } from './data';
 import { getBlob } from './net';
 import { showroomDataset } from './showroom';
-import type { Catalogue, Dataset, Room, RoomObject } from './types';
+import type { Catalogue, Dataset, Room } from './types';
 
 export const DATA = '/studio';
 
@@ -25,8 +25,6 @@ export interface RoomAssets {
   photoPixels: ImageData;
   /** The photo's decoded pixels on a canvas; every frame starts from these exact bytes. */
   base: HTMLCanvasElement;
-  masks: Map<string, MaskData>;
-  patches: Map<string, Promise<ImageData>>;
 }
 
 let catalogueCache: Promise<Catalogue> | null = null;
@@ -177,15 +175,6 @@ export function maskFromBits(full: Uint8Array, fw: number, fh: number): MaskData
   return { bits, alpha: softAlpha(bits, w, h), w, h, x: x0, y: y0, outline: makeOutline(bits, w, h) };
 }
 
-async function loadMask(base: string, obj: RoomObject): Promise<MaskData> {
-  const img = await loadImage(`${base}/${obj.mask}`);
-  const [x, y, w, h] = obj.bbox;
-  const px = pixelsOf(img, w, h, x, y);
-  const bits = new Uint8Array(w * h);
-  for (let i = 0; i < bits.length; i++) bits[i] = px.data[i * 4] >= 128 ? 1 : 0;
-  return { bits, alpha: softAlpha(bits, w, h), w, h, x, y, outline: makeOutline(bits, w, h) };
-}
-
 export function loadRoom(roomId: string): Promise<RoomAssets> {
   let p = roomCache.get(roomId);
   if (!p) {
@@ -195,28 +184,14 @@ export function loadRoom(roomId: string): Promise<RoomAssets> {
       const photo = await loadImage(`${base}/${room.photo}`, { keep: true });
       const [w, h] = room.size;
       const photoPixels = pixelsOf(photo, w, h);
-      const masks = new Map<string, MaskData>();
-      await Promise.all(room.objects.map(async (o) => masks.set(o.id, await loadMask(base, o))));
       const baseCanvas = document.createElement('canvas');
       baseCanvas.width = w;
       baseCanvas.height = h;
       baseCanvas.getContext('2d')!.putImageData(photoPixels, 0, 0);
-      const assets: RoomAssets = { room, photo, photoPixels, base: baseCanvas, masks, patches: new Map() };
-      // the old recoloured option patches are no longer used (demo rooms show real catalogue choices only)
-      return assets;
+      return { room, photo, photoPixels, base: baseCanvas };
     })();
     roomCache.set(roomId, p);
     p.catch(() => roomCache.delete(roomId));
-  }
-  return p;
-}
-
-export function loadPatch(assets: RoomAssets, patch: string, quiet = false): Promise<ImageData> {
-  let p = assets.patches.get(patch);
-  if (!p) {
-    p = loadImage(`${DATA}/rooms/${assets.room.id}/${patch}`, { quiet }).then((img) => pixelsOf(img, img.naturalWidth, img.naturalHeight));
-    assets.patches.set(patch, p);
-    p.catch(() => assets.patches.delete(patch));
   }
   return p;
 }

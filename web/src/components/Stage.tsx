@@ -48,7 +48,14 @@ export function Stage({ assets, data }: Props) {
   // (also offline); offline, a custom choice keeps the original photo with a short note instead of grey patches.
   const [looks, setLooks] = useState<LooksFile | null>(null);
   useEffect(() => { let live = true; setLooks(null); if (!isCustom(room.id)) void loadLooks(room.id).then((f) => live && setLooks(f)); return () => { live = false; }; }, [room.id]);
-  const lookShot = useMemo(() => (isCustom(room.id) ? null : lookImage(data, room, choices, looks)), [data, room, choices, looks]);
+  // A version made by the AI keeps its AI picture on the photo while it is edited (never back to the original): the next
+  // picture is made from it.
+  const verShot = useStore((s) => {
+    const l = s.versions[room.id] ?? [], v = l[Math.min(s.verCur[room.id] ?? 0, l.length - 1)], id = v?.ai ?? v?.from;
+    return id ? s.ai[room.id]?.find((g) => `ai${g.version}` === id)?.resultUrl ?? null : null;
+  });
+  const readyShot = useMemo(() => (isCustom(room.id) ? null : lookImage(data, room, choices, looks)), [data, room, choices, looks]);
+  const lookShot = verShot ?? readyShot;
   const changed = !!choices && Object.keys(choices).length > 0;
   const offlineNote = !online && changed && !lookShot;
   const plain = (aiOn && online && !aiFailed) || offlineNote;
@@ -135,14 +142,10 @@ export function Stage({ assets, data }: Props) {
   };
 
   const objectAt = (x: number, y: number) => {
-    const xi = Math.floor(x), yi = Math.floor(y);
+    // by each part's box: the smallest one wins (a table over the sofa and the floor), then the one in front
     const hits = room.objects
-      .filter((o) => {
-        const m = assets.masks.get(o.id)!;
-        const lx = xi - m.x, ly = yi - m.y;
-        return lx >= 0 && ly >= 0 && lx < m.w && ly < m.h && m.bits[ly * m.w + lx];
-      })
-      .sort((a, b) => b.layer - a.layer);
+      .filter(({ bbox: [bx, by, bw, bh] }) => x >= bx && x < bx + bw && y >= by && y < by + bh)
+      .sort((a, b) => a.bbox[2] * a.bbox[3] - b.bbox[2] * b.bbox[3] || b.layer - a.layer);
     return hits[0]?.id ?? null;
   };
 
@@ -290,7 +293,7 @@ export function Stage({ assets, data }: Props) {
         <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
-          {lookShot && !drawMode && !compare && <img src={lookShot} className="shot look-shot" alt="Ready look" draggable={false} data-testid="look-shot" />}
+          {lookShot && (!drawMode || verShot) && !compare && <img src={lookShot} className="shot look-shot" alt={verShot ? 'AI picture' : 'Ready look'} draggable={false} data-testid="look-shot" />}
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
           )}
