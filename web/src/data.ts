@@ -93,6 +93,10 @@ export function buildData(catalogue: Catalogue, dataset: Dataset): StudioData {
   };
 }
 
+/** Floor, Wall and Ceiling are one surface each; every other category holds objects (the "Choose what to change" kind). */
+export const SURFACE_CATEGORIES = new Set(['floor', 'wall', 'ceiling']);
+export const isMultiCategory = (catId: string | undefined) => !!catId && !SURFACE_CATEGORIES.has(catId);
+
 export const isEmpty = (c: Choice | undefined) => !c || !(c.product || c.variant || c.surface || c.colour || c.type || c.note || c.refName);
 
 /** "Emerald velvet sofa · L-shape · Matt · Sage" */
@@ -108,7 +112,7 @@ export function describe(choice: Choice | undefined, data: StudioData, typeId?: 
     parts.push(v);
   }
   if (c.surface) parts.push(data.surfaces.get(c.surface)?.name ?? c.surface);
-  if (c.colour) parts.push(data.colours.get(c.colour)?.name ?? c.colour);
+  if (c.colour) parts.push(colourName(c, data, typeId));
   if (c.note || c.refName) parts.push(c.note ? `Custom: ${c.note}` : 'Custom: reference photo');
   return parts.join(' · ');
 }
@@ -267,7 +271,7 @@ export function shortChoice(c: Choice | undefined, data: StudioData, ownTypeId?:
   const parts: string[] = [];
   if (v && t) parts.push(`${v.name} ${t.name.toLowerCase()}`.replace(/^(.)/, (m) => m.toUpperCase()));
   else if (x.type && t) parts.push(t.name);
-  if (x.colour) parts.push(data.colours.get(x.colour)?.name ?? x.colour);
+  if (x.colour) parts.push(colourName(x, data, ownTypeId));
   else if (x.surface && !parts.length) parts.push(data.surfaces.get(x.surface)?.name ?? x.surface);
   if (!parts.length) return describe(x, data, ownTypeId);
   return parts.join(' · ');
@@ -282,25 +286,46 @@ export function fullLine(c: Choice | undefined, data: StudioData, ownTypeId?: st
   if (t && !x.product) parts.push(t.name);
   if (x.variant) parts.push(t?.variants.find((y) => y.id === x.variant)?.name ?? x.variant);
   if (x.surface) parts.push(data.surfaces.get(x.surface)?.name ?? x.surface);
-  if (x.colour) parts.push(data.colours.get(x.colour)?.name ?? x.colour);
+  if (x.colour) parts.push(colourName(x, data, ownTypeId));
   if (x.note || x.refName) parts.push(x.note ? `Custom: ${x.note}` : 'Custom: reference photo');
   return parts.join(' · ');
 }
-/** Picture of a choice: the colour's image, else the variant's, else the type's; or a plain colour. */
-export function choiceThumb(c: Choice | undefined, data: StudioData, ownTypeId?: string): { src?: string; hex?: string; placeholder?: boolean } {
+/** The chosen colour as the current catalogue names it: the chosen variant's own colour first ("Grey", as in the picker,
+ *  not the library's or an old saved "Grey linen"), then the type's other variants, then an archived copy, then the
+ *  library. Colour ids never change, names do: a restored session or an old link always shows today's name. */
+export function colourOf(c: Choice | undefined, data: StudioData, ownTypeId?: string): Colour | undefined {
+  if (!c?.colour) return undefined;
+  const id = c.colour, lib = data.colours.get(id);
+  const t = data.types.get(c.type ?? ownTypeId ?? '');
+  const v = t?.variants.find((y) => y.id === c.variant);
+  const own = v?.palette.find((k) => k.id === id)
+    ?? t?.variants.flatMap((y) => y.palette).find((k) => k.id === id)
+    ?? v?.archivedColours?.find((k) => k.id === id)
+    ?? t?.variants.flatMap((y) => y.archivedColours ?? []).find((k) => k.id === id);
+  return own ? { ...lib, ...own, hex: own.hex || lib?.hex || '' } : lib;
+}
+const colourName = (c: Choice, data: StudioData, ownTypeId?: string) => colourOf(c, data, ownTypeId)?.name ?? c.colour!;
+
+/** Picture of a choice: the chosen variant's own picture of that colour; else the variant's picture with the colour as a
+ *  chip (`chip`: the picture shows the variant's style, not this colour, as in the design kit); else the type's; or a
+ *  plain colour. A colour's picture of ANOTHER variant (a tan leather Chesterfield for a grey 2-seater) is never shown. */
+export function choiceThumb(c: Choice | undefined, data: StudioData, ownTypeId?: string): { src?: string; hex?: string; placeholder?: boolean; chip?: boolean } {
   if (!c) return {};
   const t = data.types.get(c.type ?? ownTypeId ?? '');
-  const hex = c.colour ? data.colours.get(c.colour)?.hex : undefined;
+  const hex = colourOf(c, data, ownTypeId)?.hex || undefined;
   if (!t) return { hex };
   const v = t.variants.find((y) => y.id === c.variant);
-  const colour = c.colour ? optionsFor(t, c.variant).colours.find((k) => k.id === c.colour) : undefined;
-  if (colour?.preview && !colour.previewPlaceholder) return { src: previewSrc(colour.preview) };
-  if (v?.swatch) return { src: previewSrc(v.swatch) };
-  if (!v && t.swatch) return { src: previewSrc(t.swatch) };
+  const good = (k: Colour | undefined) => !!k?.preview && !k.previewPlaceholder && !k.previewBad;
+  // the colour's picture: of this variant only; a variant without colours of its own uses the type's shared ones
+  const colour = c.colour ? (v ? (v.palette.length ? v.palette.find((k) => k.id === c.colour) : optionsFor(t, v.id).colours.find((k) => k.id === c.colour)) : optionsFor(t).colours.find((k) => k.id === c.colour)) : undefined;
+  if (good(colour)) return { src: previewSrc(colour!.preview) };
+  const chip = !!c.colour && !!hex;
+  if (v?.swatch) return { src: previewSrc(v.swatch), ...(chip ? { hex, chip } : {}) };
   if (v) {
     const p = variantPreview(t, v, data.libraryOf, undefined, 160);
-    if (!p.placeholder) return { src: p.src };
+    if (!p.placeholder) return { src: p.src, ...(chip ? { hex, chip } : {}) };
   }
+  if (!v && t.swatch) return { src: previewSrc(t.swatch), ...(chip ? { hex, chip } : {}) };
   if (hex) return { hex };
   const p = v ? variantPreview(t, v, data.libraryOf, undefined, 160) : typePreview(t, data.libraryOf, 160);
   return { src: p.src, placeholder: p.placeholder };

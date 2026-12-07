@@ -569,3 +569,18 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .pinpad button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;font-weight:600;cursor:pointer}
 .pindots{display:flex;justify-content:center;gap:10px;margin:8px 0 2px;min-height:14px}
 .pindots i{width:12px;height:12px;border-radius:6px;background:var(--ink)}
+
+/* "Your designs" header: the title on its own line (full width, wraps at word boundaries, at most 2 lines), the size /
+   budget chips, View all and Finish & share on a second row that wraps. Side by side, a long name was squeezed to one
+   letter per line. */
+.edits .eh,#app.room .edits .eh{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+.edits .eh>b,#app.room .edits .eh>b{flex:none;min-width:0;overflow-wrap:break-word;word-break:normal;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.edits .eh .acts,#app.room .edits .eh .acts{flex:none;min-width:0;flex-wrap:wrap;justify-content:flex-start;row-gap:8px}
+.edits .eh .acts>*,#app.room .edits .eh .acts>*{flex:none}
+/* the category count badge keeps its round size (the right column's min-width:0 squeezed it) */
+.catbar .cat b,#app.room>.catbar .cat b{min-width:16px}
+/* a variant's picture in another colour: the chosen colour as a round chip in the corner */
+.cpic{position:relative;display:inline-block;flex:none;line-height:0}
+.cchip{position:absolute;right:2px;bottom:2px;width:36%;max-width:22px;min-width:9px;aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.tile .cchip{right:8px;bottom:auto;top:8px;width:22px;max-width:none;z-index:1}
+.tile.on .cchip{right:34px}

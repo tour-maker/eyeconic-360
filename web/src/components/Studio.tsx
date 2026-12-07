@@ -37,7 +37,10 @@ export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, d
 /** Picture of a choice: an image, or a plain colour. */
 export function ChoicePic({ c, data, own, size = 46 }: { c?: Choice; data: StudioData; own?: string; size?: number }) {
   const t = choiceThumb(c, data, own);
-  return t.src ? <SmallImg src={t.src} size={size} alt="" /> : <span className="hexpic" style={{ background: t.hex ?? 'var(--surface2)' }} aria-hidden="true" />;
+  if (!t.src) return <span className="hexpic" style={{ background: t.hex ?? 'var(--surface2)' }} aria-hidden="true" />;
+  // the variant's picture in another colour: the chosen colour as a chip on it (as in the design kit)
+  if (t.chip) return <span className="cpic" data-chip={t.hex}><SmallImg src={t.src} size={size} alt="" /><i className="cchip" style={{ background: t.hex }} /></span>;
+  return <SmallImg src={t.src} size={size} alt="" />;
 }
 
 const BRAND = '360Eye';
@@ -300,7 +303,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       {(
         <nav className="catbar" aria-label="Categories" data-testid="dock">
           {cats.map((c) => {
-            const k = custom ? drawn.filter((d) => d.cat === c.id && choices[d.id]).length : mineOf(c).filter((o) => choices[o.id]).length;
+            // badge = changed objects of this category (a drawn part without a category counts under its chosen type's)
+            const k = custom ? drawn.filter((d) => choices[d.id] && (d.cat ?? data.categoryOfType.get(choices[d.id].type ?? '')) === c.id).length : mineOf(c).filter((o) => choices[o.id]).length;
             return (
               <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`}>
                 <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>}
