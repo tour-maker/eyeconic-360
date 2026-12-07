@@ -1,6 +1,6 @@
 // Design kit PDF from the Finish sheet, at 390x844 and 1440x900: demo flow (leads stubbed), choices in living-01,
 // Finish -> Design kit (PDF) -> Download. The PDF: expected page count, landscape 16:9, the visitor's name, item codes
-// (LR-FL floor, LR-SF sofa) and the note line (text read with pdfjs-dist). It is sent to /api/kit to be kept with the
+// (LR-FL floor, LR-SF sofa), the original photo on the cover, a V2 page (its changes + a before picture) and the note line (text read with pdfjs-dist). It is sent to /api/kit to be kept with the
 // lead (stubbed here), and "Send kit on WhatsApp" opens wa.me with the kit's link. A copy of each PDF goes to
 // test-output/ (render it with: node tests/pdf-to-png.mjs test-output/design-kit-1440x900.pdf test-output/kit-png).
 //   node tests/design-kit.mjs [baseUrl]
@@ -69,8 +69,8 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   check(posted.length === 1 && posted[0].type === 'application/pdf' && posted[0].size === buf.length && /leadId=s_/.test(posted[0].url), `${tag}: kit not sent to /api/kit ${JSON.stringify(posted)}`);
   // read it
   const doc = await getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false, standardFontDataUrl: new URL('../web/node_modules/pdfjs-dist/standard_fonts/', import.meta.url).pathname }).promise;
-  // 1 room (living-01), with a render and both boards: cover, about, overview, render, furniture, finishes, next steps
-  check(doc.numPages === pages && pages === 7, `${tag}: ${doc.numPages} pages in the PDF, ${pages} said, 7 expected`);
+  // 1 room (living-01) with one saved version that changed something (Floor): cover, before/after, V2, final
+  check(doc.numPages === pages && pages === 4, `${tag}: ${doc.numPages} pages in the PDF, ${pages} said, 4 expected`);
   let text = '', ratioOk = true;
   for (let i = 1; i <= doc.numPages; i++) {
     const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 1 });
@@ -86,6 +86,8 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   check(!/agneya/i.test(text) && !/agneya/i.test(dl.suggestedFilename()), `${tag}: "Agneya" in the kit`);
   check(text.includes('360Eye') && /^360eye-design-kit-/.test(dl.suggestedFilename()), `${tag}: 360Eye not in the kit or file name (${dl.suggestedFilename()})`);
   check(text.includes(MISMATCH), `${tag}: no note that the render differs from the choices`);
+  check(/Your room today/i.test(text) && /Before › after/i.test(text), `${tag}: no original photo on the cover or no before/after page`);
+  check(/V2[\s\S]*Built on V1[\s\S]*LR-FL/.test(text) && /Before · V1/i.test(text), `${tag}: no V2 page with its changes and a before picture`);
   const raw = buf.toString('latin1');
   check(text.includes('studio.360eye.tech') && !/localhost|127\.0\.0\.1|192\.168\./.test(text) && !/\/URI\s*\((https?:\/\/)?(localhost|127\.|192\.168\.|10\.)/.test(raw), `${tag}: QR/link is not the public site`);
   // WhatsApp: the share sheet where it takes files, else wa.me with the kit's link

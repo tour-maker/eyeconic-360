@@ -8,7 +8,7 @@ export interface LinkArea { x: number; y: number; w: number; h: number; url: str
 export interface PdfPage { jpeg: Uint8Array; px: [number, number]; text: TextRun[]; links?: LinkArea[] }
 
 // WinAnsi (the standard Helvetica's encoding) for the characters we use; anything else becomes '?'.
-const WIN: Record<string, number> = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '™': 0x99 };
+const WIN: Record<string, number> = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '™': 0x99, '›': 0x9b, '‹': 0x8b };
 function pdfString(s: string): string {
   let out = '(';
   for (const ch of s.replace(/₹/g, 'Rs ')) {
