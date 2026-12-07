@@ -13,7 +13,7 @@ import type { Look, Room } from '../types';
 import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
 import { loadLooks, type LooksFile } from '../looks';
-import { Logo } from './Logo';
+import { StaffLogo } from './Staff';
 
 const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
@@ -77,7 +77,7 @@ function Details() {
   return (
     <div className="scr" data-testid="welcome" data-screen="details">
       <form className="pad" style={{ paddingTop: 28 }} onSubmit={submit} noValidate data-testid="details-form">
-        <Logo h={64} className="logo-top" />
+        <StaffLogo h={64} className="logo-top" />
         <h1>Your details</h1><p className="sub">So we can send you your design</p>
         <div style={{ height: 16 }} />
         <label className="field"><input id="f-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete="name" onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
@@ -165,7 +165,7 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
     <>
       <Top back={() => go('details')} title="Start" />
       <div className="scr pad" data-testid="welcome" data-screen="how">
-        <Logo h={40} className="logo-top" />
+        <StaffLogo h={40} className="logo-top" />
         <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>
         <p className="sub" style={{ marginBottom: 12 }}>Pick one</p>
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">

@@ -10,6 +10,8 @@ import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } f
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
 import { nameOf } from './Studio';
+import { installHScroll, nudge, useOverflowSides } from '../hscroll';
+installHScroll();
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -119,6 +121,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const [out, setOut] = useState(false);
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const sides = useOverflowSides(crumbs);
   // where the visitor scrolled the tiles: kept through a rotation, even via a size where all tiles fit (BUG-REPORT.md #12)
   const scrolled = useRef(0);
 
@@ -261,6 +264,9 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         <span className="title">{headSrc && <SmallImg src={headSrc} size={0} alt="" />}<span>{label}</span></span>
         <button className="ib" onClick={() => close()} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
       </div>
+      <div className="hs-wrap">
+      {sides.l && <button type="button" className="hs-arrow l" onClick={() => nudge(crumbs.current, -1)} aria-label="Scroll steps left" data-testid="crumbs-left"><Ic n="prev" s={14} /></button>}
+      {sides.r && <button type="button" className="hs-arrow r" onClick={() => nudge(crumbs.current, 1)} aria-label="Scroll steps right" data-testid="crumbs-right"><Ic n="next" s={14} /></button>}
       <div className={`crumbs${complete ? ' ok' : ''}`} ref={crumbs} data-testid="current-choice" data-complete={complete}>
         {steps.map((st, i) => {
           const o = chosen(st);
@@ -274,6 +280,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
             </span>
           );
         })}
+      </div>
       </div>
       {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
       <div className="grid stepin" key={step} ref={gridRef} data-step={step} onScroll={(e) => { const g = e.currentTarget, max = g.scrollHeight - g.clientHeight; if (!(g.scrollTop >= max - 1 && scrolled.current > g.scrollTop)) scrolled.current = g.scrollTop; /* a smaller size pushed it to the end: keep the wish */ }}>

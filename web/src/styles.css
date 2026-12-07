@@ -522,3 +522,26 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .making-design.offline-note{top:12px;bottom:auto;padding:8px 14px}
 .making-design.offline-note b{font-size:13px}
 .what-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.what-grid .btn{margin:0}
+
+/* the AI picture: whole and centred in the stage (its own shape), tap = full screen */
+.photo .ai-view{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;background:var(--surface2);cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.photo .ai-view img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:none}
+@media (min-width:760px) and (min-height:561px){.photo .ai-view{background:var(--bg)}}
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){#app.room>.photo:has(.ai-view){aspect-ratio:auto;height:100%}}
+.lightbox{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden;animation:fade .2s ease both;cursor:zoom-out}
+.lightbox img{max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-select:none}
+.lightbox .lb-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:42px;height:42px;border-radius:21px;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
+
+/* side-scrolling rows (breadcrumb, versions, categories, chips): mouse drag + wheel (hscroll.ts), arrows on the breadcrumb */
+.hs-dragging,.hs-dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
+.hs-wrap{position:relative;flex:none;margin:0 10px 8px}
+.hs-wrap>.crumbs{margin:0}
+.hs-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:26px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.hs-arrow.l{left:-6px}.hs-arrow.r{right:-6px}
+
+/* staff mode: the PIN pad */
+.logo-hold{display:block;width:max-content;margin:0 auto;border-radius:8px;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pinpad button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;font-weight:600;cursor:pointer}
+.pindots{display:flex;justify-content:center;gap:10px;margin:8px 0 2px;min-height:14px}
+.pindots i{width:12px;height:12px;border-radius:6px;background:var(--ink)}

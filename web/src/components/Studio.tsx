@@ -18,7 +18,8 @@ import { History, useHistoryThumbs } from './History';
 import { takeHistoryNext } from '../historyFlag';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
-import { Logo } from './Logo';
+import { StaffLogo } from './Staff';
+import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
@@ -73,6 +74,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const dirty = key(choices) !== key(versions[cur]?.choices);
   const aiList = s.ai[roomId] ?? NO_AI;
   const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
+  const staff = useStaff();   // staff only: the top-right "Finish visit" (new visitor) button
   const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
   const [ov, setOv] = useState<Ov>(null);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
@@ -215,7 +217,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             ? <button className="title sw" onClick={() => setOv('rooms')} aria-label="Switch room" data-testid="room-switch">{title}<Ic n="M7 10l5 5 5-5" s={14} /></button>
             : <span className="title">{title}</span>;
         })()}
-        <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button>
+        {staff ? <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button> : <span style={{ width: 38 }} />}
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
@@ -566,6 +568,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const lead = useStore((s) => s.lead);
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
+  const staff = useStaff();
   const t = useRef(0);
   useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + shareLink(p, firstOf(lead?.name)))); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data, lead]);
   const first = firstOf(lead?.name);
@@ -585,14 +588,14 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
     <div className="sheet" style={{ textAlign: 'center' }} role="dialog" aria-label="Finish this visit" data-testid="takehome">
       <div className="sh"><b>Finish this visit</b><button className="x" onClick={onClose} aria-label="Close" data-testid="finish-close"><Ic n="x" s={16} /></button></div>
       <p className="sub" style={{ margin: '-4px 0 0' }}>Share {first || 'the client'}’s design. They scan or open the link.</p>
-      <Logo h={34} className="logo-qr" />
+      <StaffLogo h={34} className="logo-qr" />
       {link ? <QrCode text={link} /> : <div className="qr" />}
       <div className="link" data-testid="design-link">{link}</div>
       <div className="stack">
         <button className="btn pri" onClick={wa} disabled={!link} data-testid="share"><Ic n="wa" s={17} />Send to client on WhatsApp</button>
         <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
-        <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>
+        {staff && <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>}
       </div>
       {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it opens the studio.</p>}
     </div>
