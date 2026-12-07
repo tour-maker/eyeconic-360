@@ -4,6 +4,7 @@
 //   GET ai-usage -> today's AI edits and their cost {calls, cost} (zeros without a database)
 //   GET leads (visitor details; never public) · POST leads-delete | leads-restore | leads-purge {ids}
 //   POST preview {path, image} (square WebP) · POST ai-preview {prompt} (needs AI_IMAGE_KEY)
+//   GET room-pipeline (Meet's AI engine, read only) · POST room-pipeline-preview {room, selections, customText?, test?} (builds the prompt, never calls a model)
 //   GET rooms · POST approve {roomId, objectId, product, approved} · POST generate {roomId, objectId, product}
 // The password comes from ADMIN_PASSWORD (.env locally, Vercel environment variables live). It never
 // reaches the browser: the browser gets a signed, HttpOnly session cookie.
@@ -28,6 +29,7 @@ import { storage } from '../../db/storage.mjs';
 import { usageToday } from '../../db/generate.mjs';
 import { showroomsOn } from '../../db/showrooms.mjs';
 import { showroomsAdmin } from '../_showrooms.js';
+import { pipelineInfo, pipelinePreview } from '../_roomPipeline';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -414,6 +416,13 @@ async function handle(req: Request): Promise<Response> {
 
   // design kits (PDF) kept with these leads (api/kit.ts)
   if (action === 'kits' && req.method === 'GET') return json({ kits: await kitsFor((url.searchParams.get('ids') ?? '').split(',').slice(0, 200)).catch(() => []) });
+
+  // Room pipeline (read only, api/_roomPipeline.ts): never calls a model
+  if (action === 'room-pipeline' && req.method === 'GET') return json(await pipelineInfo(dbOn() ? db() : null));
+  if (action === 'room-pipeline-preview' && req.method === 'POST') {
+    try { return json(await pipelinePreview(dbOn() ? db() : null, await req.json().catch(() => ({})))); }
+    catch (e: any) { if (e?.status) return json({ error: e.message }, e.status); throw e; }
+  }
 
   if (action === 'rooms' && req.method === 'GET') {
     const index = JSON.parse(await readText('studio/rooms/index.json', origin)) as { id: string; name: string }[];

@@ -374,3 +374,30 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 .confirm-box p { margin: 0 0 18px; color: var(--a-muted); line-height: 1.45; }
 .confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
 
+/* Room pipeline (read only, RoomPipelineView.tsx) */
+.rp { align-items: stretch; }
+.rp-main { flex: 1; min-width: 0; overflow: auto; padding: 16px 20px; }
+.rp-note { margin: 0 0 12px; }
+.rp-canvas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 0; padding: 12px; border: 1px solid var(--a-line, #2a2d33); border-radius: 10px; }
+.rp-step { display: flex; align-items: center; }
+.rp-arrow { color: var(--a-muted, #888); margin: 0 4px; flex: none; }
+.rp-node { display: flex; flex-direction: column; gap: 3px; width: 150px; min-height: 76px; padding: 8px 10px; text-align: left; border-radius: 8px; border: 1px solid var(--a-line, #2a2d33); background: var(--a-panel, #1b1d22); color: inherit; cursor: pointer; }
+.rp-node.active { border-color: #4C8DF6; box-shadow: 0 0 0 2px rgba(76, 141, 246, .35); }
+.rp-node small { color: var(--a-muted, #888); font-size: 11px; line-height: 1.3; }
+.rp-num { font-size: 11px; color: #4C8DF6; }
+.rp-preview { margin-top: 18px; }
+.rp-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.rp-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.rp-form .rp-check { flex-direction: row; align-items: center; gap: 6px; }
+.rp-out { margin-top: 14px; }
+.rp-notsent { color: #F2A541; font-weight: 600; }
+.rp-refs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rp-refs figure { margin: 0; width: 120px; }
+.rp-refs img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; background: #0003; }
+.rp-refs figcaption { font-size: 11px; color: var(--a-muted, #888); }
+.rp-prompt, .rp-settings { white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.45; padding: 10px; border-radius: 8px; background: #0002; max-height: 420px; overflow: auto; }
+.rp-side { width: 420px; flex: none; overflow: auto; padding: 14px 16px; border-left: 1px solid var(--a-line, #2a2d33); }
+.rp-side-head { display: flex; justify-content: space-between; align-items: center; }
+.rp-side details { margin: 6px 0; }
+.rp-side summary { cursor: pointer; font-size: 13px; }
+

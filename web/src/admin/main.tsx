@@ -1,4 +1,4 @@
-// 360Eye Studio admin: login, then two node canvases (Dataset, Room pipeline).
+// 360Eye Studio admin: login, then the Dataset canvas, Patches, Room pipeline (AI engine, read only) and Leads.
 import '@xyflow/react/dist/style.css';
 import './admin.css';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
@@ -14,6 +14,7 @@ import { Menu } from './Menu';
 import { OfflineButton } from './OfflineButton';
 import { Logo } from '../components/Logo';
 import { PipelineView } from './PipelineView';
+import { RoomPipelineView } from './RoomPipelineView';
 
 /** the models in db/providers (a model shows to the server only when its key is set) */
 const AI_MODELS: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2', grok: 'Grok (Higgsfield)' };
@@ -70,7 +71,7 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads' | 'showrooms' | 'users'>('dataset');
+  const [view, setView] = useState<'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'showrooms' | 'users'>('dataset');
   // Showrooms (FEATURE_SHOWROOMS=1): who is logged in, and which catalogue config the Dataset tab edits (null = master)
   const [showrooms, setShowrooms] = useState(false);
   const [user, setUser] = useState<AdminUser | null>(null);
@@ -129,7 +130,8 @@ function Admin() {
           {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
           {showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
           <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>
-          {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>}
+          {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>}
+          {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>}
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
         </nav>
         <div className="admin-end">
@@ -194,7 +196,7 @@ function Admin() {
         : view === 'users' && user ? <UsersView user={user} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
-        : view === 'leads' ? <LeadsView notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
+        : view === 'leads' ? <LeadsView notify={notify} /> : view === 'room-pipeline' ? <RoomPipelineView dataset={dataset} notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
       {dialogNode}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
     </div>
