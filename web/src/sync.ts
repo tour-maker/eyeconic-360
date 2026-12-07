@@ -38,7 +38,7 @@ function roomData(s: State, roomKey: string) {
   if (JSON.stringify(drawn).length > 40_000) drawn = [];
   const empty = !Object.keys(choices).length && !requests.length && !drawn.length && versions.every((v) => !Object.keys(v.choices ?? {}).length);
   if (empty) return null; // e.g. a room just opened after a refresh: never overwrite a saved design with nothing
-  return tidy({ choices, versions: versions.map((v) => ({ label: v.label, choices: v.choices, ...(v.ai ? { ai: v.ai } : {}) })), current: s.verCur[roomKey] ?? 0, drawn, requests }) as Record<string, unknown>;
+  return tidy({ ...(s.roomSizes[roomKey] ? { size: s.roomSizes[roomKey] } : {}), choices, versions: versions.map((v) => ({ label: v.label, choices: v.choices, ...(v.ai ? { ai: v.ai } : {}) })), current: s.verCur[roomKey] ?? 0, drawn, requests }) as Record<string, unknown>;
 }
 
 /** Put the newest copy of every room of this visitor in the queue (only rooms that changed). */
@@ -95,7 +95,7 @@ export function startSync() {
     // a new visitor (or none): keep the last changes of the one before, now
     if (prev.lead && prev.lead.id !== s.lead?.id) { window.clearTimeout(timer); snapshot(prev); }
     if (!s.lead) return;
-    if (s.choices === prev.choices && s.versions === prev.versions && s.drawn === prev.drawn && s.requests === prev.requests && s.rooms === prev.rooms && s.lead === prev.lead) return;
+    if (s.choices === prev.choices && s.versions === prev.versions && s.drawn === prev.drawn && s.requests === prev.requests && s.rooms === prev.rooms && s.lead === prev.lead && s.roomSizes === prev.roomSizes) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => snapshot(useStore.getState()), 2000);
   });

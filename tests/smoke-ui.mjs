@@ -70,7 +70,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   check((await p.textContent('.top .title')).includes('Bedroom'), `${n}: header ${await p.textContent('.top .title')}`);
   await p.click('[data-testid=room-switch]'); await p.waitForSelector('[data-testid=rooms-sheet]');
   const names = await p.$$eval('[data-testid=rooms-sheet] .lr b', (e) => e.map((x) => x.textContent));
-  check(names.join('|') === 'Bedroom|Bedroom 2|Guest bedroom', `${n}: rooms ${names}`);
+  check(names.join('|') === 'Bedroom 1|Bedroom 2|Guest bedroom', `${n}: rooms ${names}`);
   await p.click('[data-testid=room-custom-3]'); await s(1200);
   check((await p.textContent('.top .title')).includes('Guest bedroom') && await p.evaluate(() => window.__agneya.store.getState().roomId) === 'custom-3', `${n}: switch failed`);
   await ctx.close();

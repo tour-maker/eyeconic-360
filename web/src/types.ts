@@ -71,6 +71,8 @@ export interface Variant {
   archivedColours?: Colour[];
   /** library palettes the colours came from (paint, wood ...), used for "add from library" */
   libraries?: string[];
+  /** price tier set in the admin ("Price"); unset = worked out from the names (src/tier.ts) */
+  tier?: 'value' | 'premium' | 'luxury';
 }
 export interface DataType {
   id: string; name: string; variants: Variant[];

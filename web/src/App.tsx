@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flow } from './components/Flow';
 import { keepLead, saveLead, sendPending, summarise } from './lead';
+import { roomSizeLine } from './roomSize';
 // the room screen's code loads when a room opens (the first screens stay light); the offline cache keeps it too
 const studio = () => import('./components/Studio');
 const RoomScreen = lazy(() => studio().then((m) => ({ default: m.RoomScreen })));
@@ -83,12 +84,13 @@ export function App() {
   // the lead follows the design: saved a moment after each change
   const choices = useStore((s) => s.choices);
   const requests = useStore((s) => s.requests);
+  const roomSizes = useStore((s) => s.roomSizes);
   useEffect(() => { void sendPending(); }, []);
   useEffect(() => { if (screen !== 'details') warmRoomCode(); }, [screen]);
   useEffect(() => {
     const t = window.setTimeout(() => void updateLead(), 1500);
     return () => window.clearTimeout(t);
-  }, [choices, requests]);
+  }, [choices, requests, roomSizes]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -171,11 +173,13 @@ function Loading({ retry }: { retry: number }) {
 
 /** Save the visitor's room and choices with their details (only when something changed). */
 async function updateLead() {
-  const { lead, choices, rooms, data, requests } = useStore.getState();
+  const { lead, choices, rooms, data, requests, roomSizes } = useStore.getState();
   if (!lead || !data) return;
   const sum = await summarise(choices, rooms, data, requests);
-  if (sum.room === lead.room && sum.choices.join('|') === lead.choices.join('|')) return;
-  const next = { ...lead, ...sum, updatedAt: new Date().toISOString() };
+  // the size of every room the visitor set or opened (Small / Medium / Large with feet and metres)
+  const sizes = Object.entries(roomSizes).map(([id, z]) => { const n = rooms.find((r) => r.id === id)?.name ?? id; return `${n}: ${roomSizeLine(id, n, z)}`.slice(0, 120); }).slice(0, 20);
+  if (sum.room === lead.room && sum.choices.join('|') === lead.choices.join('|') && sizes.join('|') === (lead.sizes ?? []).join('|')) return;
+  const next = { ...lead, ...sum, ...(sizes.length ? { sizes } : {}), updatedAt: new Date().toISOString() };
   keepLead(next);
   if (useStore.getState().lead?.id === lead.id) {
     useStore.setState({ lead: next });

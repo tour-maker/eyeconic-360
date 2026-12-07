@@ -1,7 +1,9 @@
 // Store (Zustand): the single source of truth for rooms, selection, choices, history and the session.
 import { create } from 'zustand';
 import { isEmpty, type StudioData } from './data';
-import { loadLead, saveLead, type Lead } from './lead';
+import { keepLead, loadLead, saveLead, type Lead } from './lead';
+import type { RoomSize } from './roomSize';
+import type { Tier } from './tier';
 import type { AiGen, AiRoom } from './aiClient';
 import type { Choice } from './types';
 
@@ -80,6 +82,12 @@ interface State {
   toastUndo: boolean;
   /** room size and theme (ready look id) picked before the room opens; the theme is applied once the room loads */
   size: 'Small' | 'Medium' | 'Large';
+  /** per room: Small / Medium / Large (src/roomSize.ts; missing = Medium) */
+  roomSizes: Record<string, RoomSize>;
+  setRoomSize(roomId: string, size: RoomSize): void;
+  /** the visitor's budget (Value / Premium / Luxury), saved with the lead; null = not asked yet */
+  budget: Tier | null;
+  setBudget(b: Tier): void;
   look: string | null;
   pendingLook: boolean;
   versions: Record<string, Version[]>;
@@ -190,6 +198,16 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   toastUndo: false,
   size: 'Medium',
+  roomSizes: {},
+  setRoomSize: (roomId, size) => set((s) => ({ size, roomSizes: { ...s.roomSizes, [roomId]: size } })),
+  budget: (() => { const b = loadLead()?.budget; return b === 'value' || b === 'premium' || b === 'luxury' ? b : null; })(),
+  setBudget: (budget) => {
+    set({ budget });
+    const l = get().lead;
+    if (!l || l.budget === budget) return;
+    const next = { ...l, budget, updatedAt: new Date().toISOString() };
+    keepLead(next); saveLead(next); set({ lead: next });
+  },
   look: null,
   pendingLook: false,
   versions: {},
@@ -210,7 +228,8 @@ export const useStore = create<State>((set, get) => ({
   go: (screen) => set({ screen, selectedId: null, compare: false, drawMode: false }),
   setLead: (lead) => {
     saveLead(lead);
-    set({ lead, screen: 'how', visitorId: lead.id });
+    const b = lead.budget;
+    set({ lead, screen: 'how', visitorId: lead.id, ...(b === 'value' || b === 'premium' || b === 'luxury' ? { budget: b } : {}) });
   },
   setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
   // a plain select (category bar, photo tap, chip, Escape) always drops the picker: a picker left over from another
@@ -295,6 +314,7 @@ export const useStore = create<State>((set, get) => ({
         versions: { ...strip(s.versions), ...each(() => [{ label: 'Original', choices: {} }]) },
         verCur: { ...strip(s.verCur), ...each(() => 0) },
         requests: strip(s.requests),
+        roomSizes: strip(s.roomSizes),
         pendingLook: false,
       };
     }),
@@ -365,6 +385,8 @@ export const useStore = create<State>((set, get) => ({
       look: null,
       pendingLook: false,
       size: 'Medium' as const,
+      roomSizes: {},
+      budget: null,
       screen: 'details',
     }));
   },

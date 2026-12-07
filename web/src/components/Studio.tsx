@@ -19,6 +19,9 @@ import { takeHistoryNext } from '../historyFlag';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { Logo } from './Logo';
+import { BudgetPick, SizePick } from './Budget';
+import { roomSizeLine } from '../roomSize';
+import { tierName } from '../tier';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
@@ -45,7 +48,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark' | 'history';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark' | 'history' | 'size' | 'budget';
 const NO_AI: import('../aiClient').AiGen[] = [];
 const MODEL_NAMES: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2' };
 
@@ -84,6 +87,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const editing = !!(s.selectedId || s.chooser);
   const myRooms = s.rooms.filter((r) => isCustom(r.id));
   const mine = firstOf(s.lead?.name) ? `${firstOf(s.lead?.name)}’s designs` : 'Your designs';
+  // Small / Medium / Large of this room (default Medium) with its feet and metres
+  const roomName = rooms.find((r) => r.id === roomId)?.name ?? (custom ? 'Your photo' : room.name);
+  const roomSize = s.roomSizes[roomId] ?? 'Medium';
+  const sizeLine = roomSizeLine(roomId, roomName, roomSize);
 
   // first visit (a design link, or after a reload): V1 is the original photo; a design from a link is V2
   useEffect(() => {
@@ -242,7 +249,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts">{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button><button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
@@ -346,6 +353,21 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </div>,
       );
     }
+    if (ov === 'size') return wrap(
+      <div className="sheet" role="dialog" aria-label="Room size" data-testid="size-sheet">
+        <div className="sh"><b>Room size · {roomName}</b>{X}</div>
+        <p className="sizeline" data-testid="size-sheet-line">{sizeLine}</p>
+        <SizePick roomId={roomId} name={roomName} value={roomSize} onPick={(z) => { s.setRoomSize(roomId, z); setOv(null); }} />
+        <p className="note">A typical size for this kind of room. Our team uses it for your quote.</p>
+      </div>,
+    );
+    if (ov === 'budget') return wrap(
+      <div className="sheet" role="dialog" aria-label="Your budget" data-testid="budget-sheet">
+        <div className="sh"><b>Your budget</b>{X}</div>
+        <BudgetPick value={s.budget} label="" onPick={(b) => { s.setBudget(b); setOv(null); s.notify(`Budget: ${tierName(b)}. Matching options come first.`); }} />
+        <p className="note">Options in your budget are shown first; everything else stays available.</p>
+      </div>,
+    );
     if (ov === 'rooms') return wrap(
       <div className="sheet" role="dialog" aria-label="Your rooms" data-testid="rooms-sheet">
         <div className="sh"><b>Your rooms</b>{X}</div>
@@ -362,6 +384,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     if (ov === 'all') return wrap(
       <div className="sheet" role="dialog" aria-label="Your designs" data-testid="design-sheet">
         <div className="sh"><b>{mine} ({n})</b>{X}</div>
+        <p className="sizeline" data-testid="designs-size">{roomName} · {sizeLine}{s.budget ? ` · ${tierName(s.budget)} budget` : ''}</p>
         <div className="list">
           {changed.map((oid) => (
             <div className="lr" key={oid} data-testid={`dr-${oid}`}>
@@ -573,7 +596,8 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const [saving, setSaving] = useState(false);
   const saveImage = async () => { setSaving(true); await downloadDesign(assets, data, choices[assets.room.id] ?? {}, drawn ?? [], first); setSaving(false); };
   const wa = () => {
-    const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design: ${link}`;
+    const id = assets.room.id, st = useStore.getState(), nm = st.rooms.find((r) => r.id === id)?.name ?? assets.room.name;
+    const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design (${nm}, ${roomSizeLine(id, nm, st.roomSizes[id] ?? 'Medium')}): ${link}`;
     window.open(`https://wa.me/${lead?.phone ? `91${lead.phone}` : ''}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   };
   const copy = async () => {

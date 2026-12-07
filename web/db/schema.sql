@@ -161,6 +161,8 @@ create table if not exists leads (
 create index if not exists leads_created on leads (created_at desc);
 alter table leads add column if not exists deleted_at timestamptz;   -- soft delete (migration 006)
 create index if not exists leads_deleted on leads (deleted_at) where deleted_at is not null;
+alter table leads add column if not exists budget text;                                 -- value | premium | luxury (migration 010)
+alter table leads add column if not exists room_sizes text[] not null default '{}';     -- "Living room: Medium · 12' x 16' (3.7 x 4.9 m)" (migration 010)
 
 -- ---------- updated_at triggers (not on leads: a lead keeps the visitor's own updatedAt, which decides which version is newest) ----------
 do $$

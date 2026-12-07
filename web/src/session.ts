@@ -32,14 +32,14 @@ export async function savePhoto(leadId: string, roomId: string, canvas: HTMLCanv
 }
 
 interface Snap { leadId: string; roomId: string; screen: string; rooms: { id: string; name: string }[]; customThumbs: Record<string, string>;
-  versions: unknown; verCur: unknown; choices: unknown; drawn: unknown; requests: unknown }
+  versions: unknown; verCur: unknown; choices: unknown; drawn: unknown; requests: unknown; roomSizes?: unknown }
 
 function snapshot() {
   const s = useStore.getState();
   if (!s.lead) return;
   const custom = s.rooms.filter((r) => isCustom(r.id));
   const snap: Snap = { leadId: s.lead.id, roomId: s.roomId, screen: s.screen, rooms: custom, customThumbs: s.customThumbs,
-    versions: s.versions, verCur: s.verCur, choices: s.choices, drawn: s.drawn, requests: s.requests };
+    versions: s.versions, verCur: s.verCur, choices: s.choices, drawn: s.drawn, requests: s.requests, roomSizes: s.roomSizes };
   try { localStorage.setItem(KEY, JSON.stringify(snap)); } catch { /* full or blocked */ }
 }
 
@@ -71,6 +71,7 @@ export async function restoreSession(fromLink = false) {
         customThumbs: Object.fromEntries(rooms.map((r) => [r.id, snap.customThumbs?.[r.id] ?? ''])),
         versions: (snap.versions ?? {}) as typeof x.versions, verCur: (snap.verCur ?? {}) as typeof x.verCur,
         choices: (snap.choices ?? {}) as typeof x.choices, drawn: (snap.drawn ?? {}) as typeof x.drawn, requests: (snap.requests ?? {}) as typeof x.requests,
+        roomSizes: (snap.roomSizes ?? {}) as typeof x.roomSizes,
         ...(keepRoom && snap.roomId ? { roomId: snap.roomId, ...(snap.screen === 'room' ? { screen: 'room' as const } : {}) } : {}),
       }));
     }

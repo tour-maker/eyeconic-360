@@ -10,6 +10,7 @@ import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } f
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
 import { nameOf } from './Studio';
+import { tierName, tierOf, type Tier } from '../tier';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -104,7 +105,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 }
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
-interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
+interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string; /** price tier (shown once the visitor picked a budget) */ tier?: Tier; match?: boolean }
 
 function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
   const room = assets.room;
@@ -112,6 +113,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const start = useStore((s) => s.choices[room.id]?.[id]);
   const roomChoices = useStore((s) => s.choices[room.id]) ?? {};
   const s = useStore.getState;
+  const budget = useStore((st) => st.budget);
   const own = obj ? data.typeOf(room.id, obj.id) : undefined;
   // demo rooms use the real catalogue only: an old recoloured "ready option" (product) from a link starts a fresh pick
   const [sel, setSel] = useState<Choice>(() => (start && !start.product ? { ...start, type: start.type ?? own?.id } : {}));
@@ -160,7 +162,11 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     ];
     // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)
     const shown = (v: Variant) => fieldsOf(type!, v).filter((f) => f.show).map((f) => fieldText(f, v.fields?.[f.id])).filter(Boolean).join(' · ');
-    if (st === 'variant') return (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
+    if (st === 'variant') {
+      const list: Opt[] = (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); const tier = budget ? tierOf(type!, v) : undefined; return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw, tier, match: !!tier && tier === budget }; });
+      // the visitor's budget: its tier first (with a small tag), every other variant still offered after them
+      return budget ? [...list.filter((o) => o.match), ...list.filter((o) => !o.match)] : list;
+    }
     // a finish shows THIS variant (its photo, or its drawn material) with that finish, not a plain colour box (BUG-REPORT.md)
     if (st === 'finish') return surfaces.map((f) => {
       if (f.preview && !f.previewPlaceholder) return { id: f.id, name: f.name, spec: group, img: flat(f.preview, false, f.hex), src: previewSrc(f.preview) };
@@ -282,7 +288,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
           const tid = step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
-              {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
+              {o.img}{o.tier && <i className={`tier${o.match ? ' match' : ''}`} data-testid="tier-tag" data-tier={o.tier}>{tierName(o.tier)}</i>}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
             </button>
           );
         })}
