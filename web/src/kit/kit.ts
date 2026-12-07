@@ -71,7 +71,8 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     const part = obj ? (['floor', 'wall', 'ceiling'].includes(slot ?? '') ? data.slotName(slot!) : obj.label) : area?.label ?? 'Drawn area';
     const product = c.product ? data.catalogue.products.find((p) => p.id === c.product) : undefined;
     const v = t?.variants.find((x) => x.id === c.variant);
-    const colour = c.colour ? data.colours.get(c.colour) : product ? data.colours.get(product.finish) : undefined;
+    // the variant's own colour first (its name is the one shown in the picker: "Navy", not the library's "Navy velvet")
+    const colour = c.colour ? (() => { const own = v?.palette.find((k) => k.id === c.colour), lib = data.colours.get(c.colour!); return own ? { ...lib, ...own, hex: own.hex || lib?.hex } as typeof own : lib; })() : product ? data.colours.get(product.finish) : undefined;
     const base = `${prefix}-${objectCode(slot, part)}`;
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
