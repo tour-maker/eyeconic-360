@@ -94,3 +94,18 @@ export async function decodeDesign(
   }
   return { roomId, choices };
 }
+
+/** The public site, for links and QR codes printed or sent from a local or LAN server (never localhost / 192.168.* …). */
+export const PUBLIC_ORIGIN = 'https://studio.360eye.tech';
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[?::1\]?|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^.]+\.local)$/i;
+/** location.origin, or PUBLIC_ORIGIN when this is a local / LAN address. */
+export function publicOrigin(origin = typeof location === 'undefined' ? '' : location.origin): string {
+  try { return LOCAL_HOST.test(new URL(origin).hostname) ? PUBLIC_ORIGIN : origin; } catch { return PUBLIC_ORIGIN; }
+}
+/** The same link on the public site when it points at a local / LAN address. */
+export function publicUrl(url: string): string {
+  try {
+    const u = new URL(url, typeof location === 'undefined' ? PUBLIC_ORIGIN : location.href), o = publicOrigin(u.origin);
+    return o === u.origin ? u.href : o + u.pathname + u.search + u.hash;
+  } catch { return url; }
+}
