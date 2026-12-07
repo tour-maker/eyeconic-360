@@ -12,6 +12,7 @@
 //   POST config-activate {showroomId, configId}  (configId null: the master showroom serves the master catalogue)
 //   GET/PUT dataset?config=<id>  one config (a showroom admin without ?config: their active config)
 //   GET  branding?showroom=<id>  what the PDF uses (getBranding)
+import { kitsFor } from './kit';
 import { adminTimeline } from '../db/history-admin.mjs';
 import { deleteLeads, listDeleted, listLeads, purgeLeads, restoreLeads, RESTORE_DAYS } from '../db/leads.mjs';
 import { storage } from '../db/storage.mjs';
@@ -205,6 +206,12 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
     if (!ids.length) return json({ rooms: [], designs: [] });
     try { return json(await adminTimeline(sql, storage(), hit ? phone : '', hit ? email : '', ids)); }
     catch { return json({ error: 'Could not read the history of this client.' }, 502); }
+  }
+
+  if (action === 'kits' && req.method === 'GET') {
+    if (isSuper) return 'super';
+    const ids = [...(await S.leadIdsIn(needDb(), w.showroomId!, leadIds((url.searchParams.get('ids') ?? '').split(','))))];
+    return json({ kits: ids.length ? await kitsFor(ids).catch(() => []) : [] });
   }
 
   if (isSuper) return 'super';
