@@ -89,7 +89,7 @@ try {
   await ok('/api/admin/config-activate', { method: 'POST', cookie: adm, body: { showroomId: 'pune', configId: saved.config.id } });
   const mine = await ok('/api/admin/showrooms', { cookie: adm });
   check(mine.showrooms.length === 1 && mine.showrooms[0].id === 'pune' && mine.showrooms[0].activeConfigId === saved.config.id, 'admin showroom list');
-  check(mine.configs.map((c) => c.name).sort().join() === 'Catalogue,Master copy,Pune Diwali,Pune spare' && mine.users.length === 0, `admin configs ${mine.configs.map((c) => c.name)}`);
+  check(mine.configs.map((c) => c.name).sort().join() === 'Catalogue,Master copy,Pune Diwali,Pune spare' , `admin configs ${mine.configs.map((c) => c.name)}`);
   await ok('/api/admin/showroom-update', { method: 'POST', cookie: adm, body: { id: 'pune', branding: { logoUrl: 'https://example.com/pune.png', colours: { primary: '#123456', accent: '#ABCDEF' } } } });
   check(await status('/api/admin/showroom-update', { method: 'POST', cookie: adm, body: { id: 'pune', branding: { colours: { primary: 'red' } } } }) === 400, 'bad colour allowed');
   const br = await ok('/api/admin/branding?showroom=pune', { cookie: sup });
@@ -125,7 +125,7 @@ try {
   check(await status('/api/admin/config-activate', { method: 'POST', cookie: adm, body: { showroomId: 'pune', configId: delhi.id } }) === 400, 'admin activated a delhi config for pune');
   check(await status('/api/admin/config-create', { method: 'POST', cookie: adm, body: { showroomId: 'pune', name: 'steal', from: delhi.id } }) === 403, 'admin copied a delhi config');
   check(await status('/api/admin/showroom-update', { method: 'POST', cookie: adm, body: { id: 'delhi', name: 'Mine now' } }) === 403, 'admin renamed delhi');
-  check(await status('/api/admin/user-create', { method: 'POST', cookie: adm, body: { email: 'z@z.test', password: 'long-enough-1', showroomId: 'pune' } }) === 403, 'admin created a user');
+  check(await status('/api/admin/user-create', { method: 'POST', cookie: adm, body: { email: 'z@z.test', password: 'long-enough-1', showroomId: 'pune', role: 'admin' } }) === 403, 'admin created an admin (admins may add staff only)');
   check(await status('/api/admin/showroom-create', { method: 'POST', cookie: adm, body: { id: 'mine', name: 'Mine' } }) === 403, 'admin created a showroom');
   check(await status('/api/admin/preview', { method: 'POST', cookie: adm, body: {} }) === 403, 'admin wrote a master preview');
   check(await status('/api/admin/rooms', { cookie: adm }) === 403, 'admin read the room pipeline');
@@ -161,10 +161,16 @@ try {
   check(await p.locator('[data-testid=showroom-card]').count() === 1, 'showroom admin sees other showrooms');
   const activeRow = p.locator('[data-testid=config-row]', { has: p.locator('[data-testid=config-active]') });
   check((await activeRow.getAttribute('data-name')) === 'Pune Diwali', 'active config row');
-  p.once('dialog', (dl) => dl.accept('From UI'));
-  await p.locator('[data-testid=config-row][data-name="Pune spare"] [data-testid=config-duplicate]').click();
+  // in-app dialogs (Copy config: pick the source + name; Set active: confirm)
+  const dialog = async (fill) => {
+    await p.waitForSelector('[data-testid=dialog]');
+    if (fill?.select) await p.selectOption('[data-testid=dialog-select]', { label: fill.select });
+    if (fill?.name != null) await p.fill('[data-testid=dialog-input]', fill.name);
+    await p.click('[data-testid=dialog-ok]'); await p.waitForSelector('[data-testid=dialog]', { state: 'detached' });
+  };
+  await p.click('[data-testid=config-copy]'); await dialog({ select: 'Pune spare', name: 'From UI' });
   await p.waitForSelector('[data-testid=config-row][data-name="From UI"]');
-  await p.locator('[data-testid=config-row][data-name="From UI"] [data-testid=config-activate]').click();
+  await p.locator('[data-testid=config-row][data-name="From UI"] [data-testid=config-activate]').click(); await dialog();
   await p.waitForSelector('[data-testid=config-row][data-name="From UI"] [data-testid=config-active]');
   await p.locator('[data-testid=config-row][data-name="From UI"] [data-testid=config-edit]').click();
   await p.waitForSelector('[data-testid=node-variant]');

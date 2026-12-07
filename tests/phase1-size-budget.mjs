@@ -1,6 +1,6 @@
 // Phase 1 at 390x844 and 1440x900: room size (Small / Medium / Large with feet and metres) on the setup screen, the room
-// screen, "Your designs", the share text and the lead; the budget (Value / Premium / Luxury) after the ready look and after
-// naming uploaded photos, saved with the lead, matching-tier variants first with a tag; naming chips, select several,
+// screen, "Your designs", the share text and the lead; the budget (Low / Mid / High) after the ready look and after
+// naming uploaded photos, saved with the lead, High shows every variant, no tier tags; naming chips, select several,
 // auto-numbering; the admin's Price field and the leads view (admin API mocked); the tier survives the DB mapping.
 // Leads are answered in the test (stubLeads); the one real POST /api/lead check is removed from leads/leads.json after.
 //   node tests/phase1-size-budget.mjs [baseUrl]
@@ -42,13 +42,13 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     // budget is asked on this screen, after the theme (ready look)
     const order = await p.evaluate(() => { const t = document.querySelector('.themes'), bp = document.querySelector('[data-testid=budget-pick]'); return !!t && !!bp && !!(t.compareDocumentPosition(bp) & Node.DOCUMENT_POSITION_FOLLOWING); });
     check(order, `${n}: budget is not after the ready looks`);
-    check((await p.textContent('[data-testid=budget-pick]')).replace(/\s+/g, ' ').match(/Value.*Premium.*Luxury/), `${n}: budget labels`);
+    check((await p.textContent('[data-testid=budget-pick]')).replace(/\s+/g, ' ').match(/Low.*Mid.*High/), `${n}: budget labels`);
     await p.click('[data-testid=size-large]'); await p.click('[data-testid=budget-luxury]'); await s(200);
     check((await p.textContent('[data-testid=setup-summary]')).includes("Large · 14' x 20' (4.3 x 6.1 m)"), `${n}: setup summary ${await p.textContent('[data-testid=setup-summary]')}`);
     if (w === 390) await p.screenshot({ path: `${OUT}phase1-${n}-setup.png`, fullPage: true });
     await p.click('[data-testid=open-room]'); await p.waitForSelector('[data-testid=composite]'); await s(1200);
     check((await p.textContent('[data-testid=room-size]')).includes("Large · 14' x 20'"), `${n}: room chip ${await p.textContent('[data-testid=room-size]')}`);
-    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'Luxury', `${n}: budget chip ${await p.textContent('[data-testid=budget-chip]')}`);
+    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'High', `${n}: budget chip ${await p.textContent('[data-testid=budget-chip]')}`);
     check(await st(() => window.__agneya.store.getState().lead?.budget) === 'luxury', `${n}: lead budget not saved`);
     await s(400);
     check(leads.some((l) => l.budget === 'luxury'), `${n}: no lead sent with the budget`);
@@ -59,7 +59,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     // budget chip: changeable later
     await p.click('[data-testid=budget-chip]'); await p.waitForSelector('[data-testid=budget-sheet]');
     await p.click('[data-testid=budget-sheet] [data-testid=budget-premium]'); await s(500);
-    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'Premium', `${n}: budget chip after change`);
+    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'Mid', `${n}: budget chip after change`);
     await p.click('[data-testid=budget-chip]'); await p.click('[data-testid=budget-sheet] [data-testid=budget-luxury]'); await s(500);
     if (w === 390) await p.screenshot({ path: `${OUT}phase1-${n}-room.png` });
     // tiers: the floor's wooden flooring variants, luxury ones first with a tag, then the rest
@@ -73,17 +73,16 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     if ((await p.getAttribute('.editor .grid', 'data-step')) !== 'variant') { await p.locator('[data-testid=step-variant]').click(); await s(300); }
     await p.waitForSelector('.grid[data-step=variant]'); await s(300);
     const tiles = await p.$$eval('.grid[data-step=variant] .tile', (e) => e.map((t) => ({ id: t.dataset.testid, tier: t.querySelector('[data-testid=tier-tag]')?.dataset.tier, match: !!t.querySelector('.tier.match') })));
-    const firstOther = tiles.findIndex((t) => !t.match);
-    check(tiles.length > 1 && tiles.every((t) => t.tier), `${n}: tier tags ${JSON.stringify(tiles)}`);
-    check(tiles[0]?.match && tiles[0].tier === 'luxury' && (firstOther < 0 || tiles.slice(firstOther).every((t) => !t.match)), `${n}: matching tier not first ${JSON.stringify(tiles)}`);
-    check(tiles.some((t) => t.tier !== 'luxury'), `${n}: other tiers are not offered after the match`);
+    // budget = number of options now (High shows all), no tier tags for visitors
+    const all = await st(() => window.__agneya.store.getState().data.types.get('wooden-flooring').variants.length);
+    check(tiles.length === all && tiles.every((t) => !t.tier), `${n}: High budget should show all ${all} variants with no tier tags ${JSON.stringify(tiles)}`);
     if (w === 390) await p.screenshot({ path: `${OUT}phase1-${n}-tiers.png` });
     await p.locator('.grid[data-step=variant] .tile').first().click(); await s(450);
     await saved(p);
     // Your designs: size line
     await p.click('[data-testid=design-all]'); await p.waitForSelector('[data-testid=design-sheet]');
     const dl = await p.textContent('[data-testid=designs-size]');
-    check(dl.includes("Small · 10' x 12' (3.0 x 3.7 m)") && dl.includes('Luxury budget'), `${n}: Your designs size ${dl}`);
+    check(dl.includes("Small · 10' x 12' (3.0 x 3.7 m)") && dl.includes('High budget'), `${n}: Your designs size ${dl}`);
     await p.click('[data-testid=design-close]'); await s(400);
     // share text
     await p.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
@@ -128,7 +127,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     check(names.join('|') === 'Bedroom 1|Bedroom 2|Kitchen|Sun deck', `${n}: rooms ${names}`);
     check(await p.evaluate(() => window.__agneya.store.getState().lead?.budget) === 'value' && leads.some((l) => l.budget === 'value'), `${n}: upload budget not saved`);
     check((await p.textContent('[data-testid=room-size]')).includes("Medium · 12' x 14'"), `${n}: own photo size ${await p.textContent('[data-testid=room-size]')}`);
-    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'Value', `${n}: upload budget chip`);
+    check((await p.textContent('[data-testid=budget-chip]')).trim() === 'Low', `${n}: upload budget chip`);
     await ctx.close();
   }
 }
@@ -158,7 +157,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     await p.screenshot({ path: `${OUT}phase1-admin-price.png` });
   } else problems.push('admin: no variant node (mocked admin did not open)');
   await p.click('[data-testid=tab-leads]'); await p.waitForSelector('[data-testid=lead-row]');
-  check((await p.textContent('[data-testid=lead-budget]')).includes('Luxury'), 'admin: no budget in leads');
+  check((await p.textContent('[data-testid=lead-budget]')).includes('High'), 'admin: no budget in leads');
   check((await p.textContent('[data-testid=lead-sizes]')).includes("Small · 10' x 12'"), 'admin: no sizes in leads');
   await p.click('[data-testid=lead-row]'); await p.waitForSelector('[data-testid=visit-budget]');
   check((await p.textContent('[data-testid=visit-sizes]')).includes('Living room'), 'admin: no sizes in the client panel');

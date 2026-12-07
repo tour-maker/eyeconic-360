@@ -5,7 +5,7 @@
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 // our own server only: the lead, and (since the AI history feature) a copy of an uploaded photo + the visitor's history;
 // a brochure PDF is never sent, and nothing goes to any other address
-const OUR_API = /\/api\/(lead|rooms(\/.*)?|history)$/;
+const OUR_API = /\/api\/(lead|staff|rooms(\/.*)?|history)$/;
 import { stubLeads, details, choosePath } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;

@@ -22,7 +22,7 @@ import { KitButtons } from '../kit/KitButtons';
 import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine, sizeKindOf } from '../roomSize';
 import { tierName } from '../tier';
-import { StaffLogo } from './Staff';
+import { StaffLogo, StaffMenu } from './Staff';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 
@@ -243,7 +243,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             ? <button className="title sw" onClick={() => setOv('rooms')} aria-label="Switch room" data-testid="room-switch">{title}<Ic n="M7 10l5 5 5-5" s={14} /></button>
             : <span className="title">{title}</span>;
         })()}
-        {staff ? <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button> : <span style={{ width: 38 }} />}
+        {staff ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><StaffMenu inline /><button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button></span> : <span style={{ width: 38 }} />}
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (

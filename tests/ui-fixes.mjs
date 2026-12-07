@@ -1,5 +1,5 @@
 // Three fixes in one run:  node tests/ui-fixes.mjs [baseUrl]
-//   1. breadcrumb (Type > Variant > Finish > Colour) scrolls with a mouse: drag (no chip click after it), wheel, arrows
+//   1. breadcrumb (Type > Variant > Finish > Colour) scrolls with a mouse: drag (no chip click after it), wheel; no arrows
 //   2. an AI picture shows whole (contain, centred, its own shape) at 390x844, 768x1024, 1440x900, wide and tall; tap = full screen
 //   3. staff mode: visitors get no "Finish visit"/new-visitor button; a staff phone in the details form (staff check stubbed)
 //      or an admin login shows it, and the staff details are not sent as a lead
@@ -35,7 +35,7 @@ const toRoom = async (p) => { await details(p); await p.click('[data-testid=how-
   await cr.evaluate((e) => { e.style.scrollBehavior = 'auto'; e.scrollLeft = 0; }); await p.waitForTimeout(200);
   const s0 = await st();
   check(s0.max > 40, `crumbs do not overflow (${s0.max})`);
-  check(await p.locator('[data-testid=crumbs-right]').isVisible() && !(await p.locator('[data-testid=crumbs-left]').count()), 'arrows at the start: right only');
+  check(!(await p.locator('[data-testid=crumbs-left], [data-testid=crumbs-right]').count()), 'the breadcrumb has arrows (removed on purpose)');
   const bb = await cr.boundingBox();
   await p.mouse.move(bb.x + bb.width - 30, bb.y + bb.height / 2); await p.mouse.down();
   for (let i = 1; i <= 8; i++) await p.mouse.move(bb.x + bb.width - 30 - i * 20, bb.y + bb.height / 2);
@@ -43,13 +43,9 @@ const toRoom = async (p) => { await details(p); await p.click('[data-testid=how-
   const s1 = await st();
   check(s1.l >= 100, `mouse drag did not scroll the crumbs (${s1.l})`);
   check(s1.now === s0.now, `a drag clicked a chip (${s0.now} -> ${s1.now})`);
-  check(await p.locator('[data-testid=crumbs-left]').isVisible(), 'no left arrow after scrolling');
   await cr.evaluate((e) => { e.scrollLeft = 0; }); await p.waitForTimeout(150);
   await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.wheel(0, 120); await p.waitForTimeout(250);
   check((await st()).l > 0, 'wheel did not scroll the crumbs sideways');
-  await cr.evaluate((e) => { e.scrollLeft = 0; }); await p.waitForTimeout(150);
-  await p.click('[data-testid=crumbs-right]'); await p.waitForTimeout(600);
-  check((await st()).l > 0, 'right arrow did not scroll');
   // a plain click still picks a chip
   await p.locator('[data-testid=current-choice] button:not([disabled])').first().click(); await p.waitForTimeout(200);
   notes.push(`crumbs: drag ${s0.l}->${s1.l} of ${s0.max}`);

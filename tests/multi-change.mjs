@@ -30,6 +30,8 @@ for (const id of Object.keys(ROOMS)) {
   for (const oid of PARTS(id)) {
     await p.evaluate((o) => window.__agneya.store.getState().select(o), oid);
     await p.waitForSelector('[data-state=object] .grid .tile', { timeout: 5000 }).catch(() => problems.push(`${id}: ${oid} has no choices`));
+    // objects reopen at Type: with only one type (already ticked) go on to the variants
+    if (!(await p.locator('[data-state=object] .grid .tile:not(.on)').count()) && await p.locator('[data-testid=step-variant]').count()) { await p.locator('[data-testid=step-variant]').click(); await p.waitForTimeout(300); }
     await p.locator('[data-state=object] .grid .tile:not(.on)').first().click(); await saved(p); await p.waitForTimeout(300);
   }
   await p.click('[data-testid=generate]'); await p.waitForSelector('[data-testid=generate]', { state: 'detached', timeout: 3000 }).catch(() => problems.push(`${id}: generate did not save at once`));
@@ -49,7 +51,7 @@ for (const id of Object.keys(ROOMS)) {
     return out;
   }, { id, parts: PARTS(id), before, after });
   for (const oid of PARTS(id)) check(diffs[oid] > 2, `${id}: ${oid} did not change in the quick preview (mean diff ${diffs[oid]})`);
-  const vers = await p.$$eval('.vers button', (e) => e.length);
+  const vers = await p.$$eval('.vers button[data-testid^=ver-]', (e) => e.length);
   check(vers === 2, `${id}: ${vers} versions (want V1 + V2)`);
   check(!posts.length, `${id}: an AI request was sent with the switch off`);
   notes.push(`${id} quick: ${Object.entries(diffs).map(([k, v]) => `${k} ${v}`).join(', ')}`);

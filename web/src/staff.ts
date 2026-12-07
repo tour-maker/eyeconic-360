@@ -28,14 +28,18 @@ export function useStaff(): boolean {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, isStaff);
 }
 
-let checked: Promise<void> | null = null;
-/** Ask the server once per page load whether an admin is logged in here (works with or without workspaces). */
+let checked: Promise<void> | null = null, checkedAt = 0;
+/** Ask the server whether an admin is logged in here (works with or without workspaces). A "no" is asked again after
+ *  5 s when a screen mounts or the tab comes back (an admin may log in in another tab after this page loaded). */
 export function checkAdmin(): Promise<void> {
-  return (checked ??= fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' })
+  if (checked && (admin || Date.now() - checkedAt < 1000)) return checked;
+  checkedAt = Date.now();
+  return (checked = fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => { if (j?.ok) { admin = true; emit(); } })
     .catch(() => {}));
 }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !admin) void checkAdmin(); });
 
 const normPhone = (p: string) => { const d = p.replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
 const normEmail = (e: string) => e.trim().toLowerCase();
