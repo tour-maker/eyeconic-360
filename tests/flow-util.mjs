@@ -1,6 +1,8 @@
 // Shared by the visitor tests: answer /api/lead without sending anything, and walk past step 1.
-export async function stubLeads(ctx, seen = []) {
+export async function stubLeads(ctx, seen = [], { staff = true } = {}) {
   ctx.on('page', adapt); for (const pg of ctx.pages()) adapt(pg);
+  // the existing tests use the staff buttons (Finish visit, new visitor): staff mode on, as after the staff PIN (src/staff.ts)
+  if (staff) await ctx.addInitScript(() => { try { localStorage.setItem('eye_staff', JSON.stringify({ until: Date.now() + 3600e3 })); } catch {} });
   await ctx.route('**/api/lead', (r) => { seen.push(r.request().postDataJSON()); return r.fulfill({ status: 200, json: { ok: true, stored: true } }); });
   // returning-visitor history (api/history.ts): none, so the static test server needs no database
   await ctx.route('**/api/history', (r) => r.fulfill({ status: 200, json: { rooms: [] } }));

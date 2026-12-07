@@ -67,7 +67,7 @@ async function visit(p, name, shots) { // the whole visit, with no internet
 }
 
 for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['phone-390', { ...devices['iPhone 13'], defaultBrowserType: undefined }]]) {
-  mode = 'on'; const ctx = await b.newContext(opts);
+  mode = 'on'; const ctx = await b.newContext(opts); await ctx.addInitScript(() => localStorage.setItem('eye_staff', JSON.stringify({ until: Date.now() + 3600e3 }))); /* staff mode: Finish visit is a staff button */
   // 1. after the first normal load everything is stored by itself
   let p = await ctx.newPage(); await p.goto(BASE + '/'); await stored(p); const st = JSON.parse(await p.evaluate(() => localStorage.getItem('eye_offline')));
   notes.push(`${name}: stored after first load: ${st.files} files, ${(st.bytes / 1048576).toFixed(1)} MB`); await p.close();

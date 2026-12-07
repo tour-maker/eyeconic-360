@@ -32,9 +32,10 @@ function devApi(env: Record<string, string>): Plugin {
           }
         }
         const isLead = url.split('?')[0] === '/api/lead';
-        if (!url.startsWith('/api/admin/') && !isLead) return next();
+        const isStaff = url.split('?')[0] === '/api/staff';
+        if (!url.startsWith('/api/admin/') && !isLead && !isStaff) return next();
         try {
-          const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : '/api/admin/[action].ts');
+          const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : isStaff ? '/api/staff.ts' : '/api/admin/[action].ts');
           const chunks: Buffer[] = [];
           for await (const c of req) chunks.push(c as Buffer);
           const headers = new Headers();

@@ -8,6 +8,7 @@ import type { StudioData } from '../data';
 import { isCustom, useStore, type Stroke } from '../store';
 import { loadLooks, lookImage, type LooksFile } from '../looks';
 import { reachable } from '../net';
+import { Lightbox } from './Lightbox';
 
 interface Props { assets: RoomAssets; data: StudioData }
 
@@ -59,6 +60,7 @@ export function Stage({ assets, data }: Props) {
   const [fit, setFit] = useState({ scale: 0, x: 0, y: 0, w: 0, h: 0 });
   const [view, setView] = useState({ zoom: 1, px: 0, py: 0 });
   const [slider, setSlider] = useState(0.5);
+  const [big, setBig] = useState<string | null>(null);
   const [points, setPoints] = useState<[number, number][]>([]);
   const fadeRef = useRef<HTMLCanvasElement>(null);
   const drawnFor = useRef<RoomAssets | null>(null);
@@ -289,7 +291,6 @@ export function Stage({ assets, data }: Props) {
           <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
           {lookShot && !drawMode && !compare && <img src={lookShot} className="shot look-shot" alt="Ready look" draggable={false} data-testid="look-shot" />}
-          {aiShot && !drawMode && !selectedId && !compare && <img src={aiShot} className="shot ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />}
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
           )}
@@ -334,6 +335,14 @@ export function Stage({ assets, data }: Props) {
           </div>
         )}
       </div>
+      {/* the AI picture at its own shape: whole (contain) and centred in the stage. It used to sit in the room photo's
+          W x H box at 100% x 100% (stretched when its shape differs) and, on phones, in the fill-the-height fit (cropped). */}
+      {aiShot && !drawMode && !selectedId && !compare && (
+        <button type="button" className="ai-view" onClick={() => setBig(aiShot)} aria-label="Open the AI picture full screen" data-testid="ai-view">
+          <img src={aiShot} className="ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />
+        </button>
+      )}
+      {big && <Lightbox src={big} onClose={() => setBig(null)} />}
       {drawMode && (
         <div className="draw-help" data-testid="draw-help">
           <div className="seg" role="group" aria-label="Drawing tool">
