@@ -5,7 +5,8 @@
 // their rooms are hidden at once and can be restored from "Recently deleted" for 30 days, then they are removed for good.
 import { useEffect, useMemo, useState } from 'react';
 import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
-import { api, type ClientRoom } from './api';
+import { api, type ClientDesign, type ClientRoom } from './api';
+import { KitSection } from './KitSection';
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt].map(cell).join(','))].join('\r\n') + '\r\n';
@@ -169,11 +170,12 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
  *  before/after against the version before it. */
 function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose(): void; onDelete(): void }) {
   const [rooms, setRooms] = useState<ClientRoom[] | null>(null);
+  const [designs, setDesigns] = useState<ClientDesign[]>([]);
   const [err, setErr] = useState('');
   const [big, setBig] = useState<{ room: ClientRoom; i: number } | null>(null);
   useEffect(() => {
     setRooms(null); setErr(''); setBig(null);
-    api.clientHistory(client.phone, client.email, client.visits.map((v) => v.id)).then((r) => { setRooms(r.rooms ?? []); if (r.error) setErr(r.error); }).catch((e) => { setRooms([]); setErr(e.message); });
+    api.clientHistory(client.phone, client.email, client.visits.map((v) => v.id)).then((r) => { setRooms(r.rooms ?? []); setDesigns(r.designs ?? []); if (r.error) setErr(r.error); }).catch((e) => { setRooms([]); setErr(e.message); });
   }, [client.key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-testid=confirm]')) (big ? setBig(null) : onClose()); };
@@ -196,6 +198,8 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
             <button className="abtn" onClick={onClose} aria-label="Close">Close</button>
           </div>
         </header>
+
+        <KitSection client={client} rooms={rooms} designs={designs} />
 
         <section data-testid="client-timeline">
           <h4>Rooms and versions</h4>
