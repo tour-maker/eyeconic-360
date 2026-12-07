@@ -69,3 +69,18 @@ For the switch off: `node tests/showrooms-off.mjs http://localhost:4303` against
   and the column stay in place, unused. Nothing needs to be dropped.
 - Full restore only if needed: `pg_restore --clean -d "$DATABASE_URL" $D/db.dump`, and copy the studio folders back
   from `$D`.
+
+## Workspaces, users and staff mode (migration 013)
+- The UI says **Workspace** (showrooms, builders, architects, designers, expos); code and tables keep `showrooms`.
+- **New workspace** (super admin): name + owner name, phone, email. The owner becomes the workspace **Admin** (email login);
+  a temporary password is made and shown once unless one is typed.
+- **Users** tab: super admin adds Staff / Admin / Super admin to any workspace; a workspace admin adds, edits and removes
+  **Staff** of their own workspace only (checked in `web/api/_showrooms.ts`: `user-create`, `user-update`, `user-delete`).
+  Staff have no login.
+- **Staff mode by details**: a staff/admin/super phone or email typed in the visitor details form turns on staff mode on that
+  device (Staff menu top-right: New visitor, Leave staff mode) and is not saved as a lead (`POST /api/staff`; `/api/lead`
+  also refuses it). Lookup by HMAC-sha256 (pepper `STAFF_PEPPER`, else a constant) of the last 10 phone digits / lowercased
+  email. Offline: the device keeps `GET /api/staff?hashes=1&showroom=<slug>` = salted sha256 hashes only (salt derived from
+  the pepper), never the plain values. The staff PIN (logo hold, `STAFF_PIN`) is gone; an admin login on the device still
+  turns on staff mode. Switch off: nobody is staff (only the admin-session check).
+- Test: `node tests/workspaces.mjs http://localhost:4341`. Demo seed: `tests/showroom-demo.mjs` (3 workspaces, owners, staff).

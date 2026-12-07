@@ -1,5 +1,6 @@
-// Showrooms page (FEATURE_SHOWROOMS=1). Super admin: every showroom, new showrooms, admin logins, configs.
-// Showroom admin: only their showroom (configs + branding). A config is edited in the Dataset tab (onEdit).
+// Workspaces page (FEATURE_SHOWROOMS=1; "showroom" in the code and tables). Super admin: every workspace + "New workspace"
+// (name + owner; the owner gets an admin login). Workspace admin: only theirs (configs, export, branding). People: UsersView.
+// A config is edited in the Catalogue tab (onEdit).
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { api, type AdminUser, type CatalogueConfig, type Showroom } from './api';
 import { useDialog, type Dialogs } from './Dialog';
@@ -18,50 +19,43 @@ export function ShowroomsView({ user, editing, onEdit, notify, current = null }:
   useEffect(() => { void load(); }, [load]);
   const isSuper = user.role === 'super';
   const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); notify(ok, true); await load(); } catch (e) { notify((e as Error).message); } };
-  const [ns, setNs] = useState({ id: '', name: '' });
-  const [nu, setNu] = useState({ email: '', password: '', showroomId: '' });
+  const [ns, setNs] = useState({ name: '', ownerName: '', phone: '', email: '', password: '' });
   if (!data) return <div className="view center">Loading</div>;
-  const others = data.showrooms.filter((s) => s.id !== data.master);
+  const createWs = async () => {
+    try {
+      const out = await api.showroomCreate('', ns.name, { name: ns.ownerName, phone: ns.phone || undefined, email: ns.email, password: ns.password || undefined });
+      setNs({ name: '', ownerName: '', phone: '', email: '', password: '' });
+      await load();
+      await dlg.info({ title: `Workspace ${out.showroom.name} added`, text: out.tempPassword
+        ? `${ns.ownerName} can log in now as the workspace admin.\nEmail: ${ns.email}\nTemporary password: ${out.tempPassword}\nThis password is shown only once: copy it now.`
+        : `${ns.ownerName} can log in now as the workspace admin with ${ns.email} and the password you typed.` });
+    } catch (e) { notify((e as Error).message); }
+  };
 
   return (
     <div style={{ height: '100%', overflow: 'auto' }} data-testid="showrooms-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
       {isSuper && (
         <div style={card}>
-          <h2>New showroom</h2>
-          <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomCreate(ns.id, ns.name), `Showroom ${ns.name} added with a copy of the master catalogue.`).then(() => setNs({ id: '', name: '' })); }}>
-            <input placeholder="Link name, e.g. mumbai-west" value={ns.id} onChange={(e) => setNs({ ...ns, id: e.target.value.toLowerCase() })} data-testid="new-showroom-id" />
-            <input placeholder="Showroom name" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} data-testid="new-showroom-name" />
-            <button className="abtn primary" disabled={!ns.id || !ns.name} data-testid="new-showroom">Add showroom</button>
+          <h2>New workspace</h2>
+          <p className="hint">For a showroom, builder, architect, designer or expo. It starts with a copy of the main catalogue. The owner becomes its admin.</p>
+          <form style={row} onSubmit={(e) => { e.preventDefault(); void createWs(); }}>
+            <input placeholder="Workspace name, e.g. Expo" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} data-testid="new-showroom-name" />
+            <input placeholder="Owner name" value={ns.ownerName} onChange={(e) => setNs({ ...ns, ownerName: e.target.value })} data-testid="new-owner-name" />
+            <input placeholder="Owner phone" inputMode="numeric" value={ns.phone} onChange={(e) => setNs({ ...ns, phone: e.target.value })} data-testid="new-owner-phone" />
+            <input type="email" placeholder="Owner email (their login)" value={ns.email} onChange={(e) => setNs({ ...ns, email: e.target.value })} data-testid="new-owner-email" autoComplete="off" />
+            <input type="password" placeholder="Password (empty = make one)" value={ns.password} onChange={(e) => setNs({ ...ns, password: e.target.value })} data-testid="new-owner-password" autoComplete="new-password" />
+            <button className="abtn primary" disabled={!ns.name || !ns.ownerName || !ns.email} data-testid="new-showroom">New workspace</button>
           </form>
-          <h2>New showroom admin</h2>
-          <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.userCreate(nu.email, nu.password, nu.showroomId), `Login for ${nu.email} added.`).then(() => setNu({ email: '', password: '', showroomId: '' })); }}>
-            <input type="email" placeholder="Email" value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} data-testid="new-user-email" autoComplete="off" />
-            <input type="password" placeholder="Password (10+ characters)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} data-testid="new-user-password" autoComplete="new-password" />
-            <select value={nu.showroomId} onChange={(e) => setNu({ ...nu, showroomId: e.target.value })} data-testid="new-user-showroom">
-              <option value="">Showroom…</option>
-              {others.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <button className="abtn primary" disabled={!nu.email || !nu.password || !nu.showroomId} data-testid="new-user">Add login</button>
-          </form>
-          {data.users.length > 0 && (<>
-            <h2>Logins</h2>
-            {data.users.map((u) => (
-              <div key={u.id} style={row} data-testid="user-row">
-                <span style={{ minWidth: 260 }}>{u.email}</span><span className="hint">{u.role === 'super' ? 'Super admin' : data.showrooms.find((s) => s.id === u.showroomId)?.name}</span>
-                <button className="abtn" data-testid="user-reset" onClick={() => { const pw = prompt(`New password for ${u.email} (10+ characters)`); if (pw) void run(() => api.userReset(u.id!, pw), 'Password changed. Their old sessions ended.'); }}>Reset password</button>
-              </div>
-            ))}
-          </>)}
         </div>
       )}
-      {data.showrooms.map((s) => <ShowroomCard key={s.id} s={s} master={s.id === data.master} isSuper={isSuper}
+      {data.showrooms.map((s) => <ShowroomCard key={s.id} s={s} master={s.id === data.master} isSuper={isSuper} single={data.showrooms.length === 1}
         configs={data.configs.filter((c) => c.showroomId === s.id)} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
     </div>{dialogNode}</div>
   );
 }
 
-function ShowroomCard({ s, master, isSuper, configs, editing, onEdit, run, reload, current, dlg, notify }: {
-  s: Showroom; master: boolean; isSuper: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
+function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, run, reload, current, dlg, notify }: {
+  s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
   reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
 }) {
   const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '' });
@@ -71,7 +65,7 @@ function ShowroomCard({ s, master, isSuper, configs, editing, onEdit, run, reloa
   const saveCfg = async () => { if (current) await saveConfigFlow(dlg, s.id, current, notify, reload); };
   const copyCfg = async () => {
     const choices = [{ value: 'master', label: 'Master catalogue' }, ...configs.map((c) => ({ value: String(c.id), label: c.name }))];
-    const r = await dlg.ask({ title: 'Copy config', text: 'Make a new config of this showroom from the master catalogue or one of its configs.', choiceLabel: 'Copy from', choices, label: 'Name of the copy', value: '', ok: 'Copy' });
+    const r = await dlg.ask({ title: 'Copy config', text: 'Make a new config of this workspace from the main catalogue or one of its configs.', choiceLabel: 'Copy from', choices, label: 'Name of the copy', value: '', ok: 'Copy' });
     if (!r) return;
     if (configs.some((c) => c.name.toLowerCase() === r.value.toLowerCase()) && !(await dlg.confirm({ title: 'Name taken', text: `A config called “${r.value}” already exists. Make another one with the same name?`, ok: 'Copy anyway' }))) return;
     await run(() => api.configCreate(s.id, r.value, r.choice === 'master' ? 'master' : Number(r.choice)), `Copied as ${r.value}.`);
@@ -90,8 +84,9 @@ function ShowroomCard({ s, master, isSuper, configs, editing, onEdit, run, reloa
       await run(() => api.configActivate(s.id, id), `${name} is now what visitors of ${s.name} see.`);
   };
   return (
-    <div style={card} data-testid="showroom-card" data-id={s.id}>
-      <h2 style={{ margin: '0 0 4px' }}>{s.name}{master ? ' (master)' : ''}</h2>
+    <details style={card} data-testid="showroom-card" data-id={s.id} open={single || undefined}>
+      <summary style={{ cursor: 'pointer', listStyle: 'revert' }}><h2 style={{ margin: '0 0 4px', display: 'inline' }}>{s.name}{master ? ' (main)' : ''}</h2>
+        {s.owner?.name && <span className="hint" style={{ marginLeft: 10 }} data-testid="showroom-owner">Owner: {s.owner.name}{s.owner.email ? ` · ${s.owner.email}` : ''}{s.owner.phone ? ` · ${s.owner.phone}` : ''}</span>}</summary>
       <div style={row}><span className="hint">Visitor link:</span><a href={link} target="_blank" rel="noreferrer" data-testid="showroom-link">{link}</a></div>
       <h3>Catalogue configs</h3>
       {master && (
@@ -115,26 +110,26 @@ function ShowroomCard({ s, master, isSuper, configs, editing, onEdit, run, reloa
       ))}
       <div style={row}>
         <button className="abtn primary" disabled={!openHere} data-testid="config-save" onClick={() => void saveCfg()}
-          title={openHere ? 'Save the catalogue open in the Dataset tab as a config of this showroom' : 'Open one of this showroom\'s configs (Edit) to save it under a name'}>Save config</button>
+          title={openHere ? 'Save the catalogue open in the Catalogue tab as a config of this workspace' : 'Open one of this workspace\'s configs (Edit) to save it under a name'}>Save config</button>
         <button className="abtn" data-testid="config-copy" onClick={() => void copyCfg()}>Copy config</button>
-        <span className="hint">{openHere ? `Save config saves what is open in the Dataset tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this showroom first (Edit).'}</span>
+        <span className="hint">{openHere ? `Save config saves what is open in the Catalogue tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this workspace first (Edit).'}</span>
       </div>
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
-        <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Showroom name" aria-label="Showroom name" data-testid="brand-name" />
+        <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
         <input value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="Logo URL (https://… or /brand/…)" aria-label="Logo URL" style={{ minWidth: 260 }} data-testid="brand-logo" />
         <input value={b.primary} onChange={(e) => setB({ ...b, primary: e.target.value })} placeholder="#Primary" aria-label="Primary colour" size={9} data-testid="brand-primary" />
         <input value={b.accent} onChange={(e) => setB({ ...b, accent: e.target.value })} placeholder="#Accent" aria-label="Accent colour" size={9} data-testid="brand-accent" />
         <button className="abtn" data-testid="brand-save">Save branding</button>
       </form>
-    </div>
+    </details>
   );
 }
 
 /** Save a dataset under a name in a showroom; an existing name asks before it is overwritten. */
 export async function saveConfigFlow(dlg: Dialogs, showroomId: string, dataset: Dataset, notify: (t: string, ok?: boolean) => void, after?: () => unknown): Promise<CatalogueConfig | null> {
-  const r = await dlg.ask({ title: 'Save config', text: 'Save the catalogue open in the Dataset tab under a name.', label: 'Config name', value: '', ok: 'Save' });
+  const r = await dlg.ask({ title: 'Save config', text: 'Save the catalogue open in the Catalogue tab under a name.', label: 'Config name', value: '', ok: 'Save' });
   if (!r) return null;
   try {
     let out;

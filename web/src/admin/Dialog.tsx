@@ -41,7 +41,7 @@ export function useDialog(): [Dialogs, ReactNode] {
       <form className="modal" role="dialog" aria-modal="true" aria-label={o.title} data-testid="dialog" onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <h2 data-testid="dialog-title">{o.title}</h2>
-        {o.text && <p className="hint" data-testid="dialog-text" style={{ margin: 0 }}>{o.text}</p>}
+        {o.text && <p className="hint" data-testid="dialog-text" style={{ margin: 0, whiteSpace: 'pre-line', userSelect: 'text' }}>{o.text}</p>}
         {open.kind === 'ask' && o.choices && (
           <label>{o.choiceLabel ?? 'From'}
             <select value={choice} onChange={(e) => setChoice(e.target.value)} data-testid="dialog-select">

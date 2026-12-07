@@ -32,7 +32,7 @@ function devApi(env: Record<string, string>): Plugin {
           }
         }
         const isLead = url.split('?')[0] === '/api/lead';
-        const isStaff = url.split('?')[0] === '/api/staff';
+        const isStaff = ['/api/staff', '/api/staff/hashes'].includes(url.split('?')[0]);
         if (!url.startsWith('/api/admin/') && !isLead && !isStaff) return next();
         try {
           const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : isStaff ? '/api/staff.ts' : '/api/admin/[action].ts');

@@ -1,29 +1,35 @@
-// Staff mode: staff-only buttons (new visitor, finish visit) show only for staff. On when
+// Staff mode: staff-only buttons (new visitor, finish visit, sign out) show only for staff. On when
 //   (a) an admin is logged in on this device (GET /api/admin/session; the cookie is HttpOnly), or
-//   (b) the staff PIN was accepted by the server (POST /api/staff): remembered here for 12 hours or until "Leave staff mode".
-// It only changes which buttons show; visitors get the same app otherwise.
+//   (b) a staff / admin / super admin phone or email was entered in the visitor details form (checkStaff): the server
+//       says so (POST /api/staff), or, offline, the salted hash list of this workspace's people kept on the device
+//       (GET /api/staff?hashes=1, refreshed when online; never their plain phone/email). Remembered for 12 hours or until
+//       "Leave staff mode". Their details are not saved as a lead.
+// With FEATURE_SHOWROOMS off there are no people, so only (a) works.
 import { useEffect, useSyncExternalStore } from 'react';
+import { showroomSlug } from './showroom';
 
 const KEY = 'eye_staff';
+const HASHES = 'eye_staff_hashes';
 const HOURS = 12;
 let admin = false;
-let pinUntil = readUntil();
+let until = readUntil();
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
 function readUntil(): number {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return typeof v?.until === 'number' && v.until > Date.now() ? v.until : 0; } catch { return 0; }
 }
-export const isStaff = () => admin || pinUntil > Date.now();
+export const isStaff = () => admin || until > Date.now();
 export const staffByAdmin = () => admin;
+export const staffName = (): string | null => { try { return JSON.parse(localStorage.getItem(KEY) || 'null')?.name ?? null; } catch { return null; } };
 
 export function useStaff(): boolean {
-  useEffect(() => { void checkAdmin(); }, []);
+  useEffect(() => { void checkAdmin(); void refreshHashes(); }, []);
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, isStaff);
 }
 
 let checked: Promise<void> | null = null;
-/** Ask the server once per page load whether an admin is logged in here (works with or without showrooms). */
+/** Ask the server once per page load whether an admin is logged in here (works with or without workspaces). */
 export function checkAdmin(): Promise<void> {
   return (checked ??= fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
@@ -31,25 +37,59 @@ export function checkAdmin(): Promise<void> {
     .catch(() => {}));
 }
 
-export type PinResult = { ok: true } | { ok: false; error: string; code?: string };
-export async function pinSetUp(): Promise<boolean | null> {
-  try { const r = await fetch('/api/staff', { cache: 'no-store' }); if (!r.ok) return null; return !!(await r.json()).pin; } catch { return null; }
+const normPhone = (p: string) => { const d = p.replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
+const normEmail = (e: string) => e.trim().toLowerCase();
+async function sha256(s: string): Promise<string> {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-export async function enterPin(pin: string): Promise<PinResult> {
+
+let refreshing: Promise<void> | null = null;
+/** Keep this workspace's salted staff hashes on the device (for offline recognition). Once per page load. */
+export function refreshHashes(): Promise<void> {
+  const sr = showroomSlug();
+  return (refreshing ??= fetch(`/api/staff?hashes=1${sr ? `&showroom=${sr}` : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j || !Array.isArray(j.hashes)) return;
+      try { j.salt ? localStorage.setItem(HASHES, JSON.stringify({ salt: j.salt, hashes: j.hashes, showroom: sr ?? null })) : localStorage.removeItem(HASHES); } catch { /* blocked */ }
+    })
+    .catch(() => {}));
+}
+async function offlineMatch(phone: string, email: string): Promise<boolean> {
   try {
-    const r = await fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.ok) return { ok: false, error: j.error || 'Could not check the PIN.', code: j.code };
-  } catch { return { ok: false, error: 'No connection. Connect to the internet and try again.' }; }
-  pinUntil = Date.now() + HOURS * 3600e3;
-  try { localStorage.setItem(KEY, JSON.stringify({ until: pinUntil })); } catch { /* private mode: this page only */ }
-  emit();
-  return { ok: true };
+    const v = JSON.parse(localStorage.getItem(HASHES) || 'null');
+    if (!v?.salt || !Array.isArray(v.hashes) || (v.showroom ?? null) !== (showroomSlug() ?? null) || !crypto?.subtle) return false;
+    const set = new Set<string>(v.hashes), ph = normPhone(phone), em = normEmail(email);
+    return (!!ph && set.has(await sha256(`${v.salt}|p:${ph}`))) || (!!em && set.has(await sha256(`${v.salt}|e:${em}`)));
+  } catch { return false; }
 }
+
+function turnOn(name: string | null) {
+  until = Date.now() + HOURS * 3600e3;
+  try { localStorage.setItem(KEY, JSON.stringify({ until, name })); } catch { /* private mode: this page only */ }
+  emit();
+}
+
+/** Details form: are these a staff member's? If so staff mode turns on here (and the caller saves no lead). */
+export async function checkStaff(phone: string, email: string): Promise<boolean> {
+  try {
+    const sr = showroomSlug();
+    const r = await fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, email, ...(sr ? { showroom: sr } : {}) }), signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const j = await r.json().catch(() => ({}));
+      if (j.staff) { turnOn(typeof j.name === 'string' ? j.name : null); return true; }
+      return false;
+    }
+  } catch { /* offline: the hash list below */ }
+  if (await offlineMatch(phone, email)) { turnOn(null); return true; }
+  return false;
+}
+
 export function leaveStaff() {
-  pinUntil = 0;
+  until = 0;
   try { localStorage.removeItem(KEY); } catch { /* blocked */ }
   emit();
 }
 // the 12 hours can run out while the page is open
-if (typeof window !== 'undefined') window.setInterval(() => { if (pinUntil && pinUntil <= Date.now()) { pinUntil = 0; emit(); } }, 60e3);
+if (typeof window !== 'undefined') window.setInterval(() => { if (until && until <= Date.now()) { until = 0; emit(); } }, 60e3);
