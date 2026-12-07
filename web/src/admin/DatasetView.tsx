@@ -14,7 +14,7 @@ import { cropImgStyle } from '../crop';
 import { SmallImg } from '../components/SmallImg';
 import type { DataCategory, DataType, Dataset, Variant } from '../types';
 import { api, savedMessage, type Storage } from './api';
-import { MaterialForm, StudioForm, TypeForm, VariantForm } from './Forms';
+import { AreasForm, MaterialForm, StudioForm, TypeForm, VariantForm } from './Forms';
 import { Canvas, type Rect } from './Canvas';
 import { NODE_W, type CardNode, type ColumnNode } from './Card';
 import { ColumnChips, ColumnHeaders, type Col } from './Columns';
@@ -50,12 +50,13 @@ type Sel =
   | { kind: 'variant'; t: string; v: string }
   | { kind: 'studio' }
   | { kind: 'looks' }
+  | { kind: 'areas' }
   | { kind: 'finish'; t: string; v: string }
   | { kind: 'colours'; t: string; v: string }
   | null;
 
 const selId = (s: Sel) =>
-  !s || s.kind === 'studio' || s.kind === 'looks' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
+  !s || s.kind === 'studio' || s.kind === 'looks' || s.kind === 'areas' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
 
 interface ViewProps {
   d: Dataset;
@@ -459,6 +460,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
                 {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)}
                 {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))}
                 {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))}
+                {item('areas-open', 'Demo areas', () => setSel({ kind: 'areas' }))}
                 {item('review-open', 'Review images', () => setReview(true))}
               </>);
             }}
@@ -491,6 +493,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })}  />}
           {sel.kind === 'studio' && <StudioForm d={d} mutate={mutate} />}
           {sel.kind === 'looks' && <LooksForm d={d} mutate={mutate} />}
+          {sel.kind === 'areas' && <AreasForm d={d} mutate={mutate} />}
           {(sel.kind === 'colours' || sel.kind === 'finish') && <MaterialForm {...formProps} at={sel.kind} typeId={sel.t} variantId={sel.v} />}
         </aside>
       )}

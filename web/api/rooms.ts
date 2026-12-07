@@ -111,7 +111,7 @@ async function demo(req: Request): Promise<Response> {
   const clientId = String(body?.leadId ?? ''), demoRoom = String(body?.demoRoom ?? '');
   if (!LEAD_ID.test(clientId)) return json({ error: 'Bad visitor id.' }, 400);
   const list: { id: string }[] = JSON.parse(await readFile(resolve(demoDir(), 'index.json'), 'utf8'));
-  if (!/^[a-z0-9-]+$/.test(demoRoom) || !list.some((r) => r.id === demoRoom)) return json({ error: 'Unknown demo room.' }, 404);
+  if (!/^[a-z0-9-]+$/.test(demoRoom) || !list.some((r) => r.id === demoRoom)) return json({ error: 'Unknown demo area.' }, 404);
   const dir = resolve(demoDir(), demoRoom);
   const meta = JSON.parse(await readFile(resolve(dir, 'room.json'), 'utf8'));
   const original = await readFile(resolve(dir, meta.photo));

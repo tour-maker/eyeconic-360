@@ -20,7 +20,7 @@ import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { KitButtons } from '../kit/KitButtons';
 import { BudgetPick, SizePick } from './Budget';
-import { roomSizeLine } from '../roomSize';
+import { roomSizeLine, sizeKindOf } from '../roomSize';
 import { tierName } from '../tier';
 import { StaffLogo } from './Staff';
 import { useStaff } from '../staff';
@@ -174,7 +174,14 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // categories: everything this kind of room offers, what the room has first; badge = changed objects
   const objects = data.objectsOf(room);
   const kind = data.kindOf(roomId);
-  const all = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
+  // each demo area shows its own categories (dataset.roomKinds[].categories, set in the admin); an own photo named by
+  // its room type ("Kitchen", "Master bedroom") gets that area's list, any other name every category
+  const catKind = kind ?? (custom ? (() => {
+    const z = sizeKindOf(roomId, rooms.find((r) => r.id === roomId)?.name ?? '');
+    const id = z === 'master' ? 'bedroom' : z;
+    return data.dataset.roomKinds.find((k) => k.id === id);
+  })() : undefined);
+  const all = data.dataset.categories.filter((c) => !catKind?.categories?.length || catKind.categories.includes(c.id));
   const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
   // demo rooms: only what this photo has, so every button opens something (BUG-REPORT.md: "Floor does not open");
   // own photos: every category, the visitor draws the part
@@ -252,7 +259,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button><button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}</span></div>
+        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button><button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}<button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button></span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
@@ -300,6 +307,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               </button>
             );
           })}
+          {/* phones: Finish & share stays at the right end of the bottom bar (bigger screens: next to View all) */}
+          <button className="cat fs-bar" onClick={() => setOv('exit')} data-testid="finish-share-bar">
+            <span className="ic"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={20} /></span>Finish &amp; share
+          </button>
         </nav>
       )}
       {editor}
@@ -367,8 +378,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     if (ov === 'budget') return wrap(
       <div className="sheet" role="dialog" aria-label="Your budget" data-testid="budget-sheet">
         <div className="sh"><b>Your budget</b>{X}</div>
-        <BudgetPick value={s.budget} label="" onPick={(b) => { s.setBudget(b); setOv(null); s.notify(`Budget: ${tierName(b)}. Matching options come first.`); }} />
-        <p className="note">Options in your budget are shown first; everything else stays available.</p>
+        <BudgetPick value={s.budget} label="" onPick={(b) => { s.setBudget(b); setOv(null); s.notify(`Budget: ${tierName(b)}. ${b === 'luxury' ? 'Every option is shown.' : 'The most affordable options are shown.'}`); }} />
+        <p className="note">Low shows the 3 most affordable options, Mid 6, High all of them.</p>
       </div>,
     );
     if (ov === 'rooms') return wrap(
