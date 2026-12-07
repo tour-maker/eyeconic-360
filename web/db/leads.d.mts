@@ -1,4 +1,4 @@
-export interface LeadRecord { id: string; name: string; phone: string; email: string; consent: true; room: string; choices: string[]; createdAt: string; updatedAt: string; deletedAt?: string }
+export interface LeadRecord { id: string; name: string; phone: string; email: string; consent: true; room: string; choices: string[]; budget?: string; sizes?: string[]; createdAt: string; updatedAt: string; deletedAt?: string }
 export const RESTORE_DAYS: number;
 export function saveLead(sql: any, lead: LeadRecord): Promise<void>;
 export function listLeads(sql: any): Promise<LeadRecord[]>;

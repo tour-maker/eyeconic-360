@@ -6,6 +6,7 @@ import { fieldsOf, fillPrompt, groupName, groupOptions, promptOf, typePreview, v
 import type { Colour, Dataset, DataType, Field, FieldKind, FieldValue, OptionGroupId, Variant, VariantOption } from '../types';
 import { everyType, findType, findVariant, PreviewEdit, newVariant, plural, slug, statusTag, unique, usedBy, type FormProps, type Mutate } from './DatasetView';
 import { targetKey, type Target } from './previews';
+import { defaultTier, isTier, TIERS, tierName } from '../tier';
 
 const KINDS: [FieldKind, string][] = [['text', 'Text'], ['number', 'Number'], ['dimensions', 'Dimensions'], ['select', 'Select'], ['yesno', 'Yes / no'], ['price', 'Price (₹)']];
 
@@ -283,6 +284,10 @@ export function VariantForm(p: FormProps & { typeId: string; variantId: string; 
       <PreviewEdit src={variantPreview(t, v, libraryOf, undefined, 512).src} item={v} tg={{ kind: 'variant', t: t.id, v: v.id }} busy={busy} onPreview={onPreview} onApprove={onApprove} />
       <label>Name<input value={v.name} onChange={(e) => edit((y) => { y.name = e.target.value; })} data-testid="field-name" /></label>
       <label>Spec line<input value={v.spec} placeholder="Italian · Statuario look" onChange={(e) => edit((y) => { y.spec = e.target.value; })} data-testid="field-spec" /></label>
+      <label>Price<select value={v.tier ?? ''} onChange={(e) => edit((y) => { if (isTier(e.target.value)) y.tier = e.target.value; else delete y.tier; })} data-testid="field-tier">
+        <option value="">Automatic ({tierName(defaultTier(t, v))})</option>
+        {TIERS.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.budget} budget)</option>)}
+      </select></label>
       <PromptEdit d={d} level="Variant" t={t} v={v} set={(s) => edit((y) => { if (s) y.prompt = s; else delete y.prompt; })} />
       <FieldValues t={t} v={v} set={(id, val) => edit((y) => { if (val === undefined) delete y.fields[id]; else y.fields[id] = val; })} />
       <FieldDefs title="Fields for this variant only" list={v.extraFields ?? []} taken={t.fields.map((f) => f.id)} set={(l) => edit((y) => { y.extraFields = l; })} />

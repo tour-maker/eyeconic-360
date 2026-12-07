@@ -7,9 +7,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
 import { api, type ClientDesign, type ClientRoom } from './api';
 import { KitSection } from './KitSection';
+import { tierName } from '../tier';
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
-export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt].map(cell).join(','))].join('\r\n') + '\r\n';
+export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change', 'Budget', 'Room sizes'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt, tierName(l.budget), (l.sizes ?? []).join(' | ')].map(cell).join(','))].join('\r\n') + '\r\n';
 
 type Visit = Lead & { only?: boolean };
 export interface Client { key: string; name: string; phone: string; email: string; visits: Visit[]; first: string; last: string; only: boolean }
@@ -122,6 +123,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
           <tbody>
             {shown.map((c) => {
               const latest = c.visits.find((v) => v.choices.length);
+              const budget = c.visits.find((v) => v.budget)?.budget, sizes = c.visits.find((v) => v.sizes?.length)?.sizes ?? [];
               const pick = <td className="pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${c.name}`} data-testid="lead-pick" checked={picked.has(c.key)} onChange={() => toggle(c.key)} /></td>;
               if (bin) return (
                 <tr key={c.key} data-testid="deleted-row">
@@ -136,7 +138,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
                   {pick}
                   <td><b>{c.name}</b>{c.only && <span className="hint"> · this device only</span>}</td><td>{c.phone}</td><td>{c.email}</td>
                   <td>{c.visits.length}</td>
-                  <td>{latest ? <>{latest.room && <span className="hint">{latest.room} · </span>}{latest.choices.length} {latest.choices.length === 1 ? 'choice' : 'choices'}<ul>{latest.choices.slice(0, 3).map((x) => <li key={x}>{x}</li>)}{latest.choices.length > 3 && <li className="hint">+{latest.choices.length - 3} more</li>}</ul></> : '–'}</td>
+                  <td>{budget && <span className="tag" data-testid="lead-budget">{tierName(budget)} budget</span>}{sizes.length > 0 && <ul data-testid="lead-sizes">{sizes.slice(0, 3).map((x) => <li key={x} className="hint">{x}</li>)}</ul>}{latest ? <>{latest.room && <span className="hint">{latest.room} · </span>}{latest.choices.length} {latest.choices.length === 1 ? 'choice' : 'choices'}<ul>{latest.choices.slice(0, 3).map((x) => <li key={x}>{x}</li>)}{latest.choices.length > 3 && <li className="hint">+{latest.choices.length - 3} more</li>}</ul></> : '–'}</td>
                   <td>{when(c.last)}</td>
                 </tr>
               );
@@ -253,6 +255,8 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
           {client.visits.map((v) => (
             <div className="client-visit" key={v.id}>
               <b>{when(v.createdAt)}</b>{v.room && <span className="hint"> · {v.room}</span>}{v.name !== client.name && <span className="hint"> · as “{v.name}”</span>}
+              {v.budget && <p className="hint" data-testid="visit-budget">Budget: {tierName(v.budget)}</p>}
+              {v.sizes?.length ? <ul data-testid="visit-sizes">{v.sizes.map((x) => <li key={x}>{x}</li>)}</ul> : null}
               {v.choices.length ? <ul>{v.choices.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="hint">No choices saved on this visit.</p>}
             </div>
           ))}

@@ -8,6 +8,10 @@ export interface Lead {
   id: string; name: string; phone: string; email: string; consent: true;
   createdAt: string; updatedAt: string;
   room: string; choices: string[];
+  /** Value / Premium / Luxury (src/tier.ts), when the visitor picked one */
+  budget?: string;
+  /** "Living room: Medium · 12' x 16' (3.7 x 4.9 m)" per room */
+  sizes?: string[];
 }
 export interface Stored extends Lead { sent?: boolean; deletedAt?: string }
 const LIST = 'eye_leads', NOW = 'eye_lead_now';

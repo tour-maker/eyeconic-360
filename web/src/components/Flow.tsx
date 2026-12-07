@@ -14,6 +14,8 @@ import { CustomCard } from './CustomStart';
 import { SmallImg } from './SmallImg';
 import { loadLooks, type LooksFile } from '../looks';
 import { Logo } from './Logo';
+import { BudgetPick, SizePick } from './Budget';
+import { roomSizeLine } from '../roomSize';
 
 const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
@@ -69,7 +71,7 @@ function Details() {
     setErr('');
     const s = useStore.getState();
     const now = new Date().toISOString();
-    const l = { id: s.lead?.id ?? s.visitorId, name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email.trim().toLowerCase(), consent: true as const, createdAt: s.lead?.createdAt ?? now, updatedAt: now, room: s.lead?.room ?? '', choices: s.lead?.choices ?? [] };
+    const l = { id: s.lead?.id ?? s.visitorId, name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email.trim().toLowerCase(), consent: true as const, createdAt: s.lead?.createdAt ?? now, updatedAt: now, room: s.lead?.room ?? '', choices: s.lead?.choices ?? [], ...(s.lead?.budget ? { budget: s.lead.budget } : {}), ...(s.lead?.sizes ? { sizes: s.lead.sizes } : {}) };
     keepLead(l);
     s.setLead(l);
     void loadEarlier(l); // a returning visitor (same phone + email) sees their earlier work on the next screen
@@ -207,8 +209,6 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   );
 }
 
-const SIZES = ['Small', 'Medium', 'Large'] as const;
-
 function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const s = useStore();
   const data = s.data;
@@ -218,7 +218,9 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const look = looks.find((l) => l.id === s.look) ?? looks[0];
   const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');
   const img = `${DATA}/rooms/${s.roomId}/thumb.webp`;
+  const size = s.roomSizes[s.roomId] ?? 'Medium';
   const open = () => {
+    s.setRoomSize(s.roomId, size);   // kept for this room (default Medium), shown on the room screen and saved with the lead
     // a fresh start in this room: V1 = the original photo with the theme (applied once the room has loaded)
     useStore.setState((st) => ({
       look: look?.id ?? null, pendingLook: !!look,
@@ -239,15 +241,15 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
         <img className="hero" src={madeImg ? `${DATA}/rooms/${s.roomId}/${madeImg.image}` : img} alt="" data-testid="setup-hero" />
         <p className="lbl">Room size</p>
-        <div className="seg" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
-          {SIZES.map((z) => <button key={z} className={s.size === z ? 'on' : ''} onClick={() => useStore.setState({ size: z })} data-testid={`size-${z.toLowerCase()}`}>{z}</button>)}
-        </div>
+        <SizePick roomId={s.roomId} name={name} value={size} onPick={(z) => s.setRoomSize(s.roomId, z)} />
         {looks.length > 0 && <p className="lbl">Theme</p>}
         <div className="themes">
           {looks.map((l) => <button key={l.id} className={look?.id === l.id ? 'on' : ''} onClick={() => useStore.setState({ look: l.id })} data-testid={`theme-${l.id}`}>{thumb(l) ? <SmallImg src={thumb(l)!} size={120} alt="" /> : <img alt="" />}{l.name}</button>)}
         </div>
+        {/* asked once the ready look is picked; changeable later from the room screen */}
+        <BudgetPick value={s.budget} onPick={s.setBudget} />
         <button className="btn pri" onClick={open} data-testid="open-room">Open {name.toLowerCase()}</button>
-        <p className="note" style={{ textAlign: 'center' }}>{s.size} size{look ? ` · ${look.name} theme` : ''}</p>
+        <p className="note" style={{ textAlign: 'center' }} data-testid="setup-summary">{roomSizeLine(s.roomId, name, size)}{look ? ` · ${look.name} theme` : ''}</p>
       </div>
     </>
   );

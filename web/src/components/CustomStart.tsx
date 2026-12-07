@@ -8,6 +8,7 @@ import { checkFile, cropCanvas, makeCustomAssets, openPdf, photoToCanvas, type K
 import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
 import { Ic } from './Flow';
+import { BudgetPick } from './Budget';
 
 type Rect = { x: number; y: number; w: number; h: number }; // fractions of the page
 
@@ -96,41 +97,75 @@ export function CustomCard() {
   );
 }
 
-const QUICK = ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Hall'];
+const QUICK = ['Living room', 'Bedroom', 'Master bedroom', 'Kitchen', 'Bathroom', 'Office', 'Balcony', 'Other'];
+const slug = (q: string) => q.toLowerCase().replace(/ /g, '-');
 
-/** Same name twice gets a number: Bedroom, Bedroom 2. */
+/** Same name more than once gets numbers: Bedroom 1, Bedroom 2 (a name used once stays as it is). */
 export function uniqueNames(names: string[]) {
-  const seen: Record<string, number> = {};
-  return names.map((n, i) => {
-    const base = n.trim() || `Room ${i + 1}`, k = base.toLowerCase();
+  const base = names.map((n, i) => n.trim() || `Room ${i + 1}`);
+  const total: Record<string, number> = {}, seen: Record<string, number> = {};
+  for (const b of base) total[b.toLowerCase()] = (total[b.toLowerCase()] ?? 0) + 1;
+  return base.map((b) => {
+    const k = b.toLowerCase();
     seen[k] = (seen[k] ?? 0) + 1;
-    return seen[k] > 1 ? `${base} ${seen[k]}` : base;
+    return total[k] > 1 ? `${b} ${seen[k]}` : b;
   });
 }
 
-/** After upload: one row per photo with quick names and a free text name. */
+/** After upload: one row per photo with tap-to-pick room names (Other = type a name). "Select several" names many photos
+ *  at once. Then the budget, then the rooms open. */
 function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement[]; busy: boolean; onClose(): void; onUse(names: string[]): void }) {
   const [srcs] = useState(() => photos.map((c) => { const t = document.createElement('canvas'), k = 200 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d')!.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.8); }));
   const [names, setNames] = useState(() => photos.map((_, i) => `Room ${i + 1}`));
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const budget = useStore((s) => s.budget);
+  const setBudget = useStore((s) => s.setBudget);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const set = (i: number, v: string) => setNames((n) => n.map((x, j) => (j === i ? v : x)));
+  const choose = (list: number[], q: string) => {
+    if (q === 'Other') { setNames((n) => n.map((x, j) => (list.includes(j) && (QUICK.includes(x) || /^Room \d+$/.test(x)) ? '' : x))); window.setTimeout(() => inputs.current[list[0]]?.focus(), 0); return; }
+    setNames((n) => n.map((x, j) => (list.includes(j) ? q : x)));
+  };
+  const toggle = (i: number) => setPicked((p) => { const n = new Set(p); if (!n.delete(i)) n.add(i); return n; });
+  const final = uniqueNames(names);
+  const many = photos.length > 1;
   return (
     <div className="layer">
       <div className="dim" onClick={onClose} />
       <div className="sheet" role="dialog" aria-label="Name your rooms" data-testid="name-rooms" style={{ maxHeight: '92%', display: 'flex', flexDirection: 'column' }}>
-        <div className="sh"><b>Name your {photos.length > 1 ? 'rooms' : 'room'}</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
+        <div className="sh"><b>Name your {many ? 'rooms' : 'room'}</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
+        {many && (
+          <div className="names-bar">
+            <button className={`chipbtn${selecting ? ' on' : ''}`} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }} aria-pressed={selecting} data-testid="names-select">{selecting ? 'Done' : 'Select several'}</button>
+            {selecting && <>
+              <span className="hint" data-testid="names-picked">{picked.size} selected</span>
+              <button className="chipbtn" onClick={() => setPicked(picked.size === photos.length ? new Set() : new Set(photos.map((_, i) => i)))} data-testid="names-all">{picked.size === photos.length ? 'None' : 'All'}</button>
+            </>}
+          </div>
+        )}
+        {selecting && (
+          <div className="chips bulk" data-testid="names-bulk">
+            {QUICK.map((q) => <button key={q} disabled={!picked.size} onClick={() => choose([...picked].sort((a, b) => a - b), q)} data-testid={`bulk-${slug(q)}`}>{q}</button>)}
+          </div>
+        )}
         <div className="names">
           {photos.map((_, i) => (
-            <div className="nr" key={i}>
-              <img src={srcs[i]} alt="" />
+            <div className={`nr${selecting && picked.has(i) ? ' picked' : ''}`} key={i} data-testid={`name-row-${i}`}>
+              {selecting
+                ? <label className="npick"><input type="checkbox" checked={picked.has(i)} onChange={() => toggle(i)} aria-label={`Select photo ${i + 1}`} data-testid={`name-pick-${i}`} /><img src={srcs[i]} alt="" /></label>
+                : <img src={srcs[i]} alt="" />}
               <div className="nf">
-                <div className="chips">{QUICK.map((q) => <button key={q} className={names[i] === q ? 'on' : ''} onClick={() => set(i, q)} data-testid={`name-${i}-${q.toLowerCase().replace(/ /g, '-')}`}>{q}</button>)}</div>
-                <input value={names[i]} maxLength={40} onChange={(e) => set(i, e.target.value)} aria-label={`Name of photo ${i + 1}`} placeholder="e.g. Guest bedroom" data-testid={`name-${i}`} />
+                <div className="chips">{QUICK.map((q) => <button key={q} className={(q === 'Other' ? names[i] !== '' && !QUICK.includes(names[i]) && !/^Room \d+$/.test(names[i]) : names[i] === q) ? 'on' : ''} onClick={() => choose([i], q)} data-testid={`name-${i}-${slug(q)}`}>{q}</button>)}</div>
+                <input ref={(el) => { inputs.current[i] = el; }} value={names[i]} maxLength={40} onChange={(e) => set(i, e.target.value)} aria-label={`Name of photo ${i + 1}`} placeholder="Type a name, e.g. Guest bedroom" data-testid={`name-${i}`} />
+                {final[i] !== (names[i].trim() || final[i]) && <small className="hint" data-testid={`name-final-${i}`}>Will be “{final[i]}”</small>}
               </div>
             </div>
           ))}
         </div>
+        <div className="names-budget"><BudgetPick value={budget} onPick={setBudget} /></div>
         <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
-        <button className="btn pri" disabled={busy} onClick={() => onUse(uniqueNames(names))} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
+        <button className="btn pri" disabled={busy} onClick={() => onUse(final)} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
       </div>
     </div>
   );

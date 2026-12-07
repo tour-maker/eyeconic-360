@@ -3,6 +3,8 @@
 import { isEmpty, type StudioData } from '../data';
 import { loadRoomJson } from '../loader';
 import { useStore } from '../store';
+import { roomSizeLine } from '../roomSize';
+import { tierName } from '../tier';
 import { buildKit, DEFAULT_SHOWROOM, quickShot, type Kit, type KitRoomInput } from './kit';
 
 type S = ReturnType<typeof useStore.getState>;
@@ -32,9 +34,10 @@ export function showroomName(data: StudioData, s?: unknown): string {
   const d = data.dataset as any, st = s as any;
   return str(st?.showroom?.name) || str(d?.showroom?.name) || str(d?.brand?.showroom) || str(d?.brand?.name) || DEFAULT_SHOWROOM;
 }
+/** "Large · 14' x 20' (4.3 x 6.1 m)": the size the visitor picked for the room (Medium when not picked). */
 const roomSizeOf = (s: S, roomId: string) => {
-  const x = s as any;
-  return sizeText(x.roomSizes?.[roomId] ?? x.roomSize?.[roomId] ?? x.rooms?.find((r: any) => r.id === roomId)?.roomSize ?? x.rooms?.find((r: any) => r.id === roomId)?.size);
+  const name = s.rooms.find((r) => r.id === roomId)?.name ?? '';
+  return roomSizeLine(roomId, name, s.roomSizes?.[roomId] ?? 'Medium');
 };
 
 /** The latest AI picture of a room (the one on show first), else nothing. */
@@ -65,10 +68,9 @@ export async function visitorRooms(data: StudioData, currentRoomId: string): Pro
 /** Make the visitor's kit. */
 export async function visitorKit(data: StudioData, currentRoomId: string, link?: string): Promise<Kit> {
   const s = useStore.getState();
-  const x = s as any;
   return buildKit({
     data, showroom: showroomName(data, s), visitor: s.lead?.name ?? '', link: link || undefined,
-    budget: budgetText((s.lead as any)?.budget ?? x.budget),
+    budget: tierName(s.budget ?? (s.lead as any)?.budget) || budgetText((s.lead as any)?.budget),
     rooms: await visitorRooms(data, currentRoomId),
   });
 }
