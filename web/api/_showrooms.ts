@@ -9,6 +9,8 @@
 //   POST user-create {email, password, showroomId}  · POST user-reset {userId, password}  (super)
 //   POST config-create {showroomId, name, from: 'master' | <configId>}  copy the master or a config
 //   POST config-save-as {showroomId, name, dataset}  · POST config-rename {configId, name}
+//   POST config-save {showroomId, name, dataset, overwrite?}  save under a name; an existing name answers 409 {exists}
+//        unless overwrite: true (then that config is replaced)   · POST config-delete {configId}  (not the active one: 409)
 //   POST config-activate {showroomId, configId}  (configId null: the master showroom serves the master catalogue)
 //   GET/PUT dataset?config=<id>  one config (a showroom admin without ?config: their active config)
 //   GET  branding?showroom=<id>  what the PDF uses (getBranding)
@@ -171,6 +173,21 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
     const sql = needDb(), b = await body(req);
     mine((await S.getConfig(sql, b.configId)).showroomId);
     return json({ ok: true, config: await S.renameConfig(sql, Number(b.configId), b.name) });
+  }
+  if (action === 'config-save' && req.method === 'POST') {
+    const sql = needDb(), b = await body(req);
+    const sid = mine(b.showroomId);
+    await S.getShowroom(sql, sid);
+    ctx.checkDataset(b.dataset);
+    const same = await S.configByName(sql, sid, b.name);
+    if (same && b.overwrite !== true) return json({ error: `A config called "${same.name}" already exists.`, exists: true, config: same }, 409);
+    const config = same ? await S.saveConfig(sql, same.id, b.dataset) : await S.createConfig(sql, sid, b.name, b.dataset);
+    return json({ ok: true, config, overwritten: !!same });
+  }
+  if (action === 'config-delete' && req.method === 'POST') {
+    const sql = needDb(), b = await body(req);
+    mine((await S.getConfig(sql, b.configId)).showroomId);
+    return json({ ok: true, deleted: await S.deleteConfig(sql, b.configId) });
   }
   if (action === 'config-activate' && req.method === 'POST') {
     const sql = needDb(), b = await body(req);

@@ -171,6 +171,19 @@ export async function renameConfig(sql, id, name) {
   if (!c) fail(404, 'Unknown config.');
   return cfgShape(c);
 }
+/** A config of this showroom with exactly this name (trimmed), or null. */
+export async function configByName(sql, showroomId, name) {
+  const [c] = await sql`select id, showroom_id, name, created_at, updated_at from catalogue_configs where showroom_id = ${showroomId} and name = ${cfgName(name)} order by id limit 1`;
+  return c ? cfgShape(c) : null;
+}
+/** Delete a config. The showroom's active config can't be deleted (make another one active first). */
+export async function deleteConfig(sql, id) {
+  const c = await getConfig(sql, id);
+  const [busy] = await sql`select name from showrooms where active_config_id = ${c.id}`;
+  if (busy) fail(409, `"${c.name}" is the active config of ${busy.name}. Make another config active first, then delete it.`);
+  await sql`delete from catalogue_configs where id = ${c.id}`;
+  return { id: c.id, showroomId: c.showroomId, name: c.name };
+}
 export async function setActiveConfig(sql, showroomId, configId) {
   if (configId != null) {
     const c = await getConfig(sql, configId);

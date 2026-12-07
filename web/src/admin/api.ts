@@ -81,6 +81,9 @@ export const api = {
   configCreate: (showroomId: string, name: string, from: 'master' | number) => call<{ ok: true; config: CatalogueConfig }>('config-create', 'POST', { showroomId, name, from }),
   configSaveAs: (showroomId: string, name: string, dataset: Dataset) => call<{ ok: true; config: CatalogueConfig }>('config-save-as', 'POST', { showroomId, name, dataset }),
   configRename: (configId: number, name: string) => call<{ ok: true; config: CatalogueConfig }>('config-rename', 'POST', { configId, name }),
+  /** save under a name; an existing name fails with status 409 (err.exists) unless overwrite */
+  configSave: (showroomId: string, name: string, dataset: Dataset, overwrite = false) => call<{ ok: true; config: CatalogueConfig; overwritten: boolean }>('config-save', 'POST', { showroomId, name, dataset, overwrite }),
+  configDelete: (configId: number) => call<{ ok: true }>('config-delete', 'POST', { configId }),
   configActivate: (showroomId: string, configId: number | null) => call<{ ok: true; showroom: Showroom }>('config-activate', 'POST', { showroomId, configId }),
   generate: (roomId: string, objectId: string, product: string) => call('generate', 'POST', { roomId, objectId, product }),
   /** design kit PDFs kept with these leads (api/kit.ts), newest first */
