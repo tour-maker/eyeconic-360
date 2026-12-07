@@ -1,7 +1,7 @@
 // The visitor's design kit: gather their rooms from the store, make the PDF (kit/kit.ts), keep a copy with the lead
 // (POST /api/kit; skipped quietly when the server has no store), share it on WhatsApp or download it.
 import { isEmpty, type StudioData } from '../data';
-import { loadRoomJson } from '../loader';
+import { loadRoom, loadRoomJson } from '../loader';
 import { useStore } from '../store';
 import { roomSizeLine } from '../roomSize';
 import { tierName } from '../tier';
@@ -43,9 +43,9 @@ const roomSizeOf = (s: S, roomId: string) => {
 };
 
 /** The room's saved versions (oldest first) with the URL of the AI picture made for each, when there is one. */
-function versionPictures(s: S, roomId: string): { choices: Record<string, Choice>; src?: string | null }[] {
+function versionPictures(s: S, roomId: string): { label?: string; base?: number; choices: Record<string, Choice>; src?: string | null }[] {
   const done = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
-  return (s.versions[roomId] ?? []).map((v) => ({ choices: v.choices, src: v.ai || v.from ? done.find((g) => `ai${g.version}` === (v.ai ?? v.from))?.resultUrl : undefined }));
+  return (s.versions[roomId] ?? []).map((v) => ({ label: v.label, base: v.base, choices: v.choices, src: v.ai || v.from ? done.find((g) => `ai${g.version}` === (v.ai ?? v.from))?.resultUrl : undefined }));
 }
 
 /** Every room this visitor designed (the open one first if nothing else), with its look and the render for its choices. */
@@ -57,11 +57,14 @@ export async function visitorRooms(data: StudioData, currentRoomId: string): Pro
   return Promise.all(ids.map(async (id) => {
     const room = await loadRoomJson(id).catch(() => undefined);
     const choices = s.choices[id] ?? {}, drawn = s.drawn[id] ?? [];
-    const versions = s.versions[id] ?? [];
+    const versions = s.versions[id] ?? [], pictures = versionPictures(s, id);
+    // the visitor's own photo (kept in this tab) or the demo room's photo
+    const photo = id.startsWith('custom') ? await loadRoom(id).then((a) => a.photo.src).catch(() => undefined) : undefined;
     return {
       id, name: s.rooms.find((r) => r.id === id)?.name ?? room?.name ?? 'Room', room, choices, drawn, size: roomSizeOf(s, id),
       look: roomLook(data, room, choices, versions[0]?.label, id === s.roomId ? s.look : null),
-      renders: await renderCandidates(data, id, room, choices, drawn, versionPictures(s, id)),
+      renders: await renderCandidates(data, id, room, choices, drawn, pictures),
+      photo, versions: pictures,
     };
   }));
 }
