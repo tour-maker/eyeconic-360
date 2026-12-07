@@ -27,7 +27,7 @@ wait_for() { # url-or-port, label
 
 node tests/pglite-server.mjs "$PG_PORT" & pids+=($!)
 wait_for "$PG_PORT" "PGlite"
-(cd web && FEATURE_SHOWROOMS=1 HOST=0.0.0.0 PORT="$APP_PORT" ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+(cd web && PUBLISH_CATALOGUE=0 FEATURE_SHOWROOMS=1 HOST=0.0.0.0 PORT="$APP_PORT" ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   DATABASE_URL="postgres://postgres:postgres@127.0.0.1:$PG_PORT/postgres" exec node dist-server/server.mjs) & pids+=($!)
 wait_for "$APP_PORT" "The app"
 sleep 1

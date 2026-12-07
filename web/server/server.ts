@@ -155,7 +155,8 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 // jobs run inside this process: after a restart, anything still queued or running can never finish
 if (process.env.DATABASE_URL) recoverStuck((pool ??= connect())).catch((e: Error) => console.error('recoverStuck:', e.message));
 // the visitor files follow the database (admin saves, db/import.mjs --apply): checked at start and every 30 s
-if (process.env.DATABASE_URL) startPublisher((pool ??= connect()));
+// PUBLISH_CATALOGUE=0: don't write the database catalogue to the dataset.json files (local test databases, e.g. the showroom demo)
+if (process.env.DATABASE_URL && process.env.PUBLISH_CATALOGUE !== '0') startPublisher((pool ??= connect()));
 
 createServer((req, res) => {
   handle(req, res).catch((e) => {
