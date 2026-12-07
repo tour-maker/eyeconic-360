@@ -284,9 +284,9 @@ export function VariantForm(p: FormProps & { typeId: string; variantId: string; 
       <PreviewEdit src={variantPreview(t, v, libraryOf, undefined, 512).src} item={v} tg={{ kind: 'variant', t: t.id, v: v.id }} busy={busy} onPreview={onPreview} onApprove={onApprove} />
       <label>Name<input value={v.name} onChange={(e) => edit((y) => { y.name = e.target.value; })} data-testid="field-name" /></label>
       <label>Spec line<input value={v.spec} placeholder="Italian · Statuario look" onChange={(e) => edit((y) => { y.spec = e.target.value; })} data-testid="field-spec" /></label>
-      <label>Price<select value={v.tier ?? ''} onChange={(e) => edit((y) => { if (isTier(e.target.value)) y.tier = e.target.value; else delete y.tier; })} data-testid="field-tier">
+      <label title="Low = shown to a Low budget (the 3 most affordable), Mid = also to Mid, High = only to a High budget">Budget level<select value={v.tier ?? ''} onChange={(e) => edit((y) => { if (isTier(e.target.value)) y.tier = e.target.value; else delete y.tier; })} data-testid="field-tier">
         <option value="">Automatic ({tierName(defaultTier(t, v))})</option>
-        {TIERS.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.budget} budget)</option>)}
+        {TIERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select></label>
       <PromptEdit d={d} level="Variant" t={t} v={v} set={(s) => edit((y) => { if (s) y.prompt = s; else delete y.prompt; })} />
       <FieldValues t={t} v={v} set={(id, val) => edit((y) => { if (val === undefined) delete y.fields[id]; else y.fields[id] = val; })} />
@@ -310,6 +310,30 @@ export function StudioForm({ d, mutate }: { d: Dataset; mutate: Mutate }) {
       <p className="hint">Used for every image unless a type, variant or colour has its own.</p>
       <textarea rows={9} value={d.prompt} onChange={(e) => mutate((x) => { if (e.target.value.trim()) x.prompt = e.target.value; })} aria-label="Default AI prompt" data-testid="studio-prompt" />
       <p className="hint">{'{type} {variant} {finish} {colour} are filled in.'} {plural(everyType(d).filter((t) => t.prompt).length, 'type')} with an own prompt.</p>
+    </>
+  );
+}
+
+/** Which categories each demo area shows in the visitor's category bar (dataset.roomKinds[].categories). */
+export function AreasForm({ d, mutate }: { d: Dataset; mutate: Mutate }) {
+  return (
+    <>
+      <p className="badge">STUDIO</p><h2>Demo areas</h2>
+      <p className="hint">Tick the categories each demo area shows to visitors. An own photo named after an area (Kitchen, Bedroom …) uses the same list.</p>
+      {d.roomKinds.map((k) => (
+        <fieldset key={k.id} className="area-cats" data-testid={`area-${k.id}`} style={{ border: '1px solid var(--line, #ddd)', borderRadius: 10, margin: '10px 0', padding: '6px 10px' }}>
+          <legend><b>{k.name}</b></legend>
+          {d.categories.map((c) => (
+            <label key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 12, fontWeight: 400 }}>
+              <input type="checkbox" checked={k.categories.includes(c.id)} data-testid={`area-${k.id}-${c.id}`} onChange={(e) => mutate((x) => {
+                const y = x.roomKinds.find((r) => r.id === k.id)!;
+                const on = new Set(y.categories); if (e.target.checked) on.add(c.id); else on.delete(c.id);
+                y.categories = x.categories.map((z) => z.id).filter((id) => on.has(id));
+              })} />{c.name}
+            </label>
+          ))}
+        </fieldset>
+      ))}
     </>
   );
 }

@@ -5,9 +5,9 @@ import type { DataType, Variant } from './types';
 
 export type Tier = 'value' | 'premium' | 'luxury';
 export const TIERS: { id: Tier; name: string; budget: string }[] = [
-  { id: 'value', name: 'Value', budget: 'Low' },
-  { id: 'premium', name: 'Premium', budget: 'Mid' },
-  { id: 'luxury', name: 'Luxury', budget: 'High' },
+  { id: 'value', name: 'Low', budget: 'Low' },
+  { id: 'premium', name: 'Mid', budget: 'Mid' },
+  { id: 'luxury', name: 'High', budget: 'High' },
 ];
 export const tierName = (t?: string | null) => TIERS.find((x) => x.id === t)?.name ?? '';
 export const isTier = (t: unknown): t is Tier => t === 'value' || t === 'premium' || t === 'luxury';
@@ -28,3 +28,31 @@ export function defaultTier(type: Pick<DataType, 'id' | 'name'>, v: Pick<Variant
   return 'premium';
 }
 export const tierOf = (type: Pick<DataType, 'id' | 'name'>, v: Variant): Tier => (isTier(v.tier) ? v.tier : defaultTier(type, v));
+
+const RANK: Record<Tier, number> = { value: 0, premium: 1, luxury: 2 };
+/** How many options a budget shows in a list of n: Low the 3 most affordable (about 1/3 of a short list, at least 1),
+ *  Mid 6 (about 2/3), High (or no budget yet) all of them. */
+export function budgetCount(n: number, budget: Tier | null | undefined): number {
+  if (!budget || budget === 'luxury' || n <= 1) return n;
+  return budget === 'value' ? Math.max(1, Math.min(3, Math.round(n / 3))) : Math.max(1, Math.min(6, Math.round((n * 2) / 3)));
+}
+/** A variant's price, when the type has a price field with a number (else Infinity). */
+const priceOf = (type: DataType, v: Variant): number => {
+  const ids = [...(type.fields ?? []), ...(v.extraFields ?? [])].filter((f) => f.kind === 'price').map((f) => f.id);
+  for (const id of ids) { const raw = v.fields?.[id]; const x = Number(raw); if (raw !== '' && raw != null && Number.isFinite(x)) return x; }
+  return Infinity;
+};
+type Key = [number, number];
+/** How affordable a variant is: its level, then its price (catalogue order breaks ties). */
+export const affordKey = (type: DataType, v: Variant): Key => [RANK[tierOf(type, v)], priceOf(type, v)];
+/** A type: its most affordable variant. */
+export const typeAffordKey = (type: DataType): Key => type.variants.reduce<Key>((m, v) => { const k = affordKey(type, v); return k[0] < m[0] || (k[0] === m[0] && k[1] < m[1]) ? k : m; }, [9, Infinity]);
+const cmp = (a: number, b: number) => (a === b ? 0 : a < b ? -1 : 1);
+/** The ids a budget shows from a list (the caller keeps catalogue order); `keep` (the current choice) is always shown. */
+export function budgetVisible<T>(items: T[], idOf: (x: T) => string, keyOf: (x: T) => Key, budget: Tier | null | undefined, keep?: string): Set<string> {
+  const k = budgetCount(items.length, budget);
+  const ranked = items.map((x, i) => ({ x, k: keyOf(x), i })).sort((a, b) => cmp(a.k[0], b.k[0]) || cmp(a.k[1], b.k[1]) || a.i - b.i);
+  const ids = new Set(ranked.slice(0, k).map((r) => idOf(r.x)));
+  if (keep) ids.add(keep);
+  return ids;
+}

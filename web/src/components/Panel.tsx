@@ -10,8 +10,8 @@ import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } f
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
 import { nameOf } from './Studio';
-import { tierName, tierOf, type Tier } from '../tier';
-import { installHScroll, nudge, useOverflowSides } from '../hscroll';
+import { affordKey, budgetVisible, typeAffordKey } from '../tier';
+import { installHScroll } from '../hscroll';
 installHScroll();
 
 interface Props { assets: RoomAssets; data: StudioData }
@@ -107,7 +107,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 }
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
-interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string; /** price tier (shown once the visitor picked a budget) */ tier?: Tier; match?: boolean }
+interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
 
 function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
   const room = assets.room;
@@ -123,7 +123,6 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const [out, setOut] = useState(false);
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const sides = useOverflowSides(crumbs);
   // where the visitor scrolled the tiles: kept through a rotation, even via a size where all tiles fit (BUG-REPORT.md #12)
   const scrolled = useRef(0);
 
@@ -150,7 +149,14 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   }
   const has = (st: Step4) => (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
   const complete = sel.product ? true : steps.every(has);
-  const [stepAt, setStepAt] = useState(() => (start && !isEmpty(start) ? steps.length - 1 : 0));
+  // a category with several objects (Furniture, Decor ...): a reopened object starts at Type, its choice ticked;
+  // a single surface (Floor, Wall, Ceiling) opens at its last step as before
+  const [stepAt, setStepAt] = useState(() => {
+    if (!start || isEmpty(start)) return 0;
+    const cat = obj && data.categoryOf(room.id, obj.id)?.id;
+    const several = !!cat && data.objectsOf(room).filter((o) => data.categoryOf(room.id, o.id)?.id === cat).length > 1;
+    return several ? 0 : steps.length - 1;
+  });
   const at = Math.min(stepAt, steps.length - 1);
   const step = steps[at];
   const reach = (i: number) => steps.slice(0, i).every(has);
@@ -160,15 +166,17 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const flat = (preview: string | undefined, placeholder: boolean | undefined, hex: string) =>
     preview && !placeholder ? <span className="flat" style={cropBackground(previewSrc(preview), crop, 1, hex)} /> : <span className="flat" style={{ background: hex }} />;
   const optionsOf = (st: Step4): Opt[] => {
+    // the visitor's budget is how many options a list shows (Low 3, Mid 6, High all), the most affordable first picked;
+    // the current choice always stays. Finishes and colours always show all (they do not change the price level).
     if (st === 'type') return [
-      ...types.map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
+      ...(() => { const vis = budgetVisible(types, (t) => t.id, typeAffordKey, budget, sel.type ?? type?.id); return types.filter((t) => vis.has(t.id)); })().map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
     // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)
     const shown = (v: Variant) => fieldsOf(type!, v).filter((f) => f.show).map((f) => fieldText(f, v.fields?.[f.id])).filter(Boolean).join(' · ');
     if (st === 'variant') {
-      const list: Opt[] = (type?.variants ?? []).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); const tier = budget ? tierOf(type!, v) : undefined; return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw, tier, match: !!tier && tier === budget }; });
-      // the visitor's budget: its tier first (with a small tag), every other variant still offered after them
-      return budget ? [...list.filter((o) => o.match), ...list.filter((o) => !o.match)] : list;
+      const all = type?.variants ?? [];
+      const vis = budgetVisible(all, (v) => v.id, (v) => affordKey(type!, v), budget, sel.variant ?? lookVariant);
+      return all.filter((v) => vis.has(v.id)).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
     }
     // a finish shows THIS variant (its photo, or its drawn material) with that finish, not a plain colour box (BUG-REPORT.md)
     if (st === 'finish') return surfaces.map((f) => {
@@ -271,8 +279,6 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         <button className="ib" onClick={() => close()} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
       </div>
       <div className="hs-wrap">
-      {sides.l && <button type="button" className="hs-arrow l" onClick={() => nudge(crumbs.current, -1)} aria-label="Scroll steps left" data-testid="crumbs-left"><Ic n="prev" s={14} /></button>}
-      {sides.r && <button type="button" className="hs-arrow r" onClick={() => nudge(crumbs.current, 1)} aria-label="Scroll steps right" data-testid="crumbs-right"><Ic n="next" s={14} /></button>}
       <div className={`crumbs${complete ? ' ok' : ''}`} ref={crumbs} data-testid="current-choice" data-complete={complete}>
         {steps.map((st, i) => {
           const o = chosen(st);
@@ -295,7 +301,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
           const tid = step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
-              {o.img}{o.tier && <i className={`tier${o.match ? ' match' : ''}`} data-testid="tier-tag" data-tier={o.tier}>{tierName(o.tier)}</i>}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
+              {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
             </button>
           );
         })}

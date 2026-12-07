@@ -172,7 +172,7 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
         <p className="sub" style={{ marginBottom: 12 }}>Pick one</p>
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
           <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
-          <div className="tx"><b>Try a demo room</b><p className="sub">Pick a room, size and theme</p></div>
+          <div className="tx"><b>Try a demo area</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
         <CustomCard />
         {earlier.length > 0 && (

@@ -1,6 +1,6 @@
 // Side-scrolling rows with a mouse: drag to scroll (no chip click after a drag) and the wheel scrolls sideways.
 // Touch keeps the browser's own swipe (only pointerType "mouse" is handled here). One listener set for the page.
-import { useEffect, useState, type RefObject } from 'react';
+
 
 export const HSCROLL = '.crumbs, .vers, .catbar, .edits .row, .goes .row';
 const scrolls = (el: Element | null): el is HTMLElement => !!el && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1;
@@ -49,25 +49,3 @@ export function installHScroll() {
     e.preventDefault();
   }, { capture: true, passive: false });
 }
-
-/** Which sides of a side-scrolling row have more to show (for the arrow buttons). */
-export function useOverflowSides(ref: RefObject<HTMLElement | null>) {
-  const [sides, setSides] = useState({ l: false, r: false });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const upd = () => {
-      const l = el.scrollLeft > 2, r = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
-      setSides((s) => (s.l === l && s.r === r ? s : { l, r }));
-    };
-    upd();
-    el.addEventListener('scroll', upd, { passive: true });
-    const ro = new ResizeObserver(upd); ro.observe(el);
-    const mo = new MutationObserver(upd); mo.observe(el, { childList: true, subtree: true, characterData: true });
-    return () => { el.removeEventListener('scroll', upd); ro.disconnect(); mo.disconnect(); };
-  }, [ref]);
-  return sides;
-}
-
-/** Scroll a row by most of its width. */
-export const nudge = (el: HTMLElement | null, dir: -1 | 1) => el?.scrollBy({ left: dir * Math.max(80, el.clientWidth * 0.7), behavior: 'smooth' });
