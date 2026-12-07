@@ -4,9 +4,15 @@
 //   POST login {email, password}   (no email: the old ADMIN_PASSWORD login, handled by [action].ts = super admin)
 //   GET  session -> {..., showrooms: true, user: {role, email, showroomId}}
 //   GET  showrooms -> {showrooms, configs, users}  (a showroom admin: only theirs)
-//   POST showroom-create {id, name, branding?}  (super; copies the master catalogue as its active config "Catalogue")
+//   (The UI calls a showroom a "Workspace"; the tables and actions keep the old name.)
+//   POST showroom-create {id?, name, branding?, owner: {name, phone?, email, password?}}  (super; copies the master
+//        catalogue as its active config "Catalogue"; the owner gets an admin login: their password, or a temporary one
+//        answered once as tempPassword)
 //   POST showroom-update {id, name?, branding?}
-//   POST user-create {email, password, showroomId}  · POST user-reset {userId, password}  (super)
+//   POST user-create {name, phone?, email?, role: staff|admin|super, showroomId, password?}  super: any role; a workspace
+//        admin: only staff of their own workspace. admin/super without a password get a tempPassword (answered once).
+//   POST user-update {userId, name?, phone?, email?} · POST user-delete {userId}  (a workspace admin: their staff only)
+//   POST user-reset {userId, password}  (super)
 //   POST config-create {showroomId, name, from: 'master' | <configId>}  copy the master or a config
 //   POST config-save-as {showroomId, name, dataset}  · POST config-rename {configId, name}
 //   POST config-save {showroomId, name, dataset, overwrite?}  save under a name; an existing name answers 409 {exists}
@@ -30,7 +36,7 @@ export interface ShowroomsCtx {
   sessionInfo: () => Record<string, unknown>;
   clearLegacyCookie: string;
 }
-type Who = { role: 'super' | 'admin'; email: string | null; showroomId: string | null; userId: number | null };
+type Who = { role: 'super' | 'admin' | 'staff'; email: string | null; showroomId: string | null; userId: number | null };
 
 const USER_COOKIE = 'eye_user';
 const json = (body: unknown, status = 200, headers: Record<string, string> | [string, string][] = {}) => {
@@ -92,12 +98,12 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   const w = await who(req, ctx);
   if (action === 'session') {
     if (!w) return json({ ok: false, showrooms: true });
-    return json({ ok: true, ...ctx.sessionInfo(), showrooms: true, user: { role: w.role, email: w.email, showroomId: w.showroomId } });
+    return json({ ok: true, ...ctx.sessionInfo(), showrooms: true, user: { id: w.userId, role: w.role, email: w.email, showroomId: w.showroomId } });
   }
   if (!w) return null; // [action].ts answers "Please log in."
 
   const isSuper = w.role === 'super';
-  const mine = (id: unknown) => { if (!isSuper && id !== w.showroomId) throw new S.ScopeError(403, 'That belongs to another showroom.'); return String(id); };
+  const mine = (id: unknown) => { if (!isSuper && id !== w.showroomId) throw new S.ScopeError(403, 'That belongs to another workspace.'); return String(id); };
   const needDb = () => { if (!ctx.dbOn()) throw new S.ScopeError(503, 'Showrooms need the database.'); return ctx.db(); };
 
   // ----- catalogue: one config, or the master (super admin, no ?config) -----
@@ -125,28 +131,55 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   if (action === 'showrooms' && req.method === 'GET') {
     const sql = needDb();
     const only = isSuper ? null : w.showroomId;
-    return json({ showrooms: await S.listShowrooms(sql, only), configs: await S.listConfigs(sql, only), users: isSuper ? await S.listUsers(sql) : [], master: S.MASTER });
+    return json({ showrooms: await S.listShowrooms(sql, only), configs: await S.listConfigs(sql, only), users: await S.listUsers(sql, only), master: S.MASTER });
   }
   if (action === 'branding' && req.method === 'GET') {
     const id = url.searchParams.get('showroom') ?? w.showroomId ?? S.MASTER;
     return json(await S.getBranding(needDb(), mine(isSuper ? id : w.showroomId)));
   }
   if (action === 'showroom-create' && req.method === 'POST') {
-    if (!isSuper) return json({ error: 'Only the super admin can add showrooms.' }, 403);
+    if (!isSuper) return json({ error: 'Only the super admin can add workspaces.' }, 403);
     const sql = needDb(), b = await body(req);
-    const s = await S.createShowroom(sql, b);
+    const o = b.owner && typeof b.owner === 'object' ? b.owner : null;
+    if (o) { // check the owner first, so a bad owner makes no workspace
+      if (String(o.name ?? '').trim().length < 2) return json({ error: 'Enter the owner\'s name.' }, 400);
+      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(String(o.email ?? '').trim())) return json({ error: 'Enter the owner\'s email (they log in with it).' }, 400);
+      if (o.password) S.checkNewPassword(o.password);
+      const [taken] = await sql`select 1 from admin_users where email = ${String(o.email).trim().toLowerCase()}`;
+      if (taken) return json({ error: 'That owner email is already used by another person.' }, 409);
+    }
+    const s = await S.createShowroom(sql, { id: b.id, name: b.name, branding: b.branding, owner: o ?? undefined });
     const c = await S.createConfig(sql, s.id, 'Catalogue', await ctx.masterDataset(url.origin));
-    return json({ ok: true, showroom: await S.setActiveConfig(sql, s.id, c.id), config: c });
+    let owner = null, tempPassword: string | undefined;
+    if (o) {
+      const password = o.password || (tempPassword = S.tempPassword());
+      try { owner = await S.createUser(sql, { name: o.name, phone: o.phone, email: o.email, password, role: 'admin', showroomId: s.id }); }
+      catch (e) { await sql`delete from showrooms where id = ${s.id}`; throw e; }
+    }
+    return json({ ok: true, showroom: await S.setActiveConfig(sql, s.id, c.id), config: c, owner, ...(tempPassword ? { tempPassword } : {}) });
   }
   if (action === 'showroom-update' && req.method === 'POST') {
     const b = await body(req);
     return json({ ok: true, showroom: await S.updateShowroom(needDb(), mine(b.id), { name: b.name, branding: b.branding }) });
   }
   if (action === 'user-create' && req.method === 'POST') {
-    if (!isSuper) return json({ error: 'Only the super admin can add logins.' }, 403);
     const b = await body(req);
-    if (b.showroomId === S.MASTER) return json({ error: 'Agneya staff log in as super admin.' }, 400);
-    return json({ ok: true, user: await S.createUser(needDb(), { email: b.email, password: b.password, role: 'admin', showroomId: b.showroomId }) });
+    const role = b.role ?? (isSuper ? 'admin' : 'staff');
+    if (!isSuper && role !== 'staff') return json({ error: 'A workspace admin can only add staff.' }, 403);
+    const showroomId = role === 'super' ? null : isSuper ? b.showroomId : (b.showroomId == null ? w.showroomId : mine(b.showroomId));
+    if (role === 'admin' && showroomId === S.MASTER) return json({ error: 'Agneya staff log in as super admin.' }, 400);
+    let tempPassword: string | undefined;
+    const password = role === 'staff' ? undefined : (b.password || (tempPassword = S.tempPassword()));
+    const user = await S.createUser(needDb(), { name: b.name, phone: b.phone, email: b.email, password, role, showroomId });
+    return json({ ok: true, user, ...(tempPassword ? { tempPassword } : {}) });
+  }
+  if ((action === 'user-update' || action === 'user-delete') && req.method === 'POST') {
+    const sql = needDb(), b = await body(req);
+    const u = await S.getUser(sql, b.userId);
+    if (!isSuper && (u.role !== 'staff' || u.showroomId !== w.showroomId)) return json({ error: 'A workspace admin can only change the staff of their own workspace.' }, 403);
+    if (action === 'user-update') return json({ ok: true, user: await S.updateUser(sql, u.id, { name: b.name, phone: b.phone, email: b.email }) });
+    if (u.id === w.userId) return json({ error: 'You can\'t remove yourself.' }, 400);
+    return json({ ok: true, deleted: await S.deleteUser(sql, u.id) });
   }
   if (action === 'user-reset' && req.method === 'POST') {
     if (!isSuper) return json({ error: 'Only the super admin can reset passwords.' }, 403);

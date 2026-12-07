@@ -1,12 +1,13 @@
 // Three fixes in one run:  node tests/ui-fixes.mjs [baseUrl]
 //   1. breadcrumb (Type > Variant > Finish > Colour) scrolls with a mouse: drag (no chip click after it), wheel, arrows
 //   2. an AI picture shows whole (contain, centred, its own shape) at 390x844, 768x1024, 1440x900, wide and tall; tap = full screen
-//   3. staff mode: visitors get no "Finish visit"/new-visitor button; logo hold + PIN (server STAFF_PIN=2468) or admin login shows it
-// Needs the server started with STAFF_PIN=2468 ADMIN_PASSWORD=test-admin.
+//   3. staff mode: visitors get no "Finish visit"/new-visitor button; a staff phone in the details form (staff check stubbed)
+//      or an admin login shows it, and the staff details are not sent as a lead
+// Needs the server started with ADMIN_PASSWORD=test-admin.
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, openRoom } from './flow-util.mjs';
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4312';
-const PIN = '2468', ADMIN = 'test-admin';
+const ADMIN = 'test-admin';
 const problems = [], notes = [];
 const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();
@@ -97,41 +98,44 @@ for (const vp of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { w
 }
 
 // ---------- 3. staff mode ----------
-const hold = async (p, ms = 1350) => { const bb = await p.locator('[data-testid=staff-logo]').first().boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); };
-const typePin = async (p, pin) => { for (const d of pin) await p.click(`[data-testid=pin-${d}]`); await p.click('[data-testid=pin-ok]'); };
+// A staff phone/email in the details form turns staff mode on (api/staff.ts, stubbed here: phone 90000 00001 is staff);
+// those details are not sent as a lead. tests/workspaces.mjs checks the real server side.
 for (const vp of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   const tag = `staff ${vp.width}`;
-  // visitor: no Finish visit / new visitor
+  // visitor: no Finish visit / new visitor / staff menu
   {
     const { ctx, p } = await visitor(vp);
     await toRoom(p);
     check(!(await p.locator('[data-testid=top-share]').count()), `${tag}: visitor sees the Finish visit (new visitor) button`);
-    await p.click('[data-testid=design-all]').catch(() => {});
+    check(!(await p.locator('[data-testid=staff-menu]').count()), `${tag}: visitor sees the staff menu`);
     await ctx.close();
   }
-  // a short press does nothing; hold + wrong PIN refused; right PIN -> staff
+  // staff phone in the details form -> staff mode, no lead; remembered on reload; Leave staff mode turns it off
   {
-    const { ctx, p } = await visitor(vp);
-    await p.waitForSelector('[data-testid=staff-logo]');
-    await hold(p, 300); await p.waitForTimeout(1200);
-    check(!(await p.locator('[data-testid=staff-sheet]').count()), `${tag}: a short press opened the PIN pad`);
-    await hold(p);
-    await p.waitForSelector('[data-testid=staff-sheet]', { timeout: 2000 }).catch(() => problems.push(`${tag}: holding the logo did not open the PIN pad`));
-    await typePin(p, '1111');
-    await p.waitForFunction(() => /Wrong PIN/.test(document.querySelector('[data-testid=staff-error]')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => problems.push(`${tag}: wrong PIN not refused`));
-    check(await p.evaluate(() => !localStorage.getItem('eye_staff')), `${tag}: wrong PIN turned staff mode on`);
-    await typePin(p, PIN);
-    await p.waitForSelector('[data-testid=staff-sheet]', { state: 'detached', timeout: 4000 }).catch(() => problems.push(`${tag}: right PIN not accepted`));
+    const ctx = await b.newContext({ serviceWorkers: 'block', viewport: vp, hasTouch: false });
+    const seen = await stubLeads(ctx, [], { staff: false });
+    await ctx.route(/\/api\/staff(\?|$)/, (r) => r.request().method() === 'POST'
+      ? r.fulfill({ json: r.request().postDataJSON().phone === '9000000001' ? { staff: true, name: 'Sita Staff', role: 'staff' } : { staff: false } })
+      : r.fulfill({ json: { salt: null, hashes: [] } }));
+    const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`${tag}: ${e.message}`));
+    await p.goto(BASE + '/');
+    await p.waitForSelector('[data-testid=details-form]');
+    await p.fill('[data-testid=lead-name]', 'Sita'); await p.fill('[data-testid=lead-phone]', '90000 00001'); await p.fill('[data-testid=lead-email]', 'sita@example.com');
+    await p.check('[data-testid=lead-consent]'); await p.click('[data-testid=lead-continue]');
+    await p.waitForSelector('[data-testid=staff-menu]', { timeout: 4000 }).catch(() => problems.push(`${tag}: staff phone did not turn on staff mode`));
+    await p.waitForTimeout(400);
+    check(!seen.length, `${tag}: staff details sent as a lead`);
     await toRoom(p);
-    check(await p.locator('[data-testid=top-share]').isVisible(), `${tag}: staff (PIN) does not see the Finish visit button`);
+    check(await p.locator('[data-testid=top-share]').isVisible(), `${tag}: staff does not see the Finish visit button`);
     await p.click('[data-testid=top-share]'); await p.waitForSelector('[data-testid=takehome]');
     check(await p.locator('[data-testid=tool-new]').isVisible(), `${tag}: staff does not see Start a new visitor`);
-    // remembered on reload; "Leave staff mode" turns it off
     await p.reload(); await p.waitForTimeout(800);
     check(await p.evaluate(() => !!localStorage.getItem('eye_staff')), `${tag}: staff mode not remembered`);
+    await p.click('[data-testid=staff-menu-button]'); await p.click('[data-testid=staff-leave]');
+    check(await p.evaluate(() => !localStorage.getItem('eye_staff')), `${tag}: Leave staff mode did not turn it off`);
     await ctx.close();
   }
-  // admin logged in on this device -> staff buttons, no PIN
+  // admin logged in on this device -> staff buttons
   {
     const { ctx, p } = await visitor(vp);
     const r = await ctx.request.post(BASE + '/api/admin/login', { data: { password: ADMIN } });
@@ -140,17 +144,6 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     await p.waitForSelector('[data-testid=top-share]', { timeout: 3000 }).catch(() => problems.push(`${tag}: admin session does not show the Finish visit button`));
     await ctx.close();
   }
-}
-// rate limit: 5 wrong PINs, then even the right one waits
-{
-  const ctx = await b.newContext();
-  const codes = [];
-  for (let i = 0; i < 6; i++) codes.push((await ctx.request.post(BASE + '/api/staff', { data: { pin: '0000' }, headers: { 'x-real-ip': '10.9.9.9' } })).status());
-  const last = (await ctx.request.post(BASE + '/api/staff', { data: { pin: PIN }, headers: { 'x-real-ip': '10.9.9.9' } })).status();
-  check(codes.slice(0, 5).every((c) => c === 401) && codes[5] === 429 && last === 429, `rate limit: ${codes} then ${last}`);
-  const other = (await ctx.request.post(BASE + '/api/staff', { data: { pin: PIN }, headers: { 'x-real-ip': '10.9.9.8' } })).status();
-  check(other === 200, `right PIN from another address: ${other}`);
-  await ctx.close();
 }
 
 await b.close();

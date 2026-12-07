@@ -5,7 +5,7 @@
 //   getBranding(sql, showroomId)          {showroomId, name, logoUrl, colours: {primary, accent}} for the PDF (Phase 2)
 //   showroomDataset(sql, slug, master)    the dataset a showroom link serves (its active config, else the master)
 // The master showroom is MASTER ("agneya"): leads with no showroom_id belong to it.
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCb);
@@ -36,12 +36,23 @@ export const checkNewPassword = (pw) => { if (typeof pw !== 'string' || pw.lengt
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/;
 const normEmail = (e) => String(e || '').trim().toLowerCase().slice(0, 200);
 const tokenHash = (t) => createHash('sha256').update(t).digest('hex');
-const userShape = (u) => ({ id: Number(u.id), email: u.email, role: u.role, showroomId: u.showroom_id ?? null });
+const userShape = (u) => ({ id: Number(u.id), email: u.email ?? null, role: u.role, showroomId: u.showroom_id ?? null, name: u.name ?? null, phone: u.phone ?? null });
+
+// ---------- staff recognition (migration 013) ----------
+// Phone = its last 10 digits, email = lowercased. The database keeps HMAC-sha256(pepper) of each for lookups; the pepper is
+// STAFF_PEPPER (server env) or a constant. Devices get only offlineSalt()-salted sha256 hashes (never the plain values).
+const PEPPER = () => process.env.STAFF_PEPPER || 'eye360-staff-pepper-v1';
+export const normPhone = (p) => { const d = String(p ?? '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
+export const idHash = (kind, v) => (v ? createHmac('sha256', PEPPER()).update(`${kind}:${v}`).digest('hex') : null);
+export const offlineSalt = () => createHmac('sha256', PEPPER()).update('offline-v1').digest('hex').slice(0, 32);
+/** what a device computes: sha256(salt + "|" + kind + ":" + value), kind p (phone) or e (email) */
+export const offlineHash = (salt, kind, v) => createHash('sha256').update(`${salt}|${kind}:${v}`).digest('hex');
+export const tempPassword = () => randomBytes(9).toString('base64url').replace(/[-_]/g, 'x') + '7';
 
 /** Email + password -> a new session token (raw, for the cookie), or null. */
 export async function login(sql, email, pw) {
   const e = normEmail(email);
-  const [u] = await sql`select id, email, pass_hash, role, showroom_id from admin_users where email = ${e} and disabled_at is null`;
+  const [u] = await sql`select id, email, pass_hash, role, showroom_id from admin_users where email = ${e} and disabled_at is null and role <> 'staff'`;
   // same work whether or not the user exists
   const ok = await verifyPassword(pw, u?.pass_hash ?? 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
   if (!u || !ok) return null;
@@ -53,28 +64,79 @@ export async function login(sql, email, pw) {
 export async function sessionUser(sql, token) {
   if (!token || token.length > 100) return null;
   const [u] = await sql`select u.id, u.email, u.role, u.showroom_id from admin_sessions s join admin_users u on u.id = s.user_id
-                        where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and u.disabled_at is null`;
+                        where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and u.disabled_at is null and u.role <> 'staff'`;
   return u ? userShape(u) : null;
 }
 export const logout = (sql, token) => (token ? sql`delete from admin_sessions where token_hash = ${tokenHash(token)}` : null);
 
 export async function listUsers(sql, showroomId = null) {
   const rows = showroomId
-    ? await sql`select id, email, role, showroom_id from admin_users where showroom_id = ${showroomId} and disabled_at is null order by email`
-    : await sql`select id, email, role, showroom_id from admin_users where disabled_at is null order by email`;
+    ? await sql`select id, email, role, showroom_id, name, phone from admin_users where showroom_id = ${showroomId} and disabled_at is null order by role, coalesce(name, email)`
+    : await sql`select id, email, role, showroom_id, name, phone from admin_users where disabled_at is null order by role, coalesce(name, email)`;
   return rows.map(userShape);
 }
-export async function createUser(sql, { email, password, role = 'admin', showroomId = null }) {
-  const e = normEmail(email);
-  if (!EMAIL.test(e)) fail(400, 'Email is not valid.');
-  if (role !== 'admin' && role !== 'super') fail(400, 'Unknown role.');
-  if (role === 'admin') await getShowroom(sql, showroomId);
-  checkNewPassword(password);
-  const [taken] = await sql`select 1 from admin_users where email = ${e}`;
-  if (taken) fail(409, 'That email already has a login.');
-  const [u] = await sql`insert into admin_users (email, pass_hash, role, showroom_id) values (${e}, ${await hashPassword(password)}, ${role}, ${role === 'admin' ? showroomId : null})
-                        returning id, email, role, showroom_id`;
+export async function getUser(sql, id) {
+  const n = Number(id);
+  const [u] = Number.isSafeInteger(n) && n > 0 ? await sql`select id, email, role, showroom_id, name, phone from admin_users where id = ${n} and disabled_at is null` : [];
+  if (!u) fail(404, 'Unknown user.');
   return userShape(u);
+}
+function cleanPerson({ name, phone, email }, role) {
+  const nm = String(name ?? '').trim().slice(0, 80);
+  const e = normEmail(email), ph = normPhone(phone);
+  if (nm.length < 2) fail(400, 'Enter a name.');
+  if (e && !EMAIL.test(e)) fail(400, 'Email is not valid.');
+  if (String(phone ?? '').trim() && !ph) fail(400, 'Phone needs 10 digits.');
+  if (role !== 'staff' && !e) fail(400, 'Admins log in with their email: enter one.');
+  if (!e && !ph) fail(400, 'Enter a phone or an email.');
+  return { nm, e: e || null, ph: ph || null };
+}
+/** role 'staff' has no login (no password); 'admin' and 'staff' belong to one workspace. */
+export async function createUser(sql, { email, password, role = 'admin', showroomId = null, name, phone }) {
+  if (!['admin', 'super', 'staff'].includes(role)) fail(400, 'Unknown role.');
+  const { nm, e, ph } = cleanPerson({ name: name ?? String(email ?? '').split('@')[0], phone, email }, role);
+  if (role !== 'super') await getShowroom(sql, showroomId);
+  if (role !== 'staff') checkNewPassword(password);
+  if (e) { const [taken] = await sql`select 1 from admin_users where email = ${e}`; if (taken) fail(409, 'That email is already used by another person.'); }
+  const hash = role === 'staff' ? '!' : await hashPassword(password);
+  const [u] = await sql`insert into admin_users (email, pass_hash, role, showroom_id, name, phone, phone_hash, email_hash)
+                        values (${e}, ${hash}, ${role}, ${role === 'super' ? null : showroomId}, ${nm}, ${ph}, ${idHash('p', ph)}, ${idHash('e', e)})
+                        returning id, email, role, showroom_id, name, phone`;
+  return userShape(u);
+}
+export async function updateUser(sql, id, { name, phone, email }) {
+  const old = await getUser(sql, id);
+  const { nm, e, ph } = cleanPerson({ name: name ?? old.name, phone: phone ?? old.phone, email: email ?? old.email }, old.role);
+  if (e && e !== old.email) { const [taken] = await sql`select 1 from admin_users where email = ${e} and id <> ${old.id}`; if (taken) fail(409, 'That email is already used by another person.'); }
+  const [u] = await sql`update admin_users set name = ${nm}, email = ${e}, phone = ${ph}, phone_hash = ${idHash('p', ph)}, email_hash = ${idHash('e', e)}, updated_at = now()
+                        where id = ${old.id} returning id, email, role, showroom_id, name, phone`;
+  return userShape(u);
+}
+export async function deleteUser(sql, id) {
+  const u = await getUser(sql, id);
+  await sql`delete from admin_users where id = ${u.id}`;
+  return u;
+}
+/** A staff/admin/super person of this workspace (super: any) with this phone or email, or null. */
+export async function staffMatch(sql, { phone, email }, showroomId) {
+  const ph = idHash('p', normPhone(phone)), em = idHash('e', normEmail(email));
+  if (!ph && !em) return null;
+  const sid = typeof showroomId === 'string' && SLUG.test(showroomId) ? showroomId : MASTER;
+  const [u] = await sql`select name, role from admin_users where disabled_at is null and (role = 'super' or showroom_id = ${sid})
+                        and ((phone_hash is not null and phone_hash = ${ph ?? ''}) or (email_hash is not null and email_hash = ${em ?? ''})) limit 1`;
+  return u ? { name: u.name ?? null, role: u.role } : null;
+}
+/** For offline recognition on a device of this workspace: salted hashes only. */
+export async function staffHashes(sql, showroomId) {
+  const sid = typeof showroomId === 'string' && SLUG.test(showroomId) ? showroomId : MASTER;
+  const rows = await sql`select phone, email from admin_users where disabled_at is null and (role = 'super' or showroom_id = ${sid})`;
+  const salt = offlineSalt(), out = new Set();
+  for (const r of rows) {
+    const ph = normPhone(r.phone), e = normEmail(r.email);
+    if (ph) out.add(offlineHash(salt, 'p', ph));
+    if (e) out.add(offlineHash(salt, 'e', e));
+  }
+  return { salt, hashes: [...out].sort() };
 }
 /** New password; every session of that user ends. */
 export async function resetPassword(sql, userId, password) {
@@ -87,7 +149,10 @@ export async function resetPassword(sql, userId, password) {
 // ---------- showrooms ----------
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
-const roomShape = (s) => ({ id: s.id, name: s.name, branding: s.branding ?? {}, activeConfigId: s.active_config_id == null ? null : Number(s.active_config_id), active: s.active });
+const roomShape = (s) => ({ id: s.id, name: s.name, branding: s.branding ?? {}, activeConfigId: s.active_config_id == null ? null : Number(s.active_config_id), active: s.active,
+  owner: { name: s.owner_name ?? null, phone: s.owner_phone ?? null, email: s.owner_email ?? null } });
+/** "Expo Mumbai 2026" -> "expo-mumbai-2026" */
+export const slugOf = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 function cleanBranding(b = {}) {
   const logo = typeof b.logoUrl === 'string' ? b.logoUrl.trim().slice(0, 500) : '';
   if (logo && !/^(https:\/\/|\/)[^\s"'<>]*$/.test(logo)) fail(400, 'The logo must be an https:// address or a /path on this site.');
@@ -106,19 +171,21 @@ export async function listShowrooms(sql, only = null) {
   return rows.map(roomShape);
 }
 export async function getShowroom(sql, id) {
-  if (typeof id !== 'string' || !SLUG.test(id)) fail(404, 'Unknown showroom.');
+  if (typeof id !== 'string' || !SLUG.test(id)) fail(404, 'Unknown workspace.');
   const [s] = await sql`select * from showrooms where id = ${id}`;
-  if (!s) fail(404, 'Unknown showroom.');
+  if (!s) fail(404, 'Unknown workspace.');
   return roomShape(s);
 }
-export async function createShowroom(sql, { id, name, branding }) {
-  const slug = String(id || '').trim().toLowerCase();
+export async function createShowroom(sql, { id, name, branding, owner }) {
+  const slug = String(id || slugOf(name)).trim().toLowerCase();
   if (!SLUG.test(slug)) fail(400, 'The link name needs 2 to 40 letters, digits or dashes (e.g. "mumbai-west").');
   const nm = String(name || '').trim().slice(0, 80);
-  if (nm.length < 2) fail(400, 'The showroom needs a name.');
+  if (nm.length < 2) fail(400, 'The workspace needs a name.');
   const [taken] = await sql`select 1 from showrooms where id = ${slug}`;
   if (taken) fail(409, 'That link name is taken.');
-  const [s] = await sql`insert into showrooms (id, name, branding) values (${slug}, ${nm}, ${sql.json(cleanBranding(branding))}) returning *`;
+  const o = owner ?? {};
+  const [s] = await sql`insert into showrooms (id, name, branding, owner_name, owner_phone, owner_email)
+    values (${slug}, ${nm}, ${sql.json(cleanBranding(branding))}, ${o.name ? String(o.name).trim().slice(0, 80) : null}, ${normPhone(o.phone) || null}, ${o.email ? normEmail(o.email) : null}) returning *`;
   return roomShape(s);
 }
 export async function updateShowroom(sql, id, { name, branding }) {

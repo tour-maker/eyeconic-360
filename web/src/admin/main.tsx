@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
 import { api, setTarget, type AdminUser, type Storage } from './api';
 import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
+import { UsersView } from './UsersView';
 import { useDialog } from './Dialog';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
@@ -69,7 +70,7 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads' | 'showrooms'>('dataset');
+  const [view, setView] = useState<'dataset' | 'pipeline' | 'leads' | 'showrooms' | 'users'>('dataset');
   // Showrooms (FEATURE_SHOWROOMS=1): who is logged in, and which catalogue config the Dataset tab edits (null = master)
   const [showrooms, setShowrooms] = useState(false);
   const [user, setUser] = useState<AdminUser | null>(null);
@@ -125,10 +126,11 @@ function Admin() {
       <header className="admin-top" data-testid="admin-top">
         <div className="admin-brand" title="360Eye Studio admin"><Logo h={26} mono /><span className="brand-long">360Eye Studio admin</span><span className="brand-short">Admin</span></div>
         <nav className="admin-tabs" role="tablist">
-          <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">Dataset</button>
+          {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
+          {showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
+          <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>
           {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline">Room pipeline</button>}
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
-          {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My showroom' : 'Showrooms'}</button>}
         </nav>
         <div className="admin-end">
           {showrooms && user && dataset && (
@@ -189,6 +191,7 @@ function Admin() {
         </div>
       </header>
       {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
+        : view === 'users' && user ? <UsersView user={user} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
         : view === 'leads' ? <LeadsView notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}

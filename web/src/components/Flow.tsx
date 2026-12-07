@@ -16,6 +16,7 @@ import { loadLooks, type LooksFile } from '../looks';
 import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
+import { checkStaff } from '../staff';
 
 const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
@@ -63,8 +64,18 @@ function Details() {
   const lead = useStore((s) => s.lead);
   const [v, setV] = useState({ name: lead?.name ?? '', phone: lead?.phone ?? '', email: lead?.email ?? '', consent: !!lead });
   const [err, setErr] = useState('');
-  const submit = (e: FormEvent) => {
+  const [staffNote, setStaffNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    // a staff member's phone/email turns on staff mode on this device; it is not saved as a lead (src/staff.ts)
+    if (phoneOk(v.phone) || emailOk(v.email)) {
+      setBusy(true);
+      const isStaffMember = await checkStaff(phoneOk(v.phone) ? cleanPhone(v.phone) : '', emailOk(v.email) ? v.email : '').finally(() => setBusy(false));
+      if (isStaffMember) { setV({ name: '', phone: '', email: '', consent: false }); setErr(''); setStaffNote('Staff mode is on. Hand the device to a visitor to enter their details.'); return; }
+    }
+    setStaffNote('');
     const bad = !nameOk(v.name) ? ['name', 'Please enter your name.'] : !phoneOk(v.phone) ? ['phone', 'Please enter a 10-digit mobile number.']
       : !emailOk(v.email) ? ['email', 'Please enter a valid email.'] : !v.consent ? ['consent', 'Please tick the box to continue.'] : null;
     if (bad) { setErr(bad[1]); document.getElementById(`f-${bad[0]}`)?.focus(); return; }
@@ -78,7 +89,7 @@ function Details() {
   };
   return (
     <div className="scr" data-testid="welcome" data-screen="details">
-      <form className="pad" style={{ paddingTop: 28 }} onSubmit={submit} noValidate data-testid="details-form">
+      <form className="pad" style={{ paddingTop: 28 }} onSubmit={(e) => void submit(e)} noValidate data-testid="details-form">
         <StaffLogo h={64} className="logo-top" />
         <h1>Your details</h1><p className="sub">So we can send you your design</p>
         <div style={{ height: 16 }} />
@@ -88,7 +99,8 @@ function Details() {
         <label className="field"><input id="f-email" placeholder="Email" aria-label="Email" type="email" value={v.email} autoComplete="email" onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
         <label className="check"><input id="f-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />360Eye may contact me about my design</label>
         <p className="err" role={err ? 'alert' : undefined} data-testid="lead-error">{err}</p>
-        <button className="btn pri" type="submit" data-testid="lead-continue">Continue</button>
+        {staffNote && <p className="sub" role="status" data-testid="staff-note">{staffNote}</p>}
+        <button className="btn pri" type="submit" disabled={busy} data-testid="lead-continue">Continue</button>
       </form>
     </div>
   );

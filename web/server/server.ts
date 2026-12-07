@@ -110,7 +110,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (path === '/api/lead') return api(req, res, lead);
   if (path.startsWith('/api/admin/')) return api(req, res, admin);
   if (path === '/api/history') return api(req, res, history);
-  if (path === '/api/staff') return api(req, res, staff);
+  if (path === '/api/staff' || path === '/api/staff/hashes') return api(req, res, staff);
   if (path === '/api/generate' || path.startsWith('/api/generate/')) return api(req, res, generate);
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
   if (path === '/api/designs') return api(req, res, designs);

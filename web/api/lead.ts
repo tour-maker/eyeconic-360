@@ -10,7 +10,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { connect } from '../db/client.mjs';
 import { saveLead } from '../db/leads.mjs';
-import { showroomsOn, tagLead } from '../db/showrooms.mjs';
+import { showroomsOn, staffMatch, tagLead } from '../db/showrooms.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
@@ -86,6 +86,8 @@ export async function POST(req: Request): Promise<Response> {
   try { body = JSON.parse(raw); } catch { return json({ error: 'Send JSON.' }, 400); }
   const l = clean(body);
   if (typeof l === 'string') return json({ error: l }, 400);
+  // a staff member's details are never a lead (FEATURE_SHOWROOMS=1; the device turns on staff mode instead)
+  if (showroomsOn() && dbOn() && await staffMatch(leadsDb(), l, (body as { showroom?: unknown })?.showroom).catch(() => null)) return json({ ok: true, stored: true, staff: true });
   try {
     if (dbOn()) {
       await saveLead(leadsDb(), l);

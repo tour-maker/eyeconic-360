@@ -155,7 +155,7 @@ try {
   await p.fill('[data-testid=email]', 'owner@pune.test'); await p.fill('[data-testid=password]', 'pune-password-2'); await p.click('[data-testid=login]');
   await p.waitForSelector('[data-testid=tab-showrooms]');
   check(await p.locator('[data-testid=tab-pipeline]').count() === 0, 'showroom admin sees the room pipeline');
-  check((await p.textContent('[data-testid=tab-showrooms]')) === 'My showroom', 'tab name for a showroom admin');
+  check((await p.textContent('[data-testid=tab-showrooms]')) === 'My workspace', 'tab name for a workspace admin');
   await p.waitForSelector('[data-testid=node-variant]', { timeout: 20000 });
   await p.click('[data-testid=tab-showrooms]'); await p.waitForSelector('[data-testid=showroom-card]');
   check(await p.locator('[data-testid=showroom-card]').count() === 1, 'showroom admin sees other showrooms');
@@ -176,9 +176,12 @@ try {
   await q.fill('[data-testid=password]', PW); await q.click('[data-testid=login]');
   await q.click('[data-testid=tab-showrooms]'); await q.waitForSelector('[data-testid=showroom-card]');
   check(await q.locator('[data-testid=showroom-card]').count() === 3, 'super admin should see 3 showrooms');
-  await q.fill('[data-testid=new-showroom-id]', 'goa'); await q.fill('[data-testid=new-showroom-name]', 'Goa Studio'); await q.click('[data-testid=new-showroom]');
-  await q.waitForSelector('[data-testid=showroom-card][data-id=goa]');
-  check(await q.locator('[data-testid=user-row]').count() === 2, 'logins list');
+  await q.fill('[data-testid=new-showroom-name]', 'Goa Studio'); await q.fill('[data-testid=new-owner-name]', 'Goa Owner'); await q.fill('[data-testid=new-owner-email]', 'owner@goa.test');
+  await q.click('[data-testid=new-showroom]');
+  await q.waitForSelector('[data-testid=dialog-text]'); check(/Temporary password: \S{10,}/.test(await q.textContent('[data-testid=dialog-text]')), 'temporary password shown'); await q.click('[data-testid=dialog-ok]');
+  await q.waitForSelector('[data-testid=showroom-card][data-id=goa-studio]');
+  await q.click('[data-testid=tab-users]'); await q.waitForSelector('[data-testid=user-row]');
+  check(await q.locator('[data-testid=user-row]').count() === 3, 'users list');
   await q.screenshot({ path: ROOT + 'test-output/showrooms-super.png', fullPage: true });
   await b.close();
 } catch (e) {

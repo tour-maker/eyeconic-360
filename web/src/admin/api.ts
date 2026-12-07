@@ -11,9 +11,11 @@ export interface ClientDesign { clientId: string; roomKey: string; roomName: str
 export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; name: string; createdAt: string | null; workUrl: string | null; originalUrl: string | null; roomKey: string | null; deviceOnly?: boolean; versions: ClientVersion[] }
 
 export type Storage = 'local' | 'github' | 'readonly';
-export interface AdminUser { id?: number; email: string | null; role: 'super' | 'admin'; showroomId: string | null }
+export type Role = 'super' | 'admin' | 'staff';
+export interface AdminUser { id?: number; email: string | null; role: Role; showroomId: string | null; name?: string | null; phone?: string | null }
+export interface Person { name: string; phone?: string; email?: string }
 export interface Branding { logoUrl?: string; colours?: { primary?: string; accent?: string } }
-export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean }
+export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner?: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 
 // Revision of the catalogue this page opened (set by GET dataset, sent back by every save).
@@ -74,9 +76,12 @@ export const api = {
   loginEmail: (email: string, password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { email, password }),
   me: () => call<{ ok: boolean; storage?: Storage; ai?: boolean; showrooms?: boolean; user?: AdminUser }>('session'),
   showrooms: () => call<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string }>('showrooms'),
-  showroomCreate: (id: string, name: string) => call<{ ok: true; showroom: Showroom }>('showroom-create', 'POST', { id, name }),
+  /** a workspace; the owner gets an admin login (tempPassword when no password was given, shown once) */
+  showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
   showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
-  userCreate: (email: string, password: string, showroomId: string) => call<{ ok: true; user: AdminUser }>('user-create', 'POST', { email, password, showroomId }),
+  userCreate: (u: Person & { role: Role; showroomId?: string | null; password?: string }) => call<{ ok: true; user: AdminUser; tempPassword?: string }>('user-create', 'POST', u),
+  userUpdate: (userId: number, p: Partial<Person>) => call<{ ok: true; user: AdminUser }>('user-update', 'POST', { userId, ...p }),
+  userDelete: (userId: number) => call<{ ok: true }>('user-delete', 'POST', { userId }),
   userReset: (userId: number, password: string) => call<{ ok: true }>('user-reset', 'POST', { userId, password }),
   configCreate: (showroomId: string, name: string, from: 'master' | number) => call<{ ok: true; config: CatalogueConfig }>('config-create', 'POST', { showroomId, name, from }),
   configSaveAs: (showroomId: string, name: string, dataset: Dataset) => call<{ ok: true; config: CatalogueConfig }>('config-save-as', 'POST', { showroomId, name, dataset }),
