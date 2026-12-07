@@ -585,3 +585,16 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .cchip{position:absolute;right:2px;bottom:2px;width:36%;max-width:22px;min-width:9px;aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .tile .cchip{right:8px;bottom:auto;top:8px;width:22px;max-width:none;z-index:1}
 .tile.on .cchip{right:34px}
+
+/* setup: theme thumbnails (a made picture, else the theme's colours) */
+.hero-box{position:relative}
+.hero-tag{position:absolute;left:8px;bottom:20px;max-width:calc(100% - 16px);padding:3px 9px;border-radius:10px;background:rgba(14,15,18,.72);color:#fff;font-size:11px}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin:0 0 14px}
+.theme-grid button{padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;font-size:12px;text-align:center}
+.theme-grid img,.theme-grid i{display:flex;width:100%;aspect-ratio:4/3;object-fit:cover}
+.theme-grid i{align-items:flex-end;justify-content:center;font-style:normal}
+.theme-grid em{font-style:normal;font-size:10px;color:#fff;background:rgba(14,15,18,.6);border-radius:8px;padding:1px 6px;margin-bottom:5px}
+.theme-grid span{display:block;padding:5px 3px;line-height:1.2}
+/* twelve cards: Open stays on screen */
+.theme-grid+.btn{position:sticky;bottom:8px;z-index:2;flex:none}
+.theme-grid button.on{border-color:var(--red);box-shadow:0 0 0 1.5px var(--red);color:var(--red2);font-weight:600}

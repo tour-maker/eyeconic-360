@@ -9,6 +9,7 @@ import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
 import { detect } from './zones.mjs';
 import { checkChanges, stressPrompt } from './verify.mjs';
+import { themeSlot, findTheme, saveTheme, sizeOf } from './themeCache.mjs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
@@ -31,6 +32,11 @@ const defaultFetch = async (url) => {
   if (!res.ok) throw new Error(`could not read ${url} (${res.status})`);
   return Buffer.from(await res.arrayBuffer());
 };
+
+const line = (e) => (e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
+const restyleBuild = (room, restyle, edits) => ({ prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) });
+const restylePicks = (restyle, edits) => [{ label: 'Whole room', line: `${restyle.theme.name} · ${BUDGET_NAMES[restyle.budget]} budget`, hex: null },
+  ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))];
 
 /** Check everything, save a queued row, start the job, return at once. */
 export async function startGeneration(sql, store, room, { selections, customText, provider, quick, base }, deps = {}) {
@@ -62,8 +68,23 @@ export async function startGeneration(sql, store, room, { selections, customText
   // an earlier picture may hold several of a kind (two sofas): a new product replaces each one
   if (editing) for (const e of edits) if (e.mode === 'product' && !e.areaMask) e.label = `${e.label} (every ${String(e.typeName).toLowerCase()} in the picture)`;
 
+  // A demo room's theme picture is shared (db/themeCache.mjs): one made before is used again, with no model call and
+  // outside both limits.
+  const shared = restyle && room.demoRoom && !editing
+    ? await themeSlot(room, { size: sizeOf(wanted.size), ...restyle }, restyleBuild(room, restyle, edits), edits, deps) : null;
+  const hit = shared && await findTheme(sql, shared);
+  if (hit) {
+    const [done] = await sql`insert into generations (room_id, client_id, version, selections, prompt, provider, provider_used, model, status, result_image_id, cost, progress)
+      values (${room.id}, ${room.clientId}, (select coalesce(max(version), 0) + 1 from generations where room_id = ${room.id}),
+              ${sql.json(restylePicks(restyle, edits))}, ${restyleBuild(room, restyle, edits).prompt}, ${chosen}, ${chosen}, ${hit.model ?? null}, 'done', ${hit.imageId}, 0,
+              ${sql.json({ done: 1, total: 1, current: '', calls: 0, cached: true })})
+      returning id`;
+    const [row] = await select(sql, sql`g.id = ${done.id}`);
+    return { ...view(store, row), _job: Promise.resolve() };
+  }
+
   // both limits are quiet for the visitor (BUG-REPORT #20): the studio keeps its quick preview and shows no error
-  const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour'`;
+  const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour' and (progress->>'cached') is distinct from 'true'`;
   if (n >= PER_HOUR(settings)) throw fail(429, 'Limit reached for now. Your quick preview is saved.', 'visitor');
   if (!deps.together && (await usageToday(sql)).cost + Math.min(...avail.map((a) => costOf(a.id))) > settings.dailyBudgetUsd) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
   const quickBuf = deps.together ? null : await readQuick(quick);
@@ -83,13 +104,11 @@ export async function startGeneration(sql, store, room, { selections, customText
       delete e.areaMask;
     }
   }
-  const built = restyle ? { prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) } : buildPrompt({ roomType: room.roomType, edits, customText });
+  const built = restyle ? restyleBuild(room, restyle, edits) : buildPrompt({ roomType: room.roomType, edits, customText });
   built.grow = edits.some((e) => e.mode === 'product' && e.markKey);   // an item swapped inside a drawn outline: the new item may be a little wider, so let it blend past the outline
 
   // what the visitor sees later on the right of the picture: which part, and what it became (kept next to the ids)
-  const line = (e) => (e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
-  const picks = restyle ? [{ label: 'Whole room', line: `${restyle.theme.name} · ${BUDGET_NAMES[restyle.budget]} budget`, hex: null },
-    ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))] : edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId, label: String(e.shown || e.label || '').slice(0, 60), line: line(e), hex: e.hex ?? null }));
+  const picks = restyle ? restylePicks(restyle, edits) : edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId, label: String(e.shown || e.label || '').slice(0, 60), line: line(e), hex: e.hex ?? null }));
   const [g] = await sql`insert into generations (room_id, client_id, version, selections, custom_text, prompt, provider, status)
     values (${room.id}, ${room.clientId}, (select coalesce(max(version), 0) + 1 from generations where room_id = ${room.id}),
             ${sql.json(picks)}, ${cleanCustom(customText) || null}, ${built.prompt}, ${chosen}, 'queued')
@@ -98,12 +117,12 @@ export async function startGeneration(sql, store, room, { selections, customText
   // red-marked and pasted back inside their outline only; "change all" keeps the model's picture. AI_ENGINE=layers = one call per change.
   // the room outlines belong to the original photo: on an earlier picture they would cut the new item off
   const noPaste = editing && !edits.some((e) => e.maskPng);
-  const job = (editing || restyle || deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, check: !restyle, noPaste, total: picks.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
+  const job = (editing || restyle || deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, check: !restyle, noPaste, shared, total: picks.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
     : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, budget: settings.dailyBudgetUsd }, deps)).catch((e) => console.error('generation', g.id, e?.message));
   return { id: g.id, version: g.version, status: 'queued', _job: job };
 }
 
-async function runJob(sql, store, { id, version, room, built, chosen, total = 1, budget = null, check: verify = true, noPaste = false }, deps) {
+async function runJob(sql, store, { id, version, room, built, chosen, total = 1, budget = null, check: verify = true, noPaste = false, shared = null }, deps) {
   const providers = deps.providers ?? PROVIDERS;
   const get = deps.fetchBuf ?? defaultFetch;
   await slot(async () => {
@@ -159,6 +178,8 @@ async function runJob(sql, store, { id, version, room, built, chosen, total = 1,
       await sql`update generations set status = 'done', provider_used = ${made.pid}, model = ${made.model}, result_image_id = ${finId}, raw_image_id = ${rawId},
         secs = ${Math.round((Date.now() - t0) / 100) / 10}, drift = ${done.drift}, pasted_back = ${done.pastedBack}, error = ${errors.length ? errors.join(' | ').slice(0, 1000) : null},
         notes = ${sql.json(notes)}, progress = ${sql.json({ done: total, total, current: '', calls: spent.calls })}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
+      if (shared) await saveTheme(sql, store, shared, { image: done.final, width: room.width, height: room.height, provider: made.pid, model: made.model })
+        .catch((e) => console.error('theme cache:', e?.message));   // the visitor's picture is already saved
     } catch (e) {
       await sql`update generations set status = 'failed', error = ${String(e?.message).slice(0, 1000)}, secs = ${Math.round((Date.now() - t0) / 100) / 10}${budget !== null ? sql`, cost = ${Math.round(spent.cost * 10000) / 10000}` : sql``} where id = ${id}`;
       throw e;

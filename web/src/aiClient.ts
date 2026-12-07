@@ -16,7 +16,14 @@ export interface AiPick { objectKey: string; type: string; variant: string; colo
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
 export interface AiAreaPick { area: { mask?: string; label: string; whole?: boolean }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** The whole room redesigned in a theme at a budget (db/restyle.mjs). Sent first; the catalogue products to use follow it. */
-export interface AiRestylePick { restyle: { theme: string; budget: string | null } }
+export interface AiRestylePick { restyle: { theme: string; budget: string | null; size?: string } }
+
+export type ThemePictures = Record<string, { url: string; thumb: string }>;
+/** Theme pictures already made for a demo room at this size, by "<theme>|<budget>". Empty when there are none or no server. */
+export async function themePictures(room: string, size: string): Promise<ThemePictures> {
+  try { return (await call<{ pictures?: ThemePictures }>(`/api/generate/themes?room=${encodeURIComponent(room)}&size=${encodeURIComponent(size)}`)).pictures ?? {}; }
+  catch { return {}; }
+}
 export type AnyPick = AiPick | AiAreaPick | AiRestylePick
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {

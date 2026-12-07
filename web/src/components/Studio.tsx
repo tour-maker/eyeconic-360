@@ -269,7 +269,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       const col = i.colour ? data.colours.get(i.colour) : undefined;
       return { area: { label: data.types.get(i.type)?.name ?? i.slot, whole: true }, type: i.type, variant: i.variant, colour: i.colour, colourName: col?.name, hex: col?.hex, surfaceName: i.surface ? data.surfaces.get(i.surface)?.name : undefined };
     });
-    await sendToAi(vid, list.length, [{ restyle: { theme: themeId, budget: picked.budget } }, ...products], '', '');
+    await sendToAi(vid, list.length, [{ restyle: { theme: themeId, budget: picked.budget, size: st.roomSizes[roomId] ?? 'Medium' } }, ...products], '', '');
     if (useStore.getState().aiFailed[vid]) useStore.getState().notify(`Could not make the ${picked.theme.name} picture. Please try again.`);
   }
 

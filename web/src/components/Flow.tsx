@@ -1,11 +1,11 @@
 // Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
 // choose a room -> room size and theme. Then the room screen (Studio.tsx).
 import { savePhoto } from '../session';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { DATA, setCustomAssets } from '../loader';
 import { makeCustomAssets } from '../custom';
 import { THEMES } from '../../db/restyle.mjs';
-import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
+import { loadEarlier, rememberRoom, themePictures, type AiRoom, type ThemePictures } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, isCustom, useStore } from '../store';
 import { historyNext } from '../historyFlag';
@@ -218,6 +218,15 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   );
 }
 
+/** A theme with no picture yet shows its colours. */
+const SWATCH: Record<string, [string, string, string]> = {
+  modern: ['#d8d4cd', '#8a7f72', '#2f2f31'], royal: ['#f1e6cc', '#b08d3c', '#3b2352'], minimal: ['#f4f4f2', '#c9c9c6', '#55575a'],
+  warm: ['#ead9c3', '#c0704a', '#8a6239'], contemporary: ['#e9e1d4', '#a89781', '#1f1d1c'], scandinavian: ['#f3efe7', '#d9c2a0', '#9db0ae'],
+  industrial: ['#9b9792', '#9a5033', '#26272a'], transitional: ['#ded5c8', '#9c8673', '#5a4636'], traditional: ['#e6d3b0', '#7a3b2a', '#3a2418'],
+  'art-deco': ['#efe6d0', '#c6a14a', '#141414'], 'mid-century': ['#d9a03f', '#6f7f3f', '#1f6a6e'], bohemian: ['#e2a15b', '#b5485d', '#2f7d6d'],
+};
+const swatch = (id: string) => { const [a, b, c] = SWATCH[id] ?? SWATCH.modern; return `linear-gradient(135deg, ${a} 0 40%, ${b} 40% 72%, ${c} 72%)`; };
+
 function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const s = useStore();
   const data = s.data;
@@ -225,6 +234,11 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
   const name = roomLabel(data?.dataset.roomKinds.find((k) => k.room === s.roomId)?.id ?? '', rooms.find((r) => r.id === s.roomId)?.name ?? 'Room');
   const img = `${DATA}/rooms/${s.roomId}/thumb.webp`;
   const size = s.roomSizes[s.roomId] ?? 'Medium';
+  // theme pictures other visitors already made for this room and size: opening one costs nothing
+  const [pictures, setPictures] = useState<ThemePictures>({});
+  useEffect(() => { let live = true; setPictures({}); void themePictures(s.roomId, size).then((p) => live && setPictures(p)); return () => { live = false; }; }, [s.roomId, size]);
+  const pictureOf = (theme: string) => pictures[`${theme}|${s.budget ?? 'luxury'}`];
+  const shown = pictureOf(look.id);
   const open = () => {
     s.setRoomSize(s.roomId, size);   // kept for this room (default Medium), shown on the room screen and saved with the lead
     // a fresh start in this room: V1 = the original photo, V2 = the theme (made once the room has loaded)
@@ -240,14 +254,25 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
     <>
       <Top back={() => s.go('rooms')} title={first(s.lead?.name) ? `${first(s.lead?.name)}’s ${name.toLowerCase()}` : name} img={img} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="setup">
-        <img className="hero" src={img} alt="" data-testid="setup-hero" />
+        <div className="hero-box">
+          <img className="hero" src={shown?.url ?? img} alt="" data-testid="setup-hero" />
+          <span className="hero-tag" data-testid="setup-hero-tag">{shown ? `${look.name} design · ready` : `Your photo now · ${look.name} is made when you open`}</span>
+        </div>
         <p className="lbl">Room size</p>
         <SizePick roomId={s.roomId} name={name} value={size} onPick={(z) => s.setRoomSize(s.roomId, z)} />
         {/* before the themes: their pictures and items follow the budget; changeable later from the room screen */}
         <BudgetPick value={s.budget} onPick={s.setBudget} />
         <p className="lbl">Theme</p>
-        <div className="chips bulk" role="radiogroup" aria-label="Theme" style={{ marginBottom: 14 }}>
-          {THEMES.map((t) => <button key={t.id} type="button" role="radio" aria-checked={look.id === t.id} className={look.id === t.id ? 'on' : ''} onClick={() => useStore.setState({ look: t.id })} data-testid={`theme-${t.id}`}>{t.name}</button>)}
+        <div className="theme-grid" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => {
+            const pic = pictureOf(t.id);
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={look.id === t.id} className={look.id === t.id ? 'on' : ''} onClick={() => useStore.setState({ look: t.id })} data-testid={`theme-${t.id}`}>
+                {pic ? <img src={pic.thumb} alt="" loading="lazy" decoding="async" /> : <i style={{ background: swatch(t.id) }}><em>✦ Not made yet</em></i>}
+                <span>{t.name}</span>
+              </button>
+            );
+          })}
         </div>
         <button className="btn pri" onClick={open} data-testid="open-room">Open {name.toLowerCase()}</button>
         <p className="note" style={{ textAlign: 'center' }} data-testid="setup-summary">{roomSizeLine(s.roomId, name, size)}{` · ${look.name} theme`}</p>

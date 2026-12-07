@@ -2,6 +2,8 @@
 //   GET  /api/generate/providers     -> models for the dropdown, default first, and on: the admin's "AI previews" switch (default off)
 //   POST /api/generate               {roomId, selections:[{zoneId, variantId, colourId?}], customText?, provider?, quick?} -> 202 {generation} at once
 //                                    quick = the studio's quick preview (JPEG data URL), used for any part the AI could not do
+//   GET  /api/generate/themes?room=<demo room>&size=<Small|Medium|Large>  -> {pictures:{"<theme>|<budget>":{url,thumb}}}
+//                                    the shared theme pictures made so far (demo rooms only, no token)
 //   GET  /api/generate/<id>          -> status (queued / running / done / failed) and resultUrl when done; poll every 3 s
 //   GET  /api/generate?roomId=<id>   -> every version of that room, newest first
 import { connect } from '../db/client.mjs';
@@ -9,6 +11,7 @@ import { storage } from '../db/storage.mjs';
 import { getRoom, hashToken } from '../db/rooms.mjs';
 import { startGeneration, getGeneration, listGenerations } from '../db/generate.mjs';
 import { available, aiSettings } from '../db/providers/index.mjs';
+import { listThemes } from '../db/themeCache.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 let pool: any;
@@ -35,11 +38,16 @@ const off = () => !process.env.DATABASE_URL;
 export async function GET(req: Request): Promise<Response> {
   const g = guard(req); if (g) return g;
   const [id] = sub(req);
+  if (off() && id === 'themes') return json({ pictures: {} });
   if (off()) return id === 'providers' ? json({ providers: [], ready: false, on: false }) : json({ error: 'AI pictures are not set up on this server.' }, 503);
   try {
     if (id === 'providers') {
       const [list, s] = await Promise.all([available(db()), aiSettings(db())]);
       return json({ providers: list, on: s.pipeline && list.length > 0 });
+    }
+    if (id === 'themes') {
+      const q = new URL(req.url).searchParams;
+      return json({ pictures: await listThemes(db(), storage(), q.get('room') ?? '', q.get('size') ?? '') });
     }
     if (id) {
       const gen = await getGeneration(db(), storage(), id, tokenOf(req), hashToken);
