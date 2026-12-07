@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, slotChanges, shortChoice, type StudioData } from '../data';
+import { choiceThumb, fullLine, shortChoice, slotChanges, type StudioData, isMultiCategory } from '../data';
 import { encodeDesign } from '../link';
 import { DATA, loadImage, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
@@ -223,8 +223,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     }
     const mine = mineOf(c);
     if (!mine.length) return s.notify(`No ${c.name.toLowerCase()} to change in this room yet`);
-    if (mine.length === 1) s.select(mine[0].id);
-    else s.setChooser(c.id);
+    // only one sheet at a time: a category tap closes any other open sheet (View all, Finish, size, budget…)
+    setOv(null);
+    // an object category (Furniture, Curtains & rugs, Electric, Decor, Bedroom…) ALWAYS opens its picker, even with one
+    // object in the room, and never an object's editor directly; Floor / Wall / Ceiling open their editor at once
+    if (isMultiCategory(c.id)) s.setChooser(c.id);
+    else s.select(mine[0].id);
   };
   const edit = (oid: string) => { setOv(null); s.select(oid); };
 
