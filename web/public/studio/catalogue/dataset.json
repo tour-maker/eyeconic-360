@@ -7087,7 +7087,49 @@
               "name": "2 seater",
               "spec": "2 seater · 150 cm",
               "preview": "previews/sofa/2-seater.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "ivory_boucle",
+                  "name": "Ivory",
+                  "hex": "#E6DDCC"
+                },
+                {
+                  "id": "grey_linen",
+                  "name": "Grey",
+                  "hex": "#9C9993"
+                },
+                {
+                  "id": "emerald_velvet",
+                  "name": "Emerald",
+                  "hex": "#1F5A45",
+                  "goesWith": [
+                    {
+                      "slot": "curtains",
+                      "type": "curtains",
+                      "variant": "blackout",
+                      "surface": "linen",
+                      "colour": "curtains_beige"
+                    },
+                    {
+                      "slot": "wall",
+                      "type": "paint",
+                      "variant": "matt",
+                      "surface": "matt",
+                      "colour": "warm_white"
+                    }
+                  ]
+                },
+                {
+                  "id": "beige_linen",
+                  "name": "Beige",
+                  "hex": "#CFC1A8"
+                },
+                {
+                  "id": "navy_velvet",
+                  "name": "Navy",
+                  "hex": "#2E3B54"
+                }
+              ],
               "libraries": [
                 "fabric"
               ],
@@ -7142,24 +7184,6 @@
               "fields": {},
               "archivedColours": [
                 {
-                  "id": "ivory_boucle",
-                  "name": "Ivory boucle",
-                  "hex": "#E6DDCC",
-                  "preview": ""
-                },
-                {
-                  "id": "beige_linen",
-                  "name": "Beige linen",
-                  "hex": "#CFC1A8",
-                  "preview": ""
-                },
-                {
-                  "id": "grey_linen",
-                  "name": "Grey linen",
-                  "hex": "#9C9993",
-                  "preview": ""
-                },
-                {
                   "id": "blush_velvet",
                   "name": "Blush velvet",
                   "hex": "#C9A196",
@@ -7178,21 +7202,9 @@
                   "preview": ""
                 },
                 {
-                  "id": "emerald_velvet",
-                  "name": "Emerald velvet",
-                  "hex": "#1F5A45",
-                  "preview": ""
-                },
-                {
                   "id": "forest_velvet",
                   "name": "Forest velvet",
                   "hex": "#2F4B3B",
-                  "preview": ""
-                },
-                {
-                  "id": "navy_velvet",
-                  "name": "Navy velvet",
-                  "hex": "#2E3B54",
                   "preview": ""
                 },
                 {
@@ -7225,21 +7237,21 @@
               "palette": [
                 {
                   "id": "ivory_boucle",
-                  "name": "Ivory boucle",
+                  "name": "Ivory",
                   "hex": "#E6DDCC",
                   "preview": "previews/sofa/3-seater/ivory_boucle.webp?v=6b110f9b",
                   "previewApproved": true
                 },
                 {
                   "id": "grey_linen",
-                  "name": "Grey linen",
+                  "name": "Grey",
                   "hex": "#9C9993",
                   "preview": "previews/sofa/3-seater/grey_linen.webp?v=6b110f9b",
                   "previewApproved": true
                 },
                 {
                   "id": "emerald_velvet",
-                  "name": "Emerald velvet",
+                  "name": "Emerald",
                   "hex": "#1F5A45",
                   "preview": "previews/sofa/3-seater/emerald_velvet.webp?v=6b110f9b",
                   "previewApproved": true,
@@ -7380,14 +7392,14 @@
               "palette": [
                 {
                   "id": "beige_linen",
-                  "name": "Beige linen",
+                  "name": "Beige",
                   "hex": "#CFC1A8",
                   "preview": "previews/sofa/l-shape/beige_linen.webp?v=6b110f9b",
                   "previewApproved": true
                 },
                 {
                   "id": "navy_velvet",
-                  "name": "Navy velvet",
+                  "name": "Navy",
                   "hex": "#2E3B54",
                   "preview": "previews/sofa/l-shape/navy_velvet.webp?v=6b110f9b",
                   "previewApproved": true
@@ -7515,7 +7527,49 @@
               "name": "Chesterfield",
               "spec": "Chesterfield · deep buttoned",
               "preview": "previews/sofa/chesterfield.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "ivory_boucle",
+                  "name": "Ivory",
+                  "hex": "#E6DDCC"
+                },
+                {
+                  "id": "grey_linen",
+                  "name": "Grey",
+                  "hex": "#9C9993"
+                },
+                {
+                  "id": "emerald_velvet",
+                  "name": "Emerald",
+                  "hex": "#1F5A45",
+                  "goesWith": [
+                    {
+                      "slot": "curtains",
+                      "type": "curtains",
+                      "variant": "blackout",
+                      "surface": "linen",
+                      "colour": "curtains_beige"
+                    },
+                    {
+                      "slot": "wall",
+                      "type": "paint",
+                      "variant": "matt",
+                      "surface": "matt",
+                      "colour": "warm_white"
+                    }
+                  ]
+                },
+                {
+                  "id": "beige_linen",
+                  "name": "Beige",
+                  "hex": "#CFC1A8"
+                },
+                {
+                  "id": "navy_velvet",
+                  "name": "Navy",
+                  "hex": "#2E3B54"
+                }
+              ],
               "libraries": [
                 "fabric"
               ],
@@ -7570,24 +7624,6 @@
               "fields": {},
               "archivedColours": [
                 {
-                  "id": "ivory_boucle",
-                  "name": "Ivory boucle",
-                  "hex": "#E6DDCC",
-                  "preview": ""
-                },
-                {
-                  "id": "beige_linen",
-                  "name": "Beige linen",
-                  "hex": "#CFC1A8",
-                  "preview": ""
-                },
-                {
-                  "id": "grey_linen",
-                  "name": "Grey linen",
-                  "hex": "#9C9993",
-                  "preview": ""
-                },
-                {
                   "id": "blush_velvet",
                   "name": "Blush velvet",
                   "hex": "#C9A196",
@@ -7606,21 +7642,9 @@
                   "preview": ""
                 },
                 {
-                  "id": "emerald_velvet",
-                  "name": "Emerald velvet",
-                  "hex": "#1F5A45",
-                  "preview": ""
-                },
-                {
                   "id": "forest_velvet",
                   "name": "Forest velvet",
                   "hex": "#2F4B3B",
-                  "preview": ""
-                },
-                {
-                  "id": "navy_velvet",
-                  "name": "Navy velvet",
-                  "hex": "#2E3B54",
                   "preview": ""
                 },
                 {
@@ -7702,14 +7726,14 @@
               "palette": [
                 {
                   "id": "rust_velvet",
-                  "name": "Rust velvet",
+                  "name": "Rust",
                   "hex": "#9A4C30",
                   "preview": "previews/armchair/lounge/rust_velvet.webp?v=6b110f9b",
                   "previewApproved": true
                 },
                 {
                   "id": "armchair_oatmeal_linen",
-                  "name": "Oatmeal linen",
+                  "name": "Oatmeal",
                   "hex": "#CFC3AE",
                   "preview": "previews/armchair/lounge/armchair_oatmeal_linen.webp?v=6b110f9b",
                   "previewApproved": true
@@ -7898,7 +7922,18 @@
               "name": "Wingback",
               "spec": "Wingback · high back",
               "preview": "previews/armchair/wingback.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "rust_velvet",
+                  "name": "Rust",
+                  "hex": "#9A4C30"
+                },
+                {
+                  "id": "armchair_oatmeal_linen",
+                  "name": "Oatmeal",
+                  "hex": "#CFC3AE"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -7981,12 +8016,6 @@
                   "id": "mustard_velvet",
                   "name": "Mustard velvet",
                   "hex": "#B88A2E",
-                  "preview": ""
-                },
-                {
-                  "id": "rust_velvet",
-                  "name": "Rust velvet",
-                  "hex": "#9A4C30",
                   "preview": ""
                 },
                 {
@@ -8088,7 +8117,18 @@
               "name": "Accent",
               "spec": "Accent · slim arms",
               "preview": "previews/armchair/accent.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "rust_velvet",
+                  "name": "Rust",
+                  "hex": "#9A4C30"
+                },
+                {
+                  "id": "armchair_oatmeal_linen",
+                  "name": "Oatmeal",
+                  "hex": "#CFC3AE"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -8171,12 +8211,6 @@
                   "id": "mustard_velvet",
                   "name": "Mustard velvet",
                   "hex": "#B88A2E",
-                  "preview": ""
-                },
-                {
-                  "id": "rust_velvet",
-                  "name": "Rust velvet",
-                  "hex": "#9A4C30",
                   "preview": ""
                 },
                 {
@@ -8278,7 +8312,18 @@
               "name": "Cane",
               "spec": "Cane · woven back",
               "preview": "previews/armchair/cane.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "rust_velvet",
+                  "name": "Rust",
+                  "hex": "#9A4C30"
+                },
+                {
+                  "id": "armchair_oatmeal_linen",
+                  "name": "Oatmeal",
+                  "hex": "#CFC3AE"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -8361,12 +8406,6 @@
                   "id": "mustard_velvet",
                   "name": "Mustard velvet",
                   "hex": "#B88A2E",
-                  "preview": ""
-                },
-                {
-                  "id": "rust_velvet",
-                  "name": "Rust velvet",
-                  "hex": "#9A4C30",
                   "preview": ""
                 },
                 {
@@ -8995,7 +9034,28 @@
               "name": "Nesting",
               "spec": "Nesting · set of two",
               "preview": "previews/coffee-table/nesting.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53"
+                },
+                {
+                  "id": "black_granite",
+                  "name": "Black granite",
+                  "hex": "#2C2C2D"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone",
@@ -9070,12 +9130,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "oak",
-                  "name": "Natural oak",
-                  "hex": "#A87E53",
-                  "preview": ""
-                },
-                {
                   "id": "teak",
                   "name": "Teak",
                   "hex": "#8B5B34",
@@ -9094,12 +9148,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -9109,12 +9157,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -9151,12 +9193,6 @@
                   "id": "tan_brown",
                   "name": "Tan brown granite",
                   "hex": "#5A3F33",
-                  "preview": ""
-                },
-                {
-                  "id": "black_granite",
-                  "name": "Black granite",
-                  "hex": "#2C2C2D",
                   "preview": ""
                 },
                 {
@@ -9271,7 +9307,18 @@
               "name": "4 seater",
               "spec": "4 seater · 120 cm",
               "preview": "previews/dining-table/4-seater.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone"
@@ -9363,12 +9410,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -9378,12 +9419,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -9654,7 +9689,18 @@
               "name": "8 seater",
               "spec": "8 seater · 240 cm",
               "preview": "previews/dining-table/8-seater.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone"
@@ -9746,12 +9792,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -9761,12 +9801,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -9844,7 +9878,18 @@
               "name": "Round",
               "spec": "Round · 110 cm",
               "preview": "previews/dining-table/round.webp?v=6b13c328",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone"
@@ -9936,12 +9981,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -9951,12 +9990,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -10918,7 +10951,33 @@
               "name": "Platform",
               "spec": "Platform · low frame",
               "preview": "previews/bed/platform.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "bed_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE"
+                },
+                {
+                  "id": "bed_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C"
+                },
+                {
+                  "id": "navy",
+                  "name": "Navy",
+                  "hex": "#36465A"
+                },
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -11052,12 +11111,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "oak",
-                  "name": "Natural oak",
-                  "hex": "#A87E53",
-                  "preview": ""
-                },
-                {
                   "id": "teak",
                   "name": "Teak",
                   "hex": "#8B5B34",
@@ -11073,12 +11126,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -11102,7 +11149,33 @@
               "name": "Panel headboard",
               "spec": "Panel headboard · wood",
               "preview": "previews/bed/panel-headboard.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "bed_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE"
+                },
+                {
+                  "id": "bed_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C"
+                },
+                {
+                  "id": "navy",
+                  "name": "Navy",
+                  "hex": "#36465A"
+                },
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -11236,12 +11309,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "oak",
-                  "name": "Natural oak",
-                  "hex": "#A87E53",
-                  "preview": ""
-                },
-                {
                   "id": "teak",
                   "name": "Teak",
                   "hex": "#8B5B34",
@@ -11257,12 +11324,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -11286,7 +11347,33 @@
               "name": "Storage",
               "spec": "Storage · hydraulic lift",
               "preview": "previews/bed/storage.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "bed_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE"
+                },
+                {
+                  "id": "bed_grey",
+                  "name": "Grey",
+                  "hex": "#9B9C9C"
+                },
+                {
+                  "id": "navy",
+                  "name": "Navy",
+                  "hex": "#36465A"
+                },
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "oak",
+                  "name": "Natural oak",
+                  "hex": "#A87E53"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "wood"
@@ -11420,12 +11507,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "oak",
-                  "name": "Natural oak",
-                  "hex": "#A87E53",
-                  "preview": ""
-                },
-                {
                   "id": "teak",
                   "name": "Teak",
                   "hex": "#8B5B34",
@@ -11441,12 +11522,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -11572,7 +11647,18 @@
               "name": "Single drawer",
               "spec": "Single drawer · 45 cm",
               "preview": "previews/bedside-table/single-drawer.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "bedside_table_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint",
@@ -11636,12 +11722,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -11857,7 +11937,18 @@
               "name": "Two drawer",
               "spec": "Two drawer · 50 cm",
               "preview": "previews/bedside-table/two-drawer.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "bedside_table_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint",
@@ -11921,12 +12012,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -12142,7 +12227,18 @@
               "name": "Floating",
               "spec": "Floating · wall hung",
               "preview": "previews/bedside-table/floating.webp?v=6b13c676",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "bedside_table_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint",
@@ -12206,12 +12302,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -12510,7 +12600,23 @@
               "name": "Hinged",
               "spec": "Hinged · 3 door",
               "preview": "previews/wardrobe/hinged.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "sage",
+                  "name": "Sage",
+                  "hex": "#A3AD95"
+                },
+                {
+                  "id": "wardrobe_white_gloss",
+                  "name": "White gloss",
+                  "hex": "#F5F5F2"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint"
@@ -12576,12 +12682,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -12627,12 +12727,6 @@
                   "id": "taupe",
                   "name": "Taupe",
                   "hex": "#8E7F71",
-                  "preview": ""
-                },
-                {
-                  "id": "sage",
-                  "name": "Sage",
-                  "hex": "#A3AD95",
                   "preview": ""
                 },
                 {
@@ -12944,7 +13038,23 @@
               "name": "Walk-in",
               "spec": "Walk-in · open shelving",
               "preview": "previews/wardrobe/walk-in.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "sage",
+                  "name": "Sage",
+                  "hex": "#A3AD95"
+                },
+                {
+                  "id": "wardrobe_white_gloss",
+                  "name": "White gloss",
+                  "hex": "#F5F5F2"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint"
@@ -13010,12 +13120,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
-                  "preview": ""
-                },
-                {
                   "id": "rosewood",
                   "name": "Rosewood",
                   "hex": "#4A2A22",
@@ -13061,12 +13165,6 @@
                   "id": "taupe",
                   "name": "Taupe",
                   "hex": "#8E7F71",
-                  "preview": ""
-                },
-                {
-                  "id": "sage",
-                  "name": "Sage",
-                  "hex": "#A3AD95",
                   "preview": ""
                 },
                 {
@@ -13187,7 +13285,18 @@
               "name": "Floor standing",
               "spec": "Floor standing · 180 cm",
               "preview": "previews/tv-unit/floor-standing.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "tv_unit_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint"
@@ -13250,12 +13359,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -13399,7 +13502,18 @@
               "name": "Wall mounted",
               "spec": "Wall mounted · floating",
               "preview": "previews/tv-unit/wall-mounted.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "tv_unit_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint"
@@ -13462,12 +13576,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -13611,7 +13719,18 @@
               "name": "Full wall",
               "spec": "Full wall · with storage",
               "preview": "previews/tv-unit/full-wall.webp?v=6b13c50b",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "walnut",
+                  "name": "Walnut",
+                  "hex": "#5C3D29"
+                },
+                {
+                  "id": "tv_unit_white",
+                  "name": "White",
+                  "hex": "#F3F1EC"
+                }
+              ],
               "libraries": [
                 "wood",
                 "paint"
@@ -13674,12 +13793,6 @@
                   "id": "cherry",
                   "name": "Cherry",
                   "hex": "#7E3F2A",
-                  "preview": ""
-                },
-                {
-                  "id": "walnut",
-                  "name": "Walnut",
-                  "hex": "#5C3D29",
                   "preview": ""
                 },
                 {
@@ -31411,7 +31524,18 @@
               "name": "Framed print",
               "spec": "Framed print · A1",
               "preview": "previews/wall-art/framed-print.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "wall_art_abstract_neutral",
+                  "name": "Abstract neutral",
+                  "hex": "#CDBFAE"
+                },
+                {
+                  "id": "wall_art_landscape",
+                  "name": "Landscape",
+                  "hex": "#7E8E6D"
+                }
+              ],
               "libraries": [
                 "metal",
                 "wood",
@@ -31666,7 +31790,18 @@
               "name": "Canvas",
               "spec": "Canvas · gallery wrap",
               "preview": "previews/wall-art/canvas.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "wall_art_abstract_neutral",
+                  "name": "Abstract neutral",
+                  "hex": "#CDBFAE"
+                },
+                {
+                  "id": "wall_art_landscape",
+                  "name": "Landscape",
+                  "hex": "#7E8E6D"
+                }
+              ],
               "libraries": [
                 "metal",
                 "wood",
@@ -31921,7 +32056,18 @@
               "name": "Mirror art",
               "spec": "Mirror art · decorative",
               "preview": "previews/wall-art/mirror-art.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "wall_art_abstract_neutral",
+                  "name": "Abstract neutral",
+                  "hex": "#CDBFAE"
+                },
+                {
+                  "id": "wall_art_landscape",
+                  "name": "Landscape",
+                  "hex": "#7E8E6D"
+                }
+              ],
               "libraries": [
                 "metal",
                 "wood",
@@ -32176,7 +32322,18 @@
               "name": "Metal art",
               "spec": "Metal art · cut panel",
               "preview": "previews/wall-art/metal-art.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "wall_art_abstract_neutral",
+                  "name": "Abstract neutral",
+                  "hex": "#CDBFAE"
+                },
+                {
+                  "id": "wall_art_landscape",
+                  "name": "Landscape",
+                  "hex": "#7E8E6D"
+                }
+              ],
               "libraries": [
                 "metal",
                 "wood",
@@ -32508,7 +32665,18 @@
               "name": "Cushions",
               "spec": "Cushions · 45 cm",
               "preview": "previews/decor/cushions.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "terracotta",
+                  "name": "Terracotta",
+                  "hex": "#A0624A"
+                },
+                {
+                  "id": "decor_white_ceramic",
+                  "name": "White",
+                  "hex": "#F2F0EB"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "paint",
@@ -32680,12 +32848,6 @@
                   "id": "teal",
                   "name": "Deep teal",
                   "hex": "#3E6668",
-                  "preview": ""
-                },
-                {
-                  "id": "terracotta",
-                  "name": "Terracotta",
-                  "hex": "#A0624A",
                   "preview": ""
                 },
                 {
@@ -33075,7 +33237,18 @@
               "name": "Sculpture",
               "spec": "Sculpture · tabletop",
               "preview": "previews/decor/sculpture.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "terracotta",
+                  "name": "Terracotta",
+                  "hex": "#A0624A"
+                },
+                {
+                  "id": "decor_white_ceramic",
+                  "name": "White ceramic",
+                  "hex": "#F2F0EB"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "paint",
@@ -33247,12 +33420,6 @@
                   "id": "teal",
                   "name": "Deep teal",
                   "hex": "#3E6668",
-                  "preview": ""
-                },
-                {
-                  "id": "terracotta",
-                  "name": "Terracotta",
-                  "hex": "#A0624A",
                   "preview": ""
                 },
                 {
@@ -33354,7 +33521,18 @@
               "name": "Throw",
               "spec": "Throw · knitted",
               "preview": "previews/decor/throw.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "terracotta",
+                  "name": "Terracotta",
+                  "hex": "#A0624A"
+                },
+                {
+                  "id": "decor_white_ceramic",
+                  "name": "White",
+                  "hex": "#F2F0EB"
+                }
+              ],
               "libraries": [
                 "fabric",
                 "paint",
@@ -33526,12 +33704,6 @@
                   "id": "teal",
                   "name": "Deep teal",
                   "hex": "#3E6668",
-                  "preview": ""
-                },
-                {
-                  "id": "terracotta",
-                  "name": "Terracotta",
-                  "hex": "#A0624A",
                   "preview": ""
                 },
                 {
@@ -33900,7 +34072,18 @@
               "name": "Floor standing",
               "spec": "Floor standing · with doors",
               "preview": "previews/mandir-unit/floor-standing.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "teak",
+                  "name": "Teak",
+                  "hex": "#8B5B34"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone",
@@ -33969,12 +34152,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "teak",
-                  "name": "Teak",
-                  "hex": "#8B5B34",
-                  "preview": ""
-                },
-                {
                   "id": "sheesham",
                   "name": "Sheesham",
                   "hex": "#7A4B2E",
@@ -34002,12 +34179,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -34133,7 +34304,18 @@
               "name": "Jaali door",
               "spec": "Jaali door · carved",
               "preview": "previews/mandir-unit/jaali-door.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "teak",
+                  "name": "Teak",
+                  "hex": "#8B5B34"
+                },
+                {
+                  "id": "white_marble",
+                  "name": "White marble",
+                  "hex": "#E7E3DB"
+                }
+              ],
               "libraries": [
                 "wood",
                 "stone",
@@ -34202,12 +34384,6 @@
                   "preview": ""
                 },
                 {
-                  "id": "teak",
-                  "name": "Teak",
-                  "hex": "#8B5B34",
-                  "preview": ""
-                },
-                {
                   "id": "sheesham",
                   "name": "Sheesham",
                   "hex": "#7A4B2E",
@@ -34235,12 +34411,6 @@
                   "id": "wenge",
                   "name": "Wenge",
                   "hex": "#3A2B24",
-                  "preview": ""
-                },
-                {
-                  "id": "white_marble",
-                  "name": "White marble",
-                  "hex": "#E7E3DB",
                   "preview": ""
                 },
                 {
@@ -34557,7 +34727,18 @@
               "name": "Table plant",
               "spec": "Table plant · small pot",
               "preview": "previews/indoor-plant/table-plant.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "indoor_plant_monstera",
+                  "name": "Monstera",
+                  "hex": "#3D6B3A"
+                },
+                {
+                  "id": "indoor_plant_fiddle_leaf",
+                  "name": "Fiddle leaf",
+                  "hex": "#4E7A3B"
+                }
+              ],
               "libraries": [
                 "paint"
               ],
@@ -34702,7 +34883,18 @@
               "name": "Hanging",
               "spec": "Hanging · macramé",
               "preview": "previews/indoor-plant/hanging.webp?v=6b13e22f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "indoor_plant_monstera",
+                  "name": "Monstera",
+                  "hex": "#3D6B3A"
+                },
+                {
+                  "id": "indoor_plant_fiddle_leaf",
+                  "name": "Fiddle leaf",
+                  "hex": "#4E7A3B"
+                }
+              ],
               "libraries": [
                 "paint"
               ],
