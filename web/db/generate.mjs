@@ -3,7 +3,7 @@
 // a restart loses running jobs, so recoverStuck() marks them failed at startup (the visitor can press Generate again).
 import { resolveSelections } from './selections.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
-import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside } from './composite.mjs';
+import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom } from './composite.mjs';
 import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
 import { detect } from './zones.mjs';
@@ -259,11 +259,12 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
           if (!maskBuf) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }
         }
         const mask = maskBuf ? await maskOf(maskBuf, w, h) : new Uint8Array(w * h).fill(255);
+        const pasteMask = e.maskPng && e.mode === 'product' ? await headroom(maskBuf, w, h) : maskBuf;   // a new item may be taller than the old
         const built = buildPrompt({ roomType: room.roomType, edits: [e] });             // only this change (free text has no area: kept on the row, not sent)
         const key = layerKey(room, e, built.prompt);
         const cached = (await sql`select storage_key from ai_layers where key = ${key}`)[0];
         if (cached) {
-          try { layers.push({ patch: await get(store.url(cached.storage_key)), mask: maskBuf }); hits++; continue; } catch { /* file gone: make it again */ }
+          try { layers.push({ patch: await get(store.url(cached.storage_key)), mask: pasteMask }); hits++; continue; } catch { /* file gone: make it again */ }
         }
         const refs = await Promise.all(built.refs.map((k) => get(store.url(k))));
         let made = null;
@@ -282,7 +283,7 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
           await sql`insert into ai_layers (key, room_ref, object_ref, storage_key, provider, model, change)
             values (${key}, ${roomRef(room)}, ${e.objectKey ?? e.maskHash ?? e.zoneId ?? null}, ${storageKey}, ${made.pid}, ${made.model ?? null}, ${Math.round(made.change * 100) / 100})
             on conflict (key) do nothing`;
-          layers.push({ patch, mask: maskBuf });
+          layers.push({ patch, mask: pasteMask });
           used.push(made);
         } else {
           if (quick) layers.push({ patch: quick, mask: maskBuf });   // the quick preview's pixels, for this part only

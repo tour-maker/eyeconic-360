@@ -187,6 +187,12 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
     for (let i = 0; i < mask.bits.length; i++) if (mask.bits[i]) { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = img.data[i * 4 + 3] = 255; }
     const tmp = document.createElement('canvas'); tmp.width = mask.w; tmp.height = mask.h; tmp.getContext('2d')!.putImageData(img, 0, 0);
     ctx.drawImage(tmp, mask.x, mask.y);
+    // a small thing (one far-away fan) can fall under the server's smallest area (0.2 % of the photo), which fails the
+    // whole picture: give such an area a margin all round
+    if (mask.bits.reduce((n, b) => n + b, 0) < w * h * 0.004) {
+      const r = Math.round(Math.max(w, h) / 100);
+      for (let a = 0; a < 16; a++) for (const d of [r / 2, r]) ctx.drawImage(tmp, mask.x + Math.cos((a * Math.PI) / 8) * d, mask.y + Math.sin((a * Math.PI) / 8) * d);
+    }
     picks.push({ area: { mask: PNG(cv), label: area.label }, ...(item ? { type: c.type, variant: c.variant, colour: c.colour } : {}), colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
     keys.push(area.id);
   }
@@ -257,7 +263,7 @@ async function runAi(job: AiJob): Promise<void> {
     return;
   }
   const { on, model } = await aiStatus();
-  if (!on) return;                                 // ABSOLUTE RULE: switch off -> no AI request at all
+  if (!on) { console.warn('[AI] skipped: the server says AI previews are off'); return; }   // ABSOLUTE RULE: switch off -> no AI request at all
   st.setAiRun(job.roomId, { vid: job.vid, done: 0, total: job.picks.length, current: '' });
   try {
     const g = await generate(lead, job.roomId, job.picks, job.note, model, (g) => {
@@ -270,7 +276,8 @@ async function runAi(job: AiJob): Promise<void> {
     const onShow = s.roomId === job.roomId && list[Math.min(s.verCur[job.roomId] ?? 0, list.length - 1)]?.id === job.vid;
     if (onShow && !s.selectedId && !s.chooser && !s.drawMode) s.setViewAi(job.roomId, g.version);   // swap the AI picture in
     s.notify(`AI preview ready for ${vname(job.roomId, job.vid)}`);   // per-part fallback notes stay in the database / admin history (#20)
-  } catch {
+  } catch (e) {
+    console.warn('[AI] picture failed, showing the quick preview:', (e as Error)?.message ?? e);   // visible in the browser console only
     useStore.setState((s) => ({ aiFailed: { ...s.aiFailed, [job.vid]: true } }));   // an own photo falls back to the quick preview
     // any AI error, timeout, refusal or limit (daily budget, per visitor): the visitor keeps the quick preview, which was
     // already announced as "Saved as Vn". Nothing about the failure is shown (BUG-REPORT #20).

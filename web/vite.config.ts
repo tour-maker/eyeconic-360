@@ -97,7 +97,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
   base: '/',
   // the AI endpoints run in the production server (node dist-server/server.mjs, port 4010); dev passes them through
-  server: { port: 5173, proxy: Object.fromEntries(['/api/rooms', '/api/generate', '/api/history'].map((p) => [p, 'http://127.0.0.1:4010'])) },
+  server: { port: 5173, proxy: Object.fromEntries(['/api/rooms', '/api/generate', '/api/history'].map((p) => [p, { target: 'http://127.0.0.1:4010', changeOrigin: false }])) },   // keep Host: the API refuses a request whose Origin does not match it
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1000,

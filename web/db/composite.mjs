@@ -83,6 +83,24 @@ export async function softOf(mask, w, h, feather = FEATHER) {
   for (let i = 0; i < out.length; i++) out[i] = mask[i] ? 255 : Math.min(255, s[i] * 2);   // solid inside, the fade only outside
   return out;
 }
+/**
+ * The paste area for a REPLACED item. The new one is rarely the same shape as the old (a wingback is taller than the chair
+ * it replaces), so pasting only inside the drawn area slices it off: widen it, mostly upwards. Returns a mask PNG.
+ */
+export async function headroom(maskImg, w, h) {
+  const m = await maskOf(maskImg, w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const out = new Uint8Array(w * h);
+  if (x1 >= 0) {
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    const up = Math.round(bh * 0.3), side = Math.round(bw * 0.1), down = Math.round(bh * 0.05);
+    const wide = new Uint8Array(w * h);
+    for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % w, row = i - x; wide.fill(255, row + Math.max(0, x - side), row + Math.min(w, x + side + 1)); }
+    for (let i = 0; i < wide.length; i++) if (wide[i]) { const x = i % w, y = (i / w) | 0; for (let v = Math.max(0, y - up); v <= Math.min(h - 1, y + down); v++) out[v * w + x] = 255; }
+  }
+  return sharp(Buffer.from(out), { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
+}
 /** How much an edit changed the area: mean absolute RGB difference inside the mask (0-255). */
 export function changeInside(base, patch, mask) {
   let sum = 0, n = 0;

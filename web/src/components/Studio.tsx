@@ -10,7 +10,7 @@ import { DATA, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
 import { loadLooks, lookImage } from '../looks';
 import { composite } from '../render/compositor';
-import { aiStatus, hasPhoto, quickJpeg, refreshPictures, startAi, toAreaPicks, toPicks } from '../aiClient';
+import { aiStatus, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks } from '../aiClient';
 import { firstName, isCustom, useStore, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -126,8 +126,16 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const list = useStore.getState().versions[roomId] ?? [];
     const vid = list[list.length - 1]?.id ?? '';
     s.notify(`Saved as V${list.length}`);
-    if (!lead || !vid || !picks.length || (custom && !hasPhoto(lead.id, roomId))) return;
+    if (!lead || !vid || !picks.length) return;
     void (async () => {
+      // an own photo with no copy on the server (picked before the server was up, or the tab was reloaded): send it now
+      if (custom && !hasPhoto(lead.id, roomId)) {
+        try {
+          const blob = await (await fetch(assets.photo.src)).blob();
+          await saveOriginal(lead, new File([blob], 'photo.png', { type: blob.type || 'image/png' }), roomId);
+        } catch { /* no copy: the quick preview stays */ }
+        if (!hasPhoto(lead.id, roomId)) return;
+      }
       let q = '';
       if (navigator.onLine && !(await aiStatus()).on) return;    // switch off: nothing more (not even the picture conversion)
       try { q = await quickJpeg(quick, navigator.onLine ? 1600 : 1024); } catch { /* the AI works without it */ }
