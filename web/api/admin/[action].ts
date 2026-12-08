@@ -235,7 +235,8 @@ function checkDataset(d: any) {
         }
       }
     }
-    for (const t of types) typeIds.add(t.id);
+    // archived types are kept (showroom catalogue): saved designs and the demo-room object map may still point at them
+    for (const t of [...types, ...(c.archived ?? [])]) typeIds.add(t.id);
   }
   for (const [room, objs] of Object.entries(d.objectMap ?? {}))
     for (const [obj, t] of Object.entries(objs as Record<string, string>))
