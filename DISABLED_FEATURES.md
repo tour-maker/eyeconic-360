@@ -1,0 +1,63 @@
+# Disabled features
+
+Two visitor features are turned off. **Nothing was deleted.** Code is commented out or behind a small guard, and every block carries a marker you can grep for:
+
+```
+grep -rn "DISABLED: Interior Design Style" web
+grep -rn "DISABLED: Demo Room" web
+```
+
+Last known good with both features on: tag `expo-safe-5` (also commit `2cbf7d8`).
+
+## 1. Interior Design Style (themes / ready looks, Meet's theme engine)
+
+| File:line | What is off |
+|---|---|
+| `web/src/components/Flow.tsx:10-12` | `THEMES` and `themePictures` imports |
+| `web/src/components/Flow.tsx:19-21` | `BudgetPick`/`SizePick`/`roomSizeLine` imports (used only by Setup) |
+| `web/src/components/Flow.tsx:211-293` | the `Setup` screen (room size + budget + **theme picker**, theme thumbnails and `SWATCH`), inside one `/* ... */` block shared with the Demo Room `Rooms` screen |
+| `web/src/components/CustomStart.tsx:12-13` | `THEMES` import |
+| `web/src/components/CustomStart.tsx:127-129` | theme state: was `useState('modern')`, now fixed to `''` (No theme) |
+| `web/src/components/CustomStart.tsx:173-178` | theme chips on the "Name your rooms" sheet (`names-theme`, `upload-theme-*`) |
+| `web/src/components/Studio.tsx:255-258` | `applyTheme` (restyle V2) no longer runs when a room opens: guard `themesOn = false`; the original effect line is kept commented above it. `applyTheme` itself is untouched |
+| `web/src/aiClient.ts:24-25` | `themePictures()` returns `{}` at once (no call to the themes route) |
+| `web/api/generate.ts:14-15` | `listThemes` import |
+| `web/api/generate.ts:42-43` | `GET /api/generate/themes` now returns 404 (the old `off()` line is kept in the comment) |
+| `web/api/generate.ts:50-55` | the themes route handler, commented out |
+| `web/api/generate.ts:70-71` | `POST /api/generate` refuses `selections[0].restyle` (400 "That theme is not available.") |
+
+Left in place, no longer reached from the visitor flow: `web/db/restyle.mjs`, `web/db/themeCache.mjs`, the restyle code in `web/db/generate.mjs`, `web/src/themeItems.ts`, `web/src/looks.ts`, store fields `look`/`pendingLook`/`themeFor`. The kit's look text reads an empty look safely.
+
+Not changed (out of scope for this change): the admin "Ready looks" drawer lives in `web/src/admin/DatasetView.tsx` / `Looks.tsx`. Admins can still see it, visitors never do. The Room pipeline admin tab is unchanged (read-only).
+
+**Restore:**
+1. Uncomment every block marked `DISABLED: Interior Design Style` and delete the guard line next to it:
+   - Flow.tsx: put back the original imports, remove the `/* DISABLED ...` opener and the closing `*/` around Rooms/Setup, and change the three `*\/` inside that block back to `*/`.
+   - CustomStart.tsx: put back `const [theme, setTheme] = useState('modern');` and the chips.
+   - Studio.tsx: put back the original `useEffect` line and remove `themesOn`.
+   - aiClient.ts: remove the `if (room || size || !room) return {};` line.
+   - generate.ts: put back the import, the `off()` themes line and the route, and remove the 404 and restyle-refusal lines.
+2. Restore Setup only together with Demo Room, because Setup is reached from the demo room list.
+
+Or, in one step: `git checkout expo-safe-5 -- web/src/components/Flow.tsx web/src/components/CustomStart.tsx web/src/components/Studio.tsx web/src/aiClient.ts web/api/generate.ts` (this also restores Demo Room in Flow.tsx and aiClient.ts).
+
+## 2. Demo Room (demo areas)
+
+| File:line | What is off |
+|---|---|
+| `web/src/components/Flow.tsx:4-6, 7-8, 15-16` | imports used only by the demo screens (`useEffect`, `DATA`, `isCustom`) |
+| `web/src/components/Flow.tsx:63-66` | `Flow()` no longer routes to `setup`/`rooms`. Any old `go('rooms')`/`'setup'` now shows Start |
+| `web/src/components/Flow.tsx:164-166` | Earlier work: a demo room no longer reopens in the studio (`sample = false && ...`); its picture opens in a new tab |
+| `web/src/components/Flow.tsx:193-198` | "Try a demo area" card (`how-demo`) on Start |
+| `web/src/components/Flow.tsx:211-293` | `Rooms`, the demo room list (`welcome-room-*`), in the block shared with Setup |
+| `web/src/aiClient.ts:91-98` | `serverRoom()` for a non-custom room throws "Demo areas are turned off" instead of calling `POST /api/rooms/demo` (the old call is commented) |
+| `web/api/rooms.ts:49-51` | `POST /api/rooms/demo` returns 404. The `demo()` function and `DEMO_TYPE` remain, because the admin room pipeline uses them |
+
+Visitor flow now: Details, then Start (Upload your photos, plus Your earlier work when there is some), then Name your rooms (budget only), then the studio. Own-photo upload, the editor, marking, AI preview, leads, Finish & share, the PDF kit and offline use are unchanged. Demo room data in `web/public/studio/rooms/**` is untouched. The room index still loads, and shared design links to a demo room still open.
+
+**Restore:** uncomment every block marked `DISABLED: Demo Room` and remove the guard line beside it: Flow.tsx (imports, `Flow()` routing, the Earlier `sample` line, the how-demo card, the Rooms block), aiClient.ts (remove the `throw` and the `/* ... */` around the old call) and rooms.ts (put back `return await demo(req)`). Or: `git checkout expo-safe-5 -- web/src/components/Flow.tsx web/src/aiClient.ts web/api/rooms.ts`.
+
+## Tests that expect these features
+
+`tests/flow-util.mjs` `details()` waits for `[data-testid=how-demo]`, and `toRooms()` clicks it. Every test that uses these helpers needs `custom-card` instead, or must be retired. Tests that reference demo or theme UI (how-demo, welcome-room-*, open-room, theme-*, upload-theme-*, names-theme, setup-hero, /api/rooms/demo, /api/generate/themes):
+bath-look-items, categories-independent, category-picker, category-sweep, category-sweep-v2, compare-menu, custom-design, dark-green, demo-real, design-kit, editor-close, finish, floor-swatch, flow, generate-preview, history-view, kit-accuracy, layout-rules, layouts, logo, make-sample-kits, multi-change, names-shared, offline, phase1-size-budget, reload-keep, restore-colours, retry, room-column, room-list, room-mobile, sample-kit-v2, smoke-ui, sync, theme-designs, ui-fixes, versions, visitor-v2, workspaces. own-photo-ai and the other tests built on `details()` also break, but only because of that helper.

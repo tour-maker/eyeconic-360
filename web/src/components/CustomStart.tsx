@@ -9,7 +9,8 @@ import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
 import { Ic } from './Flow';
 import { BudgetPick } from './Budget';
-import { THEMES } from '../../db/restyle.mjs';
+// DISABLED: Interior Design Style — no theme chips on upload
+// import { THEMES } from '../../db/restyle.mjs';
 
 type Rect = { x: number; y: number; w: number; h: number }; // fractions of the page
 
@@ -123,7 +124,9 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const budget = useStore((s) => s.budget);
   const setBudget = useStore((s) => s.setBudget);
-  const [theme, setTheme] = useState('modern');
+  // DISABLED: Interior Design Style — default was 'modern'; '' = No theme, so no theme picture is made
+  // const [theme, setTheme] = useState('modern');
+  const [theme] = useState('');
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const set = (i: number, v: string) => setNames((n) => n.map((x, j) => (j === i ? v : x)));
   const choose = (list: number[], q: string) => {
@@ -167,10 +170,12 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
           ))}
         </div>
         <div className="names-budget"><BudgetPick value={budget} onPick={setBudget} />
+          {/* DISABLED: Interior Design Style — theme chips on the Name your rooms sheet
           <p className="lbl">Theme</p>
           <div className="chips bulk" role="radiogroup" aria-label="Theme" data-testid="names-theme">
             {[...THEMES, { id: '', name: 'No theme' }].map((t) => <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'on' : ''} onClick={() => setTheme(t.id)} data-testid={`upload-theme-${t.id || 'none'}`}>{t.name}</button>)}
           </div>
+          */}
         </div>
         <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
         <button className="btn pri" disabled={busy} onClick={() => onUse(final, theme)} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>

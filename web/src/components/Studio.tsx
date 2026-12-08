@@ -252,7 +252,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // that theme at the visitor's budget (db/restyle.mjs), generated from the pictures of the theme's catalogue products
   // (src/themeItems.ts). V2 also holds those products, so they show under Your designs.
   const wanted = custom ? s.themeFor[roomId] : s.pendingLook && s.roomId === roomId ? s.look : null;
-  useEffect(() => { if (wanted) void applyTheme(wanted); }, [roomId, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+  // DISABLED: Interior Design Style — no theme picture (restyle) is made when a room opens; restore by using the old line
+  // useEffect(() => { if (wanted) void applyTheme(wanted); }, [roomId, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+  const themesOn = false as boolean;   // DISABLED: Interior Design Style
+  useEffect(() => { if (themesOn && wanted) void applyTheme(wanted); }, [roomId, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
   async function applyTheme(themeId: string) {
     const st = useStore.getState();
     // Taken before any await, and only by the first call: React's development mode runs the effect twice, which made

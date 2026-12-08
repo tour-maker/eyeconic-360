@@ -46,7 +46,9 @@ export async function POST(req: Request): Promise<Response> {
   if (!process.env.DATABASE_URL) return json({ error: 'Saving rooms is not set up on this server.' }, 503); // the studio works without it
   const [what, action] = sub(req);
   try {
-    if (what === 'demo') return await demo(req);
+    // DISABLED: Demo Room — POST /api/rooms/demo (copy a predefined room for the visitor) is off
+    // if (what === 'demo') return await demo(req);
+    if (what === 'demo') return json({ error: 'Demo areas are turned off.' }, 404);
     if (what && action === 'zones') return await zones(req, what);
     if (what && action === 'prompt') return await dryRun(req, what);
     if (what) return json({ error: 'Not found.' }, 404);
