@@ -14,10 +14,10 @@ const problems = []; const check = (ok, m) => { if (!ok) problems.push(m); retur
 const L = (n, o = {}) => ({ id: `s_20261207_st${n}`, name: `Client ${n}`, phone: `98765400${String(n).padStart(2, '0')}`, email: `c${n}@example.com`, consent: true,
   createdAt: `2026-12-07T10:0${n}:00Z`, updatedAt: `2026-12-07T10:0${n}:00Z`, room: 'Living room', choices: [`Sofa ${n}`], ...o });
 const LEADS = [
-  L(1, { score: 'cold', scoreNote: 'Just looking', scoreSuggested: 'cold', scoredAt: '2026-12-07T11:00:00Z', staffUserId: 2, staffName: 'Zara Staff', staffEmail: 'zara@gmail.com' }),
-  L(2, { score: 'hot', scoreNote: 'Wants to order this week', scoreSuggested: 'warm', scoredAt: '2026-12-07T11:05:00Z', staffUserId: 3, staffName: 'Amit Staff', staffEmail: 'amit@gmail.com' }),
-  L(3, { score: null, staffUserId: 3, staffName: 'Amit Staff', staffEmail: 'amit@gmail.com' }),
-  L(4, { score: 'warm', scoreNote: 'Comparing shops', scoredAt: '2026-12-07T11:10:00Z', staffUserId: 2, staffName: 'Zara Staff', staffEmail: 'zara@gmail.com' }),
+  L(1, { score: 'cold', scoreNote: 'Just looking', scoreSuggested: 'cold', scoredAt: '2026-12-07T11:00:00Z', staffUserId: 2, staffName: 'Zara Staff', staffEmail: 'zara@example.com' }),
+  L(2, { score: 'hot', scoreNote: 'Wants to order this week', scoreSuggested: 'warm', scoredAt: '2026-12-07T11:05:00Z', staffUserId: 3, staffName: 'Amit Staff', staffEmail: 'amit@example.com' }),
+  L(3, { score: null, staffUserId: 3, staffName: 'Amit Staff', staffEmail: 'amit@example.com' }),
+  L(4, { score: 'warm', scoreNote: 'Comparing shops', scoredAt: '2026-12-07T11:10:00Z', staffUserId: 2, staffName: 'Zara Staff', staffEmail: 'zara@example.com' }),
 ];
 
 async function setup(b, role, [w, h]) {
@@ -25,12 +25,12 @@ async function setup(b, role, [w, h]) {
   const r = await ctx.request.post(BASE + '/api/admin/login', { data: { password: PW } });
   check(r.ok(), `password login failed (${r.status()})`);
   const staff = [
-    { id: 1, name: 'Super Sam', email: 'sam@gmail.com', role: 'super', disabled: false, createdAt: '2026-12-01T09:00:00Z', lastSeenAt: '2026-12-08T09:00:00Z' },
-    { id: 2, name: 'Zara Staff', email: 'zara@gmail.com', role: 'staff', disabled: false, createdAt: '2026-12-02T09:00:00Z', lastSeenAt: null },
-    { id: 3, name: 'Amit Staff', email: 'amit@gmail.com', role: 'staff', disabled: false, createdAt: '2026-12-03T09:00:00Z', lastSeenAt: '2026-12-07T09:00:00Z' },
+    { id: 1, name: 'Super Sam', email: 'sam@example.com', role: 'super', disabled: false, createdAt: '2026-12-01T09:00:00Z', lastSeenAt: '2026-12-08T09:00:00Z' },
+    { id: 2, name: 'Zara Staff', email: 'zara@example.com', role: 'staff', disabled: false, createdAt: '2026-12-02T09:00:00Z', lastSeenAt: null },
+    { id: 3, name: 'Amit Staff', email: 'amit@example.com', role: 'staff', disabled: false, createdAt: '2026-12-03T09:00:00Z', lastSeenAt: '2026-12-07T09:00:00Z' },
   ];
   const posts = [];
-  await ctx.route('**/api/auth/me', (rt) => rt.fulfill({ json: { user: { id: 1, email: 'sam@gmail.com', name: role === 'super' ? 'Super Sam' : 'Admin Ann', role, picture: null } } }));
+  await ctx.route('**/api/auth/me', (rt) => rt.fulfill({ json: { user: { id: 1, email: 'sam@example.com', name: role === 'super' ? 'Super Sam' : 'Admin Ann', role, picture: null } } }));
   await ctx.route('**/api/auth/staff**', async (rt) => {
     const req = rt.request();
     if (req.method() === 'GET') return rt.fulfill({ json: { staff } });
@@ -56,11 +56,11 @@ const b = await chromium.launch();
   check((await p.textContent('[data-testid=admin-who]')).includes('Super Sam') && (await p.textContent('[data-testid=admin-who]')).includes('Super admin'), 'header name + role');
   check(await p.isVisible('[data-testid=staff-google-line]'), 'Google line missing');
   check(await p.isVisible('[data-testid=staff-add]'), 'super does not see Add person');
-  await p.fill('[data-testid=staff-new-name]', 'Neha New'); await p.fill('[data-testid=staff-new-email]', 'Neha@Gmail.com'); await p.selectOption('[data-testid=staff-new-role]', 'admin');
+  await p.fill('[data-testid=staff-new-name]', 'Neha New'); await p.fill('[data-testid=staff-new-email]', 'Neha@Example.com'); await p.selectOption('[data-testid=staff-new-role]', 'admin');
   await p.click('[data-testid=staff-new-add]');
   await p.waitForFunction(() => document.querySelectorAll('[data-testid=staff-row]').length === 4);
   const add = posts.find((x) => !x.url.includes('action='));
-  check(add && add.body.name === 'Neha New' && add.body.email === 'neha@gmail.com' && add.body.role === 'admin', `add POST body ${JSON.stringify(add?.body)}`);
+  check(add && add.body.name === 'Neha New' && add.body.email === 'neha@example.com' && add.body.role === 'admin', `add POST body ${JSON.stringify(add?.body)}`);
   // change role of Zara to admin
   await p.locator('[data-testid=staff-row]:has-text("Zara Staff") [data-testid=staff-role]').selectOption('admin');
   await p.waitForTimeout(300);
@@ -103,7 +103,7 @@ const b = await chromium.launch();
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid=leads-csv]')]);
   const csv = readFileSync(await dl.path(), 'utf8');
   check(/"Score","Score note","Suggested score","Scored at","Staff name","Staff email"/.test(csv), 'CSV header');
-  check(/"Hot","Wants to order this week","Warm","2026-12-07T11:05:00Z","Amit Staff","amit@gmail.com"/.test(csv), 'CSV row');
+  check(/"Hot","Wants to order this week","Warm","2026-12-07T11:05:00Z","Amit Staff","amit@example.com"/.test(csv), 'CSV row');
   await p.screenshot({ path: SHOTS + 'leads-1440x900.png' });
   await p.click('[data-testid=lead-row]:has-text("Client 2")');
   await p.waitForSelector('[data-testid=client-score]');
