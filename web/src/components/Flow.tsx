@@ -1,17 +1,24 @@
 // Steps before the room (markup and classes from eyeconic360-mobile-prototype.html): your details -> how to start ->
 // choose a room -> room size and theme. Then the room screen (Studio.tsx).
 import { savePhoto } from '../session';
-import { useEffect, useState, type FormEvent } from 'react';
-import { DATA, setCustomAssets } from '../loader';
+// DISABLED: Demo Room / Interior Design Style — imports used only by the commented-out Rooms/Setup screens
+// import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+// import { DATA, setCustomAssets } from '../loader';   // DISABLED: Demo Room
+import { setCustomAssets } from '../loader';
 import { makeCustomAssets } from '../custom';
-import { THEMES } from '../../db/restyle.mjs';
-import { loadEarlier, rememberRoom, themePictures, type AiRoom, type ThemePictures } from '../aiClient';
+// DISABLED: Interior Design Style — theme list and theme pictures no longer used by the visitor flow
+// import { THEMES } from '../../db/restyle.mjs';
+// import { loadEarlier, rememberRoom, themePictures, type AiRoom, type ThemePictures } from '../aiClient';
+import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
-import { firstName, isCustom, useStore } from '../store';
+// import { firstName, isCustom, useStore } from '../store';   // DISABLED: Demo Room
+import { firstName, useStore } from '../store';
 import { historyNext } from '../historyFlag';
 import { CustomCard } from './CustomStart';
-import { BudgetPick, SizePick } from './Budget';
-import { roomSizeLine } from '../roomSize';
+// DISABLED: Interior Design Style — setup screen only
+// import { BudgetPick, SizePick } from './Budget';
+// import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
 import { checkStaff } from '../staff';
 
@@ -53,8 +60,10 @@ export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const screen = useStore((s) => s.screen);
   if (screen === 'details') return <Details />;
   if (screen === 'how') return <How rooms={rooms} />;
-  if (screen === 'setup') return <Setup rooms={rooms} />;
-  return <Rooms rooms={rooms} />;
+  // DISABLED: Demo Room — the demo room list and the setup (size + theme) screen are off; any old route lands on Start (upload)
+  // if (screen === 'setup') return <Setup rooms={rooms} />;
+  // return <Rooms rooms={rooms} />;
+  return <How rooms={rooms} />;
 }
 
 function Details() {
@@ -152,7 +161,9 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
         <div className="sh"><b>Your earlier work</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
         <div className="list" style={{ maxHeight: 360 }}>
           {earlier.map((r) => {
-            const pics = doneOf(r), sample = !!r.demoRoom && names.has(r.demoRoom);
+            // DISABLED: Demo Room — an earlier demo room no longer reopens in the studio (its picture opens in a new tab)
+            // const pics = doneOf(r), sample = !!r.demoRoom && names.has(r.demoRoom);
+            const pics = doneOf(r), sample = false && !!r.demoRoom && names.has(r.demoRoom ?? '');
             const title = r.source === 'demo' ? names.get(r.demoRoom ?? '') ?? 'Sample room' : 'Your own photo';
             return (
               <button className="lr" key={r.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
@@ -179,10 +190,12 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
         <StaffLogo h={40} className="logo-top" />
         <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>
         <p className="sub" style={{ marginBottom: 12 }}>Pick one</p>
+        {/* DISABLED: Demo Room — "Try a demo area" card; the visitor starts with Upload your photo
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
           <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
           <div className="tx"><b>Try a demo area</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
+        */}
         <CustomCard />
         {earlier.length > 0 && (
           <button className="choice" onClick={() => setShowEarlier(true)} data-testid="how-earlier">
@@ -195,6 +208,8 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   );
 }
 
+/* DISABLED: Demo Room — demo room list (Rooms) and DISABLED: Interior Design Style — setup screen with the theme picker (Setup).
+   Restore: remove this comment wrapper and the two DISABLED lines in Flow() and the imports above.
 function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
   const roomId = useStore((s) => s.roomId);
@@ -206,7 +221,7 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
       <Top back={() => go('how')} title={first(useStore.getState().lead?.name) ? `${first(useStore.getState().lead?.name)}, pick a room` : 'Choose a room'} />
       <div className="scr pad" style={{ overflowY: 'auto' }} data-testid="welcome" data-screen="rooms">
         <div className="rooms" aria-label="Rooms">
-          {/* only kinds with a real demo photo: a kind without one (e.g. Hall) is hidden, never a blank card */}
+          {/* only kinds with a real demo photo: a kind without one (e.g. Hall) is hidden, never a blank card *\/}
           {kinds.filter((k) => k.room && rooms.some((r) => r.id === k.room)).map((k) => (
             <button key={k.id} className={`rc${roomId === k.room ? ' on' : ''}`} onClick={() => pick(k.room!)} data-testid={`welcome-room-${k.room}`}>
               <img src={`${DATA}/rooms/${k.room}/thumb.webp`} alt="" loading="lazy" decoding="async" /><span>{roomLabel(k.id, k.name)}</span>
@@ -218,7 +233,7 @@ function Rooms({ rooms }: { rooms: { id: string; name: string }[] }) {
   );
 }
 
-/** A theme with no picture yet shows its colours. */
+/** A theme with no picture yet shows its colours. *\/
 const SWATCH: Record<string, [string, string, string]> = {
   modern: ['#d8d4cd', '#8a7f72', '#2f2f31'], royal: ['#f1e6cc', '#b08d3c', '#3b2352'], minimal: ['#f4f4f2', '#c9c9c6', '#55575a'],
   warm: ['#ead9c3', '#c0704a', '#8a6239'], contemporary: ['#e9e1d4', '#a89781', '#1f1d1c'], scandinavian: ['#f3efe7', '#d9c2a0', '#9db0ae'],
@@ -260,7 +275,7 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
         </div>
         <p className="lbl">Room size</p>
         <SizePick roomId={s.roomId} name={name} value={size} onPick={(z) => s.setRoomSize(s.roomId, z)} />
-        {/* before the themes: their pictures and items follow the budget; changeable later from the room screen */}
+        {/* before the themes: their pictures and items follow the budget; changeable later from the room screen *\/}
         <BudgetPick value={s.budget} onPick={s.setBudget} />
         <p className="lbl">Theme</p>
         <div className="theme-grid" role="radiogroup" aria-label="Theme">
@@ -280,3 +295,4 @@ function Setup({ rooms }: { rooms: { id: string; name: string }[] }) {
     </>
   );
 }
+*/

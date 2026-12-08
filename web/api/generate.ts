@@ -11,7 +11,8 @@ import { storage } from '../db/storage.mjs';
 import { getRoom, hashToken } from '../db/rooms.mjs';
 import { startGeneration, getGeneration, listGenerations } from '../db/generate.mjs';
 import { available, aiSettings } from '../db/providers/index.mjs';
-import { listThemes } from '../db/themeCache.mjs';
+// DISABLED: Interior Design Style — theme picture list (GET /api/generate/themes) is off
+// import { listThemes } from '../db/themeCache.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 let pool: any;
@@ -38,17 +39,20 @@ const off = () => !process.env.DATABASE_URL;
 export async function GET(req: Request): Promise<Response> {
   const g = guard(req); if (g) return g;
   const [id] = sub(req);
-  if (off() && id === 'themes') return json({ pictures: {} });
+  // DISABLED: Interior Design Style — was: if (off() && id === 'themes') return json({ pictures: {} });
+  if (id === 'themes') return json({ error: 'Not found.' }, 404);
   if (off()) return id === 'providers' ? json({ providers: [], ready: false, on: false }) : json({ error: 'AI pictures are not set up on this server.' }, 503);
   try {
     if (id === 'providers') {
       const [list, s] = await Promise.all([available(db()), aiSettings(db())]);
       return json({ providers: list, on: s.pipeline && list.length > 0 });
     }
+    /* DISABLED: Interior Design Style
     if (id === 'themes') {
       const q = new URL(req.url).searchParams;
       return json({ pictures: await listThemes(db(), storage(), q.get('room') ?? '', q.get('size') ?? '') });
     }
+    */
     if (id) {
       const gen = await getGeneration(db(), storage(), id, tokenOf(req), hashToken);
       return gen ? json({ generation: gen }) : json({ error: 'Not found.' }, 404);
@@ -63,6 +67,8 @@ export async function POST(req: Request): Promise<Response> {
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
   if (off()) return json({ error: 'AI pictures are not set up on this server.' }, 503);
   const body: any = await req.json().catch(() => null);
+  // DISABLED: Interior Design Style — a whole-room theme redesign (selections[0].restyle, db/restyle.mjs) is refused
+  if (Array.isArray(body?.selections) && body.selections[0]?.restyle) return json({ error: 'That theme is not available.' }, 400);
   try {
     const sql = db(), store = storage();
     const room = await getRoom(sql, store, String(body?.roomId ?? ''), tokenOf(req));

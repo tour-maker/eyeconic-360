@@ -21,6 +21,8 @@ export interface AiRestylePick { restyle: { theme: string; budget: string | null
 export type ThemePictures = Record<string, { url: string; thumb: string }>;
 /** Theme pictures already made for a demo room at this size, by "<theme>|<budget>". Empty when there are none or no server. */
 export async function themePictures(room: string, size: string): Promise<ThemePictures> {
+  // DISABLED: Interior Design Style — the /api/generate/themes route is off; always no pictures
+  if (room || size || !room) return {};
   try { return (await call<{ pictures?: ThemePictures }>(`/api/generate/themes?room=${encodeURIComponent(room)}&size=${encodeURIComponent(size)}`)).pictures ?? {}; }
   catch { return {}; }
 }
@@ -86,10 +88,14 @@ export async function serverRoom(l: Lead, studioRoomId: string): Promise<Srv> {
     if (saved) return saved;
     throw new Error('We could not save your photo yet. Please check your connection and try again.');
   }
+  // DISABLED: Demo Room — demo rooms are no longer copied to the server; only the visitor's own photo goes to the AI
+  throw new Error('Demo areas are turned off. Please upload your own photo.');
+  /* DISABLED: Demo Room
   const r = await withLead(l, () => call<{ token: string; room: { id: string } }>('/api/rooms/demo', post({ leadId: l.id, demoRoom: studioRoomId })));
   const s = { id: r.room.id, token: r.token };
   rememberRoom(l.id, studioRoomId, s);
   return s;
+  */
 }
 
 const POLL_MS = 3000;
