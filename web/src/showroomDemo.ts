@@ -26,3 +26,9 @@ export async function samplePhotoFile(p: SamplePhoto): Promise<File> {
   const blob = await r.blob();
   return new File([blob], `sample-${p.room}.webp`, { type: blob.type || 'image/webp' });
 }
+
+/** Showroom demo, step 1: the sample rooms (one photo per room type). The name decides the room's categories
+ *  (Admin > Room categories), as for an uploaded photo with that name. */
+export const SAMPLE_ROOMS: SamplePhoto[] = [
+  LIVING, BEDROOM, { room: 'kitchen-01', name: 'Kitchen' }, BATHROOM, OFFICE,
+];
