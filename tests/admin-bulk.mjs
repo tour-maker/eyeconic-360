@@ -34,7 +34,7 @@ const calls = [];
 p.on('request', (r) => { const m = /\/api\/admin\/([a-z-]+)/.exec(r.url()); if (m && r.method() === 'POST') calls.push(m[1]); });
 
 await p.goto(BASE + '/admin?open=all');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-type]');
 await settle(p, 800);

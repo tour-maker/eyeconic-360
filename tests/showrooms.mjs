@@ -152,7 +152,7 @@ try {
   const ui = async () => { const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })).newPage(); p.on('pageerror', (e) => problems.push('ui: ' + e.message)); lastPage = p; p.on('response', (r) => { if (r.status() >= 400 && process.env.VERBOSE) console.error('ui', r.status(), r.url()); }); p.on('request', (r) => r.url().includes('/api/') && pending.add(r.url())); p.on('requestfinished', (r) => pending.delete(r.url())); p.on('requestfailed', (r) => process.env.VERBOSE && console.error('ui failed', r.url())); return p; };
   const p = await ui();
   await p.goto(BASE + '/admin?open=all'); await p.waitForSelector('[data-testid=email]');
-  await p.fill('[data-testid=email]', 'owner@pune.test'); await p.fill('[data-testid=password]', 'pune-password-2'); await p.click('[data-testid=login]');
+  await p.fill('[data-testid=email]', 'owner@pune.test'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', 'pune-password-2'); await p.click('[data-testid=login]');
   await p.waitForSelector('[data-testid=tab-showrooms]');
   check(await p.locator('[data-testid=tab-pipeline]').count() === 0, 'showroom admin sees the room pipeline');
   check((await p.textContent('[data-testid=tab-showrooms]')) === 'My workspace', 'tab name for a workspace admin');
@@ -179,7 +179,7 @@ try {
 
   const q = await ui();
   await q.goto(BASE + '/admin'); await q.waitForSelector('[data-testid=email]');
-  await q.fill('[data-testid=password]', PW); await q.click('[data-testid=login]');
+  await (await q.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), q).fill('[data-testid=password]', PW); await q.click('[data-testid=login]');
   await q.click('[data-testid=tab-showrooms]'); await q.waitForSelector('[data-testid=showroom-card]');
   check(await q.locator('[data-testid=showroom-card]').count() === 3, 'super admin should see 3 showrooms');
   await q.fill('[data-testid=new-showroom-name]', 'Goa Studio'); await q.fill('[data-testid=new-owner-name]', 'Goa Owner'); await q.fill('[data-testid=new-owner-email]', 'owner@goa.test');

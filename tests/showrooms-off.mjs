@@ -51,10 +51,10 @@ check(sp.status === 200 && /<div id="root">/.test(await sp.text()), '/s/agneya/ 
 const b = await chromium.launch();
 const p = await (await b.newContext({ serviceWorkers: 'block' })).newPage();
 p.on('pageerror', (e) => problems.push(e.message));
-await p.goto(BASE + '/admin'); await p.waitForSelector('[data-testid=password]');
+await p.goto(BASE + '/admin'); await p.waitForSelector('[data-testid=use-password], [data-testid=password]');
 await p.waitForTimeout(500);
 check(await p.locator('[data-testid=email]').count() === 0, 'email field shown with the switch off');
-await p.fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=tab-dataset]');
 check(await p.locator('[data-testid=tab-showrooms]').count() === 0 && await p.locator('[data-testid=save-as-config]').count() === 0, 'showroom controls shown with the switch off');
 check(await p.locator('[data-testid=tab-pipeline]').count() === 1, 'room pipeline tab missing');

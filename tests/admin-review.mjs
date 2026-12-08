@@ -21,7 +21,7 @@ const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 p.on('dialog', (d) => d.accept());
 await p.goto(BASE + '/admin');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=tools]');
 // one column open at a time: Floor first; a chip opens that column and closes the others

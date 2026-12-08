@@ -1,7 +1,7 @@
 // 360Eye Studio admin: login, then the Dataset canvas, Patches, Room pipeline (AI engine, read only) and Leads.
 import '@xyflow/react/dist/style.css';
 import './admin.css';
-import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
 import { api, setTarget, staffApi, ROLE_NAME, type AdminUser, type StaffUser, type Storage } from './api';
@@ -35,11 +35,67 @@ function download(d: Dataset) {
   a.click();
 }
 
+// Google sign-in for the admin panel: same Client ID, same POST /api/auth/google + eye_staff session as the studio.
+// Admin / Super admin go straight in; Staff are refused here (they use the studio); unknown = "Not allowed".
+const GOOGLE_CLIENT_ID = '1073758307060-ilmob1ql8dcpq9qp10tpqsn1evs9qodt.apps.googleusercontent.com';
+let gsiLoad: Promise<any> | null = null;
+const loadGsi = () => (gsiLoad ??= new Promise((res, rej) => {
+  const w = window as any;
+  if (w.google?.accounts?.id) return res(w.google);
+  const el = document.createElement('script');
+  el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
+  el.onload = () => (w.google?.accounts?.id ? res(w.google) : rej(new Error('gsi')));
+  el.onerror = () => { gsiLoad = null; rej(new Error('gsi')); };
+  document.head.appendChild(el);
+}));
+
+function GoogleLogin() {
+  const box = useRef<HTMLDivElement>(null);
+  const [msg, setMsg] = useState<{ text: string; staff?: boolean } | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadGsi().then((g) => {
+      if (!live || !box.current) return;
+      g.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: async (r: { credential?: string }) => {
+        setMsg(null);
+        const res = await fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: r.credential ?? '' }) }).catch(() => null);
+        const out = await res?.json().catch(() => ({})) ?? {};
+        if (!res) return setMsg({ text: 'No connection. Please try again.' });
+        if (res.status === 403) return setMsg({ text: 'Not allowed, ask your admin.' });
+        if (!res.ok) return setMsg({ text: out.error || 'Sign-in failed. Please try again.' });
+        if (out.user?.role === 'admin' || out.user?.role === 'super') { location.reload(); return; }
+        setMsg({ text: "Staff can't open the admin panel.", staff: true });
+      } });
+      g.accounts.id.renderButton(box.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });
+    }).catch(() => live && setMsg({ text: 'Google sign-in could not load. Check the connection, or use the password.' }));
+    return () => { live = false; };
+  }, []);
+  return (
+    <div className="g-login" data-testid="admin-google">
+      <div ref={box} className="g-btn" />
+      {msg && <p className="error" role="alert" data-testid="admin-google-error">{msg.text}{msg.staff && <> <a href="/" data-testid="admin-back-studio">Back to the studio</a></>}</p>}
+    </div>
+  );
+}
+
 function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean): void; withEmail?: boolean }) {
   const [pw, setPw] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // the old password login, now a small fallback (workspace email logins, FEATURE_SHOWROOMS, keep the form first)
+  const [usePw, setUsePw] = useState(withEmail);
+  if (!usePw) return (
+    <div className="login">
+      <div className="login-card">
+        <Logo h={58} mono />
+        <h1>360Eye Studio admin</h1>
+        <p className="sub">Admins sign in with their Google account.</p>
+        <GoogleLogin />
+        <button type="button" className="link-btn" onClick={() => setUsePw(true)} data-testid="use-password">Use password instead</button>
+      </div>
+    </div>
+  );
   return (
     <div className="login">
       <form
@@ -63,6 +119,7 @@ function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean):
         <label>Password<input type="password" autoFocus={!withEmail} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="abtn primary" disabled={!pw || busy} data-testid="login">{busy ? 'Checking' : 'Log in'}</button>
+        <button type="button" className="link-btn" onClick={() => setUsePw(false)} data-testid="use-google">Sign in with Google instead</button>
       </form>
     </div>
   );

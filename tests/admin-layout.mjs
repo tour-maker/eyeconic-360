@@ -17,7 +17,7 @@ const browser = await chromium.launch();
 const p = await (await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })).newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 await p.goto(BASE + '/admin?open=all');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-variant]');
 await settle(p, 1500);

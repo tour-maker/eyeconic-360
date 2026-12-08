@@ -17,7 +17,7 @@ const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 p.on('dialog', (d) => d.accept());
 await p.goto(BASE + '/admin');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=admin-ai-pill]', { timeout: 20000 });
 await p.waitForSelector('[data-testid=node-cat]');
@@ -111,7 +111,7 @@ const off = p.locator('[data-testid=prepare-offline]');
 check(await off.isVisible() && /Prepare for offline|Offline ready ✓/.test((await off.textContent()) ?? ''), `offline item: ${await off.textContent()}`);
 notes.push(`offline item: "${await off.textContent()}"${(await off.isDisabled()) ? ' (disabled in dev; works on the built site, see tests/offline.mjs)' : ''}`);
 await p.click('[data-testid=logout]');
-check(await p.waitForSelector('[data-testid=password]', { timeout: 8000 }).then(() => true, () => false), 'Log out did not return to the login');
+check(await p.waitForSelector('[data-testid=use-password], [data-testid=password]', { timeout: 8000 }).then(() => true, () => false), 'Log out did not return to the login');
 
 await b.close();
 for (const n of notes) console.log('·', n);

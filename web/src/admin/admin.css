@@ -29,6 +29,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* login */
 .login { display: grid; place-items: center; height: 100%; padding: 24px; }
 .login form { display: grid; gap: 16px; width: min(360px, 100%); padding: 32px; border-radius: 16px; background: var(--a-node); border: 1px solid var(--a-line); }
+.login-card { display: grid; gap: 16px; justify-items: center; text-align: center; width: min(360px, 100%); padding: 32px; border-radius: 16px; background: var(--a-node); border: 1px solid var(--a-line); }
+.login-card .sub { margin: 0; opacity: .75; }
+.g-login { display: grid; gap: 10px; justify-items: center; min-height: 44px; }
+.g-login .error a { color: inherit; text-decoration: underline; }
+.link-btn { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; min-height: 44px; cursor: pointer; padding: 0 8px; justify-self: center; }
+.link-btn:hover { opacity: 1; }
 .login h1 { margin: 0; font: 600 22px / 1.2 'Iowan Old Style', Palatino, Georgia, serif; }
 .login .error { margin: 0; color: #ff8a75; }
 

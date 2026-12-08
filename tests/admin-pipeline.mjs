@@ -25,7 +25,7 @@ p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 const shot = async (name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
 await p.goto(BASE + '/admin');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.click('[data-testid=tab-room-pipeline]');
 await p.waitForSelector('[data-testid=rp-bar]');

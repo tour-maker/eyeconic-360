@@ -22,7 +22,7 @@ p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 p.on('console', (m) => m.type() === 'error' && !/401|Please log in/.test(m.text()) && problems.push(`console: ${m.text()}`));
 
 await p.goto(BASE + '/admin?open=all');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=dataset-canvas] .react-flow__node');
 await settle(p, 900);

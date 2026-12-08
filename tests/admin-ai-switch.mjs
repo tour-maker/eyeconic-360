@@ -13,7 +13,7 @@ const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } }))
 p.on('pageerror', (e) => problems.push(e.message));
 p.on('dialog', (d) => d.accept());
 await p.goto(BASE + '/admin');
-await p.fill('[data-testid=password]', PASSWORD);
+await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 const pill = p.locator('[data-testid=admin-ai-pill]');
 await pill.waitFor({ timeout: 20000 });

@@ -140,7 +140,7 @@ try {
   // admin UI smoke: super sees Workspaces + Users tabs, workspace admin sees My workspace
   const ap = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })).newPage();
   await ap.goto(BASE + '/admin'); await ap.waitForSelector('[data-testid=email]');
-  await ap.fill('[data-testid=email]', 'owner.expo@test.local'); await ap.fill('[data-testid=password]', expo.j.tempPassword); await ap.click('[data-testid=login]');
+  await ap.fill('[data-testid=email]', 'owner.expo@test.local'); await (await ap.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), ap).fill('[data-testid=password]', expo.j.tempPassword); await ap.click('[data-testid=login]');
   await ap.waitForSelector('[data-testid=tab-users]');
   check((await ap.textContent('[data-testid=tab-showrooms]')) === 'My workspace', 'admin tab not "My workspace"');
   await ap.click('[data-testid=tab-users]'); await ap.waitForSelector('[data-testid=user-row]');
