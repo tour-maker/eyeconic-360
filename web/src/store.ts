@@ -157,6 +157,8 @@ interface State {
   generateVersion(label?: string, ai?: string): void;
   /** show a saved version (its choices, no pending changes) */
   openVersion(i: number): void;
+  /** an AI picture is on show and the visitor starts changing it: it becomes the current version */
+  adoptViewed(): void;
   /** throw away the pending changes: back to the current version */
   discardPending(): void;
   newVisitor(): void;
@@ -242,12 +244,12 @@ export const useStore = create<State>((set, get) => ({
   setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
   // a plain select (category bar, photo tap, chip, Escape) always drops the picker: a picker left over from another
   // category made finishing this object open that category's picker (BUG: Floor done -> Decor opened)
-  select: (id) => set({ selectedId: id, drawMode: false, chooser: null, category: null }),
-  selectInChooser: (id) => set({ selectedId: id, drawMode: false }),
+  select: (id) => { if (id) get().adoptViewed(); set({ selectedId: id, drawMode: false, chooser: null, category: null }); },
+  selectInChooser: (id) => { get().adoptViewed(); set({ selectedId: id, drawMode: false }); },
   setCategory: (id) => set({ category: id, selectedId: null }),
-  setChooser: (id) => set({ chooser: id, selectedId: null, category: id, drawMode: false }),
+  setChooser: (id) => { if (id) get().adoptViewed(); set({ chooser: id, selectedId: null, category: id, drawMode: false }); },
   setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
-  addRequest: (text) => set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })),
+  addRequest: (text) => { get().adoptViewed(); set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })); },
   removeRequest: (i) => set((s) => ({ requests: { ...s.requests, [s.roomId]: (s.requests[s.roomId] ?? []).filter((_, j) => j !== i) } })),
   setTheme: () => set({ theme: 'dark' }), // dark only
   setChoice: (objectId, choice, label) => get().applyMany({ [objectId]: choice }, label),
@@ -328,7 +330,7 @@ export const useStore = create<State>((set, get) => ({
       };
     }),
   setCompare: (on) => set({ compare: on, drawMode: false }),
-  setDrawMode: (on) => set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }),
+  setDrawMode: (on) => { if (on) get().adoptViewed(); set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }); },
   notify: (msg, undo = false) => {
     window.clearTimeout(toastTimer);
     set({ toast: msg, toastUndo: undo });
@@ -352,6 +354,28 @@ export const useStore = create<State>((set, get) => ({
     if (!v) return;
     set({ choices: { ...choices, [roomId]: { ...v.choices } }, verCur: { ...verCur, [roomId]: i },
       undo: undo.filter((u) => u.roomId !== roomId), redo: redo.filter((u) => u.roomId !== roomId), selectedId: null, chooser: null });
+  },
+  // An "AI 3" picture from an earlier visit belongs to no version here, so editing it used to work on the version
+  // underneath (often the original photo). It is made a version first; changes not generated yet come along.
+  adoptViewed: () => {
+    const { roomId, viewAi, versions, verCur, choices } = get();
+    if (!viewAi || viewAi.roomId !== roomId) return;
+    const ai = `ai${viewAi.version}`;
+    let list: Version[] = versions[roomId] ?? [{ label: 'Original', choices: {} }];
+    const cur = Math.min(verCur[roomId] ?? 0, list.length - 1);
+    set({ viewAi: null });
+    if (list[cur]?.ai === ai) return;
+    const now = choices[roomId] ?? {}, was = list[cur]?.choices ?? {};
+    const pending = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k])));
+    let at = list.findIndex((v) => v.ai === ai);
+    if (at < 0) {
+      list = [...list, { label: 'AI picture', choices: {}, id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, base: cur, changed: {}, ai }];
+      if (list.length > 20) list = [list[0], ...list.slice(-19)];
+      at = list.length - 1;
+      set({ versions: { ...versions, [roomId]: list } });
+    }
+    get().openVersion(at);
+    if (Object.keys(pending).length) set((s) => ({ choices: { ...s.choices, [roomId]: { ...s.choices[roomId], ...pending } } }));
   },
   discardPending: () => get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)),
   saveVersion: (label) => {

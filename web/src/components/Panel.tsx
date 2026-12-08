@@ -3,7 +3,8 @@
 // as one undo step; close throws the draft away. Also the "which one?" sheet for a category with several objects.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, groupName, isEmpty, isMultiCategory, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
+import { ColourWheel } from './ColourWheel';
+import { customColourHex, customColourId, choiceThumb, fullLine, groupName, isEmpty, isMultiCategory, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
 import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
@@ -108,6 +109,27 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 }
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
+const ORDER: Step4[] = ['type', 'variant', 'finish', 'colour'];
+type Uploads = NonNullable<Choice['uploads']>;
+/** the uploads of the steps before this one (a new pick on a step drops its own and the later steps' uploads) */
+const uploadsBefore = (c: Choice, st: Step4): Uploads | undefined => {
+  const kept = Object.fromEntries(Object.entries(c.uploads ?? {}).filter(([k, u]) => u && ORDER.indexOf(k as Step4) < ORDER.indexOf(st)));
+  return Object.keys(kept).length ? kept : undefined;
+};
+/** the visitor's picture, made small (longest side 360 px, JPEG) so it fits in the saved session */
+function shrinkPhoto(file: File): Promise<string> {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 360 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error('not an image')); };
+    im.src = url;
+  });
+}
 interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
 
 function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
@@ -122,6 +144,9 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const [sel, setSel] = useState<Choice>(() => (start && !start.product ? { ...start, type: start.type ?? own?.id } : {}));
   const [hist, setHist] = useState<Choice[]>([]);
   const [out, setOut] = useState(false);
+  const [wheel, setWheel] = useState(false);       // the colour wheel open in place of the colour tiles
+  const [upErr, setUpErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   // where the visitor scrolled the tiles: kept through a rotation, even via a size where all tiles fit (BUG-REPORT.md #12)
@@ -133,7 +158,9 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   // a ready look is one variant in one colour (its "finish" is the colour id): its colour step offers that variant's colours only,
   // not every variant's (BUG-REPORT.md #7: L-shape colours under a 3-seater look)
   const lookVariant = sel.product && type ? (() => { const f = data.catalogue.products.find((x) => x.id === sel.product)?.finish; return (type.variants.find((v) => v.palette.some((c) => c.id === f)) ?? type.variants.find((v) => v.archivedColours?.some((c) => c.id === f)))?.id; })() : undefined;   // a current colour first, an archived one only if nothing else has it
-  const offered = type ? optionsFor(type, sel.variant ?? lookVariant) : null;
+  // the visitor's own design as the type: no catalogue variants or finishes, only a colour (the library's, or the wheel)
+  const upType = !!sel.uploads?.type;
+  const offered = type && !upType ? optionsFor(type, sel.variant ?? lookVariant) : null;
   const libFinish = data.dataset.optionGroups.find((g) => g.id === 'finish')?.options ?? [];
   const surfaces: VariantOption[] = offered ? offered.options : libFinish.map((o) => ({ id: o.id, name: o.name, hex: o.hex }));
   const group = type ? groupName(data.dataset, type.optionGroup) || 'Finish' : 'Finish';
@@ -142,13 +169,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
 
   const steps: Step4[] = [];
   if (type || types.length) steps.push('type');
-  if (sel.product) steps.push('colour');
+  if (sel.product || upType) steps.push('colour');
   else {
     if (type && type.variants.length) steps.push('variant');
     if (surfaces.length && type?.optionGroup !== 'none') steps.push('finish');
     if (colours.length) steps.push('colour');
   }
-  const has = (st: Step4) => (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
+  const has = (st: Step4) => !!sel.uploads?.[st] || (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
   const complete = sel.product ? true : steps.every(has);
   // a multi-object category (Furniture, Curtains & rugs, Electric, Decor ...): a reopened object starts at Type, its
   // choice ticked; a single surface (Floor, Wall, Ceiling) opens at its last step as before. Decided by the category,
@@ -166,7 +193,16 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const pic = (src: string, placeholder?: boolean, category?: string) => <SmallImg src={src} size={200} alt="" loading="lazy" style={placeholder ? undefined : cropImgStyle(category, 1)} />;
   const flat = (preview: string | undefined, placeholder: boolean | undefined, hex: string) =>
     preview && !placeholder ? <span className="flat" style={cropBackground(previewSrc(preview), crop, 1, hex)} /> : <span className="flat" style={{ background: hex }} />;
+  // the visitor's own picture for a step, and a colour-wheel colour, are tiles of their own (first, so they show as chosen)
   const optionsOf = (st: Step4): Opt[] => {
+    const extra: Opt[] = [];
+    const up = sel.uploads?.[st];
+    if (up) extra.push({ id: `upload:${st}`, name: 'Your design', spec: up.name, img: <img src={up.src} alt="" />, src: up.src });
+    const wheelHex = st === 'colour' ? customColourHex(sel.colour) : undefined;
+    if (wheelHex) extra.push({ id: sel.colour!, name: wheelHex, spec: 'Colour wheel', img: <span className="flat" style={{ background: wheelHex }} /> });
+    return [...extra, ...catalogueOptions(st)];
+  };
+  const catalogueOptions = (st: Step4): Opt[] => {
     // the visitor's budget is how many options a list shows (Low 3, Mid 6, High all), the most affordable first picked;
     // the current choice always stays. Finishes and colours always show all (they do not change the price level).
     if (st === 'type') return [
@@ -193,7 +229,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       return { id: c.id, name: c.name, spec: variant?.name ?? type?.name ?? 'Colour', img: flat(c.preview, c.previewPlaceholder, c.hex), src: c.preview && !c.previewPlaceholder ? previewSrc(c.preview) : undefined };
     });
   };
-  const chosenId = (st: Step4) => (st === 'type' ? (sel.product ? `product:${sel.product}` : sel.type) : (sel[KEY[st]] as string | undefined));
+  const chosenId = (st: Step4) => (sel.uploads?.[st] ? `upload:${st}` : st === 'type' ? (sel.product ? `product:${sel.product}` : sel.type) : (sel[KEY[st]] as string | undefined));
   const chosen = (st: Step4) => { const v = chosenId(st); return v ? optionsOf(st).find((o) => o.id === v) : undefined; };
   const opts = step ? optionsOf(step) : [];
   const lastSel = [...steps].reverse().find(has);
@@ -205,6 +241,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     const cr = crumbs.current, nw = cr?.querySelector<HTMLElement>('.now');
     if (cr && nw) cr.scrollTo({ left: Math.max(0, nw.offsetLeft - (cr.clientWidth - nw.offsetWidth) / 2), behavior: 'smooth' });
     gridRef.current?.scrollTo({ top: 0 }); scrolled.current = 0;
+    setWheel(false); setUpErr('');
   }, [at, step]);
 
   useEffect(() => {
@@ -227,12 +264,25 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       if (last) { save(sel); return; } // unchanged: just closes
       setStepAt(at + 1); return;
     }
-    setHist((h) => [...h, sel]);
     let next: Choice;
     if (step === 'type') next = oid.startsWith('product:') ? { product: oid.slice(8) } : { type: oid };
     else if (step === 'variant') next = { ...sel, variant: oid, surface: undefined, colour: undefined };
     else if (step === 'finish') next = { ...sel, surface: oid, colour: undefined };
     else next = { ...sel, colour: oid };
+    advance({ ...next, uploads: uploadsBefore(sel, step) });
+  };
+  /** the visitor's own picture for this step: it takes the step's place, and the later steps start again */
+  const takeUpload = (u: { name: string; src: string }) => {
+    if (busy.current) return;
+    let next: Choice;
+    if (step === 'type') next = {};
+    else if (step === 'variant') next = { ...sel, variant: undefined, surface: undefined, colour: undefined };
+    else if (step === 'finish') next = { ...sel, surface: undefined, colour: undefined };
+    else next = { ...sel, colour: undefined };
+    advance({ ...next, uploads: { ...uploadsBefore(sel, step), [step]: u } });
+  };
+  const advance = (next: Choice) => {
+    setHist((h) => [...h, sel]);
     setSel(next);
     busy.current = true;
     window.setTimeout(() => {
@@ -245,7 +295,11 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const undo = () => {
     let next: Choice;
     if (hist.length) { next = hist[hist.length - 1]; setHist(hist.slice(0, -1)); }
-    else { next = { ...sel }; if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]]; }
+    else {
+      next = { ...sel };
+      if (lastSel && next.uploads?.[lastSel]) { next.uploads = uploadsBefore(next, lastSel); if (!next.uploads) delete next.uploads; }
+      else if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]];
+    }
     setSel(next);
   };
   // always back to the room screen (select(null) also drops the category picker it was opened from): the picker opens
@@ -296,17 +350,43 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       </div>
       </div>
       {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
+      <input ref={fileRef} type="file" accept="image/*" hidden data-testid="upload-input" onChange={async (e) => {
+        const f = e.target.files?.[0]; e.target.value = '';
+        if (!f) return;
+        if (f.size > 20 * 1024 * 1024) { setUpErr('That picture is over 20 MB. Please pick a smaller one.'); return; }
+        try { setUpErr(''); takeUpload({ name: f.name.slice(0, 60), src: await shrinkPhoto(f) }); }
+        catch { setUpErr('We could not open that picture. Please try a JPG or PNG.'); }
+      }} />
+      {upErr && <p className="err pad" role="alert" style={{ padding: '0 12px' }} data-testid="upload-error">{upErr}</p>}
+      {step === 'colour' && wheel ? (
+        <ColourWheel start={customColourHex(sel.colour) ?? data.colours.get(sel.colour ?? '')?.hex} onCancel={() => setWheel(false)}
+          onUse={(hex) => { setWheel(false); pick(customColourId(hex)); }} />
+      ) : (
       <div className="grid stepin" key={step} ref={gridRef} data-step={step} onScroll={(e) => { const g = e.currentTarget, max = g.scrollHeight - g.clientHeight; if (!(g.scrollTop >= max - 1 && scrolled.current > g.scrollTop)) scrolled.current = g.scrollTop; /* a smaller size pushed it to the end: keep the wish */ }}>
         {opts.map((o) => {
           const on = chosenId(step) === o.id;
-          const tid = step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
+          const tid = o.id.startsWith('upload:') ? `uploaded-${step}` : customColourHex(o.id) ? 'colour-custom' : step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
               {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
             </button>
           );
         })}
+        {/* the add buttons: class xtile, not tile (the catalogue's own tiles stay ".tile" for the tests that walk them) */}
+        {step === 'colour' && (
+          <button className="xtile wheel" onClick={() => setWheel(true)} aria-label="Pick any colour on the colour wheel" data-testid="colour-wheel">
+            <span className="flat cw-tile" />
+            <span className="nm">Colour wheel<em>Any colour</em></span>
+          </button>
+        )}
+        {step && (
+          <button className="xtile add" onClick={() => fileRef.current?.click()} aria-label={`Upload your own ${stepName(step).toLowerCase()} design`} data-testid={`upload-${step}`}>
+            <span className="add-ic"><Ic n="plus" s={26} /></span>
+            <span className="nm">Upload your design<em>{stepName(step)}</em></span>
+          </button>
+        )}
       </div>
+      )}
       {obj && complete && <GoesWith assets={assets} data={data} objectId={obj.id} current={draftForGoes} roomChoices={roomChoices} />}
       <div className="foot">
         <button className="ib" onClick={() => setStepAt(at - 1)} aria-label="Previous step" disabled={at === 0} data-testid="step-back"><Ic n="prev" /></button>

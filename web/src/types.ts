@@ -138,4 +138,7 @@ export interface Choice {
   type?: string;
   /** Custom tab: what the visitor asked for, and the name of their reference photo (the photo stays on the device) */
   note?: string; refName?: string;
+  /** "Upload your design" on a step (type, variant, finish, colour): the visitor's own picture for that step, used in
+   *  place of a catalogue pick. A small JPEG data URL; kept on the device (session), not in design links. */
+  uploads?: Partial<Record<'type' | 'variant' | 'finish' | 'colour', { name: string; src: string }>>;
 }
