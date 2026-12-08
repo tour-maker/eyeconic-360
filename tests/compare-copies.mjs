@@ -17,8 +17,11 @@ const PORT = '4304', PGPORT = '5453', BASE = `http://127.0.0.1:${PORT}`;
 const DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres`;
 const PW = 'super-test-pass-1';
 const ENV = { DATABASE_URL, ROOM_TOKEN_SECRET: 'copies-test-' + randomBytes(6).toString('hex'), S3_ENDPOINT: 'http://127.0.0.1:9', S3_ACCESS_KEY_ID: 'x', S3_SECRET_ACCESS_KEY: 'x',
-  S3_BUCKET: 'test', IMAGES_PUBLIC_URL: 'https://img.test.local', T_FAKE: 'x' };
+  S3_BUCKET: 'test', IMAGES_PUBLIC_URL: 'https://img.test.local', STAFF_SESSION_SECRET: 'copies-staff-' + randomBytes(6).toString('hex'), T_FAKE: 'x' };
 Object.assign(process.env, ENV);
+// POST /api/compare (and /api/generate) need a signed-in showroom staff member: the same signed eye_staff cookie the server makes
+const { signStaff } = await import(ROOT + 'web/db/staffSession.mjs');
+const STAFF = `eye_staff=${signStaff({ uid: null, email: 'staff@test.local', name: 'Test Staff', role: 'staff' })}`;
 const kids = [];
 const start = (args, env, ready) => new Promise((ok, fail) => {
   const k = spawn(process.execPath, args, { cwd: ROOT + 'web', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -31,7 +34,7 @@ const start = (args, env, ready) => new Promise((ok, fail) => {
 });
 process.on('exit', () => kids.forEach((k) => k.kill('SIGTERM')));
 const call = async (path, { body, token, cookie, method = 'POST' } = {}) => {
-  const r = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}), ...(cookie ? { Cookie: cookie } : {}) }, ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}) });
+  const r = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}), Cookie: cookie ?? STAFF }, ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}) });
   return { status: r.status, j: await r.json().catch(() => ({})), r };
 };
 

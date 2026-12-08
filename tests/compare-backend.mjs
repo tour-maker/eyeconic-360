@@ -16,8 +16,11 @@ const PORT = '4303', PGPORT = '5452', BASE = `http://127.0.0.1:${PORT}`;
 const DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres`;
 const PW = 'super-test-pass-1';
 const ENV = { DATABASE_URL, ROOM_TOKEN_SECRET: 'compare-test-' + randomBytes(6).toString('hex'), S3_ENDPOINT: 'http://127.0.0.1:9', S3_ACCESS_KEY_ID: 'x', S3_SECRET_ACCESS_KEY: 'x',
-  S3_BUCKET: 'test', IMAGES_PUBLIC_URL: 'https://img.test.local' };
+  S3_BUCKET: 'test', IMAGES_PUBLIC_URL: 'https://img.test.local', STAFF_SESSION_SECRET: 'compare-staff-' + randomBytes(6).toString('hex') };
 Object.assign(process.env, ENV);
+// POST /api/compare (and /api/generate) need a signed-in showroom staff member: the same signed eye_staff cookie the server makes
+const { signStaff } = await import(ROOT + 'web/db/staffSession.mjs');
+const STAFF = `eye_staff=${signStaff({ uid: null, email: 'staff@test.local', name: 'Test Staff', role: 'staff' })}`;
 const kids = [];
 const start = (args, env, ready) => new Promise((ok, fail) => {
   const k = spawn(process.execPath, args, { cwd: ROOT + 'web', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -30,7 +33,7 @@ const start = (args, env, ready) => new Promise((ok, fail) => {
 });
 process.on('exit', () => kids.forEach((k) => k.kill('SIGTERM')));
 const call = async (path, { body, token, cookie } = {}) => {
-  const r = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}), ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(body ?? {}) });
+  const r = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}), Cookie: cookie ?? STAFF }, body: JSON.stringify(body ?? {}) });
   return { status: r.status, j: await r.json().catch(() => ({})), r };
 };
 
@@ -94,6 +97,13 @@ try {
   assert.equal(wrongKey.status, 404, `another visitor's key on room A: ${wrongKey.status}`);
   const noKey = await call('/api/compare', { body: { roomId: A.id, category: 'Floor', items } });
   assert.equal(noKey.status, 404, 'no key');
+  // no staff session (a shared design link, a stranger): refused before anything else
+  for (const path of ['/api/compare', '/api/compare/keep', '/api/compare?action=keep', '/api/compare?action=run']) {
+    const r = await call(path, { cookie: '', token: A.token, body: { roomId: A.id, category: 'Floor', items } });
+    assert.equal(r.status, 401, `${path} without staff: ${r.status}`);
+    assert.equal(r.j.error, 'Please sign in.');
+  }
+  assert.equal((await call('/api/compare', { cookie: 'eye_staff=forged.sig', token: A.token, body: { roomId: A.id, category: 'Floor', items } })).status, 401, 'forged staff cookie');
   const foreignPic = await call('/api/compare', { token: B.token, body: { roomId: B.id, category: 'Floor', items: [{ generationId: g1, label: 'Not mine' }, { generationId: gB, label: 'Mine' }] } });
   assert.equal(foreignPic.status, 404, `a picture of another room: ${foreignPic.status}`);
   const keepOther = await call('/api/compare/keep', { token: B.token, body: { id: s1.j.id, roomId: B.id, generationId: g2, version: 3 } });

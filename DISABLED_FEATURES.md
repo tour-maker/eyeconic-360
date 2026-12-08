@@ -135,3 +135,22 @@ History offline: the start screen's History reads the server for a returning vis
 (`web/src/earlierCache.ts`) when offline or the server is down.
 
 **Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.
+
+## 7. Design kit (PDF) on the Finish sheet, and editing from a shared design link
+
+```
+grep -rn "DISABLED: Design kit PDF" web
+grep -rn "DISABLED: Shared open-and-edit" web
+```
+
+| File (search the marker) | What is off |
+|---|---|
+| `web/src/components/Studio.tsx` `DISABLED: Design kit PDF` (2) | the `KitButtons` import and the "Design kit (PDF)" button on the Finish sheet. `web/src/kit/*` (and the admin's Leads kit) are untouched |
+| `web/src/components/Shared.tsx` `DISABLED: Shared open-and-edit for clients` | "Open and edit" on the shared design page (`?s=1`) now shows only to a signed-in staff member: the client's page is view-only |
+
+Server side (not commented-out code, a new rule): `POST /api/generate`, `POST /api/compare` (also `/keep`, `?action=run|keep`),
+`POST /api/rooms` (upload, zones, prompt) and `PATCH /api/rooms/<id>` answer 401 `{error:'Please sign in.'}` without a valid
+staff session cookie (`eye_staff`, `web/db/staffSession.mjs` `readStaff`). GET reads stay open. Marker: `staff session required (showroom)`.
+Test: `tests/shared-viewonly.mjs`.
+
+**Restore:** uncomment the `KitButtons` lines; drop `staffUser &&` in Shared.tsx; remove the `readStaff` lines at the top of those handlers.

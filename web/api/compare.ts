@@ -20,6 +20,7 @@ import { getRoom } from '../db/rooms.mjs';
 // was: import { saveCompare, keepCompare } from '../db/compare.mjs';
 import { saveCompare, keepCompare, makeCopy, onCopy } from '../db/compare.mjs';
 import { startGeneration } from '../db/generate.mjs';
+import { readStaff } from '../db/staffSession.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 let pool: any;
@@ -40,6 +41,8 @@ const sub = (req: Request) => new URL(req.url).pathname.replace(/^\/api\/compare
 const noTable = (e: any) => e?.code === '42P01' || /compare_sets/.test(String(e?.message ?? ''));
 
 export async function POST(req: Request): Promise<Response> {
+  // staff session required (showroom): a shared design link (?s=1) only views, it never makes or keeps pictures
+  if (!readStaff(req)) return json({ error: 'Please sign in.' }, 401);
   const g = guard(req); if (g) return g;
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
   // /api/compare/keep, or /api/compare?action=keep (a host that routes only the file's own path, like Vercel)

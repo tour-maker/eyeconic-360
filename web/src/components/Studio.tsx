@@ -22,7 +22,8 @@ import { History, useHistoryThumbs } from './History';
 import { takeHistoryNext } from '../historyFlag';
 import { LineIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
-import { KitButtons } from '../kit/KitButtons';
+// DISABLED: Design kit PDF — the Finish sheet's "Design kit (PDF)" button is off (kit/KitButtons.tsx is kept as it is)
+// import { KitButtons } from '../kit/KitButtons';
 import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine, sizeKindOf } from '../roomSize';
 import { tierName } from '../tier';
@@ -738,7 +739,7 @@ function QrCode({ text }: { text: string }) {
   const qr = qrcode(0, 'M');
   qr.addData(text);
   qr.make();
-  return <div className="qr" role="img" aria-label="QR code of your design link" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
+  return <div className="qr" role="img" aria-label="QR code of your design link" data-qr={text} dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }} />;
 }
 
 /** "Riya’s living room · 360Eye" (or "360Eye · Living room" without a name). */
@@ -780,6 +781,12 @@ export const firstOf = firstName;
 /** The link the visitor takes home opens the design page: s=1, and the first name only (never phone or email). */
 export const shareLink = (path: string, first: string) => (path === '/' ? path : `${path}${path.includes('?') ? '&' : '?'}s=1${first ? `&n=${encodeURIComponent(first.slice(0, 20))}` : ''}`);
 
+/** The room a take-home link opens: this room, or, on the visitor's own photo (never part of a link), the first catalogue
+ *  room with choices, else the first catalogue room. So QR / Copy / WhatsApp always carry the ?s=1 design page. */
+export const linkRoomOf = (roomId: string, choices: Record<string, Record<string, Choice>>, rooms: { id: string }[]) =>
+  !isCustom(roomId) ? roomId
+    : Object.keys(choices).find((r) => !isCustom(r) && Object.keys(choices[r] ?? {}).length) ?? rooms.find((r) => !isCustom(r.id))?.id ?? roomId;
+
 /** Finish this visit: QR and link to the design, WhatsApp to the client, copy, new visitor. */
 function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioData; onClose(): void }) {
   const choices = useStore((s) => s.choices);
@@ -788,7 +795,9 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const [copied, setCopied] = useState(false);
   const staff = useStaff();
   const t = useRef(0);
-  useEffect(() => { let live = true; encodeDesign(assets.room.id, choices, data).then((p) => live && setLink(location.origin + shareLink(p, firstOf(lead?.name)))); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data, lead]);
+  const rooms = useStore((s) => s.rooms);
+  // was: encodeDesign(assets.room.id, choices, data) -> "/" (the bare site) on the visitor's own photo
+  useEffect(() => { let live = true; encodeDesign(linkRoomOf(assets.room.id, choices, rooms), choices, data).then((p) => live && setLink(location.origin + shareLink(p, firstOf(lead?.name)))); return () => { live = false; window.clearTimeout(t.current); }; }, [assets, choices, data, lead, rooms]);
   const first = firstOf(lead?.name);
   const drawn = useStore((s) => s.drawn[assets.room.id]);
   const [saving, setSaving] = useState(false);
@@ -816,10 +825,10 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
         <button className="btn pri" onClick={wa} disabled={!link} data-testid="share"><Ic n="wa" s={17} />Send to client on WhatsApp</button>
         <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
-        <KitButtons data={data} roomId={assets.room.id} link={link} />
+        {/* DISABLED: Design kit PDF — was: <KitButtons data={data} roomId={assets.room.id} link={link} /> */}
         {staff && <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>}
       </div>
-      {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it opens the studio.</p>}
+      {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it shows the other rooms’ designs.</p>}
     </div>
   );
 }

@@ -1,10 +1,13 @@
 // The page a shared design link opens (…?s=1&n=Riya): logo, "Riya's design", the room(s), before/after (original vs the
 // design), the chosen designs with pictures, and Open and edit / Talk to us on WhatsApp / Save image.
 // The link carries the first name only: never a phone number or email.
+// VIEW-ONLY for the client: no editing, picking, upload, draw, compare or generate here (the server refuses those without a
+// staff session too). "Open and edit" shows only to signed-in staff (the studio behind it is staff-only).
 import { useEffect, useState } from 'react';
 import { fullLine, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
 import { useStore } from '../store';
+import { useAuth } from '../auth';
 import { Ic } from './Flow';
 import { Logo } from './Logo';
 import { ChoicePic, downloadDesign, shotOf } from './Studio';
@@ -16,6 +19,7 @@ export function SharedPage({ assets, data }: { assets: RoomAssets; data: StudioD
   const choices = useStore((s) => s.choices);
   const rooms = useStore((s) => s.rooms);
   const first = useStore((s) => s.sharedName);
+  const staffUser = useAuth((s) => s.user);   // Google staff session (the studio's sign-in gate)
   const roomId = assets.room.id;
   const [after, setAfter] = useState<string>();
   const [x, setX] = useState(50);
@@ -46,7 +50,8 @@ export function SharedPage({ assets, data }: { assets: RoomAssets; data: StudioD
         <span className="shtag b">Before</span><span className="shtag a">After</span>
       </div>
       <div className="stack shbtns">
-        <button className="btn pri" onClick={open} data-testid="shared-open"><Ic n="pen" s={17} />Open and edit</button>
+        {/* DISABLED: Shared open-and-edit for clients — was shown to everyone; now staff only (view-only page) */}
+        {staffUser && <button className="btn pri" onClick={open} data-testid="shared-open"><Ic n="pen" s={17} />Open and edit</button>}
         <button className="btn sec" onClick={wa} data-testid="shared-wa"><Ic n="wa" s={17} />Talk to us on WhatsApp</button>
         <button className="btn sec" onClick={save} disabled={saving} data-testid="shared-save"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={17} />{saving ? 'Saving…' : 'Save image'}</button>
       </div>

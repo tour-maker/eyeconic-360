@@ -44,6 +44,8 @@ const sub = (req: Request) => new URL(req.url).pathname.replace(/^\/api\/rooms\/
 const fail = (e: any) => { console.error('rooms:', e?.message); return json({ error: e?.status ? e.message : 'Could not save the room.' }, e?.status || 500); };
 
 export async function POST(req: Request): Promise<Response> {
+  // staff session required (showroom): uploads, outlines and dry runs are staff-only; GET reads stay open
+  if (!readStaff(req)) return json({ error: 'Please sign in.' }, 401);
   const g = guard(req); if (g) return g;
   if (!process.env.DATABASE_URL) return json({ error: 'Saving rooms is not set up on this server.' }, 503); // the studio works without it
   const [what, action] = sub(req);
@@ -146,6 +148,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function PATCH(req: Request): Promise<Response> {
+  if (!readStaff(req)) return json({ error: 'Please sign in.' }, 401);   // staff session required (showroom)
   const g = guard(req); if (g) return g;
   const [id] = sub(req);
   const body: any = await req.json().catch(() => null);

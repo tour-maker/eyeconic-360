@@ -2,7 +2,7 @@
 // pixels, design links (new and old) restore the same design, compare, finish link.  Usage: node tests/site.mjs [baseUrl]
 // the local test server has no AI service: its 500 for /api/generate is expected (the app falls back to the instant preview)
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, toRooms, openRoom, choosePath, editorTo, saved, pickCatalogue } from './flow-util.mjs';
+import { stubLeads, signedIn, toRooms, openRoom, choosePath, editorTo, saved, pickCatalogue } from './flow-util.mjs';
 // DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
 if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP site: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4173';
@@ -89,7 +89,8 @@ async function option(p, obj) {
 
   // ---------- a fresh browser opens the shared link ----------
   const ctx2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
-  // the link opens the design page first; Open and edit goes to the room
+  // the link opens the design page first; Open and edit goes to the room (staff only: the client's page is view-only)
+  await signedIn(ctx2);
   const p2 = await ctx2.newPage(); watch(p2, 'fresh');
   await p2.goto(BASE + link.replace(/^https?:\/\/[^/]+/, '')); await p2.waitForSelector('[data-testid=shared-page]'); await p2.click('[data-testid=shared-open]'); await roomReady(p2);
   const restored = norm(await p2.evaluate(() => JSON.stringify(window.__agneya.store.getState().choices)));

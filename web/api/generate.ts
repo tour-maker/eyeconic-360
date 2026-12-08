@@ -11,6 +11,7 @@ import { storage } from '../db/storage.mjs';
 import { getRoom, hashToken } from '../db/rooms.mjs';
 import { startGeneration, getGeneration, listGenerations } from '../db/generate.mjs';
 import { available, aiSettings } from '../db/providers/index.mjs';
+import { readStaff } from '../db/staffSession.mjs';   // staff session required (showroom)
 // DISABLED: Interior Design Style — theme picture list (GET /api/generate/themes) is off
 // import { listThemes } from '../db/themeCache.mjs';
 
@@ -63,6 +64,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  if (!readStaff(req)) return json({ error: 'Please sign in.' }, 401);   // staff session required (showroom)
   const g = guard(req); if (g) return g;
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
   if (off()) return json({ error: 'AI pictures are not set up on this server.' }, 503);
