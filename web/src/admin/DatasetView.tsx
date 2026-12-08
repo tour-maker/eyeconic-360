@@ -23,7 +23,7 @@ import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPrev
 
 export const MAX_TYPES = 4;
 /** Veneer has one type per wood family, so it may hold more (the same limit as api/admin checkDataset). */
-export const maxTypes = (categoryId: string) => (categoryId === 'veneer' ? 20 : MAX_TYPES);
+export const maxTypes = (categoryId: string) => (categoryId === 'veneer' || categoryId === 'laminate' ? 20 : MAX_TYPES);
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
 const H = { cat: 176, type: 236, var: 236, fin: 88, col: 88 } as const;
 /** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
