@@ -101,6 +101,9 @@ def items(only=None):
 
 
 SUBJECT = {
+    'Curtains-and-rugs/Curtains/Double/charcoal.jpg': 'layered double curtains on one brass rod: full-length charcoal grey blackout drapes gathered to both sides of a tall window with tie-backs, and soft white sheer curtains across the window between them',
+    'Curtains-and-rugs/Curtains/Double/beige.jpg': 'layered double curtains on one brass rod, symmetrical: full-length pale light beige (soft sand, not yellow or gold) blackout drapes gathered to both sides of a tall window with tie-backs, and soft white sheer curtains across the window between them',
+    'Curtains-and-rugs/Curtains/Double/emerald.jpg': 'layered double curtains on one brass rod, symmetrical: exactly two full-length emerald green blackout drapes, one gathered at the far left and one at the far right of a tall window with tie-backs, and soft white sheer curtains across the window between them',
     'Furniture/Sofa/L-shape/_variant.jpg': 'an L-shaped sofa with a chaise section on one side',
     'Furniture/Armchair/_type.jpg': 'an upholstered armchair, the typical, most popular look in a modern Indian home',
     'Furniture/Armchair/Accent/_variant.jpg': 'an accent armchair with slim arms and slender legs',
@@ -212,7 +215,7 @@ def prompt(it, fix=''):
         subject = f'Subject: {pre or article(desc)}{desc}, clearly showing what makes this variant different.'
     else:
         base = desc.rsplit(', in ', 1)[0]
-        subject = f'Subject: {a}{base} in {mi.low(c["name"])} (exact colour {c["hex"]}).'
+        subject = f'Subject: {pre or article(base)}{base} in {mi.low(c["name"])} (exact colour {c["hex"]}).'
     tex = next((v for k, v in TEXTURE_FOR.items() if it['path'].startswith(k)), None) or texture(' '.join(filter(None, [t['name'], t['id'], v and v['name'], v and v.get('spec', ''), desc])))
     colour = (f'True-to-life colour, the {mi.low(c["name"])} matches {c["hex"]} exactly; realistic texture: {tex} clearly visible.' if c
               else f'True-to-life colours; realistic texture: {tex} clearly visible.')

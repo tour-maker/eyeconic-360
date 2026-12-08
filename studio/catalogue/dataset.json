@@ -14544,19 +14544,22 @@
                   "id": "charcoal",
                   "name": "Charcoal",
                   "hex": "#444647",
-                  "preview": ""
+                  "preview": "previews/curtains/double/charcoal.webp?v=6b178e5a",
+                  "previewApproved": true
                 },
                 {
                   "id": "curtains_beige",
                   "name": "Beige",
                   "hex": "#D8C8AE",
-                  "preview": ""
+                  "preview": "previews/curtains/double/curtains_beige.webp?v=6b178e5a",
+                  "previewApproved": true
                 },
                 {
                   "id": "curtains_emerald",
                   "name": "Emerald",
                   "hex": "#1F6B52",
-                  "preview": ""
+                  "preview": "previews/curtains/double/curtains_emerald.webp?v=6b178e5a",
+                  "previewApproved": true
                 }
               ],
               "libraries": [
