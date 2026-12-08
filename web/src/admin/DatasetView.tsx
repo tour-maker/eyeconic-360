@@ -592,7 +592,7 @@ export function PreviewEdit({ src, item, tg, busy, onPreview, onApprove }: { src
 }
 
 /** Showroom catalogue: the 8 categories whose products carry material, size, finish, brand, code and price. */
-export const SHOWROOM_CATS = ['veneer', 'wall', 'floor', 'door', 'lighting', 'bed', 'chairs', 'bathroom'];
+export const SHOWROOM_CATS = ['veneer', 'laminate', 'wall', 'floor', 'door', 'lighting', 'bed', 'chairs', 'bathroom'];
 /** The showroom product fields (agreed with the catalogue data): every one shown to visitors. */
 export const SHOWROOM_FIELDS: Field[] = [
   { id: 'material', label: 'Material', kind: 'text', show: true },

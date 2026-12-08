@@ -78,6 +78,8 @@ export interface Variant {
 }
 export interface DataType {
   id: string; name: string; variants: Variant[];
+  /** maker's name; when a category's types have one, visitors choose the brand before the type */
+  brand?: string;
   /** AI prompt for previews; missing = the studio default (dataset.prompt) */
   prompt?: string;
   /** prompt for room images (Redo in the pipeline) */
