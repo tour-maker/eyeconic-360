@@ -123,10 +123,10 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     const hex = colour?.hex || (c.colour ? data.colours.get(c.colour)?.hex : undefined);
     out.push({
       code: n > 1 ? `${base}${n}` : base, group, part, oid,
-      type: product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
-      variant: product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
-      finish: c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
-      colour: colour?.name ?? '—', hex, pic, chip: chip && !!colour, picFit: product && group === 'furniture' ? 'contain' : 'cover',
+      type: c.uploads?.type ? 'Own design' : product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
+      variant: c.uploads?.variant ? 'Own design' : product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
+      finish: c.uploads?.finish ? 'Own design' : c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
+      colour: c.uploads?.colour ? 'Own design' : colour?.name ?? '—', hex, pic, chip: chip && !!colour, picFit: product && group === 'furniture' ? 'contain' : 'cover',
       order: group === 'finishes' ? (['FL', 'WL', 'CL'].indexOf(objectCode(slot, part)) + 4) % 4 : 10,
     });
   }
@@ -141,7 +141,7 @@ export function sameChoices(data: StudioData, roomId: string, a: Record<string, 
   if (ka.join('|') !== kb.join('|')) return false;
   return ka.every((k) => {
     const x = a![k], y = b![k];
-    if (x.product || y.product || x.note || y.note || x.refName || y.refName) return JSON.stringify(x) === JSON.stringify(y);
+    if (x.product || y.product || x.note || y.note || x.refName || y.refName || x.uploads || y.uploads) return JSON.stringify(x) === JSON.stringify(y);
     return sameChoice(x, y, data.typeOf(roomId, k)?.id);
   });
 }

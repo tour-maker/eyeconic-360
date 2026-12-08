@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, shortChoice, slotChanges, type StudioData, isMultiCategory } from '../data';
+import { choiceThumb, fullLine, hasUploads, shortChoice, slotChanges, type StudioData, isMultiCategory } from '../data';
 import { encodeDesign } from '../link';
 import { DATA, loadImage, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
@@ -239,7 +239,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   function aiInput() {
     const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
       : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
-    const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`)].join('; ').slice(0, 300);
+    const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`),
+      ...changed.filter((oid) => hasUploads(choices[oid])).map((oid) => `${label(oid)}: own design (${Object.keys(choices[oid].uploads!).join(', ')} from the visitor's picture)`)].join('; ').slice(0, 300);
     return { picks, skipped, keys, note };
   }
 
