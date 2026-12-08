@@ -28,7 +28,15 @@ Last known good with both features on: tag `expo-safe-5` (also commit `2cbf7d8`)
 
 Left in place, no longer reached from the visitor flow: `web/db/restyle.mjs`, `web/db/themeCache.mjs`, the restyle code in `web/db/generate.mjs`, `web/src/themeItems.ts`, `web/src/looks.ts`, store fields `look`/`pendingLook`/`themeFor`. The kit's look text reads an empty look safely.
 
-Not changed (out of scope for this change): the admin "Ready looks" drawer lives in `web/src/admin/DatasetView.tsx` / `Looks.tsx`. Admins can still see it, visitors never do. The Room pipeline admin tab is unchanged (read-only).
+Admin "Ready looks" drawer (also off):
+
+| File:line | What is off |
+|---|---|
+| `web/src/admin/DatasetView.tsx:6` | `LooksForm` import |
+| `web/src/admin/DatasetView.tsx:463-464` | the "Ready looks" menu item (`looks-open`) |
+| `web/src/admin/DatasetView.tsx:497-498` | the panel that renders `LooksForm` |
+
+`web/src/admin/Looks.tsx` is untouched. The Room pipeline admin tab is unchanged (read-only).
 
 **Restore:**
 1. Uncomment every block marked `DISABLED: Interior Design Style` and delete the guard line next to it:
@@ -39,7 +47,9 @@ Not changed (out of scope for this change): the admin "Ready looks" drawer lives
    - generate.ts: put back the import, the `off()` themes line and the route, and remove the 404 and restyle-refusal lines.
 2. Restore Setup only together with Demo Room, because Setup is reached from the demo room list.
 
-Or, in one step: `git checkout expo-safe-5 -- web/src/components/Flow.tsx web/src/components/CustomStart.tsx web/src/components/Studio.tsx web/src/aiClient.ts web/api/generate.ts` (this also restores Demo Room in Flow.tsx and aiClient.ts).
+Admin drawer: uncomment the three DatasetView.tsx lines above.
+
+Or, in one step (careful: Studio.tsx and DatasetView.tsx also carry the showroom catalogue changes made after expo-safe-5, so uncommenting is safer for those two): `git checkout expo-safe-5 -- web/src/components/Flow.tsx web/src/components/CustomStart.tsx web/src/components/Studio.tsx web/src/aiClient.ts web/api/generate.ts` (this also restores Demo Room in Flow.tsx and aiClient.ts).
 
 ## 2. Demo Room (demo areas)
 
