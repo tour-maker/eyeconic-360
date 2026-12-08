@@ -244,6 +244,7 @@ export function TypeForm(p: FormProps & { typeId: string; onGone(): void; onOpen
       {used.length > 0 && <p className="hint">Used by {used.join(', ')}.</p>}
       <PreviewEdit src={typePreview(t, libraryOf, 512).src} item={t} tg={{ kind: 'type', t: t.id }} busy={busy} onPreview={onPreview} onApprove={onApprove} />
       <label>Name<input value={t.name} onChange={(e) => edit((y) => { y.name = e.target.value; })} data-testid="field-name" /></label>
+      <label>Brand<input value={t.brand ?? ''} placeholder="Visitors choose the brand before the type" onChange={(e) => edit((y) => { if (e.target.value) y.brand = e.target.value; else delete y.brand; })} data-testid="type-brand" /></label>
       <label>Option group
         <select value={t.optionGroup} onChange={(e) => edit((y) => { y.optionGroup = e.target.value as DataType['optionGroup']; })} data-testid="option-group">
           {d.optionGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}<option value="none">None</option>

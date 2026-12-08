@@ -130,7 +130,11 @@ export const catPlural = (name: string) => { const n = name.replace(/\s*\(.*?\)\
 
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
 const ORDER: Step4[] = ['type', 'variant', 'finish', 'colour'];
-// veneer is chosen sheet first, polish last: type, variant, colour, finish
+// A type may name its brand: the editor then asks Brand first (types without one are listed under "Other").
+type Step = Step4 | 'brand';
+const brandOf = (t: { brand?: string }) => t.brand?.trim() || 'Other';
+// veneer and laminate are chosen sheet first, polish last: type, variant, colour, finish
+const SHEET_CATEGORIES = new Set(['veneer', 'laminate']);
 const VENEER_ORDER: Step4[] = ['type', 'variant', 'colour', 'finish'];
 type Uploads = NonNullable<Choice['uploads']>;
 /** the uploads of the steps before this one (a new pick on a step drops its own and the later steps' uploads) */
@@ -183,7 +187,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const scrolled = useRef(0);
 
   const types = obj ? data.typesFor(room.id, obj.id) : areaCat ? typesOf(data.dataset.categories.find((c) => c.id === areaCat) ?? { types: [] } as never) : [];
-  const type = data.types.get(sel.type ?? '') ?? own;
+  const [brandPick, setBrandPick] = useState<string>();
+  const picked = data.types.get(sel.type ?? '') ?? own;
+  // another brand was chosen: the object's current type no longer applies
+  const type = brandPick && picked && brandOf(picked) !== brandPick ? undefined : picked;
+  const brands = types.some((t) => t.brand) ? [...new Set(types.map(brandOf))] : [];
+  const brand = brandPick ?? (type ? brandOf(type) : undefined);
+  const brandTypes = brands.length ? types.filter((t) => brandOf(t) === brand) : types;
   const crop = type && data.categoryOfType.get(type.id);
   // a ready look is one variant in one colour (its "finish" is the colour id): its colour step offers that variant's colours only,
   // not every variant's (BUG-REPORT.md #7: L-shape colours under a 3-seater look)
@@ -197,20 +207,21 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const colours: Colour[] = offered ? offered.colours : ['paint', 'wood', 'stone', 'fabric', 'metal'].flatMap((p) => data.dataset.palettes.find((x) => x.id === p)?.colours ?? []);
   const variant = type?.variants.find((v) => v.id === (sel.variant ?? lookVariant));
 
-  const finishLast = crop === 'veneer';
+  const finishLast = SHEET_CATEGORIES.has(crop ?? '');
   const order = finishLast ? VENEER_ORDER : ORDER;
-  // every veneer is listed: the budget limit would hide most of the sheets
-  const listBudget = data.categoryOfType.get(types[0]?.id ?? type?.id ?? '') === 'veneer' ? undefined : budget;
-  const steps: Step4[] = [];
+  // every sheet is listed: the budget limit would hide most of them
+  const listBudget = SHEET_CATEGORIES.has(data.categoryOfType.get(types[0]?.id ?? type?.id ?? '') ?? '') ? undefined : budget;
+  const steps: Step[] = [];
   if (type || types.length) steps.push('type');
   if (sel.product || upType) steps.push('colour');
   else {
     if (type && type.variants.length) steps.push('variant');
     if (surfaces.length && type?.optionGroup !== 'none') steps.push('finish');
     if (colours.length) steps.push('colour');
-    steps.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    steps.sort((a, b) => order.indexOf(a as Step4) - order.indexOf(b as Step4));
   }
-  const has = (st: Step4) => !!sel.uploads?.[st] || (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
+  if (brands.length && !sel.product) steps.unshift('brand');
+  const has = (st: Step) => st === 'brand' ? !!brand : !!sel.uploads?.[st] || (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
   const complete = sel.product ? true : steps.every(has);
   // a multi-object category (Furniture, Curtains & rugs, Electric, Decor ...): a reopened object starts at Type, its
   // choice ticked; a single surface (Floor, Wall, Ceiling) opens at its last step as before. Decided by the category,
@@ -223,13 +234,18 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const at = Math.min(stepAt, steps.length - 1);
   const step = steps[at];
   const reach = (i: number) => steps.slice(0, i).every(has);
-  const stepName = (st: Step4) => (st === 'finish' ? group : st === 'type' ? 'Type' : st === 'variant' ? 'Variant' : 'Colour');
+  const stepName = (st: Step) => (st === 'brand' ? 'Brand' : st === 'finish' ? group : st === 'type' ? 'Type' : st === 'variant' ? 'Variant' : 'Colour');
 
   const pic = (src: string, placeholder?: boolean, category?: string) => <SmallImg src={src} size={200} alt="" loading="lazy" style={placeholder ? undefined : cropImgStyle(category, 1)} />;
   const flat = (preview: string | undefined, placeholder: boolean | undefined, hex: string) =>
     preview && !placeholder ? <span className="flat" style={cropBackground(previewSrc(preview), crop, 1, hex)} /> : <span className="flat" style={{ background: hex }} />;
   // the visitor's own picture for a step, and a colour-wheel colour, are tiles of their own (first, so they show as chosen)
-  const optionsOf = (st: Step4): Opt[] => {
+  const optionsOf = (st: Step): Opt[] => {
+    if (st === 'brand') return brands.map((b) => {
+      const list = types.filter((t) => brandOf(t) === b);
+      const pv = typePreview(list[0], data.libraryOf, 240);
+      return { id: b, name: b, spec: `${list.length} ${list.length === 1 ? 'type' : 'types'}`, img: pic(pv.src, pv.placeholder, data.categoryOfType.get(list[0].id)), src: pv.src, ph: pv.placeholder };
+    });
     const extra: Opt[] = [];
     const up = sel.uploads?.[st];
     if (up) extra.push({ id: `upload:${st}`, name: 'Your design', spec: up.name, img: <img src={up.src} alt="" />, src: up.src });
@@ -241,7 +257,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     // the visitor's budget is how many options a list shows (Low 3, Mid 6, High all), the most affordable first picked;
     // the current choice always stays. Finishes and colours always show all (they do not change the price level).
     if (st === 'type') return [
-      ...(() => { const vis = budgetVisible(types, (t) => t.id, typeAffordKey, listBudget, sel.type ?? type?.id); return types.filter((t) => vis.has(t.id)); })().map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
+      ...(() => { const vis = budgetVisible(brandTypes, (t) => t.id, typeAffordKey, listBudget, sel.type ?? type?.id); return brandTypes.filter((t) => vis.has(t.id)); })().map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
     // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)
     // the price has its own line on the tile (showroom catalogue), so it is not repeated in the details
@@ -265,8 +281,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       return { id: c.id, name: c.name, spec: variant?.name ?? type?.name ?? 'Colour', img: flat(c.preview, c.previewPlaceholder, c.hex), src: c.preview && !c.previewPlaceholder ? previewSrc(c.preview) : undefined };
     });
   };
-  const chosenId = (st: Step4) => (sel.uploads?.[st] ? `upload:${st}` : st === 'type' ? (sel.product ? `product:${sel.product}` : sel.type) : (sel[KEY[st]] as string | undefined));
-  const chosen = (st: Step4) => { const v = chosenId(st); return v ? optionsOf(st).find((o) => o.id === v) : undefined; };
+  const chosenId = (st: Step) => (st === 'brand' ? brand : sel.uploads?.[st] ? `upload:${st}` : st === 'type' ? (sel.product ? `product:${sel.product}` : sel.type) : (sel[KEY[st]] as string | undefined));
+  const chosen = (st: Step) => { const v = chosenId(st); return v ? optionsOf(st).find((o) => o.id === v) : undefined; };
   const opts = step ? optionsOf(step) : [];
   const lastSel = [...steps].reverse().find(has);
   const head = lastSel ? chosen(lastSel) : undefined;
@@ -296,6 +312,10 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const pick = (oid: string) => {
     if (busy.current) return;
     const last = at >= steps.length - 1;
+    if (step === 'brand') {
+      if (oid === brand) { setStepAt(at + 1); return; }
+      setBrandPick(oid); advance({}); return;
+    }
     if (chosenId(step) === oid) {
       if (last) { save(sel); return; } // unchanged: just closes
       setStepAt(at + 1); return;
@@ -309,7 +329,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   };
   /** the visitor's own picture for this step: it takes the step's place, and the later steps start again */
   const takeUpload = (u: { name: string; src: string }) => {
-    if (busy.current) return;
+    if (busy.current || step === 'brand') return;
     let next: Choice;
     if (step === 'type') next = {};
     else if (step === 'variant') next = { ...sel, variant: undefined, surface: undefined, colour: undefined };
@@ -329,6 +349,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     }, 250);
   };
   const undo = () => {
+    if (lastSel === 'brand') { setBrandPick(undefined); setSel({}); setHist([]); setStepAt(0); return; }
     let next: Choice;
     if (hist.length) { next = hist[hist.length - 1]; setHist(hist.slice(0, -1)); }
     else {
@@ -381,11 +402,11 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     delete next.uploads;
     return next.variant && (next.type ?? own?.id) ? norm(next) : null;   // the AI needs a catalogue product (a variant)
   };
-  const canCompare = !!step && step !== 'type' && !!type && !upType && !sel.product && !!type.variants.length;
+  const canCompare = !!step && step !== 'type' && step !== 'brand' && !!type && !upType && !sel.product && !!type.variants.length;
   const cmpIndex = (c: Choice | null) => (c ? cmpOpts.findIndex((x) => same(x, c)) : -1);
   const addCmp = (c: Choice) => { setCmpOpts((l) => [...l, c]); if (!sel.variant) setSel({ ...c, type: c.type ?? own?.id }); };
   const toggleCmp = (oid: string) => {
-    const c = choiceFor(step, oid);
+    const c = step === 'brand' ? null : choiceFor(step, oid);   // never on the Brand step (merge with the Brand step)
     if (!c) return;
     setCmpMsg('');
     const i = cmpIndex(c);
@@ -498,7 +519,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
             <span className="nm">Colour wheel<em>Any colour</em></span>
           </button>
         )}
-        {step && !(cmpOn && canCompare) && (
+        {/* both sides kept: no upload tile while comparing (ours) or on the Brand step (Meet's) */}
+        {step && !(cmpOn && canCompare) && step !== 'brand' && (
           <button className="xtile add" onClick={() => fileRef.current?.click()} aria-label={`Upload your own ${stepName(step).toLowerCase()} design`} data-testid={`upload-${step}`}>
             <span className="add-ic"><Ic n="plus" s={26} /></span>
             <span className="nm">Upload your design<em>{stepName(step)}</em></span>
