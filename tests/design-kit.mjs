@@ -52,6 +52,7 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   await p.click('[data-testid=top-share]');
   await p.waitForSelector('[data-testid=takehome]');
   const t0 = Date.now();
+  if (!(await p.locator('[data-testid=kit-make]').count())) { console.log('SKIP design-kit: DISABLED: Design kit PDF (switched off on the Finish sheet; see DISABLED_FEATURES.md)'); await b.close(); process.exit(0); }
   await p.click('[data-testid=kit-make]');
   await p.waitForSelector('[data-testid=kit-ready]', { timeout: 90000 });
   await p.waitForSelector('[data-testid=kit-ready][data-stored="1"]', { timeout: 15000 }).catch(() => problems.push(`${tag}: the kit was not kept with the lead`));

@@ -96,6 +96,7 @@ await p.evaluate(({ roomKey, D, gens, budget, size, look }) => {
 await p.waitForTimeout(400);
 await p.click('[data-testid=top-share]');
 await p.waitForSelector('[data-testid=takehome]');
+if (!(await p.locator('[data-testid=kit-make]').count())) { console.log('SKIP kit-accuracy: DISABLED: Design kit PDF (switched off on the Finish sheet; see DISABLED_FEATURES.md)'); await b.close(); process.exit(0); }
 await p.click('[data-testid=kit-make]');
 await p.waitForSelector('[data-testid=kit-ready]', { timeout: 90000 });
 const readKit = (pg) => pg.evaluate(() => { const k = window.__agneya.kit; return { pages: k.pages, rooms: k.rooms.map((r) => ({ name: r.name, size: r.size, items: r.items, versions: r.versions.map((v) => ({ n: v.n, label: v.label, theme: v.theme, source: v.source, items: v.items })) })) }; });

@@ -73,6 +73,9 @@ try {
   const device = async () => {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await signedIn(ctx);
+    // the server needs a real signed staff session for uploads (/api/rooms POST): the same eye_staff cookie it makes
+    const { signStaff } = await import(new URL('../web/db/staffSession.mjs', import.meta.url).href);
+    await ctx.addCookies([{ name: 'eye_staff', value: signStaff({ uid: null, email: 'staff@test.local', name: 'Test Staff', role: 'staff' }), url: BASE }]);
     await ctx.route(/\/api\/staff(\?|$)/, (r) => r.fulfill({ status: 200, json: r.request().method() === 'POST' ? { staff: false } : { salt: null, hashes: [] } }));
     const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
     return { ctx, p };
