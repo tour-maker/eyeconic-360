@@ -57,7 +57,9 @@ check(await p.locator('[data-testid=email]').count() === 0, 'email field shown w
 await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=tab-dataset]');
 check(await p.locator('[data-testid=tab-showrooms]').count() === 0 && await p.locator('[data-testid=save-as-config]').count() === 0, 'showroom controls shown with the switch off');
-check(await p.locator('[data-testid=tab-pipeline]').count() === 1, 'room pipeline tab missing');
+// DISABLED: Admin clean-up — the Room pipeline tab is switched off (showroom flow only). Was:
+// check(await p.locator('[data-testid=tab-pipeline]').count() === 1, 'room pipeline tab missing');
+check(await p.locator('[data-testid=tab-pipeline]').count() === 0, 'room pipeline tab still shows');
 // the visitor studio on a showroom link loads the normal catalogue
 const v = await (await b.newContext({ serviceWorkers: 'block' })).newPage();
 v.on('pageerror', (e) => problems.push('visitor: ' + e.message));
