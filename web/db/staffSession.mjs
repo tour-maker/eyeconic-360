@@ -3,7 +3,7 @@
 // Secret: STAFF_SESSION_SECRET, else sha256 of ADMIN_PASSWORD + DATABASE_URL (both server-only).
 //   readStaff(req)            -> {uid, email, name, role} | null (signature + expiry only; /me re-checks the database)
 //   sessionCookie(req, user)  -> Set-Cookie value (30 days) · clearCookie(req) -> Set-Cookie that removes it
-//   superAdmins() / isSuper(email)   env SUPER_ADMINS (comma list), always allowed, role 'super'
+//   superAdmins() / isSuper(email)   env SUPER_ADMINS (comma list) or the built-in hashed defaults; always allowed, role 'super'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const STAFF_COOKIE = 'eye_staff';
@@ -14,9 +14,17 @@ const secret = () => process.env.STAFF_SESSION_SECRET
   || createHash('sha256').update(`eye-staff-v1|${process.env.ADMIN_PASSWORD || ''}|${process.env.DATABASE_URL || ''}`).digest('hex');
 const mac = (v) => createHmac('sha256', secret()).update(v).digest('base64url');
 
-export const superAdmins = () => (process.env.SUPER_ADMINS ?? 'harshdave0511@gmail.com,dhaval@360eye.in')
-  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-export const isSuper = (email) => superAdmins().includes(String(email ?? '').trim().toLowerCase());
+// The default super admins are kept only as sha256 hashes of their lowercased Google email (no plain address in the code
+// or the bundle); env SUPER_ADMINS (plain comma list) replaces them when set (tests, other installs).
+// was: export const superAdmins = () => (process.env.SUPER_ADMINS ?? '<the two default emails>').split(',')...
+const SUPER_HASHES = ['495ac459fe67156a43d0d59cfb21795d81646a3a45001ba67c30b2c7ed88df8f', '26524247d507d6a185c1acaefd556264fd9dbb16689ef6f474b158ddfa6440ad'];
+const sha = (v) => createHash('sha256').update(v).digest('hex');
+export const superAdmins = () => (process.env.SUPER_ADMINS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const isSuper = (email) => {
+  const e = String(email ?? '').trim().toLowerCase();
+  if (!e) return false;
+  return process.env.SUPER_ADMINS != null ? superAdmins().includes(e) : SUPER_HASHES.includes(sha(e));
+};
 
 export function signStaff(user, days = STAFF_DAYS) {
   const body = Buffer.from(JSON.stringify({ uid: user.uid ?? null, email: user.email, name: user.name ?? '', role: user.role,
