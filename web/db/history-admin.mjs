@@ -5,6 +5,7 @@
 import { roomsForVisitor } from './rooms.mjs';
 import { listDesigns } from './designs.mjs';
 import { cleanPhone, phoneOk, emailOk } from './history.mjs';
+import { comparesForRooms } from './compare.mjs';
 
 const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 const iso = (d) => (d ? new Date(d).toISOString() : null);
@@ -53,7 +54,14 @@ export function timeline(gens, design, store) {
   return out.map((v, i) => ({ ...v, label: i === 0 ? 'V1 · original' : `V${i + 1}` }));
 }
 
-/** { rooms: [{ id, source, demoRoom, roomType, name, createdAt, originalUrl, workUrl, roomKey, versions: [...] }], designs } */
+/** Each compare set's kept option gets the timeline label of its picture ("V3"), so the admin can say "Kept → V3". */
+const withLabels = (sets, versions) => sets.map((s) => {
+  const at = (gid) => versions.find((v) => v.kind === 'ai' && v.id === gid)?.label ?? null;
+  return { ...s, keptLabel: s.keptGenerationId ? at(s.keptGenerationId) ?? (s.keptVersion != null ? `V${s.keptVersion}` : null) : null,
+    items: s.items.map((i) => ({ ...i, versionLabel: i.generationId ? at(i.generationId) : null })) };
+});
+
+/** { rooms: [{ id, source, demoRoom, roomType, name, createdAt, originalUrl, workUrl, roomKey, versions: [...], compares: [...] }], designs } */
 export async function adminTimeline(sql, store, phoneIn, emailIn, leadIds = []) {
   const phone = cleanPhone(phoneIn), email = String(emailIn ?? '').trim();
   const designs = await listDesigns(sql, leadIds);
@@ -69,11 +77,14 @@ export async function adminTimeline(sql, store, phoneIn, emailIn, leadIds = []) 
   const paired = rooms.map((r) => [r, r.source === 'demo' ? take((d) => d.roomKey === r.demoRoom) : null]);
   const ownRooms = paired.filter(([r]) => r.source === 'upload'), ownDesigns = left.filter((d) => /^custom/.test(d.roomKey));
   if (ownRooms.length === ownDesigns.length) ownRooms.forEach((p, i) => { p[1] = take((d) => d === ownDesigns[i]); });
+  // compare sets per room (db/compare.mjs): candidates and the one kept; [] before migration 015 or on a read error
+  const sets = rooms.length ? await comparesForRooms(sql, store, rooms.map((r) => r.id)).catch((e) => { console.error('timeline compares:', e?.message); return new Map(); }) : new Map();
   const out = paired.map(([r, d]) => ({
     id: r.id, source: r.source, demoRoom: r.demoRoom ?? null, roomType: r.roomType ?? null,
     name: d?.roomName || (r.source === 'upload' ? 'Own photo' : pretty(r.demoRoom ?? 'Sample room')),
     createdAt: iso(r.createdAt), originalUrl: r.originalUrl ?? null, workUrl: r.workUrl ?? null, roomKey: d?.roomKey ?? null,
     versions: withPhoto(timeline(gens.filter((g) => g.room_id === r.id), d, store), r.workUrl ?? r.originalUrl ?? null, r.createdAt),
+    compares: withLabels(sets.get(r.id) ?? [], timeline(gens.filter((g) => g.room_id === r.id), d, store)),
   }));
   // designs with no room on the server (offline, or never sent to the AI): quick previews only
   for (const d of left) out.push({ id: `device:${d.clientId}:${d.roomKey}`, source: /^custom/.test(d.roomKey) ? 'upload' : 'demo', demoRoom: /^custom/.test(d.roomKey) ? null : d.roomKey,

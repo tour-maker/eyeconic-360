@@ -246,6 +246,7 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
                   </li>
                 ))}
               </ol>
+              {r.compares?.length ? <CompareSets sets={r.compares} /> : null}
             </div>
           ))}
         </section>
@@ -263,6 +264,31 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
         </section>
       </aside>
       {big && <BigView room={big.room} i={big.i} onMove={(i) => setBig({ room: big.room, i })} onClose={() => setBig(null)} />}
+    </div>
+  );
+}
+
+const rupees = (n: number | null) => (n == null ? '' : `₹${n.toLocaleString('en-IN')}`);
+/** A room's compare sets: the options the visitor compared side by side (thumb, label, price) and which one was kept. */
+function CompareSets({ sets }: { sets: NonNullable<ClientRoom['compares']> }) {
+  return (
+    <div className="cr-compares" data-testid="compare-sets">
+      {sets.map((cs) => (
+        <div className="cr-compare" key={cs.id} data-testid="compare-set">
+          <p className="hint"><b>Compared{cs.category ? ` · ${cs.category}` : ''}</b> · {cs.items.length} options{cs.createdAt ? ` · ${when(cs.createdAt)}` : ''}
+            {cs.keptGenerationId || cs.keptVersion != null ? <> · <span className="tag" data-testid="compare-kept">Kept → {cs.keptLabel ?? (cs.keptVersion != null ? `V${cs.keptVersion}` : 'yes')}</span></> : <span className="hint"> · none kept yet</span>}</p>
+          <ul className="cr-cands">
+            {cs.items.map((it, k) => (
+              <li key={it.generationId ?? k} className={it.kept ? 'kept' : ''} data-testid="compare-item" style={{ display: 'inline-block', width: 120, marginRight: 10, verticalAlign: 'top', opacity: it.kept || !cs.keptGenerationId ? 1 : 0.8 }}>
+                {it.imageUrl ? <img src={it.imageUrl} alt={it.label} style={{ width: 120, height: 80, objectFit: 'cover', borderRadius: 6, outline: it.kept ? '3px solid var(--accent, #2f7d5b)' : undefined }} />
+                  : <div className="cr-none sm">{it.status ?? 'no picture'}</div>}
+                <div style={{ fontSize: 12 }}><b>{it.label}</b>{it.price != null && <> · {rupees(it.price)}</>}</div>
+                <div className="hint" style={{ fontSize: 11 }}>{it.kept ? <span className="tag" data-testid="compare-item-kept">Kept{it.versionLabel ? ` → ${it.versionLabel}` : ''}</span> : it.versionLabel ?? ''}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

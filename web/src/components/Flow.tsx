@@ -116,6 +116,49 @@ function Details() {
 }
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** One compared option: a picture labelled "kept" or "compared". */
+type CmpOpt = { label: string; price?: number | null; imageUrl?: string | null; kept: boolean };
+type CmpSet = { key: string; title: string; category: string; options: CmpOpt[] };
+/** The kept version's `compared` field on this device (store.ts Version, added by the compare UI), read defensively. */
+function deviceCompared(versions: Record<string, unknown[]>, names: Map<string, string>): (CmpSet & { setId: string | null })[] {
+  const out: (CmpSet & { setId: string | null })[] = [];
+  for (const [roomId, list] of Object.entries(versions ?? {})) {
+    for (const [i, v] of (Array.isArray(list) ? list : []).entries()) {
+      const c = (v as { compared?: { setId?: unknown; category?: unknown; options?: unknown } } | null)?.compared;
+      if (!c || !Array.isArray(c.options) || !c.options.length) continue;
+      const options = c.options.filter((o): o is Record<string, unknown> => !!o && typeof o === 'object').slice(0, 3).map((o) => ({
+        label: String(o.label ?? 'Option'), price: typeof o.price === 'number' ? o.price : null,
+        imageUrl: typeof o.imageUrl === 'string' ? o.imageUrl : null, kept: o.kept === true }));
+      out.push({ key: `dev:${roomId}:${i}`, setId: typeof c.setId === 'string' ? c.setId : null, title: `${names.get(roomId) ?? (roomId.startsWith('custom') ? 'Your own photo' : roomId)} · V${i + 1}`,
+        category: typeof c.category === 'string' ? c.category : '', options });
+    }
+  }
+  return out;
+}
+const rupee = (n?: number | null) => (n == null ? '' : ` · ₹${n.toLocaleString('en-IN')}`);
+/** The kept picture first, then the other options labelled "compared". */
+function Compared({ set }: { set: CmpSet }) {
+  const opts = [...set.options].sort((a, b) => Number(b.kept) - Number(a.kept));
+  return (
+    <div data-testid="earlier-compared" style={{ padding: '4px 8px 10px 8px' }}>
+      <div className="sub" style={{ fontSize: 11, marginBottom: 4 }}>{set.title}{set.category ? ` · ${set.category}` : ''} · compared {set.options.length}</div>
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+        {opts.map((o, k) => (
+          <figure key={k} style={{ margin: 0, width: 84, flex: '0 0 auto' }} data-testid={o.kept ? 'compared-kept' : 'compared-option'}>
+            {o.imageUrl ? <img src={o.imageUrl} alt={o.label} style={{ width: 84, height: 60, borderRadius: 8, objectFit: 'cover', outline: o.kept ? '2px solid currentColor' : undefined, opacity: o.kept ? 1 : 0.85 }} />
+              : <div style={{ width: 84, height: 60, borderRadius: 8, background: 'rgba(127,127,127,.15)' }} />}
+            <figcaption style={{ fontSize: 10, lineHeight: 1.25 }}><b>{o.kept ? 'kept' : 'compared'}</b><br />{o.label}{rupee(o.price)}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  );
+}
+/** Server compare sets of an earlier room -> what <Compared> shows. */
+const serverCompared = (r: AiRoom, title: string): CmpSet[] => (Array.isArray(r.compares) ? r.compares : []).filter((c) => Array.isArray(c?.items) && c.items.length).map((c) => ({
+  key: c.id, title: c.keptAiVersion != null ? `${title} · kept AI ${c.keptAiVersion}` : title, category: c.category ?? '',
+  options: c.items.map((i) => ({ label: i.label, price: i.price, imageUrl: i.imageUrl, kept: !!i.kept })) }));
 const doneOf = (r: AiRoom) => r.generations.filter((g) => g.status === 'done' && g.resultUrl).sort((a, b) => a.version - b.version);
 
 /** The visitor's earlier rooms and AI pictures (same phone + email). A sample room reopens in the studio with its pictures. */
@@ -123,6 +166,10 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
   const earlier = useStore((s) => s.earlier);
   const lead = useStore((s) => s.lead);
   const names = new Map(rooms.map((r) => [r.id, r.name]));
+  // compared options kept on this device (also offline); those the server already lists are shown with their room
+  const versions = useStore((s) => s.versions) as unknown as Record<string, unknown[]>;
+  const serverSetIds = new Set(earlier.flatMap((r) => (Array.isArray(r.compares) ? r.compares : []).map((c) => c.id)));
+  const onDevice = deviceCompared(versions, names).filter((d) => !d.setId || !serverSetIds.has(d.setId));
   const open = (r: AiRoom) => {
     const id = r.demoRoom!;
     if (lead) rememberRoom(lead.id, id, { id: r.id, token: r.token });
@@ -169,12 +216,17 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
             const pics = doneOf(r), sample = false && !!r.demoRoom && names.has(r.demoRoom ?? '');
             const title = r.source === 'demo' ? names.get(r.demoRoom ?? '') ?? 'Sample room' : 'Your own photo';
             return (
-              <button className="lr" key={r.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
+              <div key={r.id}>
+              <button className="lr" style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
                 <img src={pics.at(-1)?.resultUrl ?? r.workUrl} alt="" style={{ width: 64, height: 46, borderRadius: 10, objectFit: 'cover' }} />
                 <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample || r.source === 'upload' ? (opening === r.id ? ' · opening…' : ' · tap to open') : ''}</div>
               </button>
+              {serverCompared(r, title).map((c) => <Compared key={c.key} set={c} />)}
+              </div>
             );
           })}
+          {onDevice.length > 0 && <div className="sub" style={{ fontSize: 12, padding: '8px 8px 0' }} data-testid="earlier-device">On this device</div>}
+          {onDevice.map((c) => <Compared key={c.key} set={c} />)}
         </div>
       </div>
     </div>
@@ -186,6 +238,9 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
   const [showEarlier, setShowEarlier] = useState(false);
+  // compared options kept on this device count as History too (they open offline)
+  const versionsAll = useStore((s) => s.versions) as unknown as Record<string, unknown[]>;
+  const deviceSets = deviceCompared(versionsAll, new Map()).length;
   // DISABLED: Showroom demo — the demo screen route; restore these two lines (and the card below) to bring it back
   // const [demo, setDemo] = useState(false);
   // if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
@@ -211,9 +266,10 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
           </button>
           */}
           {/* History = the returning visitor's earlier work; always the 2nd option (disabled until there is some) */}
-          <button className="choice" onClick={() => setShowEarlier(true)} disabled={!earlier.length} data-empty={earlier.length ? undefined : ''} data-testid="how-earlier">
+          {/* was: disabled={!earlier.length} data-empty={earlier.length ? undefined : ''} (now also open with compared options on this device) */}
+          <button className="choice" onClick={() => setShowEarlier(true)} disabled={!earlier.length && !deviceSets} data-empty={earlier.length || deviceSets ? undefined : ''} data-testid="how-earlier">
             <div className="upl"><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={30} /></div>
-            <div className="tx"><b>History</b><p className="sub">{earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : 'No earlier work yet'}</p></div>
+            <div className="tx"><b>History</b><p className="sub">{earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : deviceSets ? `${deviceSets} compared ${deviceSets === 1 ? 'set' : 'sets'} on this device` : 'No earlier work yet'}</p></div>
           </button>
         </div>
         {/* was (before History became the 2nd option): "Your earlier work", shown only when there was some

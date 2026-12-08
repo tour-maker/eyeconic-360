@@ -8,7 +8,10 @@ export interface ClientVersion { kind: 'ai' | 'quick' | 'original'; id: string; 
   changes: Change[]; customText: string | null; prompt: string | null; model: string | null; provider: string | null; providerUsed: string | null; secs: number | null; cost: number | null; notes: string[]; error: string | null }
 /** A room design synced from the visitor's device (api/designs.ts). */
 export interface ClientDesign { clientId: string; roomKey: string; roomName: string; updatedAt: string; data: { choices?: Record<string, unknown>; versions?: { label: string }[]; drawn?: unknown[]; requests?: string[] } }
-export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; name: string; createdAt: string | null; workUrl: string | null; originalUrl: string | null; roomKey: string | null; deviceOnly?: boolean; versions: ClientVersion[] }
+export interface ClientRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; name: string; createdAt: string | null; workUrl: string | null; originalUrl: string | null; roomKey: string | null; deviceOnly?: boolean; versions: ClientVersion[];
+  /** compare sets (db/compare.mjs): the options compared in one category and the one kept; absent on older servers */ compares?: ClientCompare[] }
+export interface ClientCompareItem { generationId: string | null; aiVersion: number | null; status: string | null; label: string; price: number | null; imageUrl: string | null; kept: boolean; versionLabel?: string | null }
+export interface ClientCompare { id: string; category: string; createdAt: string | null; keptGenerationId: string | null; keptVersion: number | null; keptLabel?: string | null; items: ClientCompareItem[] }
 
 export type Storage = 'local' | 'github' | 'readonly';
 export type Role = 'super' | 'admin' | 'staff';

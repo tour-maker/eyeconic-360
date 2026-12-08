@@ -4,12 +4,13 @@
 // should replace it before this goes to the public.
 import { roomsForVisitor } from './rooms.mjs';
 import { view } from './generate.mjs';
+import { comparesForRooms } from './compare.mjs';
 
 export const cleanPhone = (s) => String(s ?? '').replace(/[\s()-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, '');
 export const phoneOk = (s) => /^[6-9]\d{9}$/.test(s);
 export const emailOk = (s) => /^[^\s@<>"']+@[^\s@<>"']+\.[A-Za-z]{2,}$/.test(s) && s.length <= 120;
 
-/** [{ ...room, token, generations: [newest first] }]; [] when nobody matches. */
+/** [{ ...room, token, generations: [newest first], compares: [compare sets, oldest first] }]; [] when nobody matches. */
 export async function findHistory(sql, store, phoneIn, emailIn) {
   const phone = cleanPhone(phoneIn), email = String(emailIn ?? '').trim();
   if (!phoneOk(phone) || !emailOk(email)) return [];
@@ -18,7 +19,10 @@ export async function findHistory(sql, store, phoneIn, emailIn) {
   const gens = await sql`
     select g.*, i.storage_key as result_key from generations g left join images i on i.id = g.result_image_id
     where g.room_id in ${sql(rooms.map((r) => r.id))} order by g.version desc`;
-  return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)) }));
+  // compare sets (db/compare.mjs): the options compared in one category, which one was kept; [] before migration 015
+  const sets = await comparesForRooms(sql, store, rooms.map((r) => r.id)).catch((e) => { console.error('history compares:', e?.message); return new Map(); });
+  // was: return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)) }));
+  return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)), compares: sets.get(r.id) ?? [] }));
 }
 
 /** Admin: the same rooms and pictures, plus each picture's prompt, model and error; no room keys. */

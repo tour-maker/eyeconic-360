@@ -6,11 +6,15 @@ import type { RoomAssets } from './loader';
 import type { Lead } from './lead';
 import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
+import { cacheEarlier, cachedEarlier } from './earlierCache';
 
 export interface AiChange { label: string; line: string; hex: string | null }
 export interface AiProgress { done: number; total: number; current: string }
 export interface AiGen { progress?: AiProgress | null; notes?: string[]; changes?: AiChange[]; id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
-export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[] }
+export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[];
+  /** compare sets of this room (api/history, db/compare.mjs): options compared in one category and the one kept; absent on older servers */ compares?: AiCompareSet[] }
+export interface AiCompareItem { generationId: string | null; aiVersion: number | null; label: string; price: number | null; imageUrl: string | null; kept: boolean }
+export interface AiCompareSet { id: string; category: string; createdAt: string | null; keptGenerationId: string | null; keptVersion: number | null; keptAiVersion: number | null; items: AiCompareItem[] }
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
@@ -129,12 +133,17 @@ export async function refreshPictures(l: Lead, studioRoomId: string) {
 export async function loadEarlier(l: Lead) {
   // as in the teammate's version (3f378f3): only offline skips it. /api/history needs just the database, not the AI routes,
   // so it must not wait for backendReady() (that hid the list on the Vercel site, where the AI routes are not served).
-  if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
-  try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
+  // was: if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
+  // was: try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
+  // offline (or the server did not answer): the last answer kept on this device for this phone + email (earlierCache.ts)
+  if (!navigator.onLine) { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); return; }
+  try { const rooms = await history(l.phone, l.email); cacheEarlier(l.phone, l.email, rooms); useStore.setState({ earlier: rooms }); }
+  catch { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); }
 }
-// offline: the list hides quietly; back online: it is asked again for the visitor on screen
+// offline: the list falls back to the copy kept on this device; back online: it is asked again for the visitor on screen
 if (typeof window !== 'undefined') {
-  window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
+  // was: window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
+  window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email) }); });
   window.addEventListener('online', () => { const l = useStore.getState().lead; if (l?.phone && l.email) void loadEarlier(l); });
 }
 

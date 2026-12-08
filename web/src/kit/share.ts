@@ -48,7 +48,9 @@ function versionPictures(s: S, roomId: string): KitVersionInput[] {
   return (s.versions[roomId] ?? []).map((v) => {
     const g = v.ai ? done.find((x) => `ai${x.version}` === v.ai) : undefined;   // its own picture (not the one it was edited from)
     const shown = g ?? (v.from ? done.find((x) => `ai${x.version}` === v.from) : undefined);
-    return { label: v.label, base: v.base, choices: v.choices, src: shown?.resultUrl, changed: v.changed, sent: v.sent as KitVersionInput['sent'], request: g?.changes };
+    // compared = the options compared when this version was kept (added to Version by the compare UI; read defensively)
+    return { label: v.label, base: v.base, choices: v.choices, src: shown?.resultUrl, changed: v.changed, sent: v.sent as KitVersionInput['sent'], request: g?.changes,
+      compared: (v as { compared?: unknown }).compared as KitVersionInput['compared'] };
   });
 }
 
