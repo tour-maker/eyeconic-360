@@ -204,7 +204,7 @@ function Admin() {
               <OfflineButton notify={notify} />
               <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button>
               <button className="abtn" role="menuitem" data-testid="logout"
-                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
+                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null); /* also end the Google staff session */ setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
             </>)}
           </Menu>
         </div>
