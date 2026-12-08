@@ -707,3 +707,13 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
   .react-flow__controls-button { width: 44px; height: 44px; }
   td.pick input[type=checkbox], th.pick input[type=checkbox] { width: 22px; height: 22px; margin: 11px; }
 }
+
+/* ===== Layout quality (2): touch sizes in the Dataset list and Leads (tablet / phone widths) ===== */
+@media (max-width: 1100px) {
+  .pt-sort { min-height: 44px; min-width: 44px; height: auto; padding: 0 4px; }
+  [data-testid=pt-image] { min-height: 44px; min-width: 56px; }
+  .pt-table td input:not([type=checkbox]) { min-height: 44px; }
+  label.pt-switch { min-height: 44px; display: inline-flex; align-items: center; }
+  [data-testid=lead-menu], [data-testid=leads-more], [data-testid^=score-filter-] { min-width: 44px; min-height: 44px; }
+  [data-testid=lead-phone] { display: inline-flex !important; align-items: center; min-height: 44px !important; }
+}

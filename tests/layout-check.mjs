@@ -45,7 +45,7 @@ const ALLOW = [
   // a canvas (react-flow style) pans: its boxes may be anywhere, outside the screen too
   ['.canvas .node, .canvas [data-node], .canvas .rf-node', 'Dataset canvas boxes pan with the canvas'],
   // visually hidden file inputs / skip links
-  ['input[type=file], input[hidden], .sr-only, .visually-hidden', 'hidden inputs'],
+  ['input[type=file], input[hidden], .sr-only, .visually-hidden, .sr', 'hidden inputs and screen-reader-only labels'],
   // the admin Dataset canvas: the category column heads pan with the canvas (React Flow), so most sit off screen
   // Leads table pick boxes: 22 px boxes in a 44 px cell (a tap on the row opens the lead; a bigger native box looks broken)
   ['[data-testid=lead-pick], [data-testid=leads-all]', 'Admin Leads checkboxes (22 px box, 44 px cell)'],
@@ -139,7 +139,13 @@ async function audit(p, scope, touch) {
       const sticky = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).position === 'sticky') return x; return null; };
       const sa = sticky(a), sc = sticky(c);
       if ((sa && !sa.contains(c) && sa.parentElement?.contains(c)) || (sc && !sc.contains(a) && sc.parentElement?.contains(a))) continue;
-      const r = a.getBoundingClientRect(), s = c.getBoundingClientRect();
+      // only the part that can be seen: clip each box by its scrolling / overflow-hidden ancestors (a row half-scrolled
+      // under a list's pager is hidden there, not overlapping it)
+      const seen = (e) => { const b = e.getBoundingClientRect(); let L = b.left, T = b.top, R = b.right, B = b.bottom;
+        for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x);
+          if (/(auto|scroll|hidden|clip)/.test(cs.overflowY + cs.overflowX)) { const q = x.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); } }
+        return { left: L, top: T, right: R, bottom: B }; };
+      const r = seen(a), s = seen(c);
       const ix = Math.min(r.right, s.right) - Math.max(r.left, s.left), iy = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
       if (ix > 2 && iy > 2) out.push(`overlap: ${name(a)} and ${name(c)} (${Math.round(ix)}x${Math.round(iy)})`);
     }
