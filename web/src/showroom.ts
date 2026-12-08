@@ -23,3 +23,14 @@ export async function showroomDataset<T>(): Promise<T | null> {
     return res.ok ? ((await res.json()) as T) : null;
   } catch { return null; }
 }
+
+/** The showroom's name and logo (GET /api/showroom/<slug>), asked once; null without a showroom link, switch off or offline.
+ *  Used for the owner's logo on the saved design image (Studio downloadDesign). */
+let brand: Promise<{ name: string; logoUrl: string | null } | null> | null = null;
+export function showroomBranding(): Promise<{ name: string; logoUrl: string | null } | null> {
+  if (!slug) return Promise.resolve(null);
+  return (brand ??= fetch(`/api/showroom/${slug}`, { signal: AbortSignal.timeout(8000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j && typeof j.name === 'string' ? { name: j.name, logoUrl: typeof j.branding?.logoUrl === 'string' && j.branding.logoUrl ? j.branding.logoUrl : null } : null))
+    .catch(() => { brand = null; return null; }));
+}

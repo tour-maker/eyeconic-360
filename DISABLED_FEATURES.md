@@ -135,3 +135,15 @@ History offline: the start screen's History reads the server for a returning vis
 (`web/src/earlierCache.ts`) when offline or the server is down.
 
 **Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.
+
+## 7. Saved design image: the old thin logo band (Dec 2026)
+
+"Save image" (Finish) now saves the picture at its own shape plus a product bar (name + code per line, the showroom
+owner's logo, else 360Eye, in the lower-right corner): `web/src/designImage.ts`.
+
+| File (search the marker) | What is off |
+|---|---|
+| `web/src/components/Studio.tsx` `DISABLED: download-band` | the old image: AI picture stretched into the room photo's W x H box + a band with the 360Eye logo and caption only |
+
+**Restore:** uncomment the block in `downloadDesign` and remove the `makeDesignImage` lines under it.
+Tests: `tests/download-image.mjs` (the new image).
