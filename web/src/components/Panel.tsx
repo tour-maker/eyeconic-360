@@ -7,7 +7,7 @@ import { ColourWheel } from './ColourWheel';
 import { customColourHex, customColourId, choiceThumb, fullLine, groupName, isEmpty, isMultiCategory, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
 import { useStore, type Step4 } from '../store';
-import type { Choice, Colour, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
+import type { Choice, Colour, DataType, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
 import { nameOf } from './Studio';
@@ -37,7 +37,7 @@ function WhatPicker({ assets, data, areaId }: Props & { areaId: string }) {
   const s = useStore.getState;
   const drawn = useStore((st) => st.drawn[assets.room.id]) ?? [];
   const kind = data.kindOf(assets.room.id);
-  const cats = data.dataset.categories.filter((c) => !kind || kind.categories.includes(c.id));
+  const cats = data.dataset.categories.filter((c) => typesOf(c).length > 0).filter((c) => !kind || kind.categories.includes(c.id));
   const [out, setOut] = useState(false);
   const close = () => { setOut(true); window.setTimeout(() => { if (s().selectedId === areaId) s().select(null); }, 230); };
   return (
@@ -108,6 +108,21 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
   );
 }
 
+/** Showroom catalogue facts of a product (variant): material, size, finish, brand, code in one line, the price (₹) and
+ *  the sample flag. Uses the type's field definitions when there are any, else the plain values. Empty when absent. */
+const DETAIL_IDS = ['material', 'size', 'finish', 'brand', 'code'];
+function productFacts(t: DataType, v: Variant): { details?: string; price?: string; sample?: boolean } {
+  const defs = fieldsOf(t, v);
+  const val = v.fields ?? {};
+  // a field the admin marked "not shown to visitors" stays hidden; a value without a field definition is shown as it is
+  const text = (id: string) => { const f = defs.find((x) => x.id === id); return f ? (f.show ? fieldText(f, val[id]) : '') : val[id] === undefined || val[id] === null || typeof val[id] === 'object' ? '' : String(val[id]); };
+  const details = DETAIL_IDS.map((id) => (id === 'code' && text(id) ? `Code ${text(id)}` : text(id))).filter(Boolean).join(' · ');
+  const pf = defs.find((x) => x.id === 'price') ?? { id: 'price', label: 'Price', kind: 'price' as const, show: true };
+  const n = Number(val.price);
+  const price = pf.show && val.price !== undefined && val.price !== '' && Number.isFinite(n) && n > 0 ? fieldText(pf, n) : undefined;
+  return { ...(details ? { details } : {}), ...(price ? { price } : {}), ...(v.sample ? { sample: true } : {}) };
+}
+
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
 const ORDER: Step4[] = ['type', 'variant', 'finish', 'colour'];
 type Uploads = NonNullable<Choice['uploads']>;
@@ -130,7 +145,8 @@ function shrinkPhoto(file: File): Promise<string> {
     im.src = url;
   });
 }
-interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string }
+interface Opt { id: string; name: string; spec: string; img: ReactNode; /** the line is the variant spec (tests: [data-testid=specs]) */ specs?: boolean; src?: string; ph?: boolean; /** close-up swatch for small places */ sw?: string;
+  /** showroom catalogue: the product's price ("₹12,500") and its sample flag */ price?: string; sample?: boolean; details?: string }
 
 function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj?: RoomObject; areaId?: string; areaLabel?: string; areaCat?: string }) {
   const room = assets.room;
@@ -209,11 +225,12 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       ...(() => { const vis = budgetVisible(types, (t) => t.id, typeAffordKey, budget, sel.type ?? type?.id); return types.filter((t) => vis.has(t.id)); })().map((t) => { const pv = typePreview(t, data.libraryOf, 240); const sw = swatchSrc(t); return { id: t.id, name: t.name, spec: `${t.variants.length} options`, img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, data.categoryOfType.get(t.id)), src: pv.src, ph: pv.placeholder, sw }; }),
     ];
     // a variant's line: the admin's fields marked "show to visitors" (size, thickness ...), else its stored spec (BUG-REPORT.md: lost in the 4 Dec rebuild)
-    const shown = (v: Variant) => fieldsOf(type!, v).filter((f) => f.show).map((f) => fieldText(f, v.fields?.[f.id])).filter(Boolean).join(' · ');
+    // the price has its own line on the tile (showroom catalogue), so it is not repeated in the details
+    const shown = (v: Variant) => fieldsOf(type!, v).filter((f) => f.show && f.kind !== 'price').map((f) => fieldText(f, v.fields?.[f.id])).filter(Boolean).join(' · ');
     if (st === 'variant') {
       const all = type?.variants ?? [];
       const vis = budgetVisible(all, (v) => v.id, (v) => affordKey(type!, v), budget, sel.variant ?? lookVariant);
-      return all.filter((v) => vis.has(v.id)).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, specs: true, spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
+      return all.filter((v) => vis.has(v.id)).map((v) => { const pv = variantPreview(type!, v, data.libraryOf, undefined, 240); const sw = swatchSrc(v); return { id: v.id, name: v.name, specs: true, ...productFacts(type!, v), spec: shown(v) || (v.spec.startsWith(`${v.name} · `) ? v.spec.slice(v.name.length + 3) : v.spec), img: sw ? pic(sw, true) : pic(pv.src, pv.placeholder, crop), src: pv.src, ph: pv.placeholder, sw }; });
     }
     // a finish shows THIS variant (its photo, or its drawn material) with that finish, not a plain colour box (BUG-REPORT.md)
     if (st === 'finish') return surfaces.map((f) => {
@@ -349,6 +366,20 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         })}
       </div>
       </div>
+      {(() => {
+        // the chosen product's details (showroom catalogue: material, size, finish, brand, code), price and sample flag
+        const cv = type && sel.variant ? type.variants.find((v) => v.id === sel.variant) : undefined;
+        if (!cv || sel.uploads?.variant) return null;
+        const f = productFacts(type!, cv);
+        if (!f.details && !f.price && !f.sample) return null;
+        return (
+          <p className="chosen-facts pad" data-testid="chosen-facts">
+            <strong>{cv.name}</strong>{f.sample && <i className="sample-badge inline" data-testid="chosen-sample">Sample</i>}
+            {f.details && <span data-testid="chosen-details">{f.details}</span>}
+            {f.price && <b className="pprice" data-testid="chosen-price">{f.price}</b>}
+          </p>
+        );
+      })()}
       {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
       <input ref={fileRef} type="file" accept="image/*" hidden data-testid="upload-input" onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = '';
@@ -369,6 +400,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
               {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
+              {o.price && <b className="tile-price" data-testid="price">{o.price}</b>}
+              {o.sample && <i className="sample-badge" data-testid="sample-badge">Sample</i>}
             </button>
           );
         })}

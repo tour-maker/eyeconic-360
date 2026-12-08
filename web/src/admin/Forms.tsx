@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { cropImgStyle } from '../crop';
 import { fieldsOf, fillPrompt, groupName, groupOptions, promptOf, typePreview, variantPreview, previewSrc } from '../data';
 import type { Colour, Dataset, DataType, Field, FieldKind, FieldValue, OptionGroupId, Variant, VariantOption } from '../types';
-import { everyType, findType, findVariant, PreviewEdit, newVariant, plural, slug, statusTag, unique, usedBy, type FormProps, type Mutate } from './DatasetView';
+import { everyType, findType, findVariant, PreviewEdit, newVariant, plural, slug, statusTag, unique, usedBy, withShowroomFields, SHOWROOM_FIELDS, type FormProps, type Mutate } from './DatasetView';
 import { targetKey, type Target } from './previews';
 import { defaultTier, isTier, TIERS, tierName } from '../tier';
 
@@ -252,6 +252,10 @@ export function TypeForm(p: FormProps & { typeId: string; onGone(): void; onOpen
       <p className="hint">Switching keeps each list, so you can switch back.</p>
       <PromptEdit d={d} level="Type" t={t} set={(s) => edit((y) => { if (s) y.prompt = s; else delete y.prompt; })} />
       <FieldDefs title="Fields for every variant" list={t.fields} taken={t.variants.flatMap((v) => (v.extraFields ?? []).map((f) => f.id))} set={(l) => edit((y) => { y.fields = l; })} />
+      {SHOWROOM_FIELDS.some((f) => !t.fields.some((x) => x.id === f.id)) && (
+        <div className="row"><button className="abtn small" data-testid="add-showroom-fields" title="Material, size, finish, brand, code and price, shown to visitors"
+          onClick={() => edit((y) => { y.fields = withShowroomFields(y.fields); })}>Add product detail fields</button></div>
+      )}
       <fieldset>
         <legend>Variants · {t.variants.length}</legend>
         {t.variants.map((v) => <button key={v.id} className="list-link" onClick={() => onOpenVariant(v.id)}>{v.name}<span className="hint">{v.spec}</span></button>)}
@@ -260,6 +264,19 @@ export function TypeForm(p: FormProps & { typeId: string; onGone(): void; onOpen
           <button className="abtn small" onClick={addVariant} data-testid="add-variant">Add</button>
         </div>
       </fieldset>
+      {!!t.archivedVariants?.length && (
+        <fieldset data-testid="hidden-variants">
+          <legend>Hidden products · {t.archivedVariants.length}</legend>
+          <p className="hint">Kept, but not offered to visitors. Restore to show again.</p>
+          {t.archivedVariants.map((v) => (
+            <div key={v.id} className="list-row">
+              <span>{v.name}{v.fields?.code ? <span className="hint"> · {String(v.fields.code)}</span> : null}</span>
+              <button className="abtn small" data-testid={`restore-variant-${v.id}`} disabled={t.variants.some((z) => z.id === v.id)}
+                onClick={() => edit((y) => { const i = (y.archivedVariants ?? []).findIndex((z) => z.id === v.id); if (i >= 0) y.variants.push(...y.archivedVariants!.splice(i, 1)); if (!y.archivedVariants?.length) delete y.archivedVariants; })}>Restore</button>
+            </div>
+          ))}
+        </fieldset>
+      )}
       <details><summary className="hint">Prompt for room images (Room pipeline)</summary><textarea rows={4} value={t.roomPrompt ?? ''} onChange={(e) => edit((y) => { y.roomPrompt = e.target.value; })} aria-label="Room image prompt" /></details>
       {!archived && <div className="row"><button className="abtn" data-testid="archive-type" onClick={() => {
         if (used.length) return notify(`Can't archive ${t.name}: ${used.join(', ')} use it.`);
@@ -290,10 +307,16 @@ export function VariantForm(p: FormProps & { typeId: string; variantId: string; 
       </select></label>
       <PromptEdit d={d} level="Variant" t={t} v={v} set={(s) => edit((y) => { if (s) y.prompt = s; else delete y.prompt; })} />
       <FieldValues t={t} v={v} set={(id, val) => edit((y) => { if (val === undefined) delete y.fields[id]; else y.fields[id] = val; })} />
+      <label className="check"><input type="checkbox" checked={v.sample === true} onChange={(e) => edit((y) => { if (e.target.checked) y.sample = true; else delete y.sample; })} data-testid="field-sample" />Sample piece (shows a "Sample" badge)</label>
       <FieldDefs title="Fields for this variant only" list={v.extraFields ?? []} taken={t.fields.map((f) => f.id)} set={(l) => edit((y) => { y.extraFields = l; })} />
       <GoesWithEdit d={d} level="variant" list={v.goesWith} set={(l) => edit((y) => { if (l) y.goesWith = l; else delete y.goesWith; })} />
       <OptionsForm {...p} t={t} v={v} />
       <ColoursForm {...p} t={t} v={v} />
+      <div className="row"><button className="abtn" data-testid="hide-variant" disabled={t.variants.length < 2} title={t.variants.length < 2 ? 'A type needs at least one shown variant: archive the type instead' : 'Hide from visitors; restore it from the type'} onClick={() => {
+        mutate((x) => { const y = findType(x, typeId)!.t; const i = y.variants.findIndex((z) => z.id === variantId); if (i >= 0) (y.archivedVariants ??= []).push(...y.variants.splice(i, 1)); });
+        p.notify(`${v.name} hidden. Restore it from ${t.name}.`, true);
+        onGone();
+      }}>Hide product</button></div>
       <div className="row"><button className="abtn danger" disabled={t.variants.length < 2} title={t.variants.length < 2 ? 'A type needs at least one variant' : ''} onClick={() => {
         if (!confirm(`Remove the variant ${v.name}?`)) return;
         mutate((x) => { const y = findType(x, typeId)!.t; y.variants = y.variants.filter((z) => z.id !== variantId); });

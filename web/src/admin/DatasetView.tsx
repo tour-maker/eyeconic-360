@@ -3,7 +3,8 @@
 // Click a box to edit it in the side panel. The canvas redraws 300 ms after typing stops, and boxes that did not
 // change keep their old objects, so only the edited box re-renders.
 // At most 4 types per category; extra types live in category.archived and can be restored.
-import { LooksForm } from './Looks';
+// DISABLED: Interior Design Style (admin Ready looks; restore with the two lines marked below)
+// import { LooksForm } from './Looks';
 import { ReviewMode } from './Review';
 import { Menu } from './Menu';
 import type { Edge } from '@xyflow/react';
@@ -12,7 +13,7 @@ import { CATEGORY_ICONS, LineIcon } from '../components/CategoryBar';
 import { groupName, groupOptions, swatchSrc, typePreview, variantPreview } from '../data';
 import { cropImgStyle } from '../crop';
 import { SmallImg } from '../components/SmallImg';
-import type { DataCategory, DataType, Dataset, Variant } from '../types';
+import type { DataCategory, DataType, Dataset, Field, Variant } from '../types';
 import { api, savedMessage, type Storage } from './api';
 import { AreasForm, MaterialForm, StudioForm, TypeForm, VariantForm } from './Forms';
 import { Canvas, type Rect } from './Canvas';
@@ -313,7 +314,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
             id: tid, type: 'card', position: { x: x0 + G.indent, y },
             data: {
               kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
-              subtitle: plural(t.variants.length, 'variant'),
+              subtitle: `${plural(t.variants.length, 'variant')}${t.archivedVariants?.length ? ` · ${t.archivedVariants.length} hidden` : ''}`,
               thumb: <Thumb src={localPreviews[t.id] ?? swatchSrc(t) ?? tp.src} crop={localPreviews[t.id] ? true : !swatchSrc(t) && !tp.placeholder} category={c.id} />, tag: localPreviews[t.id] ? 'New · unsaved' : statusTag(t),
               onEdit: () => setSel({ kind: 'type', t: t.id }), key: t.id,
               toggle: t.variants.length ? { open: tOpen, onClick: () => act.current.toggleType(t), label: `${tOpen ? 'Collapse' : 'Expand'} ${t.name}` } : undefined,
@@ -459,7 +460,8 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
                 {item('add-category', 'Add category', addCategory)}
                 {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)}
                 {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))}
-                {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))}
+                {/* DISABLED: Interior Design Style */}
+                {/* {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))} */}
                 {item('areas-open', 'Demo areas', () => setSel({ kind: 'areas' }))}
                 {item('review-open', 'Review images', () => setReview(true))}
               </>);
@@ -492,7 +494,8 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
           {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t && closedTypes.has(t.id)) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })}  />}
           {sel.kind === 'studio' && <StudioForm d={d} mutate={mutate} />}
-          {sel.kind === 'looks' && <LooksForm d={d} mutate={mutate} />}
+          {/* DISABLED: Interior Design Style */}
+          {/* {sel.kind === 'looks' && <LooksForm d={d} mutate={mutate} />} */}
           {sel.kind === 'areas' && <AreasForm d={d} mutate={mutate} />}
           {(sel.kind === 'colours' || sel.kind === 'finish') && <MaterialForm {...formProps} at={sel.kind} typeId={sel.t} variantId={sel.v} />}
         </aside>
@@ -586,22 +589,37 @@ export function PreviewEdit({ src, item, tg, busy, onPreview, onApprove }: { src
   );
 }
 
+/** Showroom catalogue: the 8 categories whose products carry material, size, finish, brand, code and price. */
+export const SHOWROOM_CATS = ['veneer', 'wall', 'floor', 'door', 'lighting', 'bed', 'chairs', 'bathroom'];
+/** The showroom product fields (agreed with the catalogue data): every one shown to visitors. */
+export const SHOWROOM_FIELDS: Field[] = [
+  { id: 'material', label: 'Material', kind: 'text', show: true },
+  { id: 'size', label: 'Size', kind: 'text', show: true },
+  { id: 'finish', label: 'Finish', kind: 'text', show: true },
+  { id: 'brand', label: 'Brand', kind: 'text', show: true },
+  { id: 'code', label: 'Code', kind: 'text', show: true },
+  { id: 'price', label: 'Price', kind: 'price', show: true },
+];
+/** The type's fields with any missing showroom field added (existing ones are kept as they are). */
+export const withShowroomFields = (fields: Field[]) => [...fields, ...SHOWROOM_FIELDS.filter((f) => !fields.some((x) => x.id === f.id)).map((f) => ({ ...f }))];
+
 export function newVariant(t: DataType, name: string): Variant {
   const base = t.variants[0];
   return {
-    id: unique(slug(name), new Set(t.variants.map((v) => v.id))), name, spec: '', preview: '',
+    id: unique(slug(name), new Set([...t.variants, ...(t.archivedVariants ?? [])].map((v) => v.id))), name, spec: '', preview: '',
     options: base ? Object.fromEntries(Object.entries(base.options).map(([g, l]) => [g, (l ?? []).map((o) => ({ id: o.id, name: o.name, hex: o.hex, preview: '' }))])) : {}, fields: {},
     palette: base ? base.palette.map((c) => ({ id: c.id, name: c.name, hex: c.hex, preview: '' })) : [],
     libraries: base?.libraries ? [...base.libraries] : ['paint'],
   };
 }
 
-function newType(d: Dataset, name = 'New type'): DataType {
+function newType(d: Dataset, name = 'New type', catId = ''): DataType {
   const id = unique(slug(name), new Set(everyType(d).map((t) => t.id)));
   const paint = d.palettes.find((p) => p.id === 'paint')?.colours.slice(0, 8) ?? [];
   return {
     id, name, preview: '', optionGroup: 'finish',
-    fields: [{ id: 'brand', label: 'Brand', kind: 'text', show: false }, { id: 'price', label: 'Price', kind: 'price', show: false }, { id: 'notes', label: 'Notes', kind: 'text', show: false }],
+    // showroom categories: the product fields (material, size, finish, brand, code, price), shown to visitors
+    fields: SHOWROOM_CATS.includes(catId) ? SHOWROOM_FIELDS.map((f) => ({ ...f })) : [{ id: 'brand', label: 'Brand', kind: 'text', show: false }, { id: 'price', label: 'Price', kind: 'price', show: false }, { id: 'notes', label: 'Notes', kind: 'text', show: false }],
     roomPrompt: `a {variant} ${name.toLowerCase()}, {finish} finish, {colour}, photorealistic, same camera angle, same lighting`,
     variants: [{ id: 'standard', name: 'Standard', spec: '', preview: '', options: { finish: [{ id: 'matt', name: 'Matt', hex: '#B9B4AC', preview: '' }] }, fields: {}, palette: paint.map((c) => ({ ...c, preview: '' })), libraries: ['paint'] }],
   };
@@ -631,7 +649,7 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
         <button
           className="abtn small"
           disabled={full}
-          onClick={() => { const t = newType(d); edit((y) => (y.types ??= []).push(t)); onOpenType(t.id); }}
+          onClick={() => { const t = newType(d, 'New type', c.id); edit((y) => (y.types ??= []).push(t)); onOpenType(t.id); }}
           data-testid="add-type"
         >
           Add type
