@@ -1,0 +1,409 @@
+{
+ "note": "Derived from a real session (name, phone and email replaced by fake values)",
+ "lead": {
+  "id": "s_20261207_fixt1",
+  "name": "Asha Verma",
+  "phone": "9000000001",
+  "email": "asha.fixture@example.com",
+  "room": "Living room",
+  "budget": "luxury",
+  "room_sizes": [
+   "Living room: Medium · 12' x 16' (3.7 x 4.9 m)"
+  ],
+  "created_at": "2026-12-07T17:04:17.151Z"
+ },
+ "design": {
+  "roomKey": "living-01",
+  "roomName": "Living room",
+  "data": {
+   "size": "Medium",
+   "drawn": [],
+   "choices": {
+    "sofa-1": {
+     "colour": "beige_linen",
+     "surface": "linen",
+     "variant": "l-shape"
+    },
+    "wall-1": {
+     "type": "wallpaper",
+     "colour": "wallpaper_green",
+     "surface": "textured",
+     "variant": "botanical"
+    },
+    "chair-1": {
+     "colour": "rust_velvet",
+     "surface": "velvet",
+     "variant": "cane"
+    },
+    "floor-1": {
+     "type": "wooden-flooring",
+     "colour": "teak",
+     "surface": "natural",
+     "variant": "engineered"
+    },
+    "table-1": {
+     "colour": "white_marble",
+     "surface": "matt",
+     "variant": "round"
+    },
+    "curtains-1": {
+     "colour": "curtains_emerald",
+     "surface": "linen",
+     "variant": "double"
+    }
+   },
+   "current": 1,
+   "requests": [
+    "Change floor color to beige, while while keeping it's structure as it is"
+   ],
+   "versions": [
+    {
+     "label": "Original",
+     "choices": {}
+    },
+    {
+     "ai": "ai4",
+     "label": "Bohemian",
+     "choices": {
+      "sofa-1": {
+       "colour": "beige_linen",
+       "surface": "linen",
+       "variant": "l-shape"
+      },
+      "wall-1": {
+       "type": "wallpaper",
+       "colour": "wallpaper_green",
+       "surface": "textured",
+       "variant": "botanical"
+      },
+      "chair-1": {
+       "colour": "rust_velvet",
+       "surface": "velvet",
+       "variant": "cane"
+      },
+      "floor-1": {
+       "type": "wooden-flooring",
+       "colour": "teak",
+       "surface": "natural",
+       "variant": "engineered"
+      },
+      "table-1": {
+       "colour": "white_marble",
+       "surface": "matt",
+       "variant": "round"
+      },
+      "curtains-1": {
+       "colour": "curtains_emerald",
+       "surface": "linen",
+       "variant": "double"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "generations": [
+  {
+   "version": 1,
+   "status": "done",
+   "provider": "muse",
+   "selections": [
+    {
+     "hex": null,
+     "line": "Bohemian · High budget",
+     "label": "Whole room"
+    },
+    {
+     "hex": "#8B5B34",
+     "line": "Wooden flooring · Engineered · Natural · Teak",
+     "label": "Wooden flooring",
+     "colourId": "5511046e-d805-4afc-bc3a-589657867a28",
+     "variantId": "dcec4887-7b87-4cb9-81ed-363219469ce1"
+    },
+    {
+     "hex": "#5F7F5A",
+     "line": "Wallpaper · Botanical · Textured · Green",
+     "label": "Wallpaper",
+     "colourId": "d9674972-f2bd-4c6d-88fb-7506a75eac14",
+     "variantId": "79b084cf-f2a8-48fe-8b56-04b3bd36ce8e"
+    },
+    {
+     "hex": "#CFC1A8",
+     "line": "Sofa · L-shape · Linen · Beige",
+     "label": "Sofa",
+     "colourId": "bb838151-8160-4f61-89c9-24600238a6ad",
+     "variantId": "2980272b-02b0-421c-9d5e-46aa4b6a0e22"
+    },
+    {
+     "hex": "#9A4C30",
+     "line": "Armchair · Cane · Velvet · Rust",
+     "label": "Armchair",
+     "colourId": "0ae8330f-e01b-4e41-a7b4-7e640ea0ca9f",
+     "variantId": "f3494c74-dac5-4f0a-a452-3d7893e024d8"
+    },
+    {
+     "hex": "#E7E3DB",
+     "line": "Coffee table · Round · Matt · White marble",
+     "label": "Coffee table",
+     "colourId": "3ccb4756-8538-46dc-b244-6f3e09bb4f38",
+     "variantId": "848a17eb-550a-4875-971c-a0ed63491b19"
+    },
+    {
+     "hex": "#1F6B52",
+     "line": "Curtains · Double · Linen · Emerald",
+     "label": "Curtains",
+     "colourId": null,
+     "variantId": "4d7a3eb9-65aa-43b2-9a4c-3018112bc196"
+    }
+   ],
+   "promptProducts": [
+    "Wooden flooring, Engineered, Natural, Teak (#8B5B34): copy it from the second image",
+    "Wallpaper, Botanical, Textured, Green (#5F7F5A): copy it from the third image",
+    "Sofa, L-shape, Linen, Beige (#CFC1A8): copy it from the fourth image",
+    "Armchair, Cane, Velvet, Rust (#9A4C30): copy it from the fifth image",
+    "Coffee table, Round, Matt, White marble (#E7E3DB): copy it from the sixth image",
+    "Curtains, Double, Linen, Emerald (#1F6B52): copy it from the seventh image"
+   ],
+   "resultKey": "look"
+  },
+  {
+   "version": 2,
+   "status": "done",
+   "provider": "muse",
+   "selections": [
+    {
+     "hex": null,
+     "line": "Bohemian · High budget",
+     "label": "Whole room"
+    },
+    {
+     "hex": "#8B5B34",
+     "line": "Wooden flooring · Engineered · Natural · Teak",
+     "label": "Wooden flooring",
+     "colourId": "5511046e-d805-4afc-bc3a-589657867a28",
+     "variantId": "dcec4887-7b87-4cb9-81ed-363219469ce1"
+    },
+    {
+     "hex": "#5F7F5A",
+     "line": "Wallpaper · Botanical · Textured · Green",
+     "label": "Wallpaper",
+     "colourId": "d9674972-f2bd-4c6d-88fb-7506a75eac14",
+     "variantId": "79b084cf-f2a8-48fe-8b56-04b3bd36ce8e"
+    },
+    {
+     "hex": "#CFC1A8",
+     "line": "Sofa · L-shape · Linen · Beige",
+     "label": "Sofa",
+     "colourId": "bb838151-8160-4f61-89c9-24600238a6ad",
+     "variantId": "2980272b-02b0-421c-9d5e-46aa4b6a0e22"
+    },
+    {
+     "hex": "#9A4C30",
+     "line": "Armchair · Cane · Velvet · Rust",
+     "label": "Armchair",
+     "colourId": "0ae8330f-e01b-4e41-a7b4-7e640ea0ca9f",
+     "variantId": "f3494c74-dac5-4f0a-a452-3d7893e024d8"
+    },
+    {
+     "hex": "#E7E3DB",
+     "line": "Coffee table · Round · Matt · White marble",
+     "label": "Coffee table",
+     "colourId": "3ccb4756-8538-46dc-b244-6f3e09bb4f38",
+     "variantId": "848a17eb-550a-4875-971c-a0ed63491b19"
+    },
+    {
+     "hex": "#1F6B52",
+     "line": "Curtains · Double · Linen · Emerald",
+     "label": "Curtains",
+     "colourId": null,
+     "variantId": "4d7a3eb9-65aa-43b2-9a4c-3018112bc196"
+    }
+   ],
+   "promptProducts": [
+    "Wooden flooring, Engineered, Natural, Teak (#8B5B34): copy it from the second image",
+    "Wallpaper, Botanical, Textured, Green (#5F7F5A): copy it from the third image",
+    "Sofa, L-shape, Linen, Beige (#CFC1A8): copy it from the fourth image",
+    "Armchair, Cane, Velvet, Rust (#9A4C30): copy it from the fifth image",
+    "Coffee table, Round, Matt, White marble (#E7E3DB): copy it from the sixth image",
+    "Curtains, Double, Linen, Emerald (#1F6B52): copy it from the seventh image"
+   ],
+   "resultKey": "look"
+  },
+  {
+   "version": 3,
+   "status": "done",
+   "provider": "muse",
+   "selections": [
+    {
+     "hex": null,
+     "line": "Bohemian · High budget",
+     "label": "Whole room"
+    },
+    {
+     "hex": "#8B5B34",
+     "line": "Wooden flooring · Engineered · Natural · Teak",
+     "label": "Wooden flooring",
+     "colourId": "5511046e-d805-4afc-bc3a-589657867a28",
+     "variantId": "dcec4887-7b87-4cb9-81ed-363219469ce1"
+    },
+    {
+     "hex": "#5F7F5A",
+     "line": "Wallpaper · Botanical · Textured · Green",
+     "label": "Wallpaper",
+     "colourId": "d9674972-f2bd-4c6d-88fb-7506a75eac14",
+     "variantId": "79b084cf-f2a8-48fe-8b56-04b3bd36ce8e"
+    },
+    {
+     "hex": "#CFC1A8",
+     "line": "Sofa · L-shape · Linen · Beige",
+     "label": "Sofa",
+     "colourId": "bb838151-8160-4f61-89c9-24600238a6ad",
+     "variantId": "2980272b-02b0-421c-9d5e-46aa4b6a0e22"
+    },
+    {
+     "hex": "#9A4C30",
+     "line": "Armchair · Cane · Velvet · Rust",
+     "label": "Armchair",
+     "colourId": "0ae8330f-e01b-4e41-a7b4-7e640ea0ca9f",
+     "variantId": "f3494c74-dac5-4f0a-a452-3d7893e024d8"
+    },
+    {
+     "hex": "#E7E3DB",
+     "line": "Coffee table · Round · Matt · White marble",
+     "label": "Coffee table",
+     "colourId": "3ccb4756-8538-46dc-b244-6f3e09bb4f38",
+     "variantId": "848a17eb-550a-4875-971c-a0ed63491b19"
+    },
+    {
+     "hex": "#1F6B52",
+     "line": "Curtains · Double · Linen · Emerald",
+     "label": "Curtains",
+     "colourId": null,
+     "variantId": "4d7a3eb9-65aa-43b2-9a4c-3018112bc196"
+    }
+   ],
+   "promptProducts": [
+    "Wooden flooring, Engineered, Natural, Teak (#8B5B34): copy it from the second image",
+    "Wallpaper, Botanical, Textured, Green (#5F7F5A): copy it from the third image",
+    "Sofa, L-shape, Linen, Beige (#CFC1A8): copy it from the fourth image",
+    "Armchair, Cane, Velvet, Rust (#9A4C30): copy it from the fifth image",
+    "Coffee table, Round, Matt, White marble (#E7E3DB): copy it from the sixth image",
+    "Curtains, Double, Linen, Emerald (#1F6B52): copy it from the seventh image"
+   ],
+   "resultKey": "look"
+  },
+  {
+   "version": 4,
+   "status": "done",
+   "provider": "muse",
+   "selections": [
+    {
+     "hex": null,
+     "line": "Bohemian · High budget",
+     "label": "Whole room"
+    },
+    {
+     "hex": "#8B5B34",
+     "line": "Wooden flooring · Engineered · Natural · Teak",
+     "label": "Wooden flooring",
+     "colourId": "5511046e-d805-4afc-bc3a-589657867a28",
+     "variantId": "dcec4887-7b87-4cb9-81ed-363219469ce1"
+    },
+    {
+     "hex": "#5F7F5A",
+     "line": "Wallpaper · Botanical · Textured · Green",
+     "label": "Wallpaper",
+     "colourId": "d9674972-f2bd-4c6d-88fb-7506a75eac14",
+     "variantId": "79b084cf-f2a8-48fe-8b56-04b3bd36ce8e"
+    },
+    {
+     "hex": "#CFC1A8",
+     "line": "Sofa · L-shape · Linen · Beige",
+     "label": "Sofa",
+     "colourId": "bb838151-8160-4f61-89c9-24600238a6ad",
+     "variantId": "2980272b-02b0-421c-9d5e-46aa4b6a0e22"
+    },
+    {
+     "hex": "#9A4C30",
+     "line": "Armchair · Cane · Velvet · Rust",
+     "label": "Armchair",
+     "colourId": "0ae8330f-e01b-4e41-a7b4-7e640ea0ca9f",
+     "variantId": "f3494c74-dac5-4f0a-a452-3d7893e024d8"
+    },
+    {
+     "hex": "#E7E3DB",
+     "line": "Coffee table · Round · Matt · White marble",
+     "label": "Coffee table",
+     "colourId": "3ccb4756-8538-46dc-b244-6f3e09bb4f38",
+     "variantId": "848a17eb-550a-4875-971c-a0ed63491b19"
+    },
+    {
+     "hex": "#1F6B52",
+     "line": "Curtains · Double · Linen · Emerald",
+     "label": "Curtains",
+     "colourId": null,
+     "variantId": "4d7a3eb9-65aa-43b2-9a4c-3018112bc196"
+    }
+   ],
+   "promptProducts": [
+    "Wooden flooring, Engineered, Natural, Teak (#8B5B34): copy it from the second image",
+    "Wallpaper, Botanical, Textured, Green (#5F7F5A): copy it from the third image",
+    "Sofa, L-shape, Linen, Beige (#CFC1A8): copy it from the fourth image",
+    "Armchair, Cane, Velvet, Rust (#9A4C30): copy it from the fifth image",
+    "Coffee table, Round, Matt, White marble (#E7E3DB): copy it from the sixth image",
+    "Curtains, Double, Linen, Emerald (#1F6B52): copy it from the seventh image"
+   ],
+   "resultKey": "look"
+  }
+ ],
+ "catalogueIds": {
+  "variants": {
+   "dcec4887-7b87-4cb9-81ed-363219469ce1": {
+    "type": "wooden-flooring",
+    "variant": "engineered"
+   },
+   "79b084cf-f2a8-48fe-8b56-04b3bd36ce8e": {
+    "type": "wallpaper",
+    "variant": "botanical"
+   },
+   "2980272b-02b0-421c-9d5e-46aa4b6a0e22": {
+    "type": "sofa",
+    "variant": "l-shape"
+   },
+   "f3494c74-dac5-4f0a-a452-3d7893e024d8": {
+    "type": "armchair",
+    "variant": "cane"
+   },
+   "848a17eb-550a-4875-971c-a0ed63491b19": {
+    "type": "coffee-table",
+    "variant": "round"
+   },
+   "4d7a3eb9-65aa-43b2-9a4c-3018112bc196": {
+    "type": "curtains",
+    "variant": "double"
+   }
+  },
+  "colours": {
+   "5511046e-d805-4afc-bc3a-589657867a28": {
+    "colour": "teak",
+    "variant": "engineered"
+   },
+   "d9674972-f2bd-4c6d-88fb-7506a75eac14": {
+    "colour": "wallpaper_green",
+    "variant": "botanical"
+   },
+   "bb838151-8160-4f61-89c9-24600238a6ad": {
+    "colour": "beige_linen",
+    "variant": "l-shape"
+   },
+   "0ae8330f-e01b-4e41-a7b4-7e640ea0ca9f": {
+    "colour": "rust_velvet",
+    "variant": "cane"
+   },
+   "3ccb4756-8538-46dc-b244-6f3e09bb4f38": {
+    "colour": "white_marble",
+    "variant": "round"
+   }
+  }
+ }
+}

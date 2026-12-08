@@ -15,6 +15,7 @@ export function KitButtons({ data, roomId, link }: { data: StudioData; roomId: s
     try {
       const m = await import('./share');
       const kit = await m.visitorKit(data, roomId, link);
+      ((window as any).__agneya ??= {}).kit = kit;   // read by tests/kit-accuracy.mjs (every PDF line vs the catalogue)
       setSt({ kit, url: null });
       const kept = lead ? await m.storeKit(lead.id, kit) : null;
       setSt({ kit, url: kept?.url ?? null });

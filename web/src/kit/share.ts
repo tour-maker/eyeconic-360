@@ -5,9 +5,8 @@ import { loadRoom, loadRoomJson } from '../loader';
 import { useStore } from '../store';
 import { roomSizeLine } from '../roomSize';
 import { tierName } from '../tier';
-import type { Choice } from '../types';
 import { publicUrl } from '../link';
-import { buildKit, DEFAULT_SHOWROOM, renderCandidates, roomLook, type Kit, type KitRoomInput } from './kit';
+import { buildKit, DEFAULT_SHOWROOM, renderCandidates, roomLook, type Kit, type KitRoomInput, type KitVersionInput } from './kit';
 
 type S = ReturnType<typeof useStore.getState>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
@@ -42,10 +41,15 @@ const roomSizeOf = (s: S, roomId: string) => {
   return roomSizeLine(roomId, name, s.roomSizes?.[roomId] ?? 'Medium');
 };
 
-/** The room's saved versions (oldest first) with the URL of the AI picture made for each, when there is one. */
-function versionPictures(s: S, roomId: string): { label?: string; base?: number; choices: Record<string, Choice>; src?: string | null }[] {
+/** The room's saved versions (oldest first) with the URL of the AI picture made for each, when there is one, what each
+ *  changed and the products sent with its picture (saved with it; else the picture's saved request from the server). */
+function versionPictures(s: S, roomId: string): KitVersionInput[] {
   const done = (s.ai[roomId] ?? []).filter((g) => g.status === 'done' && g.resultUrl);
-  return (s.versions[roomId] ?? []).map((v) => ({ label: v.label, base: v.base, choices: v.choices, src: v.ai || v.from ? done.find((g) => `ai${g.version}` === (v.ai ?? v.from))?.resultUrl : undefined }));
+  return (s.versions[roomId] ?? []).map((v) => {
+    const g = v.ai ? done.find((x) => `ai${x.version}` === v.ai) : undefined;   // its own picture (not the one it was edited from)
+    const shown = g ?? (v.from ? done.find((x) => `ai${x.version}` === v.from) : undefined);
+    return { label: v.label, base: v.base, choices: v.choices, src: shown?.resultUrl, changed: v.changed, sent: v.sent as KitVersionInput['sent'], request: g?.changes };
+  });
 }
 
 /** Every room this visitor designed (the open one first if nothing else), with its look and the render for its choices. */
@@ -74,7 +78,7 @@ export async function visitorKit(data: StudioData, currentRoomId: string, link?:
   const s = useStore.getState();
   return buildKit({
     data, showroom: showroomName(data, s), visitor: s.lead?.name ?? '', link: link || undefined,
-    budget: tierName(s.budget ?? (s.lead as any)?.budget) || budgetText((s.lead as any)?.budget),
+    budget: tierName(s.budget ?? (s.lead as any)?.budget) || tierName((s.lead as any)?.budget) || budgetText((s.lead as any)?.budget),
     rooms: await visitorRooms(data, currentRoomId),
   });
 }

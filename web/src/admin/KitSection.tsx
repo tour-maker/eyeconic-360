@@ -26,27 +26,44 @@ export function KitSection({ client, rooms, designs }: { client: Client; rooms: 
   async function make() {
     setBusy(true); setMsg('');
     try {
-      const [{ buildKit, renderCandidates, roomLook }, { budgetText, sizeText, showroomName, downloadKit, storeKit }, { loadRoomJson, loadStudioData }, { encodeDesign, publicOrigin }] =
-        await Promise.all([import('../kit/kit'), import('../kit/share'), import('../loader'), import('../link')]);
+      const [{ buildKit, renderCandidates, roomLook }, { budgetText, sizeText, showroomName, downloadKit, storeKit }, { loadRoomJson, loadStudioData }, { encodeDesign, publicOrigin }, { roomSizeLine }, { tierName }] =
+        await Promise.all([import('../kit/kit'), import('../kit/share'), import('../loader'), import('../link'), import('../roomSize'), import('../tier')]);
       const data = await loadStudioData();
       const latest = client.visits[0] as typeof client.visits[number] & { budget?: unknown };
+      // the budget and room sizes the visitor gave (any visit, newest first), so the cover never shows "—"
+      const budgetRaw = client.visits.map((v) => (v as { budget?: unknown }).budget).find(Boolean);
+      const sizes = client.visits.flatMap((v) => (v as { sizes?: string[] }).sizes ?? []);
+      const sizeFor = (name: string, roomKey: string, saved: unknown) => {
+        const own = sizes.find((x) => x.toLowerCase().startsWith(`${name.toLowerCase()}:`));
+        if (own) return own.slice(own.indexOf(':') + 1).trim();
+        const t = sizeText(saved);
+        if (/\d/.test(t)) return t;
+        const tier = /small/i.test(t) ? 'Small' : /large/i.test(t) ? 'Large' : 'Medium';
+        return roomSizeLine(roomKey, name, tier);
+      };
       const input = await Promise.all(list.map(async (d) => {
         const choices = (d.data.choices ?? {}) as Record<string, Choice>, drawn = (d.data.drawn ?? []) as DrawnArea[];
         const room = await loadRoomJson(d.roomKey).catch(() => undefined);
         const cr = rooms?.find((r) => r.roomKey === d.roomKey);
         // each synced version with the AI picture made for it (only a picture of exactly these choices is shown as the render)
         const aiUrl = (ai?: string) => { const n = ai ? Number(ai.replace(/^ai/, '')) : NaN; return (cr?.versions ?? []).find((v) => v.kind === 'ai' && v.aiVersion === n && v.imageUrl)?.imageUrl; };
-        const versions = ((d.data.versions ?? []) as { label?: string; choices?: Record<string, Choice>; ai?: string }[]).map((v) => ({ choices: v.choices ?? {}, src: aiUrl(v.ai) }));
+        // the saved request of each AI picture (what was sent with it), for versions saved before they kept it themselves
+        const aiReq = (ai?: string) => { const n = ai ? Number(ai.replace(/^ai/, '')) : NaN; return (cr?.versions ?? []).find((v) => v.kind === 'ai' && v.aiVersion === n)?.changes; };
+        type Saved = { label?: string; choices?: Record<string, Choice>; ai?: string; from?: string; base?: number; changed?: Record<string, Choice | null>; sent?: unknown[] };
+        const versions = ((d.data.versions ?? []) as Saved[]).map((v) => ({ label: v.label, base: v.base, choices: v.choices ?? {}, src: aiUrl(v.ai ?? v.from), changed: v.changed,
+          sent: v.sent as never, request: aiReq(v.ai) }));
+        const name = d.roomName || room?.name || 'Room';
         return {
-          id: d.roomKey, name: d.roomName || room?.name || 'Room', room, choices, drawn, size: sizeText(d.data.roomSize ?? d.data.size),
+          id: d.roomKey, name, room, choices, drawn, size: sizeFor(name, d.roomKey, d.data.roomSize ?? d.data.size), versions,
           look: roomLook(data, room, choices, (d.data.versions as { label?: string }[] | undefined)?.[0]?.label),
           renders: await renderCandidates(data, d.roomKey, room, choices, drawn, versions, room ? undefined : cr?.workUrl),
         };
       }));
       const first = input.find((r) => r.room);
       const path = first ? await encodeDesign(first.id, Object.fromEntries(input.map((r) => [r.id, r.choices])), data).catch(() => '') : '';
-      const kit = await buildKit({ data, showroom: showroomName(data), visitor: client.name, budget: budgetText(latest?.budget), rooms: input,
+      const kit = await buildKit({ data, showroom: showroomName(data), visitor: client.name, budget: tierName(budgetRaw as string) || budgetText(budgetRaw ?? latest?.budget), rooms: input,
         link: path && path !== '/' ? `${publicOrigin()}${path}${path.includes('?') ? '&' : '?'}s=1` : undefined });
+      ((window as any).__agneya ??= {}).kit = kit;   // read by tests/kit-accuracy.mjs
       downloadKit(kit);
       const kept = await storeKit(ids[0], kit);
       setMsg(kept ? `Design kit made (${kit.pages} pages) and kept with the client.` : `Design kit made (${kit.pages} pages) and downloaded. This server keeps no copy.`);

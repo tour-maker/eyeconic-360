@@ -2,19 +2,24 @@
 //   cover (details at the left, the visitor's original photo at the right) · per room: before -> after with every change
 //   and its item code, then one page per saved version (V2, V3 ...: what that version changed, with catalogue picture,
 //   swatch, hex and code, beside that version's picture and a small "before") · final render + palette + QR + next steps.
-// A version's changes are not stored as such: they are the difference between its choices and the choices of the
-// version it was built on (Version.base, else the one before it). Item codes are room + item: LR-FL (living room
+// A version's page lists what was saved with it when it was made: the products sent with its AI picture (Version.sent,
+// else the generation's saved request), else what it changed (Version.changed); older saved versions without either fall
+// back to the difference between its choices and those of the version it was built on (Version.base, else the one before).
+// Every line is read from the catalogue by id (type, variant, finish, colour, hex); its picture is the chosen variant in
+// the chosen colour, else the variant's own photo with the colour as a chip ("photo shows a similar colour"), never
+// another variant's picture. Item codes are room + item: LR-FL (living room
 // floor), MB-BD (master bedroom bed) ... Used by the visitor's Finish sheet (kit/share.ts) and by the admin's client
 // panel (admin/KitSection.tsx). Branded 360Eye; colours follow the room's ready look (kit/theme.ts: Royal, Warm,
 // Modern, Minimal, else the 360Eye theme). Pages are drawn on a canvas with our embedded fonts, then written by
 // kit/pdf.ts (no dependency).
 import qrcode from 'qrcode-generator';
-import { isEmpty, lookIsOn, looksFor, optionsFor, previewSrc, sameChoice, variantPreview, choiceThumb, type StudioData } from '../data';
+import { isEmpty, lookIsOn, looksFor, previewSrc, sameChoice, variantPreview, choiceThumb, type StudioData } from '../data';
 import { DATA, loadRoom } from '../loader';
 import { layerSpecs } from '../layers';
 import { loadLooks, lookImage } from '../looks';
 import { composite } from '../render/compositor';
 import { publicUrl } from '../link';
+import { roomSizeLine } from '../roomSize';
 import type { DrawnArea } from '../store';
 import type { Choice, Room } from '../types';
 import { makePdf, type PdfPage } from './pdf';
@@ -29,7 +34,7 @@ export const NOTE = 'AI concept visuals; exact products confirmed later.';
 export const NOTE_MISMATCH = 'Render shows your latest saved version; it may differ from the list.';
 /** Printed when the render is the studio's own composite of the choices (no AI picture). */
 export const NOTE_PREVIEW = 'Studio preview of your choices';
-export const NOTE_CHIP = 'Shown: variant style; colour as chip';
+export const NOTE_CHIP = 'Photo shows a similar colour';
 /** No showroom name unless the dataset sets one (it is then a secondary line only). */
 export const DEFAULT_SHOWROOM = '';
 
@@ -48,10 +53,26 @@ export interface KitRoomInput {
   /** saved versions, oldest first (V1 = index 0), with the AI picture made for each when there is one */
   versions?: KitVersionInput[];
 }
-export interface KitVersionInput { label?: string; choices: Record<string, Choice>; src?: string | null; /** index of the version it was built on */ base?: number }
+/** One product sent with an AI picture (aiClient's AiPick / AiAreaPick), or the whole-room theme (AiRestylePick). */
+export interface KitSent { objectKey?: string; area?: { label?: string }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string; restyle?: { theme?: string; budget?: string | null } }
+/** A line of a generation's saved request, as the server gives it ("Sofa" · "Sofa · L-shape · Linen · Beige" · hex). */
+export interface KitRequestLine { label: string; line: string; hex?: string | null }
+export interface KitVersionInput {
+  label?: string; choices: Record<string, Choice>; src?: string | null; /** index of the version it was built on */ base?: number;
+  /** what the version changed, saved when it was made (null = back to the original) */
+  changed?: Record<string, Choice | null>;
+  /** the products sent with its AI picture, saved when it was sent */
+  sent?: KitSent[];
+  /** the saved AI request of its picture (the generation's selections), for versions saved before `sent` existed */
+  request?: KitRequestLine[];
+}
 /** A saved version that changed something: its changes (against the version it was built on) and its picture. */
-export interface KitVersion { n: number; label: string; baseN: number; items: KitItem[]; render?: HTMLImageElement; renderNote: string; before?: HTMLImageElement }
+export interface KitVersion { n: number; label: string; baseN: number; items: KitItem[]; render?: HTMLImageElement; renderNote: string; before?: HTMLImageElement;
+  /** the whole-room theme of its AI picture ("Bohemian · High budget") */ theme?: string;
+  /** where the list comes from: the products sent with its AI picture, what it changed when saved, or the difference */ source: 'sent' | 'request' | 'changed' | 'diff' }
 export interface KitInput { data: StudioData; showroom?: string; visitor: string; date?: Date; budget?: string; link?: string; rooms: KitRoomInput[] }
+/** Shown when no budget was given anywhere (the cover never shows "—"). */
+export const NO_BUDGET = 'To be discussed';
 export interface KitItem {
   code: string; group: 'furniture' | 'finishes'; part: string; type: string; variant: string; finish: string; colour: string; hex?: string; pic?: string; picFit: 'cover' | 'contain';
   /** the picture shows the variant in another colour: the chosen colour is shown as a chip */
@@ -104,29 +125,28 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
     const group: KitItem['group'] = FINISH_CATS.has(cat ?? '') || t?.id === 'bathroom-tiles' ? 'finishes' : 'furniture';
-    // The picture must show the chosen variant in the chosen colour: the colour's own picture of THIS variant; else the
-    // variant's picture with the colour as a chip (furniture: the style matters), or a drawn sample in the colour (finishes).
+    // The picture must show the chosen variant in the chosen colour: the colour's own picture of THIS variant; else a
+    // library colour's own picture (a colour no variant of the type owns: paint shades); else the variant's own photo with
+    // the colour as a chip ("photo shows a similar colour"). Never a picture of another variant (Blackout's emerald for a
+    // Double curtain) and never a drawn sample: without a real photo the line shows the colour only.
     let pic: string | undefined, chip = false;
     if (!product && t && v) {
+      const real = (k?: { preview?: string; previewPlaceholder?: boolean; previewBad?: boolean }) => !!k?.preview && !k.previewPlaceholder && !k.previewBad;
       const own = c.colour ? v.palette.find((k) => k.id === c.colour) : undefined;
-      if (own?.preview && !own.previewPlaceholder && !own.previewBad) pic = previewSrc(own.preview);
-      else if (!c.colour) { const p = variantPreview(t, v, data.libraryOf, undefined, 512); pic = p.src; }
-      else {
-        const lib = optionsFor(t, v.id).colours.find((k) => k.id === c.colour) ?? data.colours.get(c.colour);
-        const vp = variantPreview(t, v, data.libraryOf, undefined, 512);
-        if (group === 'furniture' && !vp.placeholder) { pic = vp.src; chip = true; }
-        else if (group === 'finishes' && lib?.preview && !lib.previewPlaceholder && !v.palette.length) pic = previewSrc(lib.preview); // the type's shared colour picture
-        else pic = variantPreview(t, v, data.libraryOf, lib ? { ...lib, preview: undefined } : undefined, 512).src; // drawn in the colour
-      }
+      const lib = c.colour && !t.variants.some((x) => x.palette.some((k) => k.id === c.colour)) ? data.colours.get(c.colour) : undefined;
+      const vp = variantPreview(t, v, data.libraryOf, undefined, 512);
+      if (real(own)) pic = previewSrc(own!.preview);
+      else if (real(lib) && !v.palette.length) pic = previewSrc(lib!.preview);
+      else if (!vp.placeholder) { pic = vp.src; chip = !!c.colour; }
     }
-    if (!pic) { const th = choiceThumb(c, data, ownType); pic = product?.thumb || th.src; }
+    if (!pic && (product || !t || !v)) { const th = choiceThumb(c, data, ownType); pic = product?.thumb || (th.chip ? undefined : th.src); }
     const hex = colour?.hex || (c.colour ? data.colours.get(c.colour)?.hex : undefined);
     out.push({
       code: n > 1 ? `${base}${n}` : base, group, part, oid,
       type: product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
       variant: product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
       finish: c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
-      colour: colour?.name ?? '—', hex, pic, chip: chip && !!colour, picFit: product && group === 'furniture' ? 'contain' : 'cover',
+      colour: colour?.name ?? '—', hex, pic, chip: chip && !!hex, picFit: product && group === 'furniture' ? 'contain' : 'cover',
       order: group === 'finishes' ? (['FL', 'WL', 'CL'].indexOf(objectCode(slot, part)) + 4) % 4 : 10,
     });
   }
@@ -205,7 +225,7 @@ export async function buildKit(input: KitInput): Promise<Kit> {
   const showroom = (input.showroom ?? DEFAULT_SHOWROOM).trim();
   const visitor = input.visitor.trim() || 'Our client';
   const date = input.date ?? new Date();
-  const budget = input.budget?.trim() || '—';
+  const budget = input.budget?.trim() || NO_BUDGET;
   const link = input.link ? publicUrl(input.link) : undefined;
   const prefixes = new Map<string, number>();
   const rooms: KitRoom[] = [];
@@ -224,8 +244,11 @@ export async function buildKit(input: KitInput): Promise<Kit> {
     // the original photo: the one given, else the room's own (a demo room)
     const photoSrc = r.photo ?? (r.room?.photo && !r.id.startsWith('custom') ? `${DATA}/rooms/${r.id}/${r.room.photo}` : undefined);
     const photo = (await loadImg(photoSrc)) ?? undefined;
-    rooms.push({ id: r.id, name: r.name, prefix, size: r.size?.trim() || '—', items, palette: [], render, renderNote, renderWarn, look: lookName, theme: themeFor(lookName), photo,
-      versions: await roomVersions(data, r, prefix, items, photo) });
+    const versions = await roomVersions(data, r, prefix, items, photo);
+    // the look: the ready look the room is on, else the theme of its AI picture ("Bohemian · High budget" -> Bohemian)
+    const themeLook = versions.map((v) => v.theme).filter(Boolean).pop()?.split(' · ')[0];
+    const look = lookName ? cap(lookName) : themeLook;
+    rooms.push({ id: r.id, name: r.name, prefix, size: r.size?.trim() || roomSizeLine(r.id, r.name || r.room?.name || ''), items, palette: [], render, renderNote, renderWarn, look, theme: themeFor(look), photo, versions });
   }
   // item pictures (and a sampled colour where the catalogue has no hex)
   const allItems = rooms.flatMap((r) => [...r.items, ...r.versions.flatMap((v) => v.items)]);
@@ -392,7 +415,9 @@ export async function buildKit(input: KitInput): Promise<Kit> {
       p.t(`V${v.n}`, M - 4, 236, { size: TYPE.display - 28, serif: true, color: T.accent });
       const vw = p.measure(`V${v.n}`, { size: TYPE.display - 28, serif: true });
       p.t(v.label, M + vw + 24, 232, { size: TYPE.h2, serif: true, maxW: LW - vw - 24 });
-      p.t([v.baseN ? `Built on V${v.baseN}` : 'Built on your original photo', `${v.items.length} ${v.items.length === 1 ? 'change' : 'changes'}`, v.renderNote].join('  ·  '), M, 284, { size: TYPE.small, color: T.muted, maxW: LW });
+      const sentList = v.source === 'sent' || v.source === 'request';
+      p.t([v.baseN ? `Built on V${v.baseN}` : 'Built on your original photo', v.theme ? `Theme ${v.theme}` : '',
+        sentList ? `${v.items.length} ${v.items.length === 1 ? 'product' : 'products'} in this picture` : `${v.items.length} ${v.items.length === 1 ? 'change' : 'changes'}`, v.renderNote].filter(Boolean).join('  ·  '), M, 284, { size: TYPE.small, color: T.muted, maxW: LW });
       p.rect(M, 314, LW, 2, T.accent);
       const nc = v.items.length > 5 ? 2 : 1, perCol = 5, list = v.items.slice(0, nc * perCol), gap = 14, top = 338;
       const rowsN = Math.ceil(list.length / nc), ch = Math.min(150, (990 - top - gap * (rowsN - 1)) / Math.max(rowsN, 1)), cw = (LW - gap * (nc - 1)) / nc;
@@ -401,6 +426,12 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         p.rect(x, y, cw, ch, T.card, SPACE.radius); p.stroke(x, y, cw, ch, T.line, SPACE.radius);
         const s = ch - 20, im = it.pic ? pics.get(it.pic) : null;
         if (!p.img(im, x + 10, y + 10, s, s, it.picFit, 4, it.group === 'furniture' ? '#FFFFFF' : undefined)) p.rect(x + 10, y + 10, s, s, it.hex ?? T.band, 4);
+        else if (it.chip && it.hex) {   // the photo shows the variant in another colour: the chosen colour as a chip on it
+          const cr = Math.max(14, s * 0.17), cx = x + 10 + s - cr - 6, cy = y + 10 + s - cr - 6;
+          p.g.fillStyle = '#FFFFFF'; p.g.beginPath(); p.g.arc(cx, cy, cr + 4, 0, Math.PI * 2); p.g.fill();
+          p.g.fillStyle = it.hex; p.g.beginPath(); p.g.arc(cx, cy, cr, 0, Math.PI * 2); p.g.fill();
+          p.g.strokeStyle = 'rgba(0,0,0,.2)'; p.g.lineWidth = 1.5; p.g.stroke();
+        }
         const tx = x + s + 30, tw = cw - s - 46;
         const cwid = p.t(it.code, tx, y + 34, { size: TYPE.small + 1, w: 600, color: T.accent, maxW: 120 });
         p.t(it.part, tx + cwid + 14, y + 34, { size: TYPE.small + 1, w: 500, maxW: tw - cwid - 14 });
@@ -411,6 +442,7 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         } else swatch(p, it, tx, y + 88, tw);
       });
       if (v.items.length > list.length) p.t(`+ ${v.items.length - list.length} more: see the full list on the before › after page`, M, 1000, { size: TYPE.caption + 1, color: T.muted, maxW: LW });
+      else if (list.some((it) => it.chip)) p.t(`● Colour chip on a picture: ${NOTE_CHIP.toLowerCase()}; the chip is the chosen colour.`, M, 1000, { size: TYPE.caption + 1, color: T.muted, maxW: LW });
       foot(p, { right: RX - 60 });
       if (!p.img(v.render, RX, 0, W - RX, H, 'cover')) {
         p.rect(RX, 0, W - RX, H, T.band);
@@ -502,8 +534,10 @@ export async function buildKit(input: KitInput): Promise<Kit> {
 /** "Marble › Indian › Polished › Udaipur green" */
 const chain = (it: KitItem) => (it.removed ? 'Back to the original' : [it.type, it.variant, it.finish, it.colour].filter((s) => s && s !== '—').join(' › ') || '—');
 
-/** The saved versions that changed something. A version's changes are not stored: they are the difference between
- *  its choices and those of the version it was built on (Version.base, else the one before it; none = the photo).
+/** The saved versions that changed something, each with the list saved with it: the products sent with its AI picture
+ *  (Version.sent; else the generation's saved request), else what it changed when it was made (Version.changed); a
+ *  version saved before those existed falls back to the difference between its choices and those of the version it was
+ *  built on (Version.base, else the one before it; none = the photo). Every line is read from the catalogue by id.
  *  Codes are the final list's codes where the part is still chosen. Its picture: its AI picture, else the studio's
  *  preview of its choices; its "before": the picture of the version it was built on, else the original photo. */
 export async function roomVersions(data: StudioData, r: KitRoomInput, prefix: string, finalItems: KitItem[], photo?: HTMLImageElement): Promise<KitVersion[]> {
@@ -529,23 +563,95 @@ export async function roomVersions(data: StudioData, r: KitRoomInput, prefix: st
   const out: KitVersion[] = [];
   for (const [i, v] of vs.entries()) {
     const bi = v.base != null && v.base >= 0 && v.base < i ? v.base : i - 1;
-    const now = v.choices ?? {}, was = bi >= 0 ? vs[bi].choices ?? {} : {};
-    const changed = [...new Set([...Object.keys(now), ...Object.keys(was)])].filter((k) => {
-      const a = now[k], b = was[k], ea = !a || isEmpty(a), eb = !b || isEmpty(b);
-      if (ea && eb) return false;
-      return ea !== eb || !sameChoices(data, r.id, { [k]: a }, { [k]: b });
-    });
-    if (!changed.length) continue;
-    const nowItems = roomItems(data, { ...r, choices: now }, prefix), wasItems = roomItems(data, { ...r, choices: was }, prefix);
-    const items: KitItem[] = [];
-    for (const k of changed) {
-      const it = nowItems.find((x) => x.oid === k), code = finalItems.find((x) => x.oid === k)?.code;
-      if (it) { items.push({ ...it, code: code ?? it.code }); continue; }
-      const b = wasItems.find((x) => x.oid === k);
-      if (b) items.push({ ...b, code: code ?? b.code, type: '—', variant: 'Back to the original', finish: '—', colour: '—', hex: undefined, pic: undefined, chip: false, removed: true });
-    }
+    const was = bi >= 0 ? vs[bi].choices ?? {} : {};
+    const listed = versionList(data, r, prefix, finalItems, v, was);
+    if (!listed.items.length && !listed.theme) continue;
     const [pic, before] = await Promise.all([picOf(i), picOf(bi)]);
-    out.push({ n: i + 1, label: v.label?.trim() || `Version ${i + 1}`, baseN: bi + 1, items, render: pic.im, renderNote: pic.ai ? 'AI concept render' : 'Studio preview', before: before.im });
+    out.push({ n: i + 1, label: v.label?.trim() || `Version ${i + 1}`, baseN: bi + 1, items: listed.items, theme: listed.theme, source: listed.source,
+      render: pic.im, renderNote: pic.ai ? 'AI concept render' : 'Studio preview', before: before.im });
   }
   return out;
+}
+
+const cap = (x: string) => x.replace(/[-_]+/g, ' ').trim().replace(/^./, (ch) => ch.toUpperCase());
+const norm = (x: string | undefined) => (x ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** The list of one saved version (see roomVersions): sent products > saved request > saved changes > difference. */
+export function versionList(data: StudioData, r: KitRoomInput, prefix: string, finalItems: KitItem[], v: KitVersionInput, was: Record<string, Choice>): { items: KitItem[]; theme?: string; source: KitVersion['source'] } {
+  const now = v.choices ?? {};
+  const ownType = (oid: string) => (r.room?.objects.some((o) => o.id === oid) ? data.typeOf(r.id, oid)?.id : undefined);
+  const typeOfChoice = (oid: string, c: Choice) => c.type ?? ownType(oid);
+  const withCode = (it: KitItem) => ({ ...it, code: finalItems.find((x) => x.oid === it.oid)?.code ?? it.code });
+  /** the catalogue line of one choice (a part of the room, else a part named after the product) */
+  const itemOf = (oid: string | undefined, c: Choice, label: string, k: number): KitItem | undefined => {
+    if (oid) return roomItems(data, { ...r, choices: { [oid]: c } }, prefix)[0];
+    const id = `sent-${k}`, t = data.types.get(c.type ?? '');
+    const drawn = [...(r.drawn ?? []), { id, label, cat: t ? data.categoryOfType.get(t.id) : undefined } as unknown as DrawnArea];
+    const it = roomItems(data, { ...r, drawn, choices: { [id]: c } }, prefix)[0];
+    return it && { ...it, oid: undefined };
+  };
+  const out: KitItem[] = [];
+  let theme: string | undefined;
+  // 1. the products sent with its AI picture (saved when they were sent): by id
+  if (v.sent?.length) {
+    v.sent.forEach((p, k) => {
+      if (p.restyle) { theme = [p.restyle.theme ? cap(p.restyle.theme) : '', p.restyle.budget ? `${cap(p.restyle.budget)} budget` : ''].filter(Boolean).join(' · ') || undefined; return; }
+      if (!p.type || !p.variant) return;
+      const same = (oid: string, c?: Choice) => !!c && !isEmpty(c) && typeOfChoice(oid, c) === p.type && c.variant === p.variant && (!p.colour || c.colour === p.colour);
+      const oid = p.objectKey && same(p.objectKey, now[p.objectKey]) ? p.objectKey : Object.keys(now).find((o) => same(o, now[o]));
+      const surface = oid ? now[oid].surface : surfaceByName(data, p.type, p.variant, p.surfaceName);
+      const c: Choice = oid ? now[oid] : { type: p.type, variant: p.variant, ...(p.colour ? { colour: p.colour } : {}), ...(surface ? { surface } : {}) };
+      const it = itemOf(oid, c, p.area?.label || data.types.get(p.type)?.name || 'Item', k);
+      if (it) out.push(withCode(it));
+    });
+    return { items: out, theme, source: 'sent' };
+  }
+  // 2. the saved AI request of its picture (versions saved before `sent`): each line matched to the catalogue
+  const lines = (v.request ?? []).filter((x) => x.label || x.line);
+  if (lines.length) {
+    lines.forEach((x, k) => {
+      if (/^whole room$/i.test(x.label.trim())) { theme = x.line.replace(/^Whole room · /i, ''); return; }
+      const segs = x.line.split(' · ').map((y) => y.trim());
+      const lineOf = (oid: string) => { const it = roomItems(data, { ...r, choices: { [oid]: now[oid] } }, prefix)[0]; return it ? [it.type, it.variant, it.finish, it.colour].filter((y) => y && y !== '—').join(' · ') : ''; };
+      const oid = Object.keys(now).find((o) => !isEmpty(now[o]) && norm(lineOf(o)) === norm(x.line))
+        ?? Object.keys(now).find((o) => { const c = now[o], t = data.types.get(typeOfChoice(o, c) ?? ''); return !!t && norm(t.name) === norm(segs[0]) && norm(t.variants.find((y) => y.id === c.variant)?.name) === norm(segs[1]); });
+      const c = oid ? now[oid] : choiceByNames(data, segs, x.hex);
+      const it = c ? itemOf(oid, c, x.label || segs[0], k) : undefined;
+      if (it) out.push(withCode(it));
+      else out.push({ code: `${prefix}-${objectCode(undefined, x.label || segs[0] || 'Item')}`, group: 'furniture', part: x.label || segs[0] || 'Item', type: segs[0] ?? '—', variant: segs[1] ?? '—', finish: segs.length > 3 ? segs[2] : '—', colour: segs.length > 2 ? segs[segs.length - 1] : '—', hex: x.hex ?? undefined, picFit: 'cover' });
+    });
+    return { items: out, theme, source: 'request' };
+  }
+  // 3. what it changed, saved when it was made; 4. else the difference with the version it was built on
+  const changes: Record<string, Choice | null | undefined> = v.changed ?? Object.fromEntries([...new Set([...Object.keys(now), ...Object.keys(was)])].filter((k) => {
+    const a = now[k], b = was[k], ea = !a || isEmpty(a), eb = !b || isEmpty(b);
+    if (ea && eb) return false;
+    return ea !== eb || !sameChoices(data, r.id, { [k]: a }, { [k]: b });
+  }).map((k) => [k, now[k]]));
+  for (const [k, c] of Object.entries(changes)) {
+    if (c && !isEmpty(c)) { const it = itemOf(k, c, k, 0); if (it) out.push(withCode(it)); continue; }
+    const b = was[k] && !isEmpty(was[k]) ? itemOf(k, was[k], k, 0) : undefined;
+    if (b) out.push({ ...withCode(b), type: '—', variant: 'Back to the original', finish: '—', colour: '—', hex: undefined, pic: undefined, chip: false, removed: true });
+  }
+  return { items: out, source: v.changed ? 'changed' : 'diff' };
+}
+
+/** A finish / material option of a variant by its name ("Linen" -> linen). */
+function surfaceByName(data: StudioData, type: string, variant: string, name?: string): string | undefined {
+  if (!name) return undefined;
+  const v = data.types.get(type)?.variants.find((x) => x.id === variant);
+  const opts = [...Object.values(v?.options ?? {}).flat(), ...data.surfaces.values()] as { id: string; name: string }[];
+  return opts.find((o) => norm(o.name) === norm(name))?.id;
+}
+/** A saved request line ("Curtains · Double · Linen · Emerald") back to catalogue ids, by names (hex breaks a tie). */
+function choiceByNames(data: StudioData, segs: string[], hex?: string | null): Choice | undefined {
+  const t = [...data.types.values()].find((x) => norm(x.name) === norm(segs[0]));
+  const v = t?.variants.find((x) => norm(x.name) === norm(segs[1]));
+  if (!t || !v) return undefined;
+  const colName = segs.length > 2 ? segs[segs.length - 1] : undefined;
+  const sameHex = (k: { hex?: string }) => Number((k.hex ?? '').toLowerCase() === (hex ?? '').toLowerCase());
+  const pool = [...v.palette, ...t.variants.flatMap((x) => x.palette), ...(v.archivedColours ?? []), ...data.colours.values()];
+  const col = colName ? pool.filter((k) => norm(k.name) === norm(colName)).sort((a, b) => sameHex(b) - sameHex(a))[0] : undefined;
+  const surface = segs.length > 3 ? surfaceByName(data, t.id, v.id, segs[2]) : undefined;
+  return { type: t.id, variant: v.id, ...(col ? { colour: col.id } : {}), ...(surface ? { surface } : {}) };
 }

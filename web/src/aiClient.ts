@@ -254,6 +254,7 @@ const vname = (roomId: string, vid: string) => { const i = (useStore.getState().
 
 /** After the quick version is saved: make the AI picture for it, when the admin switch is on. Never blocks the visitor. */
 export function startAi(job: AiJob): Promise<void> {
+  if (job.vid && job.picks.length) useStore.getState().noteSent(job.roomId, job.vid, job.picks);   // the design kit lists exactly what was sent
   const prev = chains.get(job.roomId) ?? Promise.resolve();
   const next = prev.then(() => runAi(job)).catch(() => {});
   chains.set(job.roomId, next);
