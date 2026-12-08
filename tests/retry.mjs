@@ -2,6 +2,8 @@
 //   node tests/retry.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP retry: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4173'; const OUT = new URL('../test-output/', import.meta.url).pathname;
 const problems = [], notes = []; const check = (ok, m) => { if (!ok) problems.push(m); };
 const b = await chromium.launch();

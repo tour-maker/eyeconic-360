@@ -28,3 +28,6 @@ for (const theme of ['light', 'dark']) for (const [w, h, touch] of sizes) {
 }
 await browser.close();
 console.log(problems.length ? 'PROBLEMS\n' + problems.join('\n') : 'shots ok');
+
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP ui-shots: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }

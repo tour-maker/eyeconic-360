@@ -70,6 +70,9 @@ check(a === b, 'dataset copies differ');
 // missing_images treats bad as missing
 await p.click('[data-testid=review-close]');
 
+// DISABLED: Interior Design Style — the admin Ready looks menu is switched off (LOOKS_ON=1 runs this part)
+if (process.env.LOOKS_ON !== '1') console.log('SKIP admin-review Ready looks: DISABLED: Interior Design Style');
+else {
 // Ready looks
 await p.click('[data-testid=tools]'); await p.click('[data-testid=looks-open]'); await p.waitForSelector('[data-testid=look-edit-modern]');
 check(await p.locator('.look-edit').count() === 4, 'four looks in admin');
@@ -79,6 +82,7 @@ await p.screenshot({ path: ROOT + 'test-output/admin-32-looks.png' });
 await p.click('[data-testid=save-dataset]'); await p.waitForTimeout(1500);
 const l = (await ds()).looks;
 check(l.length === 5 && l[0].name === 'Modern luxe' && l[0].items.length === 5, `looks after save: ${l.map((x) => x.name)}`);
+}
 
 // a price field can never be shown to visitors (server forces it off)
 const d2 = await ds();

@@ -3,6 +3,8 @@
 //   node tests/bath-look-items.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details } from './flow-util.mjs';
+// DISABLED: Interior Design Style — themes / ready looks are switched off for visitors (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP bath-look-items: DISABLED: Interior Design Style (themes / ready looks are switched off for visitors)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4300';
 const problems = [];
 const check = (ok, m) => { if (!ok) problems.push(m); };

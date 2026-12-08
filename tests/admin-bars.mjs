@@ -84,7 +84,8 @@ check(await p.locator('[data-testid=save-dataset]').isDisabled() && !(await p.ge
 // ---- every Tools item, each closing the menu
 const tool = async (id) => { await p.click('[data-testid=tools]'); await p.click(`[data-testid=${id}]`); check(!(await p.locator(`[data-testid=${id}]`).isVisible()), `Tools stayed open after ${id}`); };
 await tool('studio-prompt-open'); check(await p.locator('[data-testid=drawer]').isVisible(), 'AI prompt did not open the panel');
-await tool('looks-open'); check(await p.locator('[data-testid=drawer]').isVisible(), 'Ready looks did not open the panel');
+// DISABLED: Interior Design Style — the admin Ready looks menu is switched off (LOOKS_ON=1 runs this check)
+if (process.env.LOOKS_ON === '1') { await tool('looks-open'); check(await p.locator('[data-testid=drawer]').isVisible(), 'Ready looks did not open the panel'); } else console.log('SKIP admin-bars Ready looks: DISABLED: Interior Design Style');
 await tool('generate-all'); check(await p.locator('[data-testid=bulk-dialog]').isVisible(), 'Generate missing did not open its dialog');
 await p.click('[data-testid=bulk-dialog] button:has-text("Cancel")');
 await tool('review-open'); check(await p.locator('[data-testid=review]').isVisible(), 'Review images did not open');

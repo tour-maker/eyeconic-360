@@ -8,6 +8,8 @@ import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { stubLeads, details } from './flow-util.mjs';
+// DISABLED: Interior Design Style — themes / ready looks are switched off for visitors (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP make-sample-kits: DISABLED: Interior Design Style (themes / ready looks are switched off for visitors)'); process.exit(0); }
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4311';
 const OUT = process.argv[3] ?? `${homedir()}/Downloads/test-photos`;

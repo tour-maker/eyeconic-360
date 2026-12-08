@@ -5,6 +5,8 @@
 //   node tests/visitor-v2.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP visitor-v2: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4331';
 const problems = [], check = (ok, m) => { if (!ok) problems.push(m); };
 const ds = await (await fetch(BASE + '/studio/catalogue/dataset.json')).json();

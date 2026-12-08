@@ -7,7 +7,7 @@
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { getDocument } from '../web/node_modules/pdfjs-dist/legacy/build/pdf.mjs';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { stubLeads, details, openRoom, choosePath } from './flow-util.mjs';
+import { stubLeads, details, openRoom, openSavedRoom, withArchived, designStyleDisabled, choosePath } from './flow-util.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../test-output/', import.meta.url).pathname;
@@ -20,7 +20,7 @@ const b = await chromium.launch();
 
 for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440, 900, false]]) {
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, acceptDownloads: true });
-  await stubLeads(ctx);
+  await stubLeads(ctx); await withArchived(ctx, BASE); // saved designs use archived catalogue items
   const posted = [];
   await ctx.route('**/api/kit?**', (r) => {
     if (r.request().method() !== 'POST') return r.fallback();
@@ -31,8 +31,8 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   p.on('pageerror', (e) => problems.push(`${tag}: ${e.message}`));
   await p.goto(BASE + '/');
   await details(p, { name: NAME });
-  await p.click('[data-testid=how-demo]');
-  await openRoom(p, 'living-01');
+  // DISABLED: Demo Room — the saved design is opened straight (no demo room list)
+  await openSavedRoom(p, 'living-01');
   await p.waitForTimeout(900);
   // choices: a marble floor (through the editor) and a sofa (first variant and colour, through the store)
   await choosePath(p, 'floor-1', ['type-marble', 'variant-indian', 'surface-polished', 'colour-udaipur_green']);
@@ -138,11 +138,14 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   notes.push(`admin: kept kit link, made a ${doc.numPages}-page kit from the synced design`);
   await ctx.close();
 }
+// DISABLED: Interior Design Style — the Royal look block below needs the theme picker (switched off); set THEMES_ON=1 to run it.
 // Royal look: the kit's colours follow it (the cover panel is emerald), and the Royal picture registered as the AI
 // picture of exactly those choices is the render with no note.
+if (process.env.THEMES_ON !== "1") console.log("SKIP design-kit royal look: DISABLED: Interior Design Style");
+else
 {
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await stubLeads(ctx);
+  await stubLeads(ctx); await withArchived(ctx, BASE); // saved designs use archived catalogue items
   await ctx.route('**/api/kit?**', (r) => r.fulfill({ json: { ok: true, stored: false } }));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => problems.push(`royal: ${e.message}`));

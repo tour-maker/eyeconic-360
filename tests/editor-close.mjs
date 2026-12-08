@@ -6,6 +6,8 @@
 //   node tests/editor-close.mjs [baseUrl]      sizes 390x844, 768x1024, 1440x900
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP editor-close: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4302';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
 const problems = [], notes = [];

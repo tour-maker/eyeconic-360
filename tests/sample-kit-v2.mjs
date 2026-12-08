@@ -7,6 +7,8 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { stubLeads, details, openRoom } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP sample-kit-v2: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4303';
 const OUT = process.argv[3] ?? `${homedir()}/Downloads/test-photos/sample-kit-v2.pdf`;

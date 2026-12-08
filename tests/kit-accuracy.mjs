@@ -9,7 +9,7 @@
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { getDocument } from '../web/node_modules/pdfjs-dist/legacy/build/pdf.mjs';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { stubLeads, details, openRoom } from './flow-util.mjs';
+import { stubLeads, details, openRoom, openSavedRoom, withArchived, designStyleDisabled } from './flow-util.mjs';
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const BASE = args[0] && !args[0].startsWith('--') ? args[0] : 'http://localhost:4173';
@@ -56,7 +56,7 @@ function fromRequest(sel) {
 // ---------- the session into the studio ----------
 const b = await chromium.launch();
 const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-await stubLeads(ctx);
+await stubLeads(ctx); const appDataset = await withArchived(ctx, BASE); // saved designs use archived catalogue items
 await ctx.route('**/api/generate**', (r) => r.fulfill({ status: 200, json: { providers: [], ready: false, on: false, generations: [], pictures: {} } }));   // no AI call, ever
 await ctx.route('**/api/kit?**', (r) => r.fulfill({ status: 200, json: { ok: true, stored: false } }));
 const lookFile = new URL('../web/public/studio/rooms/living-01/looks/royal.webp', import.meta.url).pathname;
@@ -70,8 +70,8 @@ const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(`page: ${e.message}`));
 await p.goto(BASE + '/');
 await details(p, { name: S.lead.name, phone: String(S.lead.phone).replace(/\D/g, '').slice(-10), email: S.lead.email });
-await p.click('[data-testid=how-demo]');
-await openRoom(p, roomKey);
+// DISABLED: Demo Room — the saved design is opened straight (no demo room list)
+await openSavedRoom(p, roomKey);
 await p.waitForTimeout(800);
 const D = S.design.data;
 const gens = S.generations.filter((g) => g.status === 'done' && g.resultKey).map((g) => ({
@@ -126,13 +126,14 @@ await ctx.close();
   await actx.route('**/api/admin/**', async (r) => {
     const a = new URL(r.request().url()).pathname.split('/').pop();
     if (a === 'session') return r.fulfill({ json: { ok: true, storage: 'local' } });
-    if (a === 'dataset') return r.fulfill({ json: dataset });
+    if (a === 'dataset') return r.fulfill({ json: appDataset }); // archived types active (saved designs use them)
     if (a === 'leads') return r.fulfill({ json: { store: 'database', leads: [visit], deleted: [], restoreDays: 30 } });
     if (a === 'client-history') return r.fulfill({ json: { rooms: [room], designs: [design] } });
     if (a === 'kits') return r.fulfill({ json: { kits: [] } });
     return r.fulfill({ json: { calls: 0, cost: 0 } });
   });
   await actx.route('**/api/kit?**', (r) => r.fulfill({ json: { ok: true, stored: false } }));
+  await withArchived(actx, BASE); // saved designs use archived catalogue items
   await actx.route('**/api/generate**', (r) => r.fulfill({ status: 200, json: { providers: [], ready: false, on: false } }));
   await actx.route('https://img.360eye.tech/**', imageRoute);
   const ap = await actx.newPage();
@@ -152,15 +153,15 @@ await ctx.close();
 // picture (Version.sent, via noteSent); the kit's version page lists exactly those, whatever happens to the versions later.
 {
   const nctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await stubLeads(nctx);
+  await stubLeads(nctx); await withArchived(nctx, BASE); // saved designs use archived catalogue items
   await nctx.route('**/api/generate**', (r) => r.fulfill({ status: 200, json: { providers: [], ready: false, on: false, generations: [], pictures: {} } }));
   await nctx.route('**/api/kit?**', (r) => r.fulfill({ status: 200, json: { ok: true, stored: false } }));
   const np = await nctx.newPage();
   np.on('pageerror', (e) => problems.push(`new-save page: ${e.message}`));
   await np.goto(BASE + '/');
   await details(np, { name: 'Test Visitor' });
-  await np.click('[data-testid=how-demo]');
-  await openRoom(np, 'living-01');
+  // DISABLED: Demo Room — the saved design is opened straight (no demo room list)
+  await openSavedRoom(np, 'living-01');
   await np.waitForTimeout(600);
   const r = await np.evaluate(() => {
     const st = window.__agneya.store, id = 'living-01';
