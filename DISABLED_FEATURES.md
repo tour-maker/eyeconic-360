@@ -5,6 +5,8 @@ Two visitor features are turned off. **Nothing was deleted.** Code is commented 
 ```
 grep -rn "DISABLED: Interior Design Style" web
 grep -rn "DISABLED: Demo Room" web
+grep -rn "DISABLED: Showroom demo" web tests
+grep -rn "DISABLED: Budget step" web tests
 ```
 
 Last known good with both features on: tag `expo-safe-5` (also commit `2cbf7d8`).
@@ -63,7 +65,7 @@ Or, in one step (careful: Studio.tsx and DatasetView.tsx also carry the showroom
 | `web/src/aiClient.ts:91-98` | `serverRoom()` for a non-custom room throws "Demo areas are turned off" instead of calling `POST /api/rooms/demo` (the old call is commented) |
 | `web/api/rooms.ts:49-51` | `POST /api/rooms/demo` returns 404. The `demo()` function and `DEMO_TYPE` remain, because the admin room pipeline uses them |
 
-Visitor flow now: Details, then Start (Upload your photos, plus Your earlier work when there is some), then Name your rooms (budget only), then the studio. Own-photo upload, the editor, marking, AI preview, leads, Finish & share, the PDF kit and offline use are unchanged. Demo room data in `web/public/studio/rooms/**` is untouched. The room index still loads, and shared design links to a demo room still open.
+Visitor flow now: Details, then Start (Upload your photo + History, see section 4), then Name your rooms (no budget, see section 5), then the studio. Own-photo upload, the editor, marking, AI preview, leads, Finish & share, the PDF kit and offline use are unchanged. Demo room data in `web/public/studio/rooms/**` is untouched. The room index still loads, and shared design links to a demo room still open.
 
 **Restore:** uncomment every block marked `DISABLED: Demo Room` and remove the guard line beside it: Flow.tsx (imports, `Flow()` routing, the Earlier `sample` line, the how-demo card, the Rooms block), aiClient.ts (remove the `throw` and the `/* ... */` around the old call) and rooms.ts (put back `return await demo(req)`). Or: `git checkout expo-safe-5 -- web/src/components/Flow.tsx web/src/aiClient.ts web/api/rooms.ts`.
 
@@ -79,3 +81,34 @@ bath-look-items, categories-independent, category-picker, category-sweep, catego
 | `web/api/admin/[action].ts` (checkFields, marked `DISABLED: internal-only prices`) | the save no longer forces a price field's `show` to false, so showroom prices reach visitors when the admin's show switch is on |
 
 **Restore:** uncomment that line. `tests/admin-review.mjs` then needs its price check back to `f.show === false`.
+
+## 4. Showroom demo (Start card + screen)
+
+Start now offers exactly two options: **Upload your photo** and **History** (the returning visitor's earlier work, `how-earlier`; shown always, disabled with "No earlier work yet" when there is none).
+
+| File:line | What is off |
+|---|---|
+| `web/src/components/Flow.tsx:19-21` | `ShowroomDemo` and `SAMPLE_PHOTOS`/`samplePhotoUrl` imports |
+| `web/src/components/Flow.tsx:189-191` | the `demo` state and the `if (demo) return <ShowroomDemo …/>` screen route |
+| `web/src/components/Flow.tsx:207-212` | the "Showroom demo" card (`showroom-demo-card`) |
+| `tests/showroom-demo-start.mjs:10-11` | test prints `SKIP … DISABLED: Showroom demo` (helper `showroomDemoDisabled()` in `tests/flow-util.mjs`) |
+
+Also changed with it (not a disabled block): "Your earlier work" on Start is renamed **History** and moved into the `start-two` grid as the 2nd option; the old card is kept commented at `Flow.tsx:219-225`. `tests/earlier-ui.mjs` now expects History disabled offline (old checks kept commented). `web/src/components/ShowroomDemo.tsx` and `web/src/showroomDemo.ts` are untouched.
+
+**Restore:** uncomment the imports, the two `demo` lines and the card in Flow.tsx (put the card back before History, or drop History back to the commented "Your earlier work" block below the grid), and delete the `showroomDemoDisabled();` line in `tests/showroom-demo-start.mjs` (its Start check expects only Upload + Showroom demo).
+
+## 5. Budget step (Name your rooms sheet)
+
+The budget is no longer asked after upload: upload -> name the room -> the room. Continue sets the budget to High (`luxury`), which in `web/src/tier.ts` (`budgetCount`/`budgetVisible`) means no limit: every option shows.
+
+| File:line | What is off |
+|---|---|
+| `web/src/components/CustomStart.tsx:11-12` | `BudgetPick` import |
+| `web/src/components/CustomStart.tsx:139-140` | the `budget` read from the store (`setBudget` stays, used by Continue) |
+| `web/src/components/CustomStart.tsx:187` | `<BudgetPick …/>` on the sheet (the empty `names-budget` wrapper stays) |
+| `web/src/components/CustomStart.tsx:196-197` | Continue now calls `setBudget('luxury')` before opening the rooms |
+| `tests/upload-categories.mjs:44-46, 51-55` | the budget click and budget highlight checks (now checks no budget shows and budget is `luxury`) |
+
+Not changed here: the room screen's budget chip (`budget-chip` in Studio.tsx) still shows and opens the budget sheet; after naming it reads "High".
+
+**Restore:** uncomment the import, the `budget` line and `<BudgetPick value={budget} onPick={setBudget} />`, set Continue back to `onClick={() => onUse(final, theme)}`, and in `tests/upload-categories.mjs` uncomment the budget click/highlight lines and remove the "no budget" and `luxury` checks.

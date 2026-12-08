@@ -8,7 +8,8 @@ import { checkFile, cropCanvas, makeCustomAssets, openPdf, photoToCanvas, type K
 import { setCustomAssets } from '../loader';
 import { useStore } from '../store';
 import { Ic } from './Flow';
-import { BudgetPick } from './Budget';
+// DISABLED: Budget step — the naming sheet no longer asks for a budget
+// import { BudgetPick } from './Budget';
 // DISABLED: Interior Design Style — no theme chips on upload
 // import { THEMES } from '../../db/restyle.mjs';
 
@@ -129,13 +130,14 @@ export function uniqueNames(names: string[]) {
 }
 
 /** After upload: one row per photo with tap-to-pick room names (Other = type a name). "Select several" names many photos
- *  at once. Then the budget, then the rooms open. */
+ *  at once. Then the rooms open (DISABLED: Budget step — the budget is no longer asked; High = every option is shown). */
 function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement[]; busy: boolean; onClose(): void; onUse(names: string[], theme: string): void }) {
   const [srcs] = useState(() => photos.map((c) => { const t = document.createElement('canvas'), k = 200 / Math.max(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d')!.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.8); }));
   const [names, setNames] = useState(() => photos.map((_, i) => `Room ${i + 1}`));
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const budget = useStore((s) => s.budget);
+  // DISABLED: Budget step — the budget was picked here; now Continue sets High (luxury = no limit, every option shows)
+  // const budget = useStore((s) => s.budget);
   const setBudget = useStore((s) => s.setBudget);
   // DISABLED: Interior Design Style — default was 'modern'; '' = No theme, so no theme picture is made
   // const [theme, setTheme] = useState('modern');
@@ -182,7 +184,7 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
             </div>
           ))}
         </div>
-        <div className="names-budget"><BudgetPick value={budget} onPick={setBudget} />
+        <div className="names-budget">{/* DISABLED: Budget step — was: <BudgetPick value={budget} onPick={setBudget} /> */}
           {/* DISABLED: Interior Design Style — theme chips on the Name your rooms sheet
           <p className="lbl">Theme</p>
           <div className="chips bulk" role="radiogroup" aria-label="Theme" data-testid="names-theme">
@@ -191,7 +193,8 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
           */}
         </div>
         <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
-        <button className="btn pri" disabled={busy} onClick={() => onUse(final, theme)} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
+        {/* DISABLED: Budget step — Continue sets High (every option); was: onClick={() => onUse(final, theme)} */}
+        <button className="btn pri" disabled={busy} onClick={() => { setBudget('luxury'); onUse(final, theme); }} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
       </div>
     </div>
   );

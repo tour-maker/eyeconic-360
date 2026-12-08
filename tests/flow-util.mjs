@@ -34,6 +34,11 @@ export function designStyleDisabled(name = process.argv[1]?.split('/').pop() ?? 
   console.log(`SKIP ${name}: DISABLED: Interior Design Style (themes / ready looks are switched off; see DISABLED_FEATURES.md)`);
   process.exit(0);
 }
+/** DISABLED: Showroom demo — the Start card and its screen are off (Start = Upload + History); tests that need it print a SKIP line and exit 0. */
+export function showroomDemoDisabled(name = process.argv[1]?.split('/').pop() ?? 'this test') {
+  console.log(`SKIP ${name}: DISABLED: Showroom demo (the Start card and screen are switched off; see DISABLED_FEATURES.md)`);
+  process.exit(0);
+}
 export async function toRooms(p) {
   await details(p);
   // DISABLED: Demo Room — kept for when demo rooms come back

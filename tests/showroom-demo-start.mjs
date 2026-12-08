@@ -6,7 +6,9 @@
 //   SHOTS=<dir> saves screenshots (start, rooms, size, budget, room, editor)
 import { mkdirSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads, details } from './flow-util.mjs';
+import { stubLeads, details, showroomDemoDisabled } from './flow-util.mjs';
+// DISABLED: Showroom demo — Start now offers Upload + History only (tests/start-two.mjs); restore: delete this line
+showroomDemoDisabled();
 const arg = process.argv[2] ?? '4301';
 const BASE = /^\d+$/.test(arg) ? `http://127.0.0.1:${arg}` : arg;
 const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });

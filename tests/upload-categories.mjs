@@ -1,4 +1,4 @@
-// Uploaded photo, named by a room chip + a budget -> the room type's showroom categories (dataset.roomKinds, edited in
+// Uploaded photo, named by a room chip (DISABLED: Budget step — no budget on the naming sheet any more) -> the room type's showroom categories (dataset.roomKinds, edited in
 // Admin > Room categories; "Other" = all 8), each opening with its products. The budget never hides a category. Also: the selected
 // room chip and budget button are clearly highlighted (filled brand colour + tick). Phone and desktop. No AI call.
 //   node tests/upload-categories.mjs [port|baseUrl]
@@ -41,17 +41,21 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
     await p.waitForSelector('[data-testid=names-continue]');
     await p.click(`[data-testid=name-0-${name}]`);
     if (name === 'other') await p.keyboard.type('Studio flat');
-    await p.click('[data-testid=budget-premium]');
+    // DISABLED: Budget step — the naming sheet no longer asks for a budget (restore with the step)
+    // await p.click('[data-testid=budget-premium]');
+    check(!(await p.locator('[data-testid^=budget-]').count()), `${tag}: the naming sheet still shows a budget`);
     await p.waitForTimeout(250);
     // highlight: filled brand colour + tick on the chosen chip and the chosen budget
     const chip = await p.$eval(`[data-testid=name-0-${name}]`, (e) => ({ bg: getComputedStyle(e).backgroundColor, tick: getComputedStyle(e, '::before').content, on: e.classList.contains('on') }));
     check(chip.on && chip.bg === RED && /✓/.test(chip.tick), `${tag}: room chip not highlighted (${JSON.stringify(chip)})`);
-    const bud = await p.$eval('[data-testid=budget-premium]', (e) => ({ bg: getComputedStyle(e).backgroundColor, tick: getComputedStyle(e, '::before').content }));
-    check(bud.bg === RED && /✓/.test(bud.tick), `${tag}: budget Mid not highlighted (${JSON.stringify(bud)})`);
-    const other = await p.$eval('[data-testid=budget-value]', (e) => getComputedStyle(e).backgroundColor);
-    check(other !== RED, `${tag}: an unselected budget looks selected`);
+    // DISABLED: Budget step — budget highlight checks (restore with the step)
+    // const bud = await p.$eval('[data-testid=budget-premium]', (e) => ({ bg: getComputedStyle(e).backgroundColor, tick: getComputedStyle(e, '::before').content }));
+    // check(bud.bg === RED && /✓/.test(bud.tick), `${tag}: budget Mid not highlighted (${JSON.stringify(bud)})`);
+    // const other = await p.$eval('[data-testid=budget-value]', (e) => getComputedStyle(e).backgroundColor);
+    // check(other !== RED, `${tag}: an unselected budget looks selected`);
     await p.click('[data-testid=names-continue]');
     await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }); await p.waitForTimeout(800);
+    check(await p.evaluate(() => window.__agneya?.store?.getState().budget) === 'luxury', `${tag}: budget is not High (every option) after naming`);
 
     const cats = await p.$$eval('[data-testid=dock] [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid.slice(4)));
     check(JSON.stringify(cats) === JSON.stringify(WANT[name]), `${tag}: categories ${cats.join(', ')} (want ${WANT[name].join(', ')})`);

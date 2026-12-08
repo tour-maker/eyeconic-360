@@ -21,11 +21,15 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
   check(asked.length >= 1 && asked[0]?.email === 'visitor@example.com', `${tag}: history asked ${asked.length}x`);
   if (btn) {
     const below = await p.evaluate(() => { const c = document.querySelector('[data-testid=custom-card]')?.getBoundingClientRect(), e = document.querySelector('[data-testid=how-earlier]')?.getBoundingClientRect(); return !!(c && e && e.top >= c.bottom - 1); });
-    check(below, `${tag}: "Your earlier work" is not under the upload card`);
+    // History is the 2nd Start option: under the upload card on a phone, beside it from 760 px (the start-two grid)
+    // check(below, `${tag}: "Your earlier work" is not under the upload card`);
+    if (W < 760) check(below, `${tag}: History is not under the upload card`);
     await ctx.setOffline(true); await p.evaluate(() => dispatchEvent(new Event('offline'))); await p.waitForTimeout(400);
-    check(!(await p.locator('[data-testid=how-earlier]').count()), `${tag}: still shown offline`);
+    // History always shows; with no earlier work (offline) it is disabled with "No earlier work yet"
+    // check(!(await p.locator('[data-testid=how-earlier]').count()), `${tag}: still shown offline`);
+    check(await p.locator('[data-testid=how-earlier]').isDisabled(), `${tag}: History still opens offline`);
     await ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event('online')));
-    check(await p.waitForSelector('[data-testid=how-earlier]', { timeout: 5000 }).catch(() => null), `${tag}: not shown again when back online`);
+    check(await p.waitForSelector('[data-testid=how-earlier]:not([disabled])', { timeout: 5000 }).catch(() => null), `${tag}: not shown again when back online`);
     await p.click('[data-testid=how-earlier]');
     check(await p.waitForSelector('[data-testid=earlier-sheet] [data-testid^=earlier-1111]', { timeout: 3000 }).catch(() => null), `${tag}: the earlier photo is not listed`);
   }

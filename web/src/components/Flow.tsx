@@ -16,8 +16,9 @@ import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, useStore } from '../store';
 import { historyNext } from '../historyFlag';
 import { CustomCard } from './CustomStart';
-import { ShowroomDemo } from './ShowroomDemo';
-import { SAMPLE_PHOTOS, samplePhotoUrl } from '../showroomDemo';
+// DISABLED: Showroom demo — the Start card and its screen are off (ShowroomDemo.tsx and showroomDemo.ts are kept)
+// import { ShowroomDemo } from './ShowroomDemo';
+// import { SAMPLE_PHOTOS, samplePhotoUrl } from '../showroomDemo';
 // DISABLED: Interior Design Style — setup screen only
 // import { BudgetPick, SizePick } from './Budget';
 // import { roomSizeLine } from '../roomSize';
@@ -159,8 +160,8 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
   return (
     <div className="layer" data-testid="earlier-sheet">
       <div className="dim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-label="Your earlier work">
-        <div className="sh"><b>Your earlier work</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
+      <div className="sheet" role="dialog" aria-label="History">
+        <div className="sh"><b>History</b><button className="x" onClick={onClose} aria-label="Close"><Ic n="x" s={16} /></button></div>
         <div className="list" style={{ maxHeight: 360 }}>
           {earlier.map((r) => {
             // DISABLED: Demo Room — an earlier demo room no longer reopens in the studio (its picture opens in a new tab)
@@ -185,8 +186,9 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
   const [showEarlier, setShowEarlier] = useState(false);
-  const [demo, setDemo] = useState(false);
-  if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
+  // DISABLED: Showroom demo — the demo screen route; restore these two lines (and the card below) to bring it back
+  // const [demo, setDemo] = useState(false);
+  // if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
   return (
     <>
       <Top back={() => go('details')} title="Start" />
@@ -202,16 +204,25 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
         */}
         <div className="start-two">
           <CustomCard />
+          {/* DISABLED: Showroom demo — the 2nd Start card is now History (below)
           <button className="choice" onClick={() => setDemo(true)} data-testid="showroom-demo-card">
             <img src={samplePhotoUrl(SAMPLE_PHOTOS.veneer)} alt="" />
             <div className="tx"><b>Showroom demo</b><p className="sub">See our sample products and try them on a sample photo</p></div>
           </button>
+          */}
+          {/* History = the returning visitor's earlier work; always the 2nd option (disabled until there is some) */}
+          <button className="choice" onClick={() => setShowEarlier(true)} disabled={!earlier.length} data-empty={earlier.length ? undefined : ''} data-testid="how-earlier">
+            <div className="upl"><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={30} /></div>
+            <div className="tx"><b>History</b><p className="sub">{earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : 'No earlier work yet'}</p></div>
+          </button>
         </div>
+        {/* was (before History became the 2nd option): "Your earlier work", shown only when there was some
         {earlier.length > 0 && (
           <button className="choice" onClick={() => setShowEarlier(true)} data-testid="how-earlier">
             <div className="tx"><b>Your earlier work</b><p className="sub">{earlier.length} {earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures</p></div>
           </button>
         )}
+        */}
       </div>
       {showEarlier && <Earlier rooms={rooms} onClose={() => setShowEarlier(false)} />}
     </>
