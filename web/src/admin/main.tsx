@@ -1,4 +1,4 @@
-// 360Eye Studio admin: login, then the Dataset canvas, Patches, Room pipeline (AI engine, read only) and Leads.
+// 360Eye Studio admin: login, then the Dataset canvas, Leads and Staff (Patches / Room pipeline are DISABLED: Admin clean-up).
 import '@xyflow/react/dist/style.css';
 import './admin.css';
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
@@ -15,8 +15,9 @@ import { LeadsView } from './LeadsView';
 import { Menu } from './Menu';
 import { OfflineButton } from './OfflineButton';
 import { Logo } from '../components/Logo';
-import { PipelineView } from './PipelineView';
-import { RoomPipelineView } from './RoomPipelineView';
+// DISABLED: Admin clean-up (Patches + Room pipeline tabs are off, see DISABLED_FEATURES.md)
+// import { PipelineView } from './PipelineView';
+// import { RoomPipelineView } from './RoomPipelineView';
 
 /** the models in db/providers (a model shows to the server only when its key is set) */
 const AI_MODELS: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2', grok: 'Grok (Higgsfield)' };
@@ -28,12 +29,26 @@ const STORAGE_TEXT: Record<Storage, string> = {
   readonly: 'Read only on the live site',
 };
 
-/** the dataset as a dataset.json download */
-function download(d: Dataset) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2) + '\n'], { type: 'application/json' }));
-  a.download = 'dataset.json';
-  a.click();
+// DISABLED: Admin clean-up (Download JSON)
+// /** the dataset as a dataset.json download */
+// function download(d: Dataset) {
+//   const a = document.createElement('a');
+//   a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2) + '\n'], { type: 'application/json' }));
+//   a.download = 'dataset.json';
+//   a.click();
+// }
+
+/** true while the window is at most `px` wide (the compact phone / tablet header) */
+function useNarrow(px = 900) {
+  const q = `(max-width: ${px}px)`;
+  const [on, setOn] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const ch = () => setOn(m.matches);
+    ch(); m.addEventListener('change', ch);
+    return () => m.removeEventListener('change', ch);
+  }, [q]);
+  return on;
 }
 
 // Google sign-in for the admin panel: same Client ID, same POST /api/auth/google + eye_staff session as the studio.
@@ -174,6 +189,7 @@ function Admin() {
     setTarget(e.configId); setDataset(null); setDirty(false); setEditing(e); setView('dataset');
   };
   const [dlg, dialogNode] = useDialog();
+  const narrow = useNarrow();
   const saveAs = async () => {
     if (!dataset) return;
     const sid = editing?.showroomId ?? user?.showroomId ?? 'agneya';
@@ -192,20 +208,26 @@ function Admin() {
 
   if (!checked) return null;
   if (!storage) return <Login withEmail={showrooms} onDone={(s, a) => { setStorage(s); setAi(a); }} />;
+  // the tab row: inside the header on desktop, its own scrolling row under the header on <= 900px
+  const tabs = (
+    <nav className="admin-tabs" role="tablist" data-testid="admin-tabs">
+      {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
+      {showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
+      <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>
+      {/* DISABLED: Admin clean-up (Patches tab: ready-made patches per object, older demo-room flow) */}
+      {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>} */}
+      {/* DISABLED: Admin clean-up (Room pipeline tab: AI engine view, not used in the showroom flow) */}
+      {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>} */}
+      <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
+      <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>
+    </nav>
+  );
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';
   return (
-    <div className="admin">
+    <div className={`admin${narrow ? ' narrow' : ''}`}>
       <header className="admin-top" data-testid="admin-top">
         <div className="admin-brand" title="360Eye Studio admin"><Logo h={26} mono /><span className="brand-long">360Eye Studio admin</span><span className="brand-short">Admin</span></div>
-        <nav className="admin-tabs" role="tablist">
-          {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
-          {showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
-          <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>
-          {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>}
-          {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>}
-          <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
-          <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>
-        </nav>
+        {!narrow && tabs}
         <div className="admin-end">
           {showrooms && user && dataset && (
             <span className="hint" data-testid="editing" title="The catalogue the Dataset tab edits">
@@ -225,7 +247,7 @@ function Admin() {
             return (
               <Menu testId="admin-ai-pill" className={`ai-pill${ai.pipeline ? ' on' : ''}`} panelClass="ai-panel" role="dialog"
                 title="AI previews for visitors: on/off, today's use, limits and model"
-                label={<><span className="dot" aria-hidden="true" />{ai.pipeline ? `AI: On · $${(usage?.cost ?? 0).toFixed(2)} today` : 'AI: Off'}</>}>
+                label={<><span className="dot" aria-hidden="true" />{ai.pipeline ? <>AI: On · ${(usage?.cost ?? 0).toFixed(2)}<span className="ai-today"> today</span></> : 'AI: Off'}</>}>
                 {() => (<>
                   <div className="panel-head">AI previews for visitors</div>
                   <button className={`abtn ai-switch${ai.pipeline ? ' on' : ''}`} aria-pressed={!!ai.pipeline} data-testid="admin-ai-switch"
@@ -251,28 +273,38 @@ function Admin() {
               </Menu>
             );
           })()}
-          {google && <span className="who-chip" data-testid="admin-who" title={`Signed in with Google as ${google.email}`}>
-            {google.picture && <img src={google.picture} alt="" referrerPolicy="no-referrer" />}<span className="who-name">{google.name ?? google.email}</span><span className="who-role">{ROLE_NAME[google.role]}</span>
-          </span>}
-          <span className={`save-chip ${saveState}`} aria-live="polite" data-testid="save-status" title={STORAGE_TEXT[storage]}>
+          {/* DISABLED: Admin clean-up ("Saved ✓" chip: duplicated "Offline ready ✓"; the chip now shows only Unsaved / Saving / Read only) */}
+          {saveState !== 'saved' && <span className={`save-chip ${saveState}`} aria-live="polite" data-testid="save-status" title={STORAGE_TEXT[storage]}>
             {saveState === 'saving' ? 'Saving…' : saveState === 'dirty' ? 'Unsaved changes' : saveState === 'readonly' ? 'Read only' : 'Saved ✓'}
-          </span>
-          <Menu testId="admin-more" label="⋯ More" caret={false} title="Offline, download, log out">
+          </span>}
+          {/* the person menu: name + role, Prepare for offline, Log out (testId kept as admin-more for older tests) */}
+          <Menu testId="admin-more" className="who-trigger" title={google ? `Signed in with Google as ${google.email}` : 'Signed in with the admin password'}
+            label={google ? <>{google.picture ? <img className="who-pic" src={google.picture} alt="" referrerPolicy="no-referrer" /> : <span className="who-pic" aria-hidden="true">{(google.name ?? google.email).slice(0, 1).toUpperCase()}</span>}<span className="who-first">{(google.name ?? google.email).split(/[\s@]/)[0]}</span></>
+              : <><span className="who-pic" aria-hidden="true">A</span><span className="who-first">Admin</span></>}>
             {(close) => (<>
+              <div className="who-card" data-testid="admin-who">
+                <span className="who-name">{google ? google.name ?? google.email : 'Admin'}</span>
+                {google ? <span className="who-role">{ROLE_NAME[google.role]}</span> : <span className="hint">Password login</span>}
+                {google?.name && <span className="hint who-mail">{google.email}</span>}
+              </div>
               <OfflineButton notify={notify} />
-              <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button>
+              {/* DISABLED: Admin clean-up (Download JSON) */}
+              {/* <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button> */}
               <button className="abtn" role="menuitem" data-testid="logout"
                 onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); await authFetch('logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null); /* also end the Google staff session */ setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
             </>)}
           </Menu>
         </div>
       </header>
+      {narrow && tabs}
       {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : view === 'users' && user ? <UsersView user={user} notify={notify} />
         : view === 'staff' ? <StaffView me={google} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
-        : view === 'leads' ? <LeadsView notify={notify} /> : view === 'room-pipeline' ? <RoomPipelineView dataset={dataset} notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
+        // DISABLED: Admin clean-up (Room pipeline + Patches views; any other view falls back to Leads)
+        // : view === 'leads' ? <LeadsView notify={notify} /> : view === 'room-pipeline' ? <RoomPipelineView dataset={dataset} notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}
+        : <LeadsView notify={notify} />}
       {dialogNode}
       {toast && <div className={`admin-toast${toast.ok ? ' ok' : ''}`} role="status">{toast.text}</div>}
     </div>

@@ -489,9 +489,10 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 /* ----- small screens (tablet / phone) ----- */
 @media (max-width: 1024px) {
   .admin { grid-template-rows: auto minmax(0, 1fr); }
-  .admin-top { flex-wrap: wrap; row-gap: 6px; padding: 6px 12px; }
+  /* DISABLED: Admin clean-up (wrapping header between 901 and 1024 px; the header stays one row, see "compact header" at the end) */
+  /* .admin-top { flex-wrap: wrap; row-gap: 6px; padding: 6px 12px; }
   .admin-tabs { order: 3; flex: 1 1 100%; }
-  .admin-end { flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  .admin-end { flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; min-width: 0; } */
   .admin > * { min-width: 0; }
   .admin-tabs { padding: 2px; }
   .admin-tabs button { height: 44px; }
@@ -533,4 +534,38 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
   .staff-table td:first-child::before { display: none; }
   .staff-act { text-align: left; }
   .staff-act .abtn { width: 100%; margin-top: 6px; }
+}
+
+/* ----- person menu (name + role, Prepare for offline, Log out) ----- */
+.who-trigger { max-width: 200px; }
+.who-pic { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; font-size: 12px; font-weight: 700; background: var(--a-node); border: 1px solid var(--a-line-2); color: var(--a-text); }
+.who-first { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-card { display: grid; gap: 4px; justify-items: start; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--a-line); font-size: 13px; }
+.who-card .who-name { font-weight: 600; color: var(--a-text); overflow-wrap: anywhere; }
+.who-card .who-role { font-size: 11px; padding: 1px 7px; border-radius: 9px; color: var(--a-green); border: 1px solid rgba(134, 186, 58, .4); }
+.who-card .who-mail { overflow-wrap: anywhere; }
+
+/* DISABLED: Admin clean-up — Dataset Tools items / warning not used in the showroom flow (they live in DatasetView.tsx, hidden here) */
+[data-testid='no-ai-key'], [data-testid='generate-all'], [data-testid='studio-prompt-open'] { display: none !important; }
+
+/* ----- compact header (<= 900px): one row (logo, AI pill, person menu), then the tabs in one scrolling row ----- */
+@media (max-width: 1024px) {
+  .admin-top { flex-wrap: nowrap; gap: 10px; padding: 0 12px; }
+  .admin-end { flex-wrap: nowrap; min-width: 0; }
+}
+@media (max-width: 900px) {
+  .admin.narrow { grid-template-rows: auto auto minmax(0, 1fr); }
+  .admin-top { flex-wrap: nowrap; gap: 8px; height: 56px; padding: 0 10px; overflow: visible; }
+  .admin-brand .brand-short, .admin-brand .brand-long { display: none; }
+  .admin-end { margin-left: auto; flex: 0 1 auto; flex-wrap: nowrap; gap: 6px; min-width: 0; justify-content: flex-end; }
+  .admin-end .abtn, .admin-end .save-chip { height: 44px; }
+  .admin-end .save-chip { display: none; }   /* the Save button itself shows unsaved work */
+  .admin-end .hint[data-testid='editing'] { display: none; }
+  .ai-pill { padding: 0 10px; white-space: nowrap; }
+  .ai-pill .ai-today, .ai-pill .caret { display: none; }
+  .who-trigger { max-width: 120px; padding: 0 8px; }
+  .admin.narrow > .admin-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--a-line); border-radius: 0; background: #121318; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-width: 0; }
+  .admin.narrow > .admin-tabs::-webkit-scrollbar { display: none; }
+  .admin.narrow > .admin-tabs button { flex: none; height: 44px; padding: 0 16px; }
+  .menu-panel { max-width: calc(100vw - 20px); }
 }
