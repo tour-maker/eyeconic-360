@@ -20,6 +20,17 @@ import { Canvas, type Rect } from './Canvas';
 import { NODE_W, type CardNode, type ColumnNode } from './Card';
 import { ColumnChips, ColumnHeaders, type Col } from './Columns';
 import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPreview, type Target } from './previews';
+import { ProductTable } from './ProductTable';
+
+/** Dataset tab: the product list (default) or the node canvas; the choice is kept in localStorage. ?open=... or ?view=canvas start on the canvas. */
+export type DatasetMode = 'list' | 'canvas';
+const MODE_KEY = 'admin.datasetView';
+function startMode(): DatasetMode {
+  const q = new URLSearchParams(location.search);
+  if (q.get('view') === 'canvas' || q.get('view') === 'list') return q.get('view') as DatasetMode;
+  if (q.get('open')) return 'canvas';
+  try { return localStorage.getItem(MODE_KEY) === 'canvas' ? 'canvas' : 'list'; } catch { return 'list'; }
+}
 
 export const MAX_TYPES = 4;
 /** Veneer has one type per wood family, so it may hold more (the same limit as api/admin checkDataset). */
@@ -137,6 +148,8 @@ const SECONDS_PER_IMAGE = 8; // with 3 at a time
 export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, storage, ai, notify }: ViewProps) {
 
   const [sel, setSel] = useState<Sel>(null);
+  const [mode, setModeState] = useState<DatasetMode>(startMode);
+  const setMode = (m: DatasetMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
   /** the one open category column (others are collapsed to their category box) */
   // ?open=all shows every column (slower; for checking the whole dataset), ?open=<category id> starts on that column
   const [allMode] = useState(() => new URLSearchParams(location.search).get('open') === 'all');
@@ -289,6 +302,8 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
   const prevNodes = useRef(new Map<string, { sig: string; node: CardNode | ColumnNode }>());
 
   const { nodes, edges, cols, firstRect } = useMemo(() => {
+    // list view: the canvas is not shown, so its (heavy) layout is not worked out
+    if (mode === 'list') return { nodes: [] as (CardNode | ColumnNode)[], edges: [] as Edge[], cols: [] as Col[], firstRect: { x: 0, y: 0, width: 1, height: 1 } as Rect };
     const d = dc;
     const nodes: (CardNode | ColumnNode)[] = [];
     const edges: Edge[] = [];
@@ -438,7 +453,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
     prevNodes.current = next;
     return { nodes: kept, edges, cols, firstRect };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dc, openCats, closedTypes, closedBrands, busy, libraryOf, localPreviews]);
+  }, [dc, openCats, closedTypes, closedBrands, busy, libraryOf, localPreviews, mode]);
   useEffect(() => {
     if (!goCat) return;
     const col = cols.find((x) => x.id === goCat);
@@ -478,11 +493,63 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
   const sid = selId(sel);
   const shown = useMemo(() => nodes.map((n) => (n.id === sid ? { ...n, selected: true } : n)), [nodes, sid]);
   const formProps = { d, mutate, notify, libraryOf, busy, onPreview: tryPreview, onApprove: approve };
+  const modeSwitch = (
+    <div className="ds-mode" role="group" aria-label="Dataset view" data-testid="dataset-mode">
+      <button type="button" className={mode === 'list' ? 'on' : ''} aria-pressed={mode === 'list'} onClick={() => setMode('list')} data-testid="mode-list">List</button>
+      <button type="button" className={mode === 'canvas' ? 'on' : ''} aria-pressed={mode === 'canvas'} onClick={() => setMode('canvas')} data-testid="mode-canvas">Canvas</button>
+    </div>
+  );
+  const tools = (
+    <Menu testId="tools" label="Tools" align="left">
+      {(close) => {
+        const item = (testId: string, text: string, run: () => void, disabled = false) => (
+          <button className="abtn" role="menuitem" disabled={disabled} onClick={() => { close(); run(); }} data-testid={testId}>{text}</button>
+        );
+        return (<>
+          {item('add-category', 'Add category', addCategory)}
+          {/* DISABLED: Admin clean-up (Generate missing…, AI prompt: not used in the showroom flow) */}
+          {/* {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)} */}
+          {/* {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))} */}
+          {/* DISABLED: Interior Design Style */}
+          {/* {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))} */}
+          {item('areas-open', 'Room categories', () => setSel({ kind: 'areas' }))}
+          {item('review-open', 'Review images', () => setReview(true))}
+        </>);
+      }}
+    </Menu>
+  );
+  const saveBtn = <button className={`abtn${dirty ? ' primary' : ''}`} onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving…' : 'Save'}</button>;
+  const bulkBox = bulk && (
+    <div className="bulk" role="status" data-testid="bulk-progress">
+      <div className="bulk-text">
+        <strong>{bulk.phase === 'saving' ? 'Saving in one commit' : 'Generating previews'} · {bulk.label}</strong>
+        <span>{bulk.done} of {bulk.total}{bulk.failed ? ` · ${bulk.failed} failed` : ''}</span>
+      </div>
+      <div className="bulk-bar"><span style={{ width: `${(100 * bulk.done) / Math.max(1, bulk.total)}%` }} /></div>
+      <button className="abtn small" onClick={() => { stopBulk.current = true; setBulk((x) => x && { ...x, label: `${x.label} · stopping` }); }} disabled={bulk.phase === 'saving' || stopBulk.current} data-testid="bulk-stop">Stop</button>
+    </div>
+  );
 
   return (
-    <div className="view">
-      <Canvas nodes={shown} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
+    <div className={`view${mode === 'list' ? ' ds-list' : ''}`}>
+      {mode === 'list' && (
+        <div className="ds-list-main">
+          <div className="ds-bar">
+            {modeSwitch}
+            {tools}
+            {/* DISABLED: Admin clean-up (No image AI key warning) */}
+            {/* {!ai && <span className="bar-warn" data-testid="no-ai-key" title="AI_IMAGE_KEY is not set on the server, so Generate preview and Generate missing make drawn placeholders instead of AI images. Visitor AI previews are separate.">No image AI key</span>} */}
+            <span className="grow" />
+            {saveBtn}
+          </div>
+          {bulkBox}
+          <ProductTable d={d} setD={setD} setDirty={setDirty} libraryOf={libraryOf} busy={busy} notify={notify}
+            onUpload={(t, v) => tryPreview({ kind: 'variant', t, v }, 'upload')} onOpen={(t, v) => setSel({ kind: 'variant', t, v })} />
+        </div>
+      )}
+      {mode === 'canvas' && <Canvas nodes={shown} edges={edges} first={[]} firstRect={firstRect} focus={focus} panOnScroll testId="dataset-canvas" onNodeClick={onNode} onPaneClick={() => setSel(null)}>
         <div className="canvas-bar">
+          {modeSwitch}
           <Menu testId="tools" label="Tools" align="left">
             {(close) => {
               const item = (testId: string, text: string, run: () => void, disabled = false) => (
@@ -490,8 +557,9 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
               );
               return (<>
                 {item('add-category', 'Add category', addCategory)}
-                {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)}
-                {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))}
+                {/* DISABLED: Admin clean-up (Generate missing…, AI prompt: not used in the showroom flow) */}
+                {/* {item('generate-all', 'Generate missing…', () => setDialog(true), !!bulk)} */}
+                {/* {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))} */}
                 {/* DISABLED: Interior Design Style */}
                 {/* {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))} */}
                 {item('areas-open', 'Room categories', () => setSel({ kind: 'areas' }))}
@@ -500,7 +568,8 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
             }}
           </Menu>
           {/* `ai` is the server's AI_IMAGE_KEY check (session/login): without it Generate makes drawn placeholders */}
-          {!ai && <span className="bar-warn" data-testid="no-ai-key" title="AI_IMAGE_KEY is not set on the server, so Generate preview and Generate missing make drawn placeholders instead of AI images. Visitor AI previews are separate.">No image AI key: placeholders only</span>}
+          {/* DISABLED: Admin clean-up (No image AI key warning) */}
+          {/* {!ai && <span className="bar-warn" data-testid="no-ai-key" title="AI_IMAGE_KEY is not set on the server, so Generate preview and Generate missing make drawn placeholders instead of AI images. Visitor AI previews are separate.">No image AI key: placeholders only</span>} */}
           <span className="grow" />
           <button className={`abtn${dirty ? ' primary' : ''}`} onClick={save} disabled={!dirty || saving} data-testid="save-dataset">{saving ? 'Saving…' : 'Save'}</button>
         </div>
@@ -516,7 +585,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
             <button className="abtn small" onClick={() => { stopBulk.current = true; setBulk((x) => x && { ...x, label: `${x.label} · stopping` }); }} disabled={bulk.phase === 'saving' || stopBulk.current} data-testid="bulk-stop">Stop</button>
           </div>
         )}
-      </Canvas>
+      </Canvas>}
       {review && <ReviewMode d={d} setD={setD} setDirty={setDirty} storage={storage} notify={notify} onClose={() => setReview(false)} />}
       {dialog && <BulkDialog d={d} ai={ai} onClose={() => setDialog(false)} onStart={runBulk} />}
       {sel && (

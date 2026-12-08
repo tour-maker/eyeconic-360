@@ -135,3 +135,17 @@ History offline: the start screen's History reads the server for a returning vis
 (`web/src/earlierCache.ts`) when offline or the server is down.
 
 **Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.
+
+## Admin clean-up: Dataset toolbar (`grep -rn "DISABLED: Admin clean-up" web/src/admin/DatasetView.tsx`)
+
+Old AI-preview tools not used in the showroom flow are hidden from the Dataset bar (both the new List view bar and the
+Canvas bar). The code is commented out, nothing deleted; Save and the rest of Tools (Add category, Room categories,
+Review images) are unchanged.
+
+| Marker in `web/src/admin/DatasetView.tsx` | What is off |
+|---|---|
+| `DISABLED: Admin clean-up (No image AI key warning)` (2) | the "No image AI key" bar warning (`data-testid=no-ai-key`) |
+| `DISABLED: Admin clean-up (Generate missing…, AI prompt …)` (2) | Tools > Generate missing… (`generate-all`, opens the bulk AI dialog) and Tools > AI prompt (`studio-prompt-open`) |
+
+Tests that used them (`tests/admin-bars.mjs`, `tests/admin-bulk.mjs`) need these restored to pass.
+**Restore:** uncomment the lines under each marker.
