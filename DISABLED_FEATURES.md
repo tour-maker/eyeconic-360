@@ -135,3 +135,16 @@ History offline: the start screen's History reads the server for a returning vis
 (`web/src/earlierCache.ts`) when offline or the server is down.
 
 **Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.
+
+## 7. Studio visuals: replaced code paths (Dec 2026)
+
+Dock icons per category id, labels that never hide under the badge, the whole room photo, product names in the chips.
+
+| File (search the marker) | What is off |
+|---|---|
+| `web/src/components/Studio.tsx` `DISABLED: dock-icon-by-name` (2) | the dock icon by the dataset's icon name (several categories shared "furniture"); now `CategoryIcon` by category id (`CategoryBar.tsx`) |
+| `web/src/components/Studio.tsx` `DISABLED: chip-zone-label` | chips "All Laminate · G-006" (zone label); now the product / type · variant name, 2 lines max |
+| `web/src/components/Studio.tsx` `DISABLED: list-zone-label` | the design list's "All Laminate" heading; now the category name |
+| `web/src/components/Stage.tsx` `DISABLED: photo-cover-on-phones` | phones filled the stage (photo cropped); now always the whole photo (letterbox) |
+
+**Restore:** uncomment the `Was:` lines.

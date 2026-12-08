@@ -20,7 +20,8 @@ import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
 import { History, useHistoryThumbs } from './History';
 import { takeHistoryNext } from '../historyFlag';
-import { LineIcon } from './CategoryBar';
+// DISABLED: dock-icon-by-name — the dock now picks a distinct icon per category id (CategoryIcon). Was: import { LineIcon } from './CategoryBar';
+import { CategoryIcon } from './CategoryBar';
 import { Ic, roomLabel } from './Flow';
 import { KitButtons } from '../kit/KitButtons';
 import { BudgetPick, SizePick } from './Budget';
@@ -295,6 +296,19 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
   const catName = (oid: string) => data.categoryOf(roomId, oid)?.name ?? label(oid);
+  /** For the designs strip and list: the category's name, also for a drawn "All Laminate" area (its category), never the zone label. */
+  const shownCat = (oid: string) => data.categoryOf(roomId, oid)?.name ?? data.dataset.categories.find((c) => c.id === drawn.find((d) => d.id === oid)?.cat)?.name ?? label(oid);
+  /** "Welmica Wood-look · Oak G-006": the chosen product (or type › variant) by its real name, for the version chips. */
+  const productName = (oid: string) => {
+    const c = choices[oid];
+    if (!c) return fullLine(c, data, own(oid));
+    const t = data.types.get(c.type ?? own(oid) ?? '');
+    const parts: string[] = [];
+    if (c.product) parts.push(data.catalogue.products.find((p) => p.id === c.product)?.name ?? c.product);
+    else if (t) parts.push(t.name);
+    if (c.variant) parts.push(t?.variants.find((y) => y.id === c.variant)?.name ?? c.variant);
+    return parts.length > 1 ? parts.join(' · ') : fullLine(c, data, own(oid));
+  };
 
   // most recent first (from the undo history)
   const order: string[] = [];
@@ -445,7 +459,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
           {!aiChanges && changed.map((oid) => (
             <button key={oid} className="chip" onClick={() => s.select(oid)} data-testid={`chip-${oid}`}>
-              <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()}
+              {/* DISABLED: chip-zone-label — chips showed the zone label ("All Laminate · G-006"). Was: <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} />{catName(oid)} · {fullLine(choices[oid], data, own(oid)).split(' · ').pop()} */}
+              <ChoicePic c={choices[oid]} data={data} own={own(oid)} size={24} /><span className="cn" title={`${shownCat(oid)}: ${fullLine(choices[oid], data, own(oid))}`}>{productName(oid)}</span>
             </button>
           ))}
           {!aiChanges && requests.map((r, i) => <button key={`r${i}`} className="chip" onClick={() => setOv('all')}>✏️ {r.slice(0, 24)}{r.length > 24 ? '…' : ''}</button>)}
@@ -462,7 +477,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {!aiChanges && changed.map((oid) => (
             <div className="lr" key={oid}>
               <ChoicePic c={choices[oid]} data={data} own={own(oid)} />
-              <div className="t"><b>{catName(oid)}{label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div>
+              {/* DISABLED: list-zone-label — was: <div className="t"><b>{catName(oid)}{label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div> */}
+              <div className="t"><b>{shownCat(oid)}{label(oid) !== shownCat(oid) && !/^All /.test(label(oid)) ? ` · ${label(oid)}` : ''}</b>{fullLine(choices[oid], data, own(oid))}</div>
               <button className="ib" onClick={() => s.select(oid)} aria-label={`Change ${label(oid)}`} data-testid={`el-edit-${oid}`}><Ic n="pen" s={16} /></button>
               <button className="ib" onClick={() => { s.setChoice(oid, undefined, `${oid}:remove`); s.notify(`${catName(oid)} back to original`, true); }} aria-label={`Remove ${label(oid)}`} data-testid={`el-x-${oid}`}><Ic n="x" s={16} /></button>
             </div>
@@ -484,7 +500,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             const k = custom ? drawn.filter((d) => choices[d.id] && (d.cat ?? data.categoryOfType.get(choices[d.id].type ?? '')) === c.id).length : mineOf(c).filter((o) => choices[o.id]).length;
             return (
               <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`}>
-                <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>}
+                {/* DISABLED: dock-icon-by-name — was: <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>} */}
+                <span className="ic"><CategoryIcon cat={c} size={20} /></span><span className="nm">{c.name}</span>{k > 0 && <b>{k}</b>}
               </button>
             );
           })}

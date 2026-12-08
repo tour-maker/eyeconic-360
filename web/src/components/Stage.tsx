@@ -82,7 +82,11 @@ export function Stage({ assets, data }: Props) {
       // the photo fills its box (object-fit: cover, as in the prototype); a custom photo being drawn on shows whole
       // tablets and computers show the whole photo; phones fill the box
       const big = matchMedia('(min-width: 760px) and (min-height: 561px)').matches;
-      const scale = isCustom(useStore.getState().roomId) || big ? contain : Math.max(r.width / W, r.height / H);
+      // DISABLED: photo-cover-on-phones — phones filled the box (cropped sides). The whole photo now always shows (letterbox);
+      // pointer mapping (toPhoto) uses the same scale and the frame's own box, so drawing stays exact. Was:
+      // const scale = isCustom(useStore.getState().roomId) || big ? contain : Math.max(r.width / W, r.height / H);
+      void big;
+      const scale = contain;
       const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
       setFit({ scale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h });
     };
