@@ -17,6 +17,7 @@ export function KitButtons({ data, roomId, link }: { data: StudioData; roomId: s
       const kit = await m.visitorKit(data, roomId, link);
       ((window as any).__agneya ??= {}).kit = kit;   // read by tests/kit-accuracy.mjs (every PDF line vs the catalogue)
       setSt({ kit, url: null });
+      useStore.getState().flagVisit('kit');   // lead score signal (auth.ts suggestScore)
       const kept = lead ? await m.storeKit(lead.id, kit) : null;
       setSt({ kit, url: kept?.url ?? null });
     } catch (e) {
@@ -33,6 +34,7 @@ export function KitButtons({ data, roomId, link }: { data: StudioData; roomId: s
   );
   const { kit, url } = st;
   const share = async () => {
+    useStore.getState().flagVisit('wa');
     const m = await import('./share');
     await m.shareKit(kit, { phone: lead?.phone, first: firstName(lead?.name), url, designLink: link });
   };

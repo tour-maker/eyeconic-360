@@ -797,6 +797,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const wa = () => {
     const id = assets.room.id, st = useStore.getState(), nm = st.rooms.find((r) => r.id === id)?.name ?? assets.room.name;
     const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design (${nm}, ${roomSizeLine(id, nm, st.roomSizes[id] ?? 'Medium')}): ${link}`;
+    st.flagVisit('wa');   // lead score signal (auth.ts suggestScore)
     window.open(`https://wa.me/${lead?.phone ? `91${lead.phone}` : ''}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   };
   const copy = async () => {

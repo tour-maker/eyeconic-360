@@ -741,3 +741,47 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 /* a ticked compare tile: number (top left) and tick (top right) sit above the Sample badge and the price, never over them */
 .tile.cmp.on .sample-badge{top:38px;left:7px}
 .tile.cmp.on .tile-price{top:38px;right:7px}
+
+/* Showroom staff: sign-in, staff home, menu, end-of-visit lead score (components/StaffHome.tsx, Staff.tsx) */
+.signin{justify-content:center;align-items:center;text-align:center}
+.signin-card{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:340px;padding:28px 0}
+.signin-card h1{margin-top:8px;font-size:26px}
+.gsi-btn{min-height:44px;min-width:200px;display:flex;justify-content:center;margin-top:12px}
+.signin-off{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.staff-home{padding-top:12px;padding-bottom:20px}
+.staff-home .sh-top{display:flex;align-items:center;min-height:56px;margin-bottom:8px}
+.staff-home .sh-new{height:60px;border-radius:30px;font-size:17px;margin-top:18px}
+.sh-list{display:grid;gap:8px}
+.sh-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;color:inherit}
+.sh-row:active{transform:scale(.99)}
+.sh-row img,.sh-ph{width:64px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface2)}
+.sh-ph{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--muted)}
+.sh-t{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.sh-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-t span{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-empty{padding:18px 4px;text-align:center}
+.score-tag{flex:none;font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;color:#fff;background:var(--muted)}
+.score-tag.hot{background:var(--red)}.score-tag.warm{background:var(--gold)}.score-tag.cold{background:#4A6F8A}
+.staff-menu .um-btn{height:44px;width:auto;max-width:220px;padding:0 14px 0 6px;font-size:13px;white-space:nowrap;gap:8px}
+.staff-menu .um-btn img,.staff-menu .um-av{width:32px;height:32px;border-radius:50%;flex:none}
+.staff-menu .um-av{display:flex;align-items:center;justify-content:center;background:var(--red);color:#fff;font-weight:700}
+.staff-menu .um-name{overflow:hidden;text-overflow:ellipsis}
+.um-sheet{position:absolute;right:0;top:52px;width:260px;padding:12px;display:grid;gap:8px;border-radius:18px;animation:none;box-shadow:var(--shadow);border:1px solid var(--line)}
+.um-sheet a.btn{text-decoration:none;color:inherit}
+.um-who{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;overflow-wrap:anywhere}
+.um-who span{color:var(--muted);font-size:12px}
+.um-who .um-role{font-weight:600;color:var(--gold)}
+.score-layer{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.score-dim{position:absolute;inset:0;background:var(--dim)}
+.score-sheet{position:relative;width:100%;max-width:520px;max-height:92%;overflow-y:auto;box-sizing:border-box;background:var(--surface);color:var(--ink);border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;box-shadow:0 -20px 40px -20px rgba(0,0,0,.5)}
+@media (min-width:700px){.score-layer{justify-content:center}.score-sheet{border-radius:24px}}
+.score-sheet .sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.score-sheet .sh b{font-size:17px}
+.score-sheet .x{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;color:inherit}
+.score-sug{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface2)}
+.score-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.score-chip{min-height:64px;border-radius:18px;border:2px solid var(--line);background:var(--surface2);color:var(--ink);font-size:18px;font-weight:700}
+/* selected = filled brand colour + tick */
+.score-chip.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 14px rgba(232,73,51,.35)}
+.score-note{width:100%;box-sizing:border-box;min-height:72px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px}
+.score-acts{display:grid;grid-template-columns:1fr 2fr;gap:10px}

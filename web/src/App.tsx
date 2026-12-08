@@ -17,6 +17,7 @@ import { loadRoom, loadRoomIndex, loadStudioData, setCustomAssets, type RoomAsse
 import { onRetry } from './net';
 import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
+import { signedIn, useAuth } from './auth';
 
 export const BRAND = '360Eye';
 
@@ -190,6 +191,11 @@ async function updateLead() {
 /** New visitor (from the island menu): clears everything after a confirm. */
 async function newVisitor() {
   const s = useStore.getState();
+  // a staff member signed in with Google: the visit ends with the lead score sheet (StaffHome.tsx), which then clears it
+  if (signedIn()) {
+    if (s.lead) { useAuth.setState({ scoring: true }); return; }
+    return void endVisit();
+  }
   if (Object.keys(s.choices).length && !window.confirm('Start fresh for a new visitor? This clears all choices.')) return;
   await updateLead();
   s.newVisitor();
@@ -199,6 +205,18 @@ async function newVisitor() {
   s.notify('Ready for the next visitor');
 }
 window.addEventListener('eye:new-visitor', () => void newVisitor());
+
+/** After the lead score (saved or skipped): clear the visitor and go back to the staff home. */
+async function endVisit() {
+  const s = useStore.getState();
+  useAuth.setState({ scoring: false });
+  await updateLead();
+  s.newVisitor();
+  setCustomAssets(null);
+  useAuth.setState({ home: true });
+  if ((window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate) return location.replace('/');
+}
+window.addEventListener('eye:end-visit', () => void endVisit());
 
 function Toast() {
   const toast = useStore((s) => s.toast);

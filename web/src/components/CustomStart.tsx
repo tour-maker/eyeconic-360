@@ -102,7 +102,8 @@ export function CustomCard() {
     <>
       <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
         <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
-        <div className="tx"><b>Upload your photo</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
+        {/* was: <b>Upload your photo</b> (renamed for the staff flow) */}
+        <div className="tx"><b>Upload image</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
       </button>
       {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
       <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />
