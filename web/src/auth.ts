@@ -18,6 +18,16 @@ const USER_KEY = 'eye_staff_user';
 const HIST_KEY = 'eye_staff_history';
 const QUEUE_KEY = 'eye_score_queue';
 
+// One-time clean-up on the first version with Google sign-in: the old staff mode (admin-cookie / phone recognition,
+// 'eye_staff' + its offline hash list) must never let anyone past the sign-in screen, so old devices forget it.
+const GATE = 'eye_gate';
+try {
+  if (localStorage.getItem(GATE) !== '1') {
+    for (const k of ['eye_staff', 'eye_staff_hashes']) localStorage.removeItem(k);
+    localStorage.setItem(GATE, '1');
+  }
+} catch { /* storage blocked: nothing kept to clear */ }
+
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const writeJson = (k: string, v: unknown) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['staff', 'admin', 'super'].includes(u.role)

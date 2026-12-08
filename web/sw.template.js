@@ -25,6 +25,12 @@ self.addEventListener('activate', (e) => {
     const apps = (await caches.keys()).filter((k) => k.startsWith('eye-app-') && k !== APP);
     await Promise.all(apps.slice(0, -1).map((k) => caches.delete(k)));
     await self.clients.claim();
+    // first version with the staff sign-in gate: a device that had an older app open shows the cached old app first,
+    // which skips sign-in. Reload its open pages once into this version (later updates do not force a reload).
+    if (!(await caches.has('eye-gate-v1'))) {
+      await caches.open('eye-gate-v1');
+      if (apps.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+    }
   })());
 });
 

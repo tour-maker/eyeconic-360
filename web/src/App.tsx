@@ -18,6 +18,7 @@ import { onRetry } from './net';
 import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
 import { signedIn, useAuth } from './auth';
+import { SignIn } from './components/StaffHome';
 
 export const BRAND = '360Eye';
 
@@ -28,6 +29,7 @@ export function App() {
   const init = useStore((s) => s.init);
   const theme = useStore((s) => s.theme);
   const screen = useStore((s) => s.screen);
+  const staffUser = useAuth((s) => s.user);   // the sign-in gate below
   const selectedId = useStore((s) => s.selectedId);
   const chooser = useStore((s) => s.chooser);
   const panelOpen = !!(selectedId || chooser);
@@ -106,6 +108,11 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // SIGN-IN GATE (whole app): with no Google staff session every screen, also a restored room, opens on sign-in.
+  // Only a shared design link (screen 'shared') stays open. The old admin-password / phone staff mode does not count.
+  // (a shared link, …&s=1, is still being opened while the data loads: no sign-in flash before its page)
+  const sharedLink = new URLSearchParams(location.search).get('s') === '1';
+  if (!staffUser && screen !== 'shared' && !(sharedLink && !data)) return <Shell screen="details"><SignIn /></Shell>;
   if (error) return (
     <Shell screen={screen}>
       <div className="scr pad fatal" role="alert" data-testid="load-failed" style={{ justifyContent: 'center', textAlign: 'center' }}>
