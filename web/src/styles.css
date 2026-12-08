@@ -785,3 +785,19 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .score-chip.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 14px rgba(232,73,51,.35)}
 .score-note{width:100%;box-sizing:border-box;min-height:72px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px}
 .score-acts{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+
+/* ---------- studio visuals: dock labels, design chips, the whole photo ---------- */
+/* dock: the label wraps to at most 2 lines inside its button; the count badge sits on the icon's corner, clear of the text */
+.cat .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-width:100%;padding:0 2px;box-sizing:border-box;text-align:center;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+.catbar .cat b{z-index:1;pointer-events:none}
+.catbar .cat{min-width:0}
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+ .catbar .cat b{top:6px;right:auto;left:calc(50% + 12px)}
+}
+/* design chips: the product's full name, up to 2 lines, then an ellipsis */
+.edits .row{align-items:stretch}
+.edits .row .chip{height:auto;min-height:30px;max-width:min(240px,72vw);padding-top:3px;padding-bottom:3px;white-space:normal}
+.edits .row .chip>*:not(.cn){flex:none}
+.chip .cn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-align:left;line-height:1.25;overflow-wrap:anywhere}
+/* the room photo is never cropped */
+.photo>img{object-fit:contain}

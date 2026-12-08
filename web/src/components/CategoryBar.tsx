@@ -21,3 +21,38 @@ export function LineIcon({ name, size = 22 }: { name: string; size?: number }) {
     </svg>
   );
 }
+
+/** One distinct icon per showroom category (by category id), so no two dock buttons look the same. A category not listed
+ *  here falls back to its dataset icon name (CATEGORY_ICONS), then to the grid. */
+export const CATEGORY_ID_ICONS: Record<string, string> = {
+  // wood grain: a board with wavy grain lines and a knot
+  veneer: 'M4 4h16v16H4zM4 8.5c2.5-1.2 4.5 1.2 7 0s4.5-1.2 9 0M4 16c3-1.2 4.5 1.2 7 0M13.5 13.5a2.2 1.4 0 104.4 0 2.2 1.4 0 10-4.4 0',
+  // layered sheets: three stacked panels
+  laminate: 'M12 4l9 4-9 4-9-4zM3 12l9 4 9-4M3 16l9 4 9-4',
+  // brick wall
+  wall: CATEGORY_ICONS.wall,
+  // floor tiles in perspective
+  floor: CATEGORY_ICONS.floor,
+  // a door with its handle
+  door: 'M6 21V4a1 1 0 011-1h10a1 1 0 011 1v17M3 21h18M14.5 11.5v2',
+  // light bulb
+  lighting: CATEGORY_ICONS.electric,
+  // bed: headboard, mattress and pillow
+  bed: 'M3 6v14M3 15h18v5M21 15v-3a2 2 0 00-2-2h-8v5M5.5 12.5a2 1.5 0 104 0 2 1.5 0 10-4 0',
+  // chair: back, seat and legs
+  chairs: 'M7 3h10v7H7zM7 10v3M17 10v3M5.5 13h13M7 13v8M17 13v8M7 17h10',
+  // bathtub with its tap
+  bathroom: 'M3 12h18v3a4 4 0 01-4 4H7a4 4 0 01-4-4zM6 12V6a2 2 0 014 0v1M7 19l-1 2M17 19l1 2',
+};
+
+/** The path for a category: its own icon by id, else its dataset icon name, else the grid. */
+export const categoryIconPath = (c: { id: string; icon?: string }) => CATEGORY_ID_ICONS[c.id] ?? CATEGORY_ICONS[c.icon ?? ''] ?? CATEGORY_ICONS.all;
+
+/** The dock's category icon (same look as LineIcon), chosen by category id. */
+export function CategoryIcon({ cat, size = 22 }: { cat: { id: string; icon?: string }; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" data-icon={CATEGORY_ID_ICONS[cat.id] ? cat.id : (cat.icon ?? 'all')}>
+      <path d={categoryIconPath(cat)} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
