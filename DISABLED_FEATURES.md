@@ -203,3 +203,15 @@ Review images) are unchanged.
 
 Tests that used them (`tests/admin-bars.mjs`, `tests/admin-bulk.mjs`) need these restored to pass.
 **Restore:** uncomment the lines under each marker.
+
+## 10. Saved design image: the old thin logo band (Dec 2026)
+
+"Save image" (Finish) now saves the picture at its own shape plus a product bar (name + code per line, the showroom
+owner's logo, else 360Eye, in the lower-right corner): `web/src/designImage.ts`.
+
+| File (search the marker) | What is off |
+|---|---|
+| `web/src/components/Studio.tsx` `DISABLED: download-band` | the old image: AI picture stretched into the room photo's W x H box + a band with the 360Eye logo and caption only |
+
+**Restore:** uncomment the block in `downloadDesign` and remove the `makeDesignImage` lines under it.
+Tests: `tests/download-image.mjs` (the new image).

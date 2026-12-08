@@ -182,6 +182,12 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .cmpfull .vsel small{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B665E}
 .cmpfull .vsel select{color:#1C1C1E;font-size:15px;font-weight:700;padding:0 16px 0 4px;background-image:linear-gradient(45deg,transparent 50%,#1C1C1E 50%),linear-gradient(135deg,#1C1C1E 50%,transparent 50%);background-position:calc(100% - 7px) 9px,calc(100% - 3px) 9px}
 .cmpnote{flex:none;margin:0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:11.5px;color:rgba(255,255,255,.7)}
+/* Compare: the Before / After version pickers in a bar ABOVE the picture (they sat on the picture, hiding the room) */
+.cmpfull .cmpbar{flex:none;display:flex;justify-content:center;gap:10px;width:min(100%,520px);margin:auto auto 0;padding:6px 12px 10px;box-sizing:border-box}
+.cmpfull .cmpbar .vsel{position:static;transform:none;flex:1 1 0;min-width:0;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;height:auto;min-height:46px;padding:6px 10px 6px 14px;border-radius:12px;background:rgba(255,255,255,.95);color:#1C1C1E;box-shadow:none}
+.cmpfull .cmpbar .vsel small{font-size:11px;flex:none}
+.cmpfull .cmpbar .vpill{font-size:16px;min-width:0;white-space:nowrap}
+.cmpfull .cmpbar+.cmpbox{margin-top:0;width:min(100cqw, calc(100cqh - 166px))}
 #app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 @media (orientation:landscape) and (max-height:560px){
  #app{max-width:none;height:100%;border-radius:0;border:0;box-shadow:none}
@@ -373,6 +379,9 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .cmpfull>.top>span{display:none}
  .cmpfull .cmpbox{width:min(900px,calc(100cqw - 48px),calc((100cqh - 120px) * 4 / 3));aspect-ratio:4/3;margin:0 auto;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
  .cmpnote{flex:none;padding-top:14px}
+ /* Compare: the version bar above the picture; the picture is 62px shorter to make room for it */
+ .cmpfull .cmpbar{margin:0 auto;padding:0 0 12px}
+ .cmpfull .cmpbar+.cmpbox{width:min(900px,calc(100cqw - 48px),calc((100cqh - 182px) * 4 / 3));margin:0 auto}
 }
 
 /* tile names: full width, full name on up to 2 lines, thin */

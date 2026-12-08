@@ -31,6 +31,7 @@ import { tierName } from '../tier';
 import { StaffLogo, StaffMenu } from './Staff';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
+import { designLines, makeDesignImage } from '../designImage';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
 export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
@@ -725,11 +726,15 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
       <div className="top"><span style={{ width: 38 }} /><span className="title" style={{ color: '#fff' }}><span>Compare</span></span>
         <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-close"><Ic n="x" /></button></div>
+      {/* the Before / After version pickers in a bar ABOVE the picture (they used to sit on top of it, hiding the room) */}
+      <div className="cmpbar" data-testid="cmp-bar">
+        <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span>
+      </div>
       <div className="cmpbox" style={{ ['--x' as string]: `${x}%` }}>
         {src.b && <img src={src.b} alt="Before" />}{src.a && <img className="aft" src={src.a} alt="After" />}
         <span className="ln" /><span className="hd"><Ic n="lr" s={16} /></span>
         <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label="Slide to compare" />
-        <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span>
+        {/* was (pickers over the picture): <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span> */}
       </div>
       <p className="cmpnote">Drag left and right to compare · a version can’t be on both sides</p>
       {menu && (
@@ -765,6 +770,10 @@ export const caption = (first: string, room: string) => (first ? `${first}’s $
 /** The design photo as a JPG download: the photo as it is, and a dark band under it with the light logo and the room name. */
 export async function downloadDesign(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string], first: string, aiSrc?: string | null) {
   const [W, H] = assets.room.size;
+  /* DISABLED: download-band — the old saved image: the AI picture stretched into the room photo's W x H box (its own shape
+     was lost) and a thin band with the 360Eye logo + caption only (no products). Replaced by designImage.ts (picture at its
+     own shape + a product bar with name and code per line + the showroom owner's logo). Restore: put this back and drop
+     the makeDesignImage lines below.
   const c = document.createElement('canvas');
   const band = Math.round(H * 0.09);
   c.width = W; c.height = H + band;
@@ -782,6 +791,14 @@ export async function downloadDesign(assets: RoomAssets, data: StudioData, choic
   URL.revokeObjectURL(mark.src);
   g.fillStyle = '#F3EFE8'; g.font = `600 ${Math.round(band * 0.3)}px -apple-system, system-ui, sans-serif`; g.textBaseline = 'middle';
   g.fillText(caption(first, useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name), band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
+  */
+  // the version's AI picture when there is one (at its own shape), else the studio's own preview (the photo's W x H)
+  const shot = aiSrc ? await loadImage(aiSrc).catch(() => null) : null;
+  let photo: HTMLImageElement | HTMLCanvasElement | null = shot;
+  if (!photo) { const pic = document.createElement('canvas'); pic.width = W; pic.height = H; await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])); photo = pic; }
+  const roomName = useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name;
+  const lines = await designLines(data, assets, roomName, choices, drawn ?? []).catch(() => []);
+  const { canvas: c } = await makeDesignImage(photo, { title: caption(first, roomName), lines, logoSvg });
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.9));
   if (!blob) return;
   const a = document.createElement('a');

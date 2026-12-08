@@ -5,6 +5,7 @@
 import { roomsForVisitor } from './rooms.mjs';
 import { view } from './generate.mjs';
 import { comparesForRooms } from './compare.mjs';
+import { listDesigns } from './designs.mjs';
 
 export const cleanPhone = (s) => String(s ?? '').replace(/[\s()-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, '');
 export const phoneOk = (s) => /^[6-9]\d{9}$/.test(s);
@@ -23,6 +24,16 @@ export async function findHistory(sql, store, phoneIn, emailIn) {
   const sets = await comparesForRooms(sql, store, rooms.map((r) => r.id)).catch((e) => { console.error('history compares:', e?.message); return new Map(); });
   // was: return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)) }));
   return rooms.map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)), compares: sets.get(r.id) ?? [] }));
+}
+
+/** The visitor's designs (db/designs.mjs: the choices and quick-preview versions synced from the device), for every visit
+ *  with this phone AND email (each visit is a new lead id). Without these, a visitor whose photo never reached our server
+ *  (only quick previews) had "No earlier work yet" on Start -> History. [] when nobody matches. */
+export async function designsForVisitor(sql, phoneIn, emailIn) {
+  const phone = cleanPhone(phoneIn), email = String(emailIn ?? '').trim();
+  if (!phoneOk(phone) || !emailOk(email)) return [];
+  const ids = (await sql`select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()} and deleted_at is null`).map((r) => r.id);
+  return (await listDesigns(sql, ids)).slice(0, 50);
 }
 
 /** Admin: the same rooms and pictures, plus each picture's prompt, model and error; no room keys. */

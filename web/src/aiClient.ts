@@ -6,15 +6,19 @@ import type { RoomAssets } from './loader';
 import type { Lead } from './lead';
 import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
-import { cacheEarlier, cachedEarlier } from './earlierCache';
+import { cacheEarlier, cachedEarlier, cachedDesigns } from './earlierCache';
 
 export interface AiChange { label: string; line: string; hex: string | null }
 export interface AiProgress { done: number; total: number; current: string }
 export interface AiGen { progress?: AiProgress | null; notes?: string[]; changes?: AiChange[]; id: string; roomId: string; version: number; status: 'queued' | 'running' | 'done' | 'failed'; provider: string; providerUsed: string | null; fellBack: boolean; resultUrl: string | null; pastedBack: boolean | null; error: string | null }
-export interface AiRoom { id: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[];
+export interface AiRoom { id: string; /** the visit (lead id) it was made in */ clientId?: string; source: 'demo' | 'upload'; demoRoom: string | null; roomType: string | null; createdAt: string; workUrl: string; token: string; generations: AiGen[];
   /** compare sets of this room (api/history, db/compare.mjs): options compared in one category and the one kept; absent on older servers */ compares?: AiCompareSet[] }
 export interface AiCompareItem { generationId: string | null; aiVersion: number | null; label: string; price: number | null; imageUrl: string | null; kept: boolean }
 export interface AiCompareSet { id: string; category: string; createdAt: string | null; keptGenerationId: string | null; keptVersion: number | null; keptAiVersion: number | null; items: AiCompareItem[] }
+/** A design synced from a device (api/designs.ts -> designs table): the room's choices and quick-preview versions, sent back
+ *  by /api/history for every visit with the same phone + email. roomKey is the studio's room id ('custom', 'custom-2'). */
+export interface EarlierDesign { clientId: string; roomKey: string; roomName: string; updatedAt: string;
+  data: { choices?: Record<string, unknown>; versions?: { label?: string; choices?: Record<string, unknown>; ai?: string; [k: string]: unknown }[]; current?: number; [k: string]: unknown } }
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
@@ -64,6 +68,9 @@ export function backendReady(): Promise<boolean> {
 const okForever = Promise.resolve(true);
 export const generations = (roomId: string, token: string) => call<{ generations: AiGen[] }>(`/api/generate?roomId=${roomId}`, auth(token)).then((r) => list(r.generations, 'AI pictures'));
 export const history = (phone: string, email: string) => call<{ rooms: AiRoom[] }>('/api/history', post({ phone, email })).then((r) => list(r.rooms, 'Earlier designs'));
+/** As history, plus the visitor's designs (quick-preview versions); an older server sends no designs: []. */
+export const historyAll = (phone: string, email: string) => call<{ rooms: AiRoom[]; designs?: EarlierDesign[] }>('/api/history', post({ phone, email }))
+  .then((r) => ({ rooms: list(r.rooms, 'Earlier designs'), designs: Array.isArray(r.designs) ? r.designs.filter((d) => d && typeof d.roomKey === 'string' && d.data && typeof d.data === 'object') : [] }));
 
 // ---- the server's copy of a studio demo room, remembered for this tab (per visitor and room) ----
 type Srv = { id: string; token: string };
@@ -159,14 +166,24 @@ export async function loadEarlier(l: Lead) {
   // was: if (!navigator.onLine) { useStore.setState({ earlier: [] }); return; } // offline at the expo: no earlier work, no failed request
   // was: try { useStore.setState({ earlier: await history(l.phone, l.email) }); } catch { useStore.setState({ earlier: [] }); }
   // offline (or the server did not answer): the last answer kept on this device for this phone + email (earlierCache.ts)
-  if (!navigator.onLine) { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); return; }
-  try { const rooms = await history(l.phone, l.email); cacheEarlier(l.phone, l.email, rooms); useStore.setState({ earlier: rooms }); }
-  catch { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); }
+  // was (rooms only: a visitor with only quick-preview versions, saved as designs, saw "No earlier work yet"):
+  // if (!navigator.onLine) { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); return; }
+  // try { const rooms = await history(l.phone, l.email); cacheEarlier(l.phone, l.email, rooms); useStore.setState({ earlier: rooms }); }
+  // catch { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); }
+  const kept = () => ({ earlier: cachedEarlier(l.phone, l.email), earlierDesigns: cachedDesigns(l.phone, l.email) });
+  if (!navigator.onLine) { useStore.setState(kept()); return; }
+  try {
+    const { rooms, designs } = await historyAll(l.phone, l.email);
+    cacheEarlier(l.phone, l.email, rooms, designs);
+    // a late answer for the visitor before never lands on the next visitor's Start screen
+    if (useStore.getState().lead?.id === l.id) useStore.setState({ earlier: rooms, earlierDesigns: designs });
+  } catch { if (useStore.getState().lead?.id === l.id) useStore.setState(kept()); }
 }
 // offline: the list falls back to the copy kept on this device; back online: it is asked again for the visitor on screen
 if (typeof window !== 'undefined') {
   // was: window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
-  window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email) }); });
+  // was: window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email) }); });
+  window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email), earlierDesigns: cachedDesigns(l?.phone, l?.email) }); });
   window.addEventListener('online', () => { const l = useStore.getState().lead; if (l?.phone && l.email) void loadEarlier(l); });
 }
 
