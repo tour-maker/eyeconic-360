@@ -12,8 +12,10 @@ import { loadLooks, lookImage } from '../looks';
 import { restyleOf } from '../../db/restyle.mjs';
 import { themeAreas, themeItems } from '../themeItems';
 import { composite } from '../render/compositor';
-import { aiStatus, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
-import { firstName, isCustom, useStore, type Version } from '../store';
+import { aiStatus, generate as makeAiPicture, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
+import { CompareShots, optionLabel } from './CompareShots';
+import { keepCandidate, saveCandidates, type Candidate } from '../compareClient';
+import { firstName, isCustom, useStore, type Compared, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
 import { History, useHistoryThumbs } from './History';
@@ -55,7 +57,7 @@ function useCloser() {
   return { out, close };
 }
 
-type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark' | 'history' | 'size' | 'budget';
+type Ov = null | 'prompt' | 'all' | 'compare' | 'exit' | 'rooms' | 'leave' | 'ai' | 'mark' | 'history' | 'size' | 'budget' | 'cmpres';
 const NO_AI: import('../aiClient').AiGen[] = [];
 const MODEL_NAMES: Record<string, string> = { muse: 'Meta Muse', 'nano-banana-2': 'Nano Banana 2' };
 
@@ -119,7 +121,11 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // each change in the background ("AI · 2 of 5 changes"); its picture is linked to that version and swapped in when ready.
   // Switch off (default), offline with the switch off, or no AI here: quick preview only, no AI request at all.
   const [busy, setBusy] = useState(false);
+  // Compare: one category holds 2-3 options -> Generate makes one AI picture per option (each with every other choice)
+  const cmpSet = s.compareSet && s.compareSet.roomId === roomId && s.compareSet.options.length > 1 ? s.compareSet : null;
+  const cmpRun = s.cmpRun && s.cmpRun.roomId === roomId ? s.cmpRun : null;
   const generate = async () => {
+    if (cmpSet) { if (!busy) await generateCompare(); return; }
     if (!pending || busy) return;
     const version = versions[cur];
     if (version?.id && s.aiRun[roomId]?.vid === version.id) { s.notify('Please wait for this picture to finish first.'); return; }
@@ -150,6 +156,94 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     s.notify(`Saved as V${list.length}`);
     await sendToAi(vid, list.length, changedNow, note, '', Number(from.slice(2)));
     if (useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this change. Please try again.');
+  };
+  /** Compare: one AI picture per option, made with the existing generate call ONCE PER OPTION, all started at once (the
+   *  server's queue limits how many run together; each call counts against the limits and cost on its own). Each picture
+   *  shows as soon as its own call is done. The pictures are not versions: "Keep this" makes one the next version. */
+  const generateCompare = async () => {
+    const set = cmpSet;
+    const lead = useStore.getState().lead;
+    if (!set || !lead) return;
+    if (s.aiRun[roomId] || cmpRun?.shots.some((x) => x.status === 'running' || x.status === 'waiting')) { s.notify('Please wait for the pictures being made to finish first.'); return; }
+    if (!navigator.onLine) { s.notify('You are offline. Comparing needs the AI, please try again when you are back online.'); return; }
+    if (!(await aiStatus()).on) { s.notify('AI previews are off, so the options cannot be compared as pictures.'); return; }
+    setBusy(true);
+    const version = versions[cur];
+    const from = version?.ai ?? version?.from;    // an AI version on show: each picture is made from THAT picture
+    const shots = set.options.map((choice) => {
+      const ch = { ...choices, [set.objectId]: choice };
+      const { picks, keys } = aiInput(ch);
+      // from an AI picture: only what changed against it (as editPicture), else the whole design
+      const sendPicks = from ? picks.filter((_, i) => JSON.stringify(ch[keys[i]!]) !== JSON.stringify(base[keys[i]!])) : picks;
+      return { choice, status: 'waiting' as const, picks: sendPicks };
+    });
+    useStore.setState({ cmpRun: { roomId, objectId: set.objectId, cat: set.cat, shots } });
+    setBusy(false);
+    setOv('cmpres');
+    // an own photo with no copy on the server: send it once, before the parallel calls (each would try otherwise)
+    if (custom && !hasPhoto(lead.id, roomId)) {
+      try { const blob = await (await fetch(assets.photo.src)).blob(); await saveOriginal(lead, new File([blob], 'photo.png', { type: blob.type || 'image/png' }), roomId); } catch { /* each picture then fails with a reason */ }
+    }
+    // DISABLED: compare-sequential — one picture after another; replaced by all at once (Promise.all)
+    // for (let i = 0; i < shots.length; i++) await makeShot(i);
+    await Promise.all(shots.map((_, i) => makeShot(i)));
+    await saveRun();
+  };
+  /** The compared options to the server (compareClient), once every call has settled; again after a retry (idempotent). */
+  const saveRun = async () => {
+    const run = useStore.getState().cmpRun;
+    if (!run || run.roomId !== roomId) return;
+    const items: Candidate[] = run.shots.map((x) => { const l = optionLabel(data, x.choice, own(run.objectId)); return { generationId: x.generationId ?? null, version: x.version, label: l.line, price: l.amount ?? null, choice: x.choice, imageUrl: x.url ?? null }; });
+    let setId: string | null = null;
+    try { setId = await saveCandidates(roomId, run.cat, items); } catch { /* offline / no server: the pictures stay on screen */ }
+    useStore.setState((st) => (st.cmpRun && st.cmpRun.roomId === roomId ? { cmpRun: { ...st.cmpRun, setId: setId ?? st.cmpRun.setId ?? null } } : {}));
+  };
+  /** One compare picture (also "Try again" on a failed one). */
+  const makeShot = async (i: number) => {
+    const st = useStore.getState(), run = st.cmpRun, lead = st.lead;
+    const shot = run?.shots[i];
+    if (!run || !shot || !lead || run.roomId !== roomId) return;
+    if (!shot.picks?.length) { st.setCmpShot(i, { status: 'failed', error: 'Nothing new to show for this option.' }); return; }
+    st.setCmpShot(i, { status: 'running', error: undefined });
+    try {
+      // an own photo with no copy on the server yet: send it first (as sendToAi)
+      if (custom && !hasPhoto(lead.id, roomId)) {
+        const blob = await (await fetch(assets.photo.src)).blob();
+        await saveOriginal(lead, new File([blob], 'photo.png', { type: blob.type || 'image/png' }), roomId);
+        if (!hasPhoto(lead.id, roomId)) throw new Error('We could not save your photo yet. Please try again.');
+      }
+      const version = versions[cur];
+      const from = version?.ai ?? version?.from;
+      let q = '';
+      if (!from) { try { q = await quickJpeg(await shotOf(assets, data, { ...choices, [run.objectId]: shot.choice }, drawn), 1600); } catch { /* the AI works without it */ } }
+      const { model } = await aiStatus();
+      const { note } = aiInput({ ...choices, [run.objectId]: shot.choice });
+      const g = await makeAiPicture(lead, roomId, shot.picks as AiJob['picks'], note, model, undefined, q || undefined, from ? Number(from.slice(2)) : undefined);
+      useStore.getState().setCmpShot(i, { status: 'done', url: g.resultUrl ?? undefined, version: g.version, generationId: g.id });
+      void refreshPictures(lead, roomId);
+    } catch (e) {
+      useStore.getState().setCmpShot(i, { status: 'failed', error: (e as Error)?.message || 'Could not make this picture.' });
+    }
+  };
+  /** "Keep this": that option becomes the category's single choice and its picture the next version; the rest are dropped. */
+  const keepShot = async (i: number) => {
+    const st = useStore.getState(), run = st.cmpRun, lead = st.lead;
+    const shot = run?.shots[i];
+    if (!run || !shot || shot.status !== 'done' || shot.version == null) return;
+    st.applyMany({ [run.objectId]: shot.choice }, `${run.objectId}:compare-keep`);
+    useStore.getState().generateVersion('', `ai${shot.version}`);
+    const list = useStore.getState().versions[roomId] ?? [];
+    const vid = list[list.length - 1]?.id ?? '';
+    if (vid && shot.picks?.length) useStore.getState().noteSent(roomId, vid, shot.picks);
+    // the compared options, kept on the version (PDF kit and History list them offline)
+    const compared: Compared = { setId: run.setId ?? null, category: run.cat, options: run.shots.map((x, j) => { const l = optionLabel(data, x.choice, own(run.objectId)); return { label: l.line, price: l.amount ?? null, imageUrl: x.url ?? null, kept: j === i }; }) };
+    useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: (x.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, compared } : v)) } }));
+    void keepCandidate(run.setId ?? null, roomId, shot.generationId ?? null, shot.version).catch(() => { /* offline: the version is kept anyway */ });
+    useStore.setState({ compareSet: null, cmpRun: null });
+    setOv(null);
+    useStore.getState().notify(`Saved as V${list.length}`);
+    if (lead) await refreshPictures(lead, roomId);
+    useStore.getState().setViewAi(roomId, shot.version);
   };
   /** The AI picture for a saved version (uploads the visitor's own photo first when the server has no copy). */
   const sendToAi = async (vid: string, number: number, picks: AiJob['picks'], note: string, quick: string, from?: number) => {
@@ -241,11 +335,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   useEffect(() => { if (s.lead && (!custom || hasPhoto(s.lead.id, roomId))) void refreshPictures(s.lead, roomId); }, [roomId, s.lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what the AI gets: the catalogue choices (or drawn areas on an own photo) and the visitor's notes
-  function aiInput() {
-    const { picks, skipped, keys } = custom ? toAreaPicks(assets, choices, drawn, data)
-      : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, choices, (oid) => own(oid), data));
-    const note = [...requests, ...changed.filter((oid) => choices[oid].note).map((oid) => `${label(oid)}: ${choices[oid].note}`),
-      ...changed.filter((oid) => hasUploads(choices[oid])).map((oid) => `${label(oid)}: own design (${Object.keys(choices[oid].uploads!).join(', ')} from the visitor's picture)`)].join('; ').slice(0, 300);
+  // ch: the choices to send (compare: the room's choices with one option swapped in); default the room's own
+  function aiInput(ch: Record<string, Choice> = choices) {
+    const { picks, skipped, keys } = custom ? toAreaPicks(assets, ch, drawn, data)
+      : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, ch, (oid) => own(oid), data));
+    const note = [...requests, ...changed.filter((oid) => ch[oid]?.note).map((oid) => `${label(oid)}: ${ch[oid].note}`),
+      ...changed.filter((oid) => ch[oid] && hasUploads(ch[oid])).map((oid) => `${label(oid)}: own design (${Object.keys(ch[oid].uploads!).join(', ')} from the visitor's picture)`)].join('; ').slice(0, 300);
     return { picks, skipped, keys, note };
   }
 
@@ -315,11 +410,23 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
         </div>}
+        {/* DISABLED: generate-button (single) — replaced: the same button, plus "· 3 pictures" while a category compares
         {pending > 0 && !s.compare && !s.drawMode && (
           <div className="gen" data-testid="pending">
             <button className="go" onClick={generate} disabled={busy} data-testid="generate"><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}<small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small></button>
             <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>
           </div>
+        )} */}
+        {(pending > 0 || cmpSet) && !s.compare && !s.drawMode && (
+          <div className="gen" data-testid="pending">
+            <button className="go" onClick={generate} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}{cmpSet
+              ? <small data-testid="generate-pictures">· {cmpSet.options.length}<span> pictures</span></small>
+              : <small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small>}</button>
+            <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>
+          </div>
+        )}
+        {cmpRun && ov !== 'cmpres' && !s.drawMode && (
+          <button className="cmp-reopen" onClick={() => setOv('cmpres')} data-testid="compare-results-open">See {cmpRun.shots.length} pictures</button>
         )}
       </div>
       <div className="edits" data-testid="design-strip">
@@ -495,6 +602,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         onDone={(k) => { showAsVersion(Number(k.slice(2))); setOv(null); }} />);
     }
     if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); showAsVersion(g); }} />;
+    if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onKeep={(i) => void keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)} />;
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }

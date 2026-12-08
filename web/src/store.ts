@@ -40,9 +40,19 @@ export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string;
   /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** made by editing this AI picture ('ai3'): shown until its own is ready */ from?: string; /** index of the version it was built on */ base?: number;
   /** what this version changed against the version it was built on, saved when it was made (null = back to the original) */ changed?: Record<string, Choice | null>;
-  /** the products sent with its AI picture (aiClient picks), saved when they were sent: the design kit lists exactly these */ sent?: unknown[] }
+  /** the products sent with its AI picture (aiClient picks), saved when they were sent: the design kit lists exactly these */ sent?: unknown[];
+  /** made by "Keep this" in Compare: the options that were compared (the PDF kit and History list them offline) */ compared?: Compared }
+/** The options compared for a kept version (kept = the one that became this version). */
+export interface Compared { setId: string | null; category: string; options: { label: string; price?: number | null; imageUrl?: string | null; kept: boolean }[] }
 /** The AI working on a version in the background ("AI 2 of 5"). */
 export interface AiRun { vid: string; done: number; total: number; current: string; queued?: boolean }
+/** Compare: up to 3 options of ONE category (one object / drawn area) to see side by side. options[0] is the category's
+ *  saved single choice; Generate makes one AI picture per option (with every other choice as it is). */
+export interface CompareSet { roomId: string; objectId: string; cat: string; options: Choice[] }
+/** One picture of a compare run: waiting, being made, done (its picture) or failed. */
+export interface CmpShot { choice: Choice; status: 'waiting' | 'running' | 'done' | 'failed'; url?: string; version?: number; error?: string; picks?: unknown[]; /** the server generation id of its AI picture */ generationId?: string }
+/** The pictures made for a compare set (not versions: "Keep this" makes one the next version, the others are dropped). */
+export interface CmpRun { roomId: string; objectId: string; cat: string; shots: CmpShot[]; /** the saved compare set (compareClient), null until saved / offline */ setId?: string | null }
 
 interface State {
   data: StudioData | null;
@@ -147,6 +157,12 @@ interface State {
   /** keep the products sent with a version's AI picture on that version (the design kit lists them) */
   noteSent(roomId: string, vid: string, sent: unknown[]): void;
   earlier: AiRoom[];
+  /** the one category with several options to compare (null = none) */
+  compareSet: CompareSet | null;
+  setCompareSet(c: CompareSet | null): void;
+  /** the compare pictures being made / made (null = none) */
+  cmpRun: CmpRun | null;
+  setCmpShot(i: number, patch: Partial<CmpShot>): void;
   /** first name from a shared design link (…&n=Riya), shown on the design page only */
   sharedName: string;
   notify(msg: string, undo?: boolean): void;
@@ -186,6 +202,10 @@ export const useStore = create<State>((set, get) => ({
   linkAi: (roomId, vid, ai) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, ai } : v)) } })),
   noteSent: (roomId, vid, sent) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, sent: JSON.parse(JSON.stringify(sent)) } : v)) } })),
   earlier: [],
+  compareSet: null,
+  setCompareSet: (compareSet) => set({ compareSet }),
+  cmpRun: null,
+  setCmpShot: (i, patch) => set((s) => (s.cmpRun ? { cmpRun: { ...s.cmpRun, shots: s.cmpRun.shots.map((x, j) => (j === i ? { ...x, ...patch } : x)) } } : {})),
   sharedName: '',
   steps: {},
   requests: {},
@@ -327,6 +347,8 @@ export const useStore = create<State>((set, get) => ({
         roomSizes: strip(s.roomSizes),
         pendingLook: false,
         themeFor: {},
+        compareSet: null,
+        cmpRun: null,
       };
     }),
   setCompare: (on) => set({ compare: on, drawMode: false }),
@@ -377,7 +399,9 @@ export const useStore = create<State>((set, get) => ({
     get().openVersion(at);
     if (Object.keys(pending).length) set((s) => ({ choices: { ...s.choices, [roomId]: { ...s.choices[roomId], ...pending } } }));
   },
-  discardPending: () => get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)),
+  // DISABLED: discardPending (plain) — replaced: discarding also drops this room's compare options (they are pending changes too)
+  // discardPending: () => get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)),
+  discardPending: () => { if (get().compareSet?.roomId === get().roomId) set({ compareSet: null }); get().openVersion(Math.min(get().verCur[get().roomId] ?? 0, (get().versions[get().roomId] ?? []).length - 1)); },
   saveVersion: (label) => {
     const { roomId, versions, verCur, choices } = get();
     // built on the version on show (its choices + the pending ones); appended, so later versions stay
@@ -402,6 +426,8 @@ export const useStore = create<State>((set, get) => ({
       compareAi: null,
       viewAi: null,
       earlier: [],
+      compareSet: null,
+      cmpRun: null,
       roomId: s.rooms[0]?.id ?? '',
       selectedId: null,
       category: null,
