@@ -4,7 +4,7 @@ import { isEmpty, type StudioData } from './data';
 import { keepLead, loadLead, saveLead, type Lead } from './lead';
 import type { RoomSize } from './roomSize';
 import type { Tier } from './tier';
-import type { AiGen, AiRoom } from './aiClient';
+import type { AiGen, AiRoom, EarlierDesign } from './aiClient';
 import type { Choice } from './types';
 
 export type Theme = 'light' | 'dark';
@@ -160,6 +160,8 @@ interface State {
   /** keep the products sent with a version's AI picture on that version (the design kit lists them) */
   noteSent(roomId: string, vid: string, sent: unknown[]): void;
   earlier: AiRoom[];
+  /** the visitor's designs from earlier visits (quick-preview versions, api/history designs) */
+  earlierDesigns: EarlierDesign[];
   /** the one category with several options to compare (null = none) */
   compareSet: CompareSet | null;
   setCompareSet(c: CompareSet | null): void;
@@ -205,6 +207,7 @@ export const useStore = create<State>((set, get) => ({
   linkAi: (roomId, vid, ai) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, ai } : v)) } })),
   noteSent: (roomId, vid, sent) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, sent: JSON.parse(JSON.stringify(sent)) } : v)) } })),
   earlier: [],
+  earlierDesigns: [],
   compareSet: null,
   setCompareSet: (compareSet) => set({ compareSet }),
   cmpRun: null,
@@ -433,6 +436,7 @@ export const useStore = create<State>((set, get) => ({
       compareAi: null,
       viewAi: null,
       earlier: [],
+      earlierDesigns: [],
       compareSet: null,
       cmpRun: null,
       roomId: s.rooms[0]?.id ?? '',

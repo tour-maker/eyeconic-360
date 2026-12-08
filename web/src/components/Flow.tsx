@@ -10,12 +10,13 @@ import { makeCustomAssets } from '../custom';
 // DISABLED: Interior Design Style — theme list and theme pictures no longer used by the visitor flow
 // import { THEMES } from '../../db/restyle.mjs';
 // import { loadEarlier, rememberRoom, themePictures, type AiRoom, type ThemePictures } from '../aiClient';
-import { loadEarlier, rememberRoom, type AiRoom } from '../aiClient';
+import { loadEarlier, rememberRoom, type AiRoom, type EarlierDesign } from '../aiClient';
 import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 // import { firstName, isCustom, useStore } from '../store';   // DISABLED: Demo Room
-import { firstName, useStore } from '../store';
+import { firstName, useStore, type DrawnArea, type Version } from '../store';
+import type { Choice } from '../types';
 import { historyNext } from '../historyFlag';
-import { CustomCard } from './CustomStart';
+import { CustomCard, openPhotoFile } from './CustomStart';
 // DISABLED: Showroom demo — the Start card and its screen are off (ShowroomDemo.tsx and showroomDemo.ts are kept)
 // import { ShowroomDemo } from './ShowroomDemo';
 // import { SAMPLE_PHOTOS, samplePhotoUrl } from '../showroomDemo';
@@ -168,12 +169,47 @@ const serverCompared = (r: AiRoom, title: string): CmpSet[] => (Array.isArray(r.
   key: c.id, title: c.keptAiVersion != null ? `${title} · kept AI ${c.keptAiVersion}` : title, category: c.category ?? '',
   options: c.items.map((i) => ({ label: i.label, price: i.price, imageUrl: i.imageUrl, kept: !!i.kept })) }));
 const doneOf = (r: AiRoom) => r.generations.filter((g) => g.status === 'done' && g.resultUrl).sort((a, b) => a.version - b.version);
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Quick-preview versions of an earlier design (every version but the Original). */
+const designVersions = (d?: EarlierDesign) => Math.max(0, (Array.isArray(d?.data?.versions) ? d!.data.versions!.length : 0) - 1);
+/** Each earlier design with the uploaded photo it was made on: the same visit (lead id); 'custom' = that visit's 1st photo,
+ *  'custom-2' its 2nd... A design with no photo on our server (the upload never got there) is `loose`. */
+function pairDesigns(rooms: AiRoom[], designs: EarlierDesign[]) {
+  const byRoom = new Map<string, EarlierDesign>(), loose: EarlierDesign[] = [];
+  for (const d of Array.isArray(designs) ? designs : []) {
+    const own = rooms.filter((r) => r.source === 'upload' && r.clientId === d.clientId).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    const m = /^custom(?:-(\d+))?$/.exec(d.roomKey);
+    const r = m ? own[m[1] ? Number(m[1]) - 1 : 0] : undefined;
+    if (r && !byRoom.has(r.id)) byRoom.set(r.id, d); else loose.push(d);
+  }
+  return { byRoom, loose };
+}
+/** What the History card says: "2 rooms · 3 versions · 1 AI picture". */
+function earlierSummary(rooms: AiRoom[], designs: EarlierDesign[]) {
+  const { loose } = pairDesigns(rooms, designs);
+  const n = rooms.length + loose.length, vers = (designs ?? []).reduce((k, d) => k + designVersions(d), 0), ai = rooms.reduce((k, r) => k + doneOf(r).length, 0);
+  return { rooms: n, text: [plural(n, 'room'), ...(vers ? [plural(vers, 'version')] : []), ...(ai ? [plural(ai, 'AI picture')] : [])].join(' · ') };
+}
+/** An earlier design's versions, choices and drawn outlines into a room that was just opened (its photo). */
+function applyDesign(id: string, d?: EarlierDesign) {
+  if (!d?.data) return;
+  const vs = (Array.isArray(d.data.versions) ? d.data.versions : []).filter((v) => v && typeof v === 'object')
+    .map((v) => ({ ...v, label: String(v.label ?? 'Version'), choices: (v.choices && typeof v.choices === 'object' ? v.choices : {}) as Record<string, Choice> })) as Version[];
+  if (!vs.length) return;
+  const cur = Math.min(Math.max(0, Math.round(Number(d.data.current) || 0)), vs.length - 1);
+  const choices = (d.data.choices && typeof d.data.choices === 'object' ? d.data.choices : vs[cur].choices) as Record<string, Choice>;
+  const drawn = (Array.isArray(d.data.drawn) ? d.data.drawn : []).filter((a): a is DrawnArea => !!a && typeof a === 'object' && typeof (a as DrawnArea).id === 'string');
+  useStore.setState((st) => ({ versions: { ...st.versions, [id]: vs }, verCur: { ...st.verCur, [id]: cur }, choices: { ...st.choices, [id]: { ...choices } },
+    ...(drawn.length ? { drawn: { ...st.drawn, [id]: drawn } } : {}) }));
+}
 
 /** The visitor's earlier rooms and AI pictures (same phone + email). A sample room reopens in the studio with its pictures. */
 function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; onClose(): void }) {
   const earlier = useStore((s) => s.earlier);
   const lead = useStore((s) => s.lead);
   const names = new Map(rooms.map((r) => [r.id, r.name]));
+  const earlierDesigns = useStore((s) => s.earlierDesigns);
+  const { byRoom, loose } = pairDesigns(earlier, earlierDesigns);
   // compared options kept on this device (also offline); those the server already lists are shown with their room
   const versions = useStore((s) => s.versions) as unknown as Record<string, unknown[]>;
   const serverSetIds = new Set(earlier.flatMap((r) => (Array.isArray(r.compares) ? r.compares : []).map((c) => c.id)));
@@ -191,7 +227,8 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
   };
   /** An uploaded photo reopens in the studio as "your photo", with its AI pictures; the server copy is the one the AI works on. */
   const [opening, setOpening] = useState('');
-  const openOwn = async (r: AiRoom) => {
+  // was: const openOwn = async (r: AiRoom) => {
+  const openOwn = async (r: AiRoom, design?: EarlierDesign) => {
     if (!lead || opening) return;
     setOpening(r.id);
     try {
@@ -210,7 +247,16 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       historyNext();
       useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
       useStore.setState((st) => ({ ai: { ...st.ai, custom: doneOf(r) } }));
+      applyDesign('custom', design);   // its quick-preview versions from that visit
     } catch { useStore.getState().notify('Could not open this photo. Please check your connection.'); } finally { setOpening(''); }
+  };
+  /** A design with no photo on our server: the photo picked again opens as "your photo" with that design's versions. */
+  const designTitle = (d: EarlierDesign) => (d.roomName && !/^custom/.test(d.roomName) ? d.roomName : 'Your own photo');
+  const openDesign = async (d: EarlierDesign, f: File) => {
+    if (opening) return;
+    setOpening(d.roomKey);
+    try { historyNext(); await openPhotoFile(f, designTitle(d)); applyDesign('custom', d); }
+    catch { useStore.getState().notify('Could not open this photo. Please try another one.'); } finally { setOpening(''); }
   };
   return (
     <div className="layer" data-testid="earlier-sheet">
@@ -225,14 +271,23 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
             const title = r.source === 'demo' ? names.get(r.demoRoom ?? '') ?? 'Sample room' : 'Your own photo';
             return (
               <div key={r.id}>
-              <button className="lr" style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
+              <button className="lr" style={{ width: '100%', textAlign: 'left' }} onClick={() => (sample ? open(r) : r.source === 'upload' ? void openOwn(r, byRoom.get(r.id)) : window.open(pics.at(-1)?.resultUrl ?? r.workUrl, '_blank', 'noopener'))} data-testid={`earlier-${r.id}`}>
                 <img src={pics.at(-1)?.resultUrl ?? r.workUrl} alt="" style={{ width: 64, height: 46, borderRadius: 10, objectFit: 'cover' }} />
-                <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample || r.source === 'upload' ? (opening === r.id ? ' · opening…' : ' · tap to open') : ''}</div>
+                {/* was: <div className="t"><b>{title}</b>{when(r.createdAt)} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}... */}
+                <div className="t"><b>{title}</b>{when(r.createdAt)}{designVersions(byRoom.get(r.id)) ? ` · ${plural(designVersions(byRoom.get(r.id)), 'version')}` : ''} · {pics.length} {pics.length === 1 ? 'AI picture' : 'AI pictures'}{sample || r.source === 'upload' ? (opening === r.id ? ' · opening…' : ' · tap to open') : ''}</div>
               </button>
               {serverCompared(r, title).map((c) => <Compared key={c.key} set={c} />)}
               </div>
             );
           })}
+          {/* designs whose photo is not on our server (only quick previews): the visitor picks the photo again, the versions come back on it */}
+          {loose.map((d) => (
+            <label key={`${d.clientId}|${d.roomKey}`} className="lr" style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }} data-testid={`earlier-design-${d.roomKey}`}>
+              <div className="upl" style={{ width: 64, height: 46, borderRadius: 10, display: 'grid', placeItems: 'center', flex: '0 0 auto' }}><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={22} /></div>
+              <div className="t"><b>{designTitle(d)}</b>{when(d.updatedAt)} · {plural(designVersions(d), 'version')}{opening === d.roomKey ? ' · opening…' : ' · pick the photo to open'}</div>
+              <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openDesign(d, f); }} data-testid={`earlier-design-file-${d.roomKey}`} />
+            </label>
+          ))}
           {onDevice.length > 0 && <div className="sub" style={{ fontSize: 12, padding: '8px 8px 0' }} data-testid="earlier-device">On this device</div>}
           {onDevice.map((c) => <Compared key={c.key} set={c} />)}
         </div>
@@ -251,6 +306,9 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   // compared options kept on this device count as History too (they open offline)
   const versionsAll = useStore((s) => s.versions) as unknown as Record<string, unknown[]>;
   const deviceSets = deviceCompared(versionsAll, new Map()).length;
+  // earlier quick-preview versions (designs synced from the device) count too, also when their photo never reached our server
+  const earlierDesigns = useStore((s) => s.earlierDesigns);
+  const sum = earlierSummary(earlier, earlierDesigns);
   // DISABLED: Showroom demo — the demo screen route; restore these two lines (and the card below) to bring it back
   // const [demo, setDemo] = useState(false);
   // if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
@@ -277,9 +335,13 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
           */}
           {/* History = the returning visitor's earlier work; always the 2nd option (disabled until there is some) */}
           {/* was: disabled={!earlier.length} data-empty={earlier.length ? undefined : ''} (now also open with compared options on this device) */}
+          {/* was (server rooms only; quick-preview designs were ignored, so a visitor with only those saw "No earlier work yet"):
           <button className="choice" onClick={() => setShowEarlier(true)} disabled={!earlier.length && !deviceSets} data-empty={earlier.length || deviceSets ? undefined : ''} data-testid="how-earlier">
+            ... {earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : deviceSets ? ... : 'No earlier work yet'}
+          </button> */}
+          <button className="choice" onClick={() => setShowEarlier(true)} disabled={!sum.rooms && !deviceSets} data-empty={sum.rooms || deviceSets ? undefined : ''} data-testid="how-earlier">
             <div className="upl"><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={30} /></div>
-            <div className="tx"><b>History</b><p className="sub">{earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : deviceSets ? `${deviceSets} compared ${deviceSets === 1 ? 'set' : 'sets'} on this device` : 'No earlier work yet'}</p></div>
+            <div className="tx"><b>History</b><p className="sub">{sum.rooms ? sum.text : deviceSets ? `${deviceSets} compared ${deviceSets === 1 ? 'set' : 'sets'} on this device` : 'No earlier work yet'}</p></div>
           </button>
         </div>
         {/* was (before History became the 2nd option): "Your earlier work", shown only when there was some
