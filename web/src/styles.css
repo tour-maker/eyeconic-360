@@ -655,3 +655,10 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .demo-try{grid-column:1;grid-row:3;max-width:none}
  .demo-prods{grid-column:2;grid-row:2/4;grid-template-columns:1fr 1fr}
 }
+
+/* Selected room name chip and budget button: filled brand colour + tick, clear on light and dark, phone and desktop */
+.names .chips button.on,:root[data-theme="dark"] .names .chips button.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;box-shadow:0 2px 8px rgba(232,73,51,.35)}
+.names .chips button.on::before{content:"✓";margin-right:5px;font-weight:700}
+.budget-seg button.on,:root[data-theme="dark"] .budget-seg button.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;box-shadow:0 2px 10px rgba(232,73,51,.35)}
+.budget-seg button.on::before{content:"✓ ";font-weight:700}
+.budget-seg button.on small{color:rgba(255,255,255,.88)}

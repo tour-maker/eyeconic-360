@@ -207,7 +207,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const catKind = kind ?? (custom ? (() => {
     const z = sizeKindOf(roomId, rooms.find((r) => r.id === roomId)?.name ?? '');
     const id = z === 'master' ? 'bedroom' : z;
-    return data.dataset.roomKinds.find((k) => k.id === id);
+    return data.dataset.roomKinds.find((k) => k.id === id);   // "Other" (no room type): every category
   })() : undefined);
   // a category with no active types (all archived) is hidden from the visitor (showroom catalogue)
   const all = data.dataset.categories.filter((c) => typesOf(c).length > 0).filter((c) => !catKind?.categories?.length || catKind.categories.includes(c.id));

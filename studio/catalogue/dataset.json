@@ -37716,13 +37716,12 @@
       "name": "Living room",
       "room": "living-01",
       "categories": [
-        "floor",
+        "veneer",
         "wall",
-        "ceiling",
-        "furniture",
-        "curtain",
-        "electric",
-        "artifacts"
+        "floor",
+        "door",
+        "lighting",
+        "chairs"
       ]
     },
     {
@@ -37730,13 +37729,12 @@
       "name": "Office",
       "room": "office-01",
       "categories": [
-        "floor",
+        "veneer",
         "wall",
-        "ceiling",
-        "furniture",
-        "curtain",
-        "electric",
-        "artifacts"
+        "floor",
+        "door",
+        "lighting",
+        "chairs"
       ]
     },
     {
@@ -37744,11 +37742,12 @@
       "name": "Kitchen",
       "room": "kitchen-01",
       "categories": [
-        "floor",
+        "veneer",
         "wall",
-        "ceiling",
-        "kitchen",
-        "electric"
+        "floor",
+        "door",
+        "lighting",
+        "chairs"
       ]
     },
     {
@@ -37756,13 +37755,12 @@
       "name": "Hall",
       "room": null,
       "categories": [
-        "floor",
+        "veneer",
         "wall",
-        "ceiling",
-        "furniture",
-        "curtain",
-        "electric",
-        "artifacts"
+        "floor",
+        "door",
+        "lighting",
+        "chairs"
       ]
     },
     {
@@ -37770,11 +37768,11 @@
       "name": "Bathroom",
       "room": "bathroom-01",
       "categories": [
-        "floor",
         "wall",
-        "ceiling",
-        "bathroom",
-        "electric"
+        "floor",
+        "door",
+        "lighting",
+        "bathroom"
       ]
     },
     {
@@ -37782,13 +37780,24 @@
       "name": "Master bedroom",
       "room": "bedroom-01",
       "categories": [
-        "floor",
+        "veneer",
         "wall",
-        "ceiling",
-        "bedroom",
-        "curtain",
-        "electric",
-        "artifacts"
+        "floor",
+        "door",
+        "lighting",
+        "bed",
+        "chairs"
+      ]
+    },
+    {
+      "id": "balcony",
+      "name": "Balcony",
+      "room": null,
+      "categories": [
+        "wall",
+        "floor",
+        "lighting",
+        "chairs"
       ]
     }
   ],
@@ -37958,5 +37967,4 @@
       ]
     }
   ]
-
 }

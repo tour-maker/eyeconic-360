@@ -341,12 +341,12 @@ export function StudioForm({ d, mutate }: { d: Dataset; mutate: Mutate }) {
 export function AreasForm({ d, mutate }: { d: Dataset; mutate: Mutate }) {
   return (
     <>
-      <p className="badge">STUDIO</p><h2>Demo areas</h2>
-      <p className="hint">Tick the categories each demo area shows to visitors. An own photo named after an area (Kitchen, Bedroom …) uses the same list.</p>
+      <p className="badge">STUDIO</p><h2>Room categories</h2>
+      <p className="hint">Tick the categories each room type shows to visitors. An uploaded photo named after a room (Living room, Kitchen, Bedroom …) uses that list; any other name shows every category. The budget never hides a category.</p>
       {d.roomKinds.map((k) => (
         <fieldset key={k.id} className="area-cats" data-testid={`area-${k.id}`} style={{ border: '1px solid var(--line, #ddd)', borderRadius: 10, margin: '10px 0', padding: '6px 10px' }}>
           <legend><b>{k.name}</b></legend>
-          {d.categories.map((c) => (
+          {d.categories.filter((c) => (c.types ?? []).length > 0 || k.categories.includes(c.id)).map((c) => (
             <label key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 12, fontWeight: 400 }}>
               <input type="checkbox" checked={k.categories.includes(c.id)} data-testid={`area-${k.id}-${c.id}`} onChange={(e) => mutate((x) => {
                 const y = x.roomKinds.find((r) => r.id === k.id)!;

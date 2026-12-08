@@ -462,7 +462,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
                 {item('studio-prompt-open', 'AI prompt', () => setSel({ kind: 'studio' }))}
                 {/* DISABLED: Interior Design Style */}
                 {/* {item('looks-open', 'Ready looks', () => setSel({ kind: 'looks' }))} */}
-                {item('areas-open', 'Demo areas', () => setSel({ kind: 'areas' }))}
+                {item('areas-open', 'Room categories', () => setSel({ kind: 'areas' }))}
                 {item('review-open', 'Review images', () => setReview(true))}
               </>);
             }}
