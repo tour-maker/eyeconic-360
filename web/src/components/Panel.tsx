@@ -111,7 +111,7 @@ function Chooser({ assets, data, catId }: Props & { catId: string }) {
 /** Showroom catalogue facts of a product (variant): material, size, finish, brand, code in one line, the price (₹) and
  *  the sample flag. Uses the type's field definitions when there are any, else the plain values. Empty when absent. */
 const DETAIL_IDS = ['material', 'size', 'finish', 'brand', 'code'];
-function productFacts(t: DataType, v: Variant): { details?: string; price?: string; sample?: boolean } {
+export function productFacts(t: DataType, v: Variant): { details?: string; price?: string; sample?: boolean } {
   const defs = fieldsOf(t, v);
   const val = v.fields ?? {};
   // a field the admin marked "not shown to visitors" stays hidden; a value without a field definition is shown as it is

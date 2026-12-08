@@ -629,3 +629,29 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .chosen-facts strong{font-weight:600;color:#1C1C1E}
 .chosen-facts span{color:#6B665E}
 .chosen-facts .pprice{margin-left:auto;font-weight:700;color:#1C1C1E}
+/* Start screen: the two options (Upload your photo, Showroom demo); side by side on a wide screen */
+@media (min-width:760px){.start-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.start-two .choice{margin-bottom:0}.start-two .err{grid-column:1/-1}}
+/* Showroom demo screen */
+.demo-scr{overflow-y:auto;padding-bottom:24px}
+.demo-cat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:14px}
+.demo-cat h2{font-family:var(--serif);font-size:17px;font-weight:600;margin:2px 2px 10px}
+.demo-photo{position:relative;border-radius:14px;overflow:hidden}
+.demo-photo img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.demo-tag{position:absolute;left:8px;top:8px;background:rgba(20,18,16,.72);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px}
+.demo-try{margin:10px 0 12px}
+.demo-prods{display:grid;grid-template-columns:1fr;gap:8px}
+.demo-prod{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.demo-prod img{width:64px;height:64px;flex:none;border-radius:10px;object-fit:cover}
+.dp-tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.dp-tx b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.dp-tx small{font-size:11.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.dp-row{display:flex;gap:8px;align-items:center}
+.dp-price{font-style:normal;font-weight:700;font-size:13px}
+.dp-badge{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:1px 7px}
+@media (min-width:760px){
+ .demo-cat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4px 16px;align-items:start}
+ .demo-cat h2{grid-column:1/-1}
+ .demo-photo{grid-column:1;grid-row:2}
+ .demo-try{grid-column:1;grid-row:3;max-width:none}
+ .demo-prods{grid-column:2;grid-row:2/4;grid-template-columns:1fr 1fr}
+}

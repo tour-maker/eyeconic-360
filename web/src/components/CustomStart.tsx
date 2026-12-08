@@ -14,6 +14,29 @@ import { BudgetPick } from './Budget';
 
 type Rect = { x: number; y: number; w: number; h: number }; // fractions of the page
 
+/** The uploaded photos open as rooms custom, custom-2, … (also used by the Start screen's Showroom demo, ShowroomDemo.tsx). */
+export async function openRooms(canvases: HTMLCanvasElement[], names: string[]) {
+  const list = [];
+  for (let i = 0; i < canvases.length; i++) {
+    const id = i ? `custom-${i + 1}` : 'custom';
+    const t = document.createElement('canvas'), k = 120 / Math.max(canvases[i].width, canvases[i].height);
+    t.width = Math.round(canvases[i].width * k); t.height = Math.round(canvases[i].height * k);
+    t.getContext('2d')!.drawImage(canvases[i], 0, 0, t.width, t.height);
+    setCustomAssets(await makeCustomAssets(canvases[i], names[i], id), id);
+    const lid = useStore.getState().lead?.id; if (lid) void savePhoto(lid, id, canvases[i]);   // kept for a page reload
+    list.push({ id, name: names[i], thumb: t.toDataURL('image/jpeg', 0.8) });
+  }
+  useStore.getState().openCustoms(list);
+  return list;
+}
+
+/** A photo file opened as ONE room, the same way as an upload (a copy for the visitor's history, then the room). */
+export async function openPhotoFile(file: File, name: string) {
+  const l = useStore.getState().lead;
+  if (l) void saveOriginal(l, file, 'custom');   // a copy for the visitor's history (best effort)
+  return openRooms([await photoToCanvas(file)], [name]);
+}
+
 export function CustomCard() {
   const openCustom = useStore((s) => s.openCustom);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -31,18 +54,8 @@ export function CustomCard() {
   const openAll = async (canvases: HTMLCanvasElement[], names: string[], theme: string) => {
     setBusy('Opening your photos');
     try {
-      const list = [];
-      for (let i = 0; i < canvases.length; i++) {
-        const id = i ? `custom-${i + 1}` : 'custom';
-        const t = document.createElement('canvas'), k = 120 / Math.max(canvases[i].width, canvases[i].height);
-        t.width = Math.round(canvases[i].width * k); t.height = Math.round(canvases[i].height * k);
-        t.getContext('2d')!.drawImage(canvases[i], 0, 0, t.width, t.height);
-        setCustomAssets(await makeCustomAssets(canvases[i], names[i], id), id);
-        const lid = useStore.getState().lead?.id; if (lid) void savePhoto(lid, id, canvases[i]);   // kept for a page reload
-        list.push({ id, name: names[i], thumb: t.toDataURL('image/jpeg', 0.8) });
-      }
+      const list = await openRooms(canvases, names);
       setNamed(null);
-      useStore.getState().openCustoms(list);
       if (theme) useStore.setState({ themeFor: Object.fromEntries(list.map((r) => [r.id, theme])) });
     } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
   };
@@ -88,7 +101,7 @@ export function CustomCard() {
     <>
       <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
         <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
-        <div className="tx"><b>Upload your photos</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
+        <div className="tx"><b>Upload your photo</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
       </button>
       {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
       <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />

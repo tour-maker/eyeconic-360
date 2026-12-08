@@ -16,6 +16,8 @@ import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, useStore } from '../store';
 import { historyNext } from '../historyFlag';
 import { CustomCard } from './CustomStart';
+import { ShowroomDemo } from './ShowroomDemo';
+import { SAMPLE_PHOTOS, samplePhotoUrl } from '../showroomDemo';
 // DISABLED: Interior Design Style — setup screen only
 // import { BudgetPick, SizePick } from './Budget';
 // import { roomSizeLine } from '../roomSize';
@@ -183,20 +185,28 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
   const [showEarlier, setShowEarlier] = useState(false);
+  const [demo, setDemo] = useState(false);
+  if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
   return (
     <>
       <Top back={() => go('details')} title="Start" />
       <div className="scr pad" data-testid="welcome" data-screen="how">
         <StaffLogo h={40} className="logo-top" />
         <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>
-        <p className="sub" style={{ marginBottom: 12 }}>Pick one</p>
+        <p className="sub" style={{ marginBottom: 12 }}>Pick one of two</p>
         {/* DISABLED: Demo Room — "Try a demo area" card; the visitor starts with Upload your photo
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
           <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
           <div className="tx"><b>Try a demo area</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
         */}
-        <CustomCard />
+        <div className="start-two">
+          <CustomCard />
+          <button className="choice" onClick={() => setDemo(true)} data-testid="showroom-demo-card">
+            <img src={samplePhotoUrl(SAMPLE_PHOTOS.veneer)} alt="" />
+            <div className="tx"><b>Showroom demo</b><p className="sub">See our sample products and try them on a sample photo</p></div>
+          </button>
+        </div>
         {earlier.length > 0 && (
           <button className="choice" onClick={() => setShowEarlier(true)} data-testid="how-earlier">
             <div className="tx"><b>Your earlier work</b><p className="sub">{earlier.length} {earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures</p></div>
