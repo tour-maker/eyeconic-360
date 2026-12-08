@@ -24,8 +24,8 @@ import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPrev
 export const MAX_TYPES = 4;
 /** Veneer has one type per wood family, so it may hold more (the same limit as api/admin checkDataset). */
 export const maxTypes = (categoryId: string) => (categoryId === 'veneer' || categoryId === 'laminate' ? 20 : MAX_TYPES);
-const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
-const H = { cat: 176, type: 236, var: 236, fin: 88, col: 88 } as const;
+const STRIP = { category: '#E84933', brand: '#2BB3A3', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
+const H = { cat: 176, brand: 96, type: 236, var: 236, fin: 88, col: 88 } as const;
 /** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
 const topOf = (x: number, width: number): Rect => {
   const el = document.querySelector('.canvas');
@@ -49,6 +49,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 type Sel =
   | { kind: 'category'; cat: string }
+  | { kind: 'brand'; cat: string; brand: string }
   | { kind: 'type'; t: string }
   | { kind: 'variant'; t: string; v: string }
   | { kind: 'studio' }
@@ -59,7 +60,7 @@ type Sel =
   | null;
 
 const selId = (s: Sel) =>
-  !s || s.kind === 'studio' || s.kind === 'looks' || s.kind === 'areas' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
+  !s || s.kind === 'studio' || s.kind === 'looks' || s.kind === 'areas' ? '' : s.kind === 'category' ? `cat:${s.cat}` : s.kind === 'brand' ? `brand:${s.cat}/${s.brand}` : s.kind === 'type' ? `type:${s.t}` : `${s.kind === 'variant' ? 'var' : s.kind === 'finish' ? 'fin' : 'col'}:${s.t}/${s.v}`;
 
 interface ViewProps {
   d: Dataset;
@@ -279,9 +280,12 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
     if (!open) setFocus({ key: Date.now(), ids: [`type:${t.id}`] });
   };
 
+  const [closedBrands, setClosedBrands] = useState<Set<string>>(() => new Set());
+  const toggleBrand = (key: string) => setClosedBrands((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+
   // node callbacks read the latest state through this ref, so unchanged boxes can be reused as they are
-  const act = useRef({ openCats, closedTypes, toggleCat, toggleType });
-  act.current = { openCats, closedTypes, toggleCat, toggleType };
+  const act = useRef({ openCats, closedTypes, toggleCat, toggleType, toggleBrand });
+  act.current = { openCats, closedTypes, toggleCat, toggleType, toggleBrand };
   const prevNodes = useRef(new Map<string, { sig: string; node: CardNode | ColumnNode }>());
 
   const { nodes, edges, cols, firstRect } = useMemo(() => {
@@ -307,13 +311,38 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
       });
       let width = NODE_W;
       let y = H.cat + G.catToType;
+      // brand boxes sit between the category and its types, as visitors choose them (a category without brands has none)
+      const branded = types.some((t) => t.brand);
+      const brandName = (t: DataType) => t.brand?.trim() || 'Other';
+      const ordered = branded ? [...new Set(types.map(brandName))].flatMap((b) => types.filter((t) => brandName(t) === b)) : types;
+      const typeX = branded ? 2 * G.indent : G.indent;
+      let lastBrand = '';
       if (catOpen)
-        for (const t of types) {
+        for (const t of ordered) {
+          const brand = branded ? brandName(t) : '';
+          const bkey = `${c.id}/${brand}`;
+          const brandOpen = !closedBrands.has(bkey);
+          if (branded && brand !== lastBrand) {
+            lastBrand = brand;
+            const n = ordered.filter((x) => brandName(x) === brand).length;
+            nodes.push({
+              id: `brand:${bkey}`, type: 'card', position: { x: x0 + G.indent, y },
+              data: {
+                kind: 'brand', strip: STRIP.brand, badge: 'BRAND', title: brand, subtitle: plural(n, 'type'), height: H.brand, key: bkey,
+                toggle: { open: brandOpen, onClick: () => act.current.toggleBrand(bkey), label: `${brandOpen ? 'Collapse' : 'Expand'} ${brand}` },
+                outputs: brandOpen, outPos: 'bottom', outLeft: G.indent / 2,
+              },
+            });
+            edges.push({ id: `${c.id}->brand:${brand}`, source: `cat:${c.id}`, target: `brand:${bkey}`, type: 'smoothstep' });
+            width = Math.max(width, G.indent + NODE_W);
+            y += H.brand + (brandOpen ? G.catToType : G.section);
+          }
+          if (branded && !brandOpen) continue;
           const tid = `type:${t.id}`;
           const tOpen = !closedTypes.has(t.id);
           const tp = typePreview(t, libraryOf, 256);
           nodes.push({
-            id: tid, type: 'card', position: { x: x0 + G.indent, y },
+            id: tid, type: 'card', position: { x: x0 + typeX, y },
             data: {
               kind: 'type', strip: STRIP.type, badge: 'TYPE', title: t.name, height: H.type,
               subtitle: `${plural(t.variants.length, 'variant')}${t.archivedVariants?.length ? ` · ${t.archivedVariants.length} hidden` : ''}`,
@@ -323,8 +352,8 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
               outputs: tOpen && t.variants.length > 0, outPos: 'bottom',
             },
           });
-          edges.push({ id: `${c.id}->${t.id}`, source: `cat:${c.id}`, target: tid, type: 'smoothstep' });
-          width = Math.max(width, G.indent + NODE_W);
+          edges.push({ id: `${c.id}->${t.id}`, source: branded ? `brand:${bkey}` : `cat:${c.id}`, target: tid, type: 'smoothstep' });
+          width = Math.max(width, typeX + NODE_W);
           y += H.type;
           if (tOpen && t.variants.length) {
             y += G.typeToVar;
@@ -332,7 +361,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
             const colY = y + H.var + (hasGroup ? G.varToFin + H.fin : 0) + G.varToCol;
             t.variants.forEach((v, i) => {
               const key = `${t.id}/${v.id}`;
-              const vx = x0 + G.indent + i * (NODE_W + G.varX);
+              const vx = x0 + typeX + i * (NODE_W + G.varX);
               const vp = variantPreview(t, v, libraryOf, undefined, 256);
               nodes.push({
                 id: `var:${key}`, type: 'card', position: { x: vx, y },
@@ -377,7 +406,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
               });
               edges.push({ id: `${key}->col`, source: hasGroup ? `fin:${key}` : `var:${key}`, target: `col:${key}` });
             });
-            width = Math.max(width, G.indent + t.variants.length * (NODE_W + G.varX) - G.varX);
+            width = Math.max(width, typeX + t.variants.length * (NODE_W + G.varX) - G.varX);
             y = colY + H.col;
           }
           y += G.section;
@@ -409,7 +438,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
     prevNodes.current = next;
     return { nodes: kept, edges, cols, firstRect };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dc, openCats, closedTypes, busy, libraryOf, localPreviews]);
+  }, [dc, openCats, closedTypes, closedBrands, busy, libraryOf, localPreviews]);
   useEffect(() => {
     if (!goCat) return;
     const col = cols.find((x) => x.id === goCat);
@@ -422,6 +451,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
     const kind = id.slice(0, i), rest = id.slice(i + 1);
     const [t, v] = rest.split('/');
     if (kind === 'cat') setSel({ kind: 'category', cat: rest });
+    else if (kind === 'brand') setSel({ kind: 'brand', cat: t, brand: rest.slice(t.length + 1) });
     else if (kind === 'type') setSel({ kind: 'type', t });
     else if (kind === 'var') setSel({ kind: 'variant', t, v });
     else if (kind === 'fin') setSel({ kind: 'finish', t, v });
@@ -493,6 +523,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
         <aside className="drawer" data-testid="drawer" key={selId(sel)}>
           <button className="drawer-close" onClick={() => setSel(null)} aria-label="Close">×</button>
           {sel.kind === 'category' && <CategoryForm {...formProps} catId={sel.cat} onDeleted={() => setSel(null)} onOpenType={(id) => setSel({ kind: 'type', t: id })} />}
+          {sel.kind === 'brand' && <BrandForm key={`${sel.cat}/${sel.brand}`} {...formProps} catId={sel.cat} brand={sel.brand} onRenamed={(brand) => setSel({ kind: 'brand', cat: sel.cat, brand })} onOpenType={(id) => setSel({ kind: 'type', t: id })} />}
           {sel.kind === 'type' && <TypeForm {...formProps} typeId={sel.t} onGone={() => setSel(null)} onOpenVariant={(v) => { const t = findType(d, sel.t)?.t; if (t && closedTypes.has(t.id)) toggleType(t, true); setSel({ kind: 'variant', t: sel.t, v }); }} />}
           {sel.kind === 'variant' && <VariantForm {...formProps} typeId={sel.t} variantId={sel.v} onGone={() => setSel({ kind: 'type', t: sel.t })}  />}
           {sel.kind === 'studio' && <StudioForm d={d} mutate={mutate} />}
@@ -625,6 +656,34 @@ function newType(d: Dataset, name = 'New type', catId = ''): DataType {
     roomPrompt: `a {variant} ${name.toLowerCase()}, {finish} finish, {colour}, photorealistic, same camera angle, same lighting`,
     variants: [{ id: 'standard', name: 'Standard', spec: '', preview: '', options: { finish: [{ id: 'matt', name: 'Matt', hex: '#B9B4AC', preview: '' }] }, fields: {}, palette: paint.map((c) => ({ ...c, preview: '' })), libraries: ['paint'] }],
   };
+}
+
+/** One brand of a category: rename it (for all its types at once), or open one of its types. */
+function BrandForm({ d, mutate, catId, brand, onRenamed, onOpenType }: FormProps & { catId: string; brand: string; onRenamed(brand: string): void; onOpenType(id: string): void }) {
+  const [name, setName] = useState(brand === 'Other' ? '' : brand);
+  const c = d.categories.find((x) => x.id === catId);
+  if (!c) return null;
+  const mine = (t: DataType) => (t.brand?.trim() || 'Other') === brand;
+  const rename = () => {
+    const next = name.trim();
+    if (!next || next === brand) return;
+    mutate((x) => { const y = x.categories.find((z) => z.id === catId)!; for (const t of [...activeTypes(y), ...(y.archived ?? [])]) if (mine(t)) t.brand = next; });
+    onRenamed(next);
+  };
+  return (
+    <>
+      <p className="badge">BRAND</p>
+      <h2>{brand}</h2>
+      <label>Brand name<input value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === 'Enter') rename(); }} data-testid="brand-name" /></label>
+      <p className="hint">Renames it on every type of this brand in {c.name}. To move one type to another brand, change the Brand box on that type.</p>
+      <fieldset>
+        <legend>Types</legend>
+        {activeTypes(c).filter(mine).map((t) => (
+          <button key={t.id} className="list-link" onClick={() => onOpenType(t.id)}>{t.name}<span className="hint">{plural(t.variants.length, 'variant')}</span></button>
+        ))}
+      </fieldset>
+    </>
+  );
 }
 
 function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormProps & { catId: string; onDeleted(): void; onOpenType(id: string): void }) {
