@@ -99,16 +99,39 @@ Also changed with it (not a disabled block): "Your earlier work" on Start is ren
 
 ## 5. Budget step (Name your rooms sheet)
 
-The budget is no longer asked after upload: upload -> name the room -> the room. Continue sets the budget to High (`luxury`), which in `web/src/tier.ts` (`budgetCount`/`budgetVisible`) means no limit: every option shows.
+The budget is no longer asked after upload: upload -> name the room -> the room. Continue clears the budget (`null`), which in `web/src/tier.ts` (`budgetCount`/`budgetVisible`) means no limit: every option shows, and leads / the design kit say "To be discussed" (not a made-up "High").
 
 | File:line | What is off |
 |---|---|
 | `web/src/components/CustomStart.tsx:11-12` | `BudgetPick` import |
 | `web/src/components/CustomStart.tsx:139-140` | the `budget` read from the store (`setBudget` stays, used by Continue) |
 | `web/src/components/CustomStart.tsx:187` | `<BudgetPick …/>` on the sheet (the empty `names-budget` wrapper stays) |
-| `web/src/components/CustomStart.tsx:196-197` | Continue now calls `setBudget('luxury')` before opening the rooms |
-| `tests/upload-categories.mjs:44-46, 51-55` | the budget click and budget highlight checks (now checks no budget shows and budget is `luxury`) |
+| `web/src/components/CustomStart.tsx:142` | `setBudget` hook line |
+| `web/src/components/CustomStart.tsx:197-198` | Continue now clears the budget (`budget: null`) before opening the rooms |
+| `web/src/components/Studio.tsx` (search `DISABLED: Budget step`) | the room screen's budget chip (`budget-chip`) that opened the budget sheet |
+| `tests/upload-categories.mjs:44-46, 51-58` | the budget click and highlight checks (now checks no budget shows and budget is `null`) |
+| `tests/start-two.mjs:66` | checks the budget is `null` after naming |
 
-Not changed here: the room screen's budget chip (`budget-chip` in Studio.tsx) still shows and opens the budget sheet; after naming it reads "High".
+**Restore:** uncomment the import, the `budget` line and `<BudgetPick value={budget} onPick={setBudget} />`, set Continue back to `onClick={() => onUse(final, theme)}`, uncomment the `budget-chip` button in Studio.tsx, and in `tests/upload-categories.mjs` uncomment the budget click/highlight lines and remove the "no budget" and `luxury` checks.
 
-**Restore:** uncomment the import, the `budget` line and `<BudgetPick value={budget} onPick={setBudget} />`, set Continue back to `onClick={() => onUse(final, theme)}`, and in `tests/upload-categories.mjs` uncomment the budget click/highlight lines and remove the "no budget" and `luxury` checks.
+## 6. Compare: replaced code paths (multi-select compare, Dec 2026)
+
+Compare up to 3 options of one category; Generate makes one AI picture per option AT THE SAME TIME. Meet's engine
+(`web/db/generate.mjs`, unchanged) makes one picture per room at a time, so each option runs on a **hidden copy of the
+room** (`client_rooms.compare_of` = the real room, migration `016_compare_copies.sql`; route `POST /api/compare?action=run`).
+Copies are never listed (History, admin Leads timeline, room lists, version lists); only the kept picture becomes the next
+version of the real room (`generations.kept_from` = the copy picture), the others stay as "compared" in `compare_sets`.
+
+| File (search the marker) | What is off |
+|---|---|
+| `web/src/components/Studio.tsx` `DISABLED: generate-button (single)` | the plain Generate button (now the same button with "· 3 pictures") |
+| `web/src/components/Studio.tsx` `DISABLED: compare-sequential` | one compare picture after another (now `Promise.all`) |
+| `web/src/components/Studio.tsx` `DISABLED: compare-on-room` (2) | compare pictures through the room's own `/api/generate` (refused 409 when 3 run at once) |
+| `web/src/store.ts` `DISABLED: discardPending (plain)` | discard without dropping the compare options |
+| `web/db/compare.mjs` `DISABLED: keepCompare (set only)` | Keep that only marked the set (now also makes the version) |
+| `web/db/rooms.mjs` `roomsForVisitor` (`was:` line) | the room list without the `compare_of is null` filter |
+
+History offline: the start screen's History reads the server for a returning visitor and falls back to the device copy
+(`web/src/earlierCache.ts`) when offline or the server is down.
+
+**Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.

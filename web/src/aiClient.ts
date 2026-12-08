@@ -119,6 +119,29 @@ export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], 
   return g;
 }
 
+/** ONE compare picture (as generate, but through /api/compare?action=run): the server makes it on a hidden copy of the
+ *  room, so the 3 options of a compare are made at the same time. Polled with the room's own key. */
+export async function generateCompare(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string, base?: number): Promise<AiGen> {
+  const srv = await serverRoom(l, studioRoomId);
+  let g = (await call<{ generation: AiGen }>('/api/compare?action=run', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
+  onWait?.(g);
+  for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
+    await new Promise((r) => setTimeout(r, POLL_MS));
+    g = (await call<{ generation: AiGen }>(`/api/generate/${g.id}`, auth(srv.token))).generation;
+    onWait?.(g);
+  }
+  if (g.status !== 'done') throw new Error(g.error || 'This is taking too long. Please try this option again.');
+  return g;
+}
+
+/** "Keep this" on the server: the compare picture becomes the next version of the room. Returns that version number. */
+export async function keepCompared(l: Lead, studioRoomId: string, generationId: string, setId: string | null, version: number): Promise<number> {
+  const srv = await serverRoom(l, studioRoomId);
+  const r = await call<{ version: number | null }>('/api/compare?action=keep', post({ roomId: srv.id, generationId, version, ...(setId && /^cs_/.test(setId) ? { id: setId } : {}) }, srv.token));
+  if (typeof r.version !== 'number') throw new Error('We could not keep this picture. Please try again.');
+  return r.version;
+}
+
 /** Done pictures of a studio room, oldest first, into the store (used by Compare and the AI sheet). */
 export async function refreshPictures(l: Lead, studioRoomId: string) {
   const srv = knownRoom(l.id, studioRoomId);

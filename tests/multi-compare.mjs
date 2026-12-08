@@ -23,10 +23,18 @@ async function fakeAi(ctx, posts) {
   await ctx.route(/\/api\/generate(\/|\?|$)/, (r) => {
     const u = new URL(r.request().url()), m = r.request().method();
     if (u.pathname.endsWith('/providers')) return r.fulfill({ json: { providers: [{ id: 'muse', name: 'Meta Muse', default: true }], on: true } });
-    if (m === 'POST') { posts.push(r.request().postDataJSON()); const n = posts.length; gens[n] = 0; return r.fulfill({ status: 202, json: { generation: gen(n, 'running') } }); }
+    if (m === 'POST') { posts.onRoom = (posts.onRoom ?? 0) + 1; return r.fulfill({ status: 409, json: { error: 'A picture for this room is already being made.' } }); }   // compare must not use the room's own call
     const id = u.pathname.match(/\/g(\d+)$/);
     if (id) { const n = Number(id[1]); gens[n]++; if (gens[n] === 1 && posts.postsAtFirstDone == null) posts.postsAtFirstDone = posts.length; return r.fulfill({ json: { generation: gen(n, gens[n] >= 1 ? 'done' : 'running') } }); }
-    return r.fulfill({ json: { generations: posts.map((_, i) => gen(i + 1, 'done')) } });
+    // the room's own versions: only the kept picture (V7 here) is one; the compare copies are not
+    return r.fulfill({ json: { generations: posts.kept ? [{ ...gen(posts.kept.n, 'done'), id: 'k7', version: 7 }] : [] } });
+  });
+  // the compare pictures go to /api/compare?action=run (a hidden room copy each, made at the same time); Keep -> version 7
+  await ctx.route(/\/api\/compare(\/|\?|$)/, (r) => {
+    const u = new URL(r.request().url()), body = r.request().postDataJSON() ?? {};
+    if (u.searchParams.get('action') === 'run') { posts.push(body); const n = posts.length; gens[n] = 0; return r.fulfill({ status: 202, json: { generation: gen(n, 'running') } }); }
+    if (u.searchParams.get('action') === 'keep') { posts.keepBody = body; posts.kept = { n: Number(String(body.generationId).slice(1)) }; return r.fulfill({ json: { ok: true, version: 7, generationId: 'k7' } }); }
+    return r.fulfill({ json: { ok: true, id: 'cs_' + '0'.repeat(24) } });
   });
 }
 
@@ -126,10 +134,12 @@ for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
 
   // Keep this on #2 -> V2 with that option; the others are not versions
   if (W < 700) { await p.click('[data-testid=compare-dot-2]'); await p.waitForTimeout(700); }
-  const want = await p.evaluate(() => window.__agneya.store.getState().cmpRun?.shots[1]?.version);
+  const want = 7;   // the room version the server made from picture #2 (not the copy's own number)
+  const gid2 = await p.evaluate(() => window.__agneya.store.getState().cmpRun?.shots[1]?.generationId);
   await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1200);
   const st = await p.evaluate((oid) => { const s = window.__agneya.store.getState(), l = s.versions[s.roomId]; return { n: l.length, last: l[l.length - 1], choice: s.choices[s.roomId][oid], set: s.compareSet, run: s.cmpRun, view: s.viewAi }; }, set?.objectId);
   check(st.n === 2, `${tag}: ${st.n} versions (want V1 + V2)`);
+  check(posts.keepBody?.generationId === gid2 && !posts.onRoom, `${tag}: keep sent ${JSON.stringify(posts.keepBody)}, room-generate calls ${posts.onRoom ?? 0}`);
   check(st.last?.ai === `ai${want}`, `${tag}: V2 is not picture #2 (${st.last?.ai}, want ai${want})`);
   check(st.last?.compared?.options?.length === 3 && st.last.compared.options.map((o) => o.kept).join() === 'false,true,false' && st.last.compared.options.every((o) => o.label && o.imageUrl), `${tag}: V2.compared wrong ${JSON.stringify(st.last?.compared)}`);
   check(JSON.stringify(st.last?.choices?.[set?.objectId]) === JSON.stringify(set?.options?.[1]), `${tag}: V2's choice is not option 2`);

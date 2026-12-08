@@ -107,7 +107,10 @@ export async function saveAutoZones(sql, store, roomId, clientId, zones, width, 
 
 /** Rooms of a returning visitor: every lead with this phone AND email (both must match), newest first, at most 50. */
 export async function roomsForVisitor(sql, store, phone, email) {
-  const rows = await select(sql, sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()} and deleted_at is null)`);
+  // hidden compare copies (migration 016, client_rooms.compare_of) are never listed; before 016 the column is not there yet
+  const who = sql`r.client_id in (select id from leads where phone = ${phone} and lower(email) = ${email.toLowerCase()} and deleted_at is null)`;
+  // was: const rows = await select(sql, who);
+  const rows = await select(sql, sql`${who} and r.compare_of is null`).catch((e) => { if (e?.code === '42703') return select(sql, who); throw e; });
   return rows.slice(0, 50).map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
 }
 

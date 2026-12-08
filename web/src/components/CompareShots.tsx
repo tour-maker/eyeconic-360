@@ -50,7 +50,7 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
               <div className="cs-pic">
                 {x.status === 'done' && x.url ? <img src={x.url} alt={`Option ${i + 1}: ${line}`} data-testid="compare-img" />
                   : x.status === 'failed' ? <span className="cs-state" role="alert"><Ic n="x" s={22} /><span>{x.error || 'Could not make this picture.'}</span><button className="btn sec" onClick={() => onRetry(i)} data-testid={`compare-retry-${i + 1}`}>Try again</button></span>
-                  : <span className="cs-state"><span className="spinner" aria-hidden="true" /><span>{x.status === 'running' ? 'Making this picture…' : 'Waiting its turn…'}</span></span>}
+                  : <span className="cs-state"><span className="spinner" aria-hidden="true" /><span>{x.status === 'running' ? (x.progress && x.progress.total > 1 ? `Making this picture… ${Math.min(x.progress.done, x.progress.total)}/${x.progress.total}` : 'Making this picture…') : 'Waiting its turn…'}</span></span>}
                 <i className="cs-n">{i + 1}</i>
               </div>
               <figcaption>

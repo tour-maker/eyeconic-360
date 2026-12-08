@@ -12,7 +12,7 @@ import { loadLooks, lookImage } from '../looks';
 import { restyleOf } from '../../db/restyle.mjs';
 import { themeAreas, themeItems } from '../themeItems';
 import { composite } from '../render/compositor';
-import { aiStatus, generate as makeAiPicture, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
+import { aiStatus, /* DISABLED: compare-on-room — was: generate as makeAiPicture, */ generateCompare as makeComparePicture, keepCompared, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
 import { CompareShots, optionLabel } from './CompareShots';
 import { keepCandidate, saveCandidates, type Candidate } from '../compareClient';
 import { firstName, isCustom, useStore, type Compared, type Version } from '../store';
@@ -218,9 +218,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       if (!from) { try { q = await quickJpeg(await shotOf(assets, data, { ...choices, [run.objectId]: shot.choice }, drawn), 1600); } catch { /* the AI works without it */ } }
       const { model } = await aiStatus();
       const { note } = aiInput({ ...choices, [run.objectId]: shot.choice });
-      const g = await makeAiPicture(lead, roomId, shot.picks as AiJob['picks'], note, model, undefined, q || undefined, from ? Number(from.slice(2)) : undefined);
+      // DISABLED: compare-on-room — the room's own generate call (Meet's engine makes one picture per room at a time, so
+      // 3 at once were refused); replaced by a hidden room copy per option (api/compare.ts run). Was:
+      // const g = await makeAiPicture(lead, roomId, shot.picks as AiJob['picks'], note, model, undefined, q || undefined, from ? Number(from.slice(2)) : undefined);
+      const g = await makeComparePicture(lead, roomId, shot.picks as AiJob['picks'], note, model, (w) => { if (w.progress) useStore.getState().setCmpShot(i, { progress: w.progress }); }, q || undefined, from ? Number(from.slice(2)) : undefined);
       useStore.getState().setCmpShot(i, { status: 'done', url: g.resultUrl ?? undefined, version: g.version, generationId: g.id });
-      void refreshPictures(lead, roomId);
+      // was: void refreshPictures(lead, roomId);   (the picture is not a version of the room until "Keep this")
     } catch (e) {
       useStore.getState().setCmpShot(i, { status: 'failed', error: (e as Error)?.message || 'Could not make this picture.' });
     }
@@ -229,21 +232,27 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const keepShot = async (i: number) => {
     const st = useStore.getState(), run = st.cmpRun, lead = st.lead;
     const shot = run?.shots[i];
-    if (!run || !shot || shot.status !== 'done' || shot.version == null) return;
+    if (!run || !shot || shot.status !== 'done' || shot.version == null || !lead || !shot.generationId) return;
+    // the server first: the picture becomes the room's next AI version (its number differs from the copy's)
+    let aiV: number;
+    try { aiV = await keepCompared(lead, roomId, shot.generationId, run.setId ?? null, (useStore.getState().versions[roomId] ?? []).length); }
+    catch (e) { useStore.getState().notify((e as Error)?.message || 'We could not keep this picture. Please try again.'); return; }
     st.applyMany({ [run.objectId]: shot.choice }, `${run.objectId}:compare-keep`);
-    useStore.getState().generateVersion('', `ai${shot.version}`);
+    // was: useStore.getState().generateVersion('', `ai${shot.version}`);
+    useStore.getState().generateVersion('', `ai${aiV}`);
     const list = useStore.getState().versions[roomId] ?? [];
     const vid = list[list.length - 1]?.id ?? '';
     if (vid && shot.picks?.length) useStore.getState().noteSent(roomId, vid, shot.picks);
     // the compared options, kept on the version (PDF kit and History list them offline)
     const compared: Compared = { setId: run.setId ?? null, category: run.cat, options: run.shots.map((x, j) => { const l = optionLabel(data, x.choice, own(run.objectId)); return { label: l.line, price: l.amount ?? null, imageUrl: x.url ?? null, kept: j === i }; }) };
     useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: (x.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, compared } : v)) } }));
-    void keepCandidate(run.setId ?? null, roomId, shot.generationId ?? null, shot.version).catch(() => { /* offline: the version is kept anyway */ });
+    void keepCandidate(run.setId ?? null, roomId, shot.generationId ?? null, list.length)   /* was: shot.version (the copy's number) */.catch(() => { /* offline: the version is kept anyway */ });
     useStore.setState({ compareSet: null, cmpRun: null });
     setOv(null);
     useStore.getState().notify(`Saved as V${list.length}`);
     if (lead) await refreshPictures(lead, roomId);
-    useStore.getState().setViewAi(roomId, shot.version);
+    // was: useStore.getState().setViewAi(roomId, shot.version);
+    useStore.getState().setViewAi(roomId, aiV);
   };
   /** The AI picture for a saved version (uploads the visitor's own photo first when the server has no copy). */
   const sendToAi = async (vid: string, number: number, picks: AiJob['picks'], note: string, quick: string, from?: number) => {
