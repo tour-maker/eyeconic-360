@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { SmallImg } from './SmallImg';
-import { choiceThumb, fullLine, hasUploads, shortChoice, slotChanges, type StudioData, isMultiCategory } from '../data';
+import { choiceThumb, fullLine, hasUploads, shortChoice, slotChanges, type StudioData, isMultiCategory, typesOf } from '../data';
 import { encodeDesign } from '../link';
 import { DATA, loadImage, type RoomAssets } from '../loader';
 import { layerSpecs } from '../layers';
@@ -209,7 +209,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const id = z === 'master' ? 'bedroom' : z;
     return data.dataset.roomKinds.find((k) => k.id === id);
   })() : undefined);
-  const all = data.dataset.categories.filter((c) => !catKind?.categories?.length || catKind.categories.includes(c.id));
+  // a category with no active types (all archived) is hidden from the visitor (showroom catalogue)
+  const all = data.dataset.categories.filter((c) => typesOf(c).length > 0).filter((c) => !catKind?.categories?.length || catKind.categories.includes(c.id));
   const mineOf = (c: DataCategory) => objects.filter((o) => data.categoryOf(roomId, o.id)?.id === c.id);
   // demo rooms: only what this photo has, so every button opens something (BUG-REPORT.md: "Floor does not open");
   // own photos: every category, the visitor draws the part

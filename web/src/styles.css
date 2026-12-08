@@ -621,3 +621,11 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .cw-hex{flex:1;font:600 15px/1 ui-monospace,monospace;letter-spacing:.04em;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--surface2);color:inherit;text-transform:uppercase}
 .cw-acts{display:flex;gap:10px;width:100%;max-width:300px}
 .cw-acts .btn{flex:1}
+/* showroom catalogue: price, "Sample" badge and the chosen product's details (Panel.tsx) */
+.tile .tile-price{position:absolute;right:5px;top:5px;border-radius:6px;background:rgba(28,28,30,.78);color:#fff;font-size:10.5px;font-weight:600;padding:2px 6px;font-style:normal;letter-spacing:0}
+.tile .sample-badge,.sample-badge{position:absolute;left:5px;top:5px;border-radius:6px;background:#E84933;color:#fff;font-size:9.5px;font-weight:700;font-style:normal;padding:2px 6px;letter-spacing:.04em;text-transform:uppercase}
+.sample-badge.inline{position:static;display:inline-block;margin-left:6px;vertical-align:middle}
+.chosen-facts{margin:2px 12px 6px;padding:6px 10px;border-radius:10px;background:rgba(255,253,249,.7);font-size:12px;line-height:1.4;color:#3A3732;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.chosen-facts strong{font-weight:600;color:#1C1C1E}
+.chosen-facts span{color:#6B665E}
+.chosen-facts .pprice{margin-left:auto;font-weight:700;color:#1C1C1E}

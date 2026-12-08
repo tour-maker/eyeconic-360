@@ -81,6 +81,19 @@ export interface KitItem {
   oid?: string;
   /** in a version's changes: the part went back to the original */
   removed?: boolean;
+  /** the product's price from the catalogue (variant fields.price), as "₹12,500" */
+  price?: string;
+  /** the code is the catalogue's own product code (variant fields.code), not the made-up room code */
+  realCode?: boolean;
+}
+/** A variant's own product code and price (showroom catalogue: fields.code, fields.price), when present. */
+function productFacts(v?: { fields?: Record<string, unknown> }, t?: { fields?: { id: string; show: boolean }[] }): { code?: string; price?: string } {
+  const f: Record<string, unknown> = { ...(v?.fields ?? {}) };
+  // a price the admin marked "not shown to visitors" stays out of the kit
+  if (t?.fields?.some((x) => x.id === 'price' && !x.show)) delete f.price;
+  const code = typeof f.code === 'string' && f.code.trim() ? f.code.trim() : undefined;
+  const n = typeof f.price === 'number' ? f.price : typeof f.price === 'string' && f.price.trim() !== '' ? Number(f.price) : NaN;
+  return { code, price: Number.isFinite(n) && n > 0 ? `₹${n.toLocaleString('en-IN')}` : undefined };
 }
 export interface KitRoom { id: string; name: string; prefix: string; size: string; items: KitItem[]; palette: { name: string; hex: string }[]; render?: HTMLImageElement; renderNote: string; renderWarn?: string; look?: string; theme: KitTheme; photo?: HTMLImageElement; versions: KitVersion[] }
 export interface Kit { blob: Blob; pages: number; fileName: string; rooms: KitRoom[] }
@@ -141,8 +154,10 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     }
     if (!pic && (product || !t || !v)) { const th = choiceThumb(c, data, ownType); pic = product?.thumb || (th.chip ? undefined : th.src); }
     const hex = colour?.hex || (c.colour ? data.colours.get(c.colour)?.hex : undefined);
+    const facts = !product && !c.uploads?.variant ? productFacts(v, t) : {};
     out.push({
-      code: n > 1 ? `${base}${n}` : base, group, part, oid,
+      code: facts.code ?? (n > 1 ? `${base}${n}` : base), group, part, oid,
+      ...(facts.code ? { realCode: true } : {}), ...(facts.price ? { price: facts.price } : {}),
       type: c.uploads?.type ? 'Own design' : product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
       variant: c.uploads?.variant ? 'Own design' : product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
       finish: c.uploads?.finish ? 'Own design' : c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
@@ -348,6 +363,8 @@ export async function buildKit(input: KitInput): Promise<Kit> {
           if (it.hex) { p.rect(cx, ry - 15, 16, 16, it.hex, 8); p.stroke(cx, ry - 15, 16, 16, 'rgba(0,0,0,.15)', 8, 1.5); }
           p.t(it.colour !== '—' ? `${it.colour}${it.hex ? ` · ${it.hex.toUpperCase()}` : ''}` : it.hex?.toUpperCase() ?? '—', cx + (it.hex ? 26 : 0), ry, { size: TYPE.small, maxW: w - (it.hex ? 26 : 0) });
         } else p.t(it[c.k], cx, ry, { size: TYPE.small, w: c.k === 'code' ? 600 : 400, color: c.k === 'code' || c.k === 'part' ? T.ink : T.muted, maxW: w });
+        // the catalogue price, small, under the variant (only when the product has one)
+        if (c.k === 'variant' && it.price) p.t(it.price, cx, ry + 14, { size: TYPE.caption - 1, w: 600, color: T.ink, maxW: w });
         cx += c.w * scale;
       }
       p.rect(x, ry + 14, tw, 1, T.line);
@@ -377,7 +394,8 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         p.t(it.code, M, y, { size: TYPE.body, w: 600, color: T.accent, maxW: 120 });
         p.t(it.part, M + 130, y, { size: TYPE.body, w: 500, maxW: 290 });
         swatch(p, it, M + 440, y, LW - 440);
-        p.t(chain(it), M + 130, y + 28, { size: TYPE.small, color: T.muted, maxW: LW - 130 });
+        p.t(chain(it), M + 130, y + 28, { size: TYPE.small, color: T.muted, maxW: LW - 130 - (it.price ? 120 : 0) });
+        if (it.price) p.t(it.price, M + LW - 110, y + 28, { size: TYPE.small, w: 600, color: T.ink, maxW: 110 });
         p.rect(M, y + 44, LW, 1, T.line);
         y += rowH;
       }
@@ -434,7 +452,8 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         }
         const tx = x + s + 30, tw = cw - s - 46;
         const cwid = p.t(it.code, tx, y + 34, { size: TYPE.small + 1, w: 600, color: T.accent, maxW: 120 });
-        p.t(it.part, tx + cwid + 14, y + 34, { size: TYPE.small + 1, w: 500, maxW: tw - cwid - 14 });
+        const pw = it.price ? p.t(it.price, tx + tw - 110, y + 34, { size: TYPE.small + 1, w: 600, color: T.ink, maxW: 110 }) + 12 : 0;
+        p.t(it.part, tx + cwid + 14, y + 34, { size: TYPE.small + 1, w: 500, maxW: tw - cwid - 14 - pw });
         // type › variant › finish › colour wraps onto as many lines as it needs (never cut off with "…"):
         // the smallest card drops the category line, and the text steps down a size when it would not fit
         const roomy = ch >= 120, swY = y + ch - 16, startY = roomy ? y + 90 : y + 62;
@@ -584,7 +603,7 @@ export function versionList(data: StudioData, r: KitRoomInput, prefix: string, f
   const now = v.choices ?? {};
   const ownType = (oid: string) => (r.room?.objects.some((o) => o.id === oid) ? data.typeOf(r.id, oid)?.id : undefined);
   const typeOfChoice = (oid: string, c: Choice) => c.type ?? ownType(oid);
-  const withCode = (it: KitItem) => ({ ...it, code: finalItems.find((x) => x.oid === it.oid)?.code ?? it.code });
+  const withCode = (it: KitItem) => ({ ...it, code: it.realCode ? it.code : finalItems.find((x) => x.oid === it.oid)?.code ?? it.code });
   /** the catalogue line of one choice (a part of the room, else a part named after the product) */
   const itemOf = (oid: string | undefined, c: Choice, label: string, k: number): KitItem | undefined => {
     if (oid) return roomItems(data, { ...r, choices: { [oid]: c } }, prefix)[0];

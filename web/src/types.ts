@@ -73,6 +73,8 @@ export interface Variant {
   libraries?: string[];
   /** price tier set in the admin ("Price"); unset = worked out from the names (src/tier.ts) */
   tier?: 'value' | 'premium' | 'luxury';
+  /** showroom catalogue: a sample piece (shows a "Sample" badge) */
+  sample?: boolean;
 }
 export interface DataType {
   id: string; name: string; variants: Variant[];
@@ -87,6 +89,8 @@ export interface DataType {
   preview: string; previewPlaceholder?: boolean; previewApproved?: boolean; previewBad?: boolean;
   /** close-up swatch shown in small places */
   swatch?: string;
+  /** hidden products (variants): kept, restorable in the admin, never offered to visitors */
+  archivedVariants?: Variant[];
 }
 export interface DataGroup { id: string; name: string; types: DataType[] }
 export interface DataCategory {
