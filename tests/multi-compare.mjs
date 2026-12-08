@@ -38,8 +38,9 @@ async function fakeAi(ctx, posts) {
   });
 }
 
-/** overflow: anything sticking out of the screen, and tap targets under 44 px, inside sel */
-const layout = (p, sel, tag) => p.$$eval(`${sel} button, ${sel} [data-testid=compare-label]`, (els, [W, H]) => els.filter((e) => e.offsetParent && !e.closest('.cs-row, .crumbs')).map((e) => { const r = e.getBoundingClientRect(); return { t: e.dataset.testid || e.className || e.textContent.slice(0, 20), x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }).filter((r) => r.x < -1 || r.r > W + 1 || r.b > H + 1 || ((r.h < 44 || r.w < 44) && !/^(compare-label)$/.test(r.t))), [p.viewportSize().width, p.viewportSize().height]).then((bad) => { for (const x of bad) problems.push(`${tag}: ${x.t} ${Math.round(x.w)}x${Math.round(x.h)} at ${Math.round(x.x)},${Math.round(x.y)} (cut or under 44 px)`); });
+/** overflow: anything sticking out of the screen, and tap targets under 44 px, inside sel (option tiles further down the
+ *  scrolling list are not cut: a real catalogue has 60+ veneers) */
+const layout = (p, sel, tag) => p.$$eval(`${sel} button, ${sel} [data-testid=compare-label]`, (els, [W, H]) => els.filter((e) => e.offsetParent && !e.closest('.cs-row, .crumbs')).map((e) => { const r = e.getBoundingClientRect(); return { grid: !!e.closest('.grid'), t: e.dataset.testid || e.className || e.textContent.slice(0, 20), x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }).filter((r) => !(r.grid && r.y > H - 120)).filter((r) => r.x < -1 || r.r > W + 1 || r.b > H + 1 || ((r.h < 44 || r.w < 44) && !/^(compare-label)$/.test(r.t))), [p.viewportSize().width, p.viewportSize().height]).then((bad) => { for (const x of bad) problems.push(`${tag}: ${x.t} ${Math.round(x.w)}x${Math.round(x.h)} at ${Math.round(x.x)},${Math.round(x.y)} (cut or under 44 px)`); });
 
 for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
   const tag = `${W}x${H}`, touch = W < 900;
@@ -57,6 +58,8 @@ for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
   // open a category and pick a type with 3+ variants, then tick 3 variants
   async function toVariants(cat, need) {
     await p.click(`[data-testid=cat-${cat}]`); await p.waitForSelector(`${ed} .grid .tile`);
+    // Meet's Brand step (types with a brand): the first brand, then its types
+    if (await p.locator(`${ed} [data-testid=step-brand].now`).count()) { await p.locator(`${ed} .grid [data-testid^=brand-]`).first().click(); await p.waitForTimeout(500); }
     const types = await p.locator(`${ed} .grid .tile`).count();
     for (let t = 0; t < types; t++) {
       if (t) { await p.click(`${ed} [data-testid=step-type]`); await p.waitForTimeout(300); }

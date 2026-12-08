@@ -19,6 +19,16 @@ const WANT = {
   balcony: ['wall', 'floor', 'lighting', 'chairs'],
   other: ORDER,
 };
+// the admin edits the room categories (Admin > Room categories): the expected lists come from the served catalogue when
+// it has them (e.g. Laminate added there), else the defaults above
+{
+  const ds = await fetch(BASE + '/studio/catalogue/dataset.json').then((r) => r.json()).catch(() => null);
+  const kinds = new Map((ds?.roomKinds ?? []).map((k) => [k.id, k.categories]));
+  const live = (ds?.categories ?? []).filter((c) => [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types ?? [])].length).map((c) => c.id);
+  const map = { 'living-room': 'living', bedroom: 'bedroom', 'master-bedroom': 'bedroom', kitchen: 'kitchen', bathroom: 'bathroom', office: 'office', balcony: 'balcony' };
+  for (const [name, kid] of Object.entries(map)) if (kinds.get(kid)) WANT[name] = kinds.get(kid);
+  if (live.length) WANT.other = live;
+}
 const RUNS = { 390: ['living-room', 'kitchen', 'other'], 1440: Object.keys(WANT) };
 const problems = [];
 const check = (ok, m) => { if (!ok) problems.push(m); return ok; };
@@ -66,6 +76,8 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
       if (await p.locator('[data-testid=mark-all]').count()) await p.click('[data-testid=mark-all]');
       const ok = await p.waitForSelector('[data-state=object]', { timeout: 3000 }).catch(() => null);
       if (!check(ok, `${tag} ${id}: no editor`)) continue;
+      // Meet's Brand step (types with a brand): pick the first brand, then the products show
+      if (await p.locator('.editor:not(.out)[data-state=object] [data-testid=step-brand].now').count()) { await p.locator('.editor:not(.out)[data-state=object] [data-testid^=brand-]').first().click(); await p.waitForTimeout(500); }
       const tiles = await p.locator('.editor:not(.out)[data-state=object] [data-testid^=type-], .editor:not(.out)[data-state=object] [data-testid^=variant-]').count();
       check(tiles > 0, `${tag} ${id}: the editor shows no products`);
       await p.click('[data-testid=panel-close]').catch(() => {}); await p.waitForTimeout(300);
