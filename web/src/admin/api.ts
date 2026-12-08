@@ -108,10 +108,11 @@ export interface StaffPerson { id: number | string; name: string | null; email: 
 export type Score = 'hot' | 'warm' | 'cold';
 /** lead scoring + the staff member who took the lead (added by the server to each lead of the admin list) */
 export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null }
+import { authFetch } from '../authFetch';
 export const ROLE_NAME: Record<Role, string> = { staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
 async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const res = await fetch(`/api/auth/${path}`, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const res = await authFetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data as T;

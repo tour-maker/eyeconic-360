@@ -46,8 +46,8 @@ export function StaffMenu({ inline = false }: { inline?: boolean }) {
             <div className="um-who"><b data-testid="staff-user-name">{user.name}</b><span>{user.email}</span><span className="um-role">{user.role === 'super' ? 'Super admin' : user.role === 'admin' ? 'Admin' : 'Staff'}</span></div>
             {lead && <button className="btn pri" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('eye:new-visitor')); }} data-testid="finish-visit">Finish visit</button>}
             {!lead && !atHome && <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); useAuth.setState({ home: true }); useStore.getState().go('details'); }} data-testid="staff-home-link">Staff home</button>}
-            {user.role === 'super' && <a className="btn sec" role="menuitem" href="/admin/" data-testid="staff-list-link">Staff list</a>}
-            {canAdmin(user) && <a className="btn sec" role="menuitem" href="/admin/" data-testid="admin-link">Admin</a>}
+            {user.role === 'super' && <a className="btn sec" role="menuitem" href="/admin#staff" data-testid="staff-list-link">Staff list</a>}
+            {canAdmin(user) && <a className="btn sec" role="menuitem" href="/admin" data-testid="admin-link">Admin</a>}
             <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); void signOut(); if (useStore.getState().lead) window.dispatchEvent(new CustomEvent('eye:end-visit')); }} data-testid="sign-out">Sign out</button>
           </div>
         )}

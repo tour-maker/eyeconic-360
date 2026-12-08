@@ -20,6 +20,7 @@ const QUEUE_KEY = 'eye_score_queue';
 
 // One-time clean-up on the first version with Google sign-in: the old staff mode (admin-cookie / phone recognition,
 // 'eye_staff' + its offline hash list) must never let anyone past the sign-in screen, so old devices forget it.
+import { authFetch } from './authFetch';
 const GATE = 'eye_gate';
 try {
   if (localStorage.getItem(GATE) !== '1') {
@@ -64,7 +65,7 @@ function setUser(user: StaffUser | null) {
 /** Google's credential -> the server. Returns an error line for the sign-in screen, or null when signed in. */
 export async function signInWithCredential(credential: string): Promise<string | null> {
   try {
-    const r = await fetch('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
+    const r = await authFetch('google', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { const u = validUser(j.user); if (u) { setUser(u); return null; } return 'Sign-in failed. Please try again.'; }
     if (r.status === 403) return 'Not allowed, ask your admin.';
@@ -76,7 +77,7 @@ export async function signInWithCredential(credential: string): Promise<string |
 export async function refreshMe(): Promise<void> {
   if (!useAuth.getState().user || !navigator.onLine) return;
   try {
-    const r = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+    const r = await authFetch('me', { credentials: 'same-origin', cache: 'no-store' });
     if (r.status === 401) { setUser(null); return; }
     if (!r.ok) return;
     const u = validUser((await r.json().catch(() => ({}))).user);
@@ -85,7 +86,7 @@ export async function refreshMe(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
-  void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+  void authFetch('logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   try { (window as any).google?.accounts?.id?.disableAutoSelect?.(); } catch { /* not loaded */ }
   setUser(null);
 }
@@ -98,7 +99,7 @@ export async function loadHistory(): Promise<void> {
   if (cached && cached.email !== u.email) { writeJson(HIST_KEY, null); useAuth.setState({ history: [] }); }
   if (!navigator.onLine) { useAuth.setState({ historyLoaded: true }); return; }
   try {
-    const r = await fetch('/api/auth/history', { credentials: 'same-origin', cache: 'no-store' });
+    const r = await authFetch('history', { credentials: 'same-origin', cache: 'no-store' });
     if (r.status === 401) { setUser(null); return; }
     if (!r.ok) throw new Error('x');
     const j = await r.json();
@@ -132,7 +133,7 @@ export function suggestScore(s: Signals): { score: Score; points: number; reason
 
 async function postScore(b: ScoreBody): Promise<boolean> {
   try {
-    const r = await fetch('/api/auth/score', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    const r = await authFetch('score', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
     return r.ok || (r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 408 && r.status !== 429);   // a bad request is not retried forever
   } catch { return false; }
 }

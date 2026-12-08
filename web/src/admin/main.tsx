@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
 import { api, setTarget, staffApi, ROLE_NAME, type AdminUser, type StaffUser, type Storage } from './api';
 import { StaffView } from './StaffView';
+import { authFetch } from '../authFetch';
 import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
 import { UsersView } from './UsersView';
 import { useDialog } from './Dialog';
@@ -58,7 +59,7 @@ function GoogleLogin() {
       if (!live || !box.current) return;
       g.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: async (r: { credential?: string }) => {
         setMsg(null);
-        const res = await fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: r.credential ?? '' }) }).catch(() => null);
+        const res = await authFetch('google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: r.credential ?? '' }) }).catch(() => null);
         const out = await res?.json().catch(() => ({})) ?? {};
         if (!res) return setMsg({ text: 'No connection. Please try again.' });
         if (res.status === 403) return setMsg({ text: 'Not allowed, ask your admin.' });
@@ -261,7 +262,7 @@ function Admin() {
               <OfflineButton notify={notify} />
               <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button>
               <button className="abtn" role="menuitem" data-testid="logout"
-                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null); /* also end the Google staff session */ setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
+                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); await authFetch('logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null); /* also end the Google staff session */ setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
             </>)}
           </Menu>
         </div>
