@@ -38,7 +38,9 @@ export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
 /** A version = the original photo + its choices (one layer per changed part). Generate preview starts from the version on
  *  show: new version = its choices + the pending changes; later versions stay as they are. */
 export interface Version { label: string; choices: Record<string, Choice>; /** the AI picture made for this version ('ai3'), when the AI made it */ ai?: string;
-  /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** made by editing this AI picture ('ai3'): shown until its own is ready */ from?: string; /** index of the version it was built on */ base?: number }
+  /** stable id, so an AI picture that arrives later finds its version */ id?: string; /** made by editing this AI picture ('ai3'): shown until its own is ready */ from?: string; /** index of the version it was built on */ base?: number;
+  /** what this version changed against the version it was built on, saved when it was made (null = back to the original) */ changed?: Record<string, Choice | null>;
+  /** the products sent with its AI picture (aiClient picks), saved when they were sent: the design kit lists exactly these */ sent?: unknown[] }
 /** The AI working on a version in the background ("AI 2 of 5"). */
 export interface AiRun { vid: string; done: number; total: number; current: string; queued?: boolean }
 
@@ -142,6 +144,8 @@ interface State {
   setAiRun(roomId: string, run: AiRun | null): void;
   /** link an AI picture that arrived later to its version (by version id) */
   linkAi(roomId: string, vid: string, ai: string): void;
+  /** keep the products sent with a version's AI picture on that version (the design kit lists them) */
+  noteSent(roomId: string, vid: string, sent: unknown[]): void;
   earlier: AiRoom[];
   /** first name from a shared design link (…&n=Riya), shown on the design page only */
   sharedName: string;
@@ -178,6 +182,7 @@ export const useStore = create<State>((set, get) => ({
   aiFailed: {},
   setAiRun: (roomId, run) => set((s) => ({ aiRun: { ...s.aiRun, [roomId]: run } })),
   linkAi: (roomId, vid, ai) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, ai } : v)) } })),
+  noteSent: (roomId, vid, sent) => set((s) => ({ versions: { ...s.versions, [roomId]: (s.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, sent: JSON.parse(JSON.stringify(sent)) } : v)) } })),
   earlier: [],
   sharedName: '',
   steps: {},
@@ -353,7 +358,11 @@ export const useStore = create<State>((set, get) => ({
     const { roomId, versions, verCur, choices } = get();
     // built on the version on show (its choices + the pending ones); appended, so later versions stay
     const id = `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    let list: Version[] = [...(versions[roomId] ?? []), { label, choices: { ...(choices[roomId] ?? {}) }, id, base: verCur[roomId] ?? 0 }];
+    const now = { ...(choices[roomId] ?? {}) }, was = (versions[roomId] ?? [])[verCur[roomId] ?? 0]?.choices ?? {};
+    // what this version changes, kept with it now (the design kit's version page), so later edits cannot alter it
+    const changed: Record<string, Choice | null> = {};
+    for (const k of new Set([...Object.keys(now), ...Object.keys(was)])) if (JSON.stringify(now[k] ?? null) !== JSON.stringify(was[k] ?? null)) changed[k] = now[k] ?? null;
+    let list: Version[] = [...(versions[roomId] ?? []), { label, choices: now, id, base: verCur[roomId] ?? 0, changed }];
     if (list.length > 20) list = [list[0], ...list.slice(-19)]; // the original photo and the 19 newest
     set({ versions: { ...versions, [roomId]: list }, verCur: { ...verCur, [roomId]: list.length - 1 } });
   },

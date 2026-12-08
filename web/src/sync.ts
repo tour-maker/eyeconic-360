@@ -38,7 +38,7 @@ function roomData(s: State, roomKey: string) {
   if (JSON.stringify(drawn).length > 40_000) drawn = [];
   const empty = !Object.keys(choices).length && !requests.length && !drawn.length && versions.every((v) => !Object.keys(v.choices ?? {}).length);
   if (empty) return null; // e.g. a room just opened after a refresh: never overwrite a saved design with nothing
-  return tidy({ ...(s.roomSizes[roomKey] ? { size: s.roomSizes[roomKey] } : {}), choices, versions: versions.map((v) => ({ label: v.label, choices: v.choices, ...(v.ai ? { ai: v.ai } : {}) })), current: s.verCur[roomKey] ?? 0, drawn, requests }) as Record<string, unknown>;
+  return tidy({ ...(s.roomSizes[roomKey] ? { size: s.roomSizes[roomKey] } : {}), choices, versions: versions.map((v) => ({ label: v.label, choices: v.choices, ...(v.ai ? { ai: v.ai } : {}), ...(v.from ? { from: v.from } : {}), ...(v.base != null ? { base: v.base } : {}), ...(v.changed ? { changed: v.changed } : {}), ...(v.sent ? { sent: v.sent } : {}) })), current: s.verCur[roomKey] ?? 0, drawn, requests }) as Record<string, unknown>;
 }
 
 /** Put the newest copy of every room of this visitor in the queue (only rooms that changed). */
