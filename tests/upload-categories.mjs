@@ -55,7 +55,7 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
     // check(other !== RED, `${tag}: an unselected budget looks selected`);
     await p.click('[data-testid=names-continue]');
     await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }); await p.waitForTimeout(800);
-    check(await p.evaluate(() => window.__agneya?.store?.getState().budget) === 'luxury', `${tag}: budget is not High (every option) after naming`);
+    check(await p.evaluate(() => window.__agneya?.store?.getState().budget) == null, `${tag}: a budget is set after naming (none = every option)`);
 
     const cats = await p.$$eval('[data-testid=dock] [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid.slice(4)));
     check(JSON.stringify(cats) === JSON.stringify(WANT[name]), `${tag}: categories ${cats.join(', ')} (want ${WANT[name].join(', ')})`);

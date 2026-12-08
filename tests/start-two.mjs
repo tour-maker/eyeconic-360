@@ -63,7 +63,7 @@ for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
     await p.click('[data-testid=names-continue]');
     check(await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }).catch(() => null), `${tag}: the room did not open`);
     check(!(await p.locator('[data-testid=budget-sheet]').count()), `${tag}: a budget sheet opened`);
-    check(await p.evaluate(() => window.__agneya.store.getState().budget) === 'luxury', `${tag}: budget is not High (every option)`);
+    check(await p.evaluate(() => window.__agneya.store.getState().budget) == null, `${tag}: a budget is set (none = every option)`);
     await ctx.close();
   }
 }

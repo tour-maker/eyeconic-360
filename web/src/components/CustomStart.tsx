@@ -136,9 +136,10 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
   const [names, setNames] = useState(() => photos.map((_, i) => `Room ${i + 1}`));
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  // DISABLED: Budget step — the budget was picked here; now Continue sets High (luxury = no limit, every option shows)
+  // DISABLED: Budget step — the budget was picked here; now Continue clears it (no budget = no limit, every option shows;
+  // the lead and the PDF kit then say "To be discussed" instead of a budget the visitor never chose)
   // const budget = useStore((s) => s.budget);
-  const setBudget = useStore((s) => s.setBudget);
+  // const setBudget = useStore((s) => s.setBudget);
   // DISABLED: Interior Design Style — default was 'modern'; '' = No theme, so no theme picture is made
   // const [theme, setTheme] = useState('modern');
   const [theme] = useState('');
@@ -194,7 +195,7 @@ function NameRooms({ photos, busy, onClose, onUse }: { photos: HTMLCanvasElement
         </div>
         <p className="note" style={{ margin: '0 0 10px' }}>A copy of your photos is saved to your history. A brochure page is not uploaded.</p>
         {/* DISABLED: Budget step — Continue sets High (every option); was: onClick={() => onUse(final, theme)} */}
-        <button className="btn pri" disabled={busy} onClick={() => { setBudget('luxury'); onUse(final, theme); }} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
+        <button className="btn pri" disabled={busy} onClick={() => { useStore.setState({ budget: null }); onUse(final, theme); }} data-testid="names-continue">{busy ? 'Opening…' : 'Continue'}</button>
       </div>
     </div>
   );
