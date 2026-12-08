@@ -435,11 +435,14 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         const tx = x + s + 30, tw = cw - s - 46;
         const cwid = p.t(it.code, tx, y + 34, { size: TYPE.small + 1, w: 600, color: T.accent, maxW: 120 });
         p.t(it.part, tx + cwid + 14, y + 34, { size: TYPE.small + 1, w: 500, maxW: tw - cwid - 14 });
-        p.t(it.group === 'finishes' ? 'Finishes & lighting' : 'Furniture & decor', tx, y + 60, { size: TYPE.caption - 1, ls: TRACK.caption, upper: true, color: T.muted, maxW: tw });
-        if (ch >= 120) {
-          p.t(chain(it), tx, y + 90, { size: TYPE.small, color: T.ink, maxW: tw });
-          swatch(p, it, tx, y + 122, tw);
-        } else swatch(p, it, tx, y + 88, tw);
+        // type › variant › finish › colour wraps onto as many lines as it needs (never cut off with "…"):
+        // the smallest card drops the category line, and the text steps down a size when it would not fit
+        const roomy = ch >= 120, swY = y + ch - 16, startY = roomy ? y + 90 : y + 62;
+        if (roomy) p.t(it.group === 'finishes' ? 'Finishes & lighting' : 'Furniture & decor', tx, y + 60, { size: TYPE.caption - 1, ls: TRACK.caption, upper: true, color: T.muted, maxW: tw });
+        const sizes = [TYPE.small, TYPE.caption, TYPE.caption - 2];
+        const size = sizes.find((sz) => startY + (p.lines(chain(it), tw, { size: sz }).length - 1) * LH(sz) <= swY - 26) ?? sizes[sizes.length - 1];
+        p.wrap(chain(it), tx, startY, tw, LH(size), { size, color: T.ink });
+        swatch(p, it, tx, swY, tw);
       });
       if (v.items.length > list.length) p.t(`+ ${v.items.length - list.length} more: see the full list on the before › after page`, M, 1000, { size: TYPE.caption + 1, color: T.muted, maxW: LW });
       else if (list.some((it) => it.chip)) p.t(`● Colour chip on a picture: ${NOTE_CHIP.toLowerCase()}; the chip is the chosen colour.`, M, 1000, { size: TYPE.caption + 1, color: T.muted, maxW: LW });

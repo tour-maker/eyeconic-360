@@ -14539,7 +14539,26 @@
               "name": "Double",
               "spec": "Double · sheer and blackout",
               "preview": "previews/curtains/double.webp?v=6b13c73f",
-              "palette": [],
+              "palette": [
+                {
+                  "id": "charcoal",
+                  "name": "Charcoal",
+                  "hex": "#444647",
+                  "preview": ""
+                },
+                {
+                  "id": "curtains_beige",
+                  "name": "Beige",
+                  "hex": "#D8C8AE",
+                  "preview": ""
+                },
+                {
+                  "id": "curtains_emerald",
+                  "name": "Emerald",
+                  "hex": "#1F6B52",
+                  "preview": ""
+                }
+              ],
               "libraries": [
                 "fabric",
                 "paint"
@@ -14742,12 +14761,6 @@
                   "id": "mustard",
                   "name": "Mustard",
                   "hex": "#C39A45",
-                  "preview": ""
-                },
-                {
-                  "id": "charcoal",
-                  "name": "Charcoal",
-                  "hex": "#444647",
                   "preview": ""
                 },
                 {
