@@ -1,0 +1,83 @@
+// Staff page: the people who may sign in to the studio with Google (api/auth/staff).
+// Super admin: add a person, change role, disable / enable (nobody is ever deleted: "Disable" keeps them, "Enable" undoes it).
+// Admin (or the old password login): read only. The server checks this too.
+// Same look as the Users page (UsersView, which is tied to FEATURE_SHOWROOMS workspaces).
+import { useCallback, useEffect, useState } from 'react';
+import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from './api';
+import { useDialog } from './Dialog';
+
+const ROLES: Role[] = ['staff', 'admin', 'super'];
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
+
+export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: string, ok?: boolean): void }) {
+  const [dlg, dialogNode] = useDialog();
+  const [staff, setStaff] = useState<StaffPerson[] | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const blank = { name: '', email: '', role: 'staff' as Role };
+  const [nu, setNu] = useState(blank);
+  const isSuper = me?.role === 'super';
+  const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(e.message); }), []);
+  useEffect(() => { void load(); }, [load]);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try { await fn(); notify(ok, true); await load(); return true; } catch (e) { notify((e as Error).message); return false; } finally { setBusy(false); }
+  };
+  const add = async () => {
+    const p = { name: nu.name.trim(), email: nu.email.trim().toLowerCase(), role: nu.role };
+    if (await run(() => staffApi.add(p), `${p.name} added as ${ROLE_NAME[p.role]}.`)) setNu(blank);
+  };
+  const setRole = (s: StaffPerson, role: Role) => void run(() => staffApi.update({ id: s.id, role }), `${s.name ?? s.email} is now ${ROLE_NAME[role]}.`);
+  const toggle = async (s: StaffPerson) => {
+    if (!s.disabled && !(await dlg.confirm({ title: `Disable ${s.name ?? s.email}?`, text: 'They can no longer sign in to the studio. Nothing is deleted: press Enable to undo.', ok: 'Disable', danger: true }))) return;
+    void run(() => staffApi.update({ id: s.id, disabled: !s.disabled }), `${s.name ?? s.email} ${s.disabled ? 'enabled' : 'disabled'}.`);
+  };
+
+  return (
+    <div className="view staff-view" data-testid="staff-view"><div className="staff-wrap">
+      <div className="staff-head">
+        <h2>Staff{staff ? ` · ${staff.length}` : ''}</h2>
+        <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>
+        {!isSuper && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
+      </div>
+      {isSuper && (
+        <form className="staff-card staff-add" data-testid="staff-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+          <h3>Add person</h3>
+          <label>Name<input value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} data-testid="staff-new-name" autoComplete="off" /></label>
+          <label>Google email<input type="email" value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} data-testid="staff-new-email" autoComplete="off" placeholder="name@gmail.com" /></label>
+          <label>Role<select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })} data-testid="staff-new-role">
+            {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
+          </select></label>
+          <button className="abtn primary" data-testid="staff-new-add" disabled={busy || nu.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nu.email.trim())}>Add person</button>
+        </form>
+      )}
+      <div className="staff-card">
+        {!staff && <p className="hint">Loading…</p>}
+        {err && <p className="hint err" role="alert">{err}</p>}
+        {staff && !staff.length && !err && <p className="hint">Nobody yet.</p>}
+        {staff && staff.length > 0 && (
+          <table className="staff-table">
+            <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
+            <tbody>
+              {staff.map((s) => (
+                <tr key={s.id} data-testid="staff-row" data-role={s.role} className={s.disabled ? 'off' : ''}>
+                  <td data-label="Name"><b>{s.name ?? '–'}</b>{me && String(me.id) === String(s.id) && <span className="hint"> · you</span>}</td>
+                  <td data-label="Google email" className="staff-email">{s.email}</td>
+                  <td data-label="Role">{isSuper
+                    ? <select value={s.role} disabled={busy} aria-label={`Role of ${s.name ?? s.email}`} data-testid="staff-role" onChange={(e) => setRole(s, e.target.value as Role)}>
+                        {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
+                      </select>
+                    : <span className="badge" data-testid="staff-role-text">{ROLE_NAME[s.role] ?? s.role}</span>}</td>
+                  <td data-label="Last seen" className="hint">{when(s.lastSeenAt)}</td>
+                  <td data-label="Status"><span className={`tag status ${s.disabled ? 'off' : 'on'}`} data-testid="staff-status">{s.disabled ? 'Disabled' : 'Active'}</span></td>
+                  {isSuper && <td className="staff-act"><button className={`abtn${s.disabled ? '' : ' danger'}`} disabled={busy} data-testid="staff-toggle" onClick={() => void toggle(s)}>{s.disabled ? 'Enable' : 'Disable'}</button></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>{dialogNode}</div>
+  );
+}

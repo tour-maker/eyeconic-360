@@ -4,7 +4,8 @@ import './admin.css';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
-import { api, setTarget, type AdminUser, type Storage } from './api';
+import { api, setTarget, staffApi, ROLE_NAME, type AdminUser, type StaffUser, type Storage } from './api';
+import { StaffView } from './StaffView';
 import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
 import { UsersView } from './UsersView';
 import { useDialog } from './Dialog';
@@ -71,7 +72,14 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [view, setView] = useState<'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'showrooms' | 'users'>('dataset');
+  type View = 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'showrooms' | 'users' | 'staff';
+  // deep links: /admin/#staff (the studio's "Staff list") and #leads
+  const fromHash = (): View | null => (location.hash === '#staff' ? 'staff' : location.hash === '#leads' ? 'leads' : null);
+  const [view, setViewRaw] = useState<View>(() => fromHash() ?? 'dataset');
+  const setView = (v: View) => { setViewRaw(v); if (v === 'staff' || v === 'leads') history.replaceState(null, '', `#${v}`); else if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+  useEffect(() => { const on = () => { const v = fromHash(); if (v) setViewRaw(v); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  // Google staff sign-in: an admin / super admin signed in with Google goes straight in (no password)
+  const [google, setGoogle] = useState<StaffUser | null>(null);
   // Showrooms (FEATURE_SHOWROOMS=1): who is logged in, and which catalogue config the Dataset tab edits (null = master)
   const [showrooms, setShowrooms] = useState(false);
   const [user, setUser] = useState<AdminUser | null>(null);
@@ -89,7 +97,12 @@ function Admin() {
   }, []);
 
   useEffect(() => {
-    api.session().then((s) => { if (s.ok && s.storage) { setStorage(s.storage); setAi(!!s.ai); } }).catch(() => {}).finally(() => setChecked(true));
+    Promise.all([api.session().catch(() => null), staffApi.me()]).then(([s, g]) => {
+      const gAdmin = g && (g.role === 'admin' || g.role === 'super') ? g : null;
+      setGoogle(gAdmin);
+      if (s?.ok && s.storage) { setStorage(s.storage); setAi(!!s.ai); }
+      else if (gAdmin) setStorage('local');   // the server counts a Google admin session as an admin login
+    }).finally(() => setChecked(true));
     api.config().then((c) => setShowrooms(!!c.showrooms));
   }, []);
   useEffect(() => {
@@ -133,6 +146,7 @@ function Admin() {
           {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>}
           {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>}
           <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
+          <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>
         </nav>
         <div className="admin-end">
           {showrooms && user && dataset && (
@@ -179,6 +193,9 @@ function Admin() {
               </Menu>
             );
           })()}
+          {google && <span className="who-chip" data-testid="admin-who" title={`Signed in with Google as ${google.email}`}>
+            {google.picture && <img src={google.picture} alt="" referrerPolicy="no-referrer" />}<span className="who-name">{google.name ?? google.email}</span><span className="who-role">{ROLE_NAME[google.role]}</span>
+          </span>}
           <span className={`save-chip ${saveState}`} aria-live="polite" data-testid="save-status" title={STORAGE_TEXT[storage]}>
             {saveState === 'saving' ? 'Saving…' : saveState === 'dirty' ? 'Unsaved changes' : saveState === 'readonly' ? 'Read only' : 'Saved ✓'}
           </span>
@@ -187,13 +204,14 @@ function Admin() {
               <OfflineButton notify={notify} />
               <button className="abtn" role="menuitem" disabled={!dataset} onClick={() => { if (dataset) download(dataset); close(); }} data-testid="download-json">Download JSON</button>
               <button className="abtn" role="menuitem" data-testid="logout"
-                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
+                onClick={async () => { close(); if (dirty && !confirm('Log out without saving your dataset changes?')) return; await api.logout(); setGoogle(null); setStorage(null); setDataset(null); setDirty(false); setUser(null); setEditing(null); setTarget(null); }}>Log out</button>
             </>)}
           </Menu>
         </div>
       </header>
       {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : view === 'users' && user ? <UsersView user={user} notify={notify} />
+        : view === 'staff' ? <StaffView me={google} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
         : view === 'leads' ? <LeadsView notify={notify} /> : view === 'room-pipeline' ? <RoomPipelineView dataset={dataset} notify={notify} /> : <PipelineView dataset={dataset} notify={notify} />}

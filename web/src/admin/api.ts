@@ -101,3 +101,25 @@ export interface KitInfo { id: string; clientId: string; createdAt: string; page
 
 export const savedMessage = (s: Storage) =>
   s === 'github' ? 'Saved to GitHub. The live site updates in about a minute.' : 'Saved to the database. Visitors see it now.';
+
+// ----- Google staff sign-in (api/auth; the session cookie is set by the Google sign-in in the studio) -----
+export interface StaffUser { id: number | string; email: string; name: string | null; role: Role; picture?: string | null }
+export interface StaffPerson { id: number | string; name: string | null; email: string; role: Role; disabled: boolean; createdAt: string | null; lastSeenAt: string | null }
+export type Score = 'hot' | 'warm' | 'cold';
+/** lead scoring + the staff member who took the lead (added by the server to each lead of the admin list) */
+export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null }
+export const ROLE_NAME: Record<Role, string> = { staff: 'Staff', admin: 'Admin', super: 'Super admin' };
+
+async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await fetch(`/api/auth/${path}`, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
+  return data as T;
+}
+export const staffApi = {
+  /** the Google-signed-in person, or null (401 / no server route yet) */
+  me: () => auth<{ user?: StaffUser }>('me').then((r) => r.user ?? null).catch(() => null),
+  list: () => auth<{ staff: StaffPerson[] }>('staff'),
+  add: (p: { name: string; email: string; role: Role }) => auth<{ person: StaffPerson }>('staff', 'POST', p),
+  update: (p: { id: StaffPerson['id']; name?: string; role?: Role; disabled?: boolean }) => auth<{ person: StaffPerson }>('staff?action=update', 'POST', p),
+};
