@@ -1,6 +1,19 @@
 // Shared by the visitor tests: answer /api/lead without sending anything, and walk past step 1.
+/** A fake showroom staff member signed in with Google (src/auth.ts): saved on the device, /api/auth/* answered here. The app
+ *  opens on the sign-in screen without one; details() then presses "Start a new visitor" on the staff home. */
+export const TEST_STAFF = { id: 7, email: 'staff@example.com', name: 'Test Staff', role: 'staff', picture: null };
+export async function signedIn(ctx, user = TEST_STAFF, { history = [] } = {}) {
+  await ctx.addInitScript((u) => { try { if (!sessionStorage.getItem('__signedInOnce')) { localStorage.setItem('eye_staff_user', JSON.stringify(u)); sessionStorage.setItem('__signedInOnce', '1'); } } catch {} }, user);
+  await ctx.route(/\/api\/auth\/(me|history|score|logout)(\?|$)/, (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path.endsWith('/me')) return r.fulfill({ json: { user } });
+    if (path.endsWith('/history')) return r.fulfill({ json: { visitors: history } });
+    return r.fulfill({ json: { ok: true } });
+  });
+}
 export async function stubLeads(ctx, seen = [], { staff = true } = {}) {
   ctx.on('page', adapt); for (const pg of ctx.pages()) adapt(pg);
+  await signedIn(ctx);
   // the existing tests use the staff buttons (Finish visit, new visitor): staff mode on, as after a staff phone/email in the
   // details form (src/staff.ts). staff: false = a visitor; the staff check (api/staff.ts) then answers "not staff".
   if (staff) await ctx.addInitScript(() => { try { localStorage.setItem('eye_staff', JSON.stringify({ until: Date.now() + 3600e3 })); } catch {} });
@@ -15,6 +28,9 @@ export async function stubLeads(ctx, seen = [], { staff = true } = {}) {
   return seen;
 }
 export async function details(p, { name = 'Test Visitor', phone = '98765 43210', email = 'visitor@example.com' } = {}) {
+  // signed-in staff (signedIn above): the staff home first -> "Start a new visitor"
+  await p.waitForSelector('[data-testid=details-form], [data-testid=new-visitor]');
+  if (await p.locator('[data-testid=new-visitor]').count()) await p.locator('[data-testid=new-visitor]').click();
   await p.waitForSelector('[data-testid=details-form]');
   await p.fill('[data-testid=lead-name]', name);
   await p.fill('[data-testid=lead-phone]', phone);

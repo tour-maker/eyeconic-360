@@ -7,6 +7,7 @@
 // With FEATURE_SHOWROOMS off there are no people, so only (a) works.
 import { useEffect, useSyncExternalStore } from 'react';
 import { showroomSlug } from './showroom';
+import { signedIn, useAuth } from './auth';
 
 const KEY = 'eye_staff';
 const HASHES = 'eye_staff_hashes';
@@ -15,11 +16,13 @@ let admin = false;
 let until = readUntil();
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
+useAuth.subscribe((s, prev) => { if (s.user !== prev.user) emit(); });
 
 function readUntil(): number {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return typeof v?.until === 'number' && v.until > Date.now() ? v.until : 0; } catch { return 0; }
 }
-export const isStaff = () => admin || until > Date.now();
+// a showroom staff member signed in with Google (auth.ts) counts as staff too
+export const isStaff = () => admin || until > Date.now() || signedIn();
 export const staffByAdmin = () => admin;
 export const staffName = (): string | null => { try { return JSON.parse(localStorage.getItem(KEY) || 'null')?.name ?? null; } catch { return null; } };
 

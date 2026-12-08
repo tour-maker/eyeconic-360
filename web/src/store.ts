@@ -75,6 +75,9 @@ interface State {
   screen: Screen;
   /** the visitor's details (step 1) */
   lead: Lead | null;
+  /** this visit, for the staff's end-of-visit lead score (auth.ts suggestScore): when it started, PDF kit made, WhatsApp shared */
+  visit: { at: number; kit: boolean; wa: boolean };
+  flagVisit(k: 'kit' | 'wa'): void;
   /** roomId -> objectId -> choice */
   choices: Record<string, Record<string, Choice>>;
   drawn: Record<string, DrawnArea[]>;
@@ -212,6 +215,8 @@ export const useStore = create<State>((set, get) => ({
   theme: initialTheme(),
   screen: loadLead() ? 'how' : 'details',
   lead: loadLead(),
+  visit: { at: Date.now(), kit: false, wa: false },
+  flagVisit: (k) => set((s) => ({ visit: { ...s.visit, [k]: true } })),
   choices: {},
   drawn: {},
   undo: [],
@@ -259,6 +264,8 @@ export const useStore = create<State>((set, get) => ({
   setLead: (lead) => {
     saveLead(lead);
     const b = lead.budget;
+    // a new visitor (not the same one saving again): the visit clock starts now
+    if (get().lead?.id !== lead.id) set({ visit: { at: Date.now(), kit: false, wa: false } });
     set({ lead, screen: 'how', visitorId: lead.id, ...(b === 'value' || b === 'premium' || b === 'luxury' ? { budget: b } : {}) });
   },
   setRoom: (id) => set({ roomId: id, selectedId: null, chooser: null, category: null, compare: false, drawMode: false }),
@@ -441,6 +448,7 @@ export const useStore = create<State>((set, get) => ({
       log: {},
       visitorId: newId(),
       startedAt: new Date().toISOString(),
+      visit: { at: Date.now(), kit: false, wa: false },
       compare: false,
       drawMode: false,
       versions: {},

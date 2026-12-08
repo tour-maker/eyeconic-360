@@ -3,7 +3,7 @@
 import { savePhoto } from '../session';
 // DISABLED: Demo Room / Interior Design Style — imports used only by the commented-out Rooms/Setup screens
 // import { useEffect, useState, type FormEvent } from 'react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 // import { DATA, setCustomAssets } from '../loader';   // DISABLED: Demo Room
 import { setCustomAssets } from '../loader';
 import { makeCustomAssets } from '../custom';
@@ -24,6 +24,8 @@ import { CustomCard } from './CustomStart';
 // import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
 import { checkStaff } from '../staff';
+import { useAuth } from '../auth';
+import { SignIn, StaffHome } from './StaffHome';
 
 const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
@@ -61,6 +63,11 @@ const first = firstName;
 
 export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const screen = useStore((s) => s.screen);
+  // showroom staff sign-in (auth.ts): nobody signed in -> the sign-in screen; signed in and no visitor -> the staff home
+  const user = useAuth((s) => s.user);
+  const home = useAuth((s) => s.home);
+  if (!user) return <SignIn />;
+  if (screen === 'details' && home) return <StaffHome />;
   if (screen === 'details') return <Details />;
   if (screen === 'how') return <How rooms={rooms} />;
   // DISABLED: Demo Room — the demo room list and the setup (size + theme) screen are off; any old route lands on Start (upload)
@@ -98,6 +105,7 @@ function Details() {
   };
   return (
     <div className="scr" data-testid="welcome" data-screen="details">
+      {useAuth.getState().user && <Top back={() => useAuth.setState({ home: true })} title="New visitor" />}
       <form className="pad" style={{ paddingTop: 28 }} onSubmit={(e) => void submit(e)} noValidate data-testid="details-form">
         <StaffLogo h={64} className="logo-top" />
         <h1>Your details</h1><p className="sub">So we can send you your design</p>
@@ -237,7 +245,9 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
-  const [showEarlier, setShowEarlier] = useState(false);
+  // a visitor reopened from the staff's My history opens straight into their earlier work
+  const [showEarlier, setShowEarlier] = useState(() => useAuth.getState().reopenEarlier);
+  useEffect(() => { if (useAuth.getState().reopenEarlier) useAuth.setState({ reopenEarlier: false }); }, []);
   // compared options kept on this device count as History too (they open offline)
   const versionsAll = useStore((s) => s.versions) as unknown as Record<string, unknown[]>;
   const deviceSets = deviceCompared(versionsAll, new Map()).length;

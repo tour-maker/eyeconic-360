@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Logo } from './Logo';
 import { leaveStaff, staffByAdmin, staffName, useStaff } from '../staff';
+import { canAdmin, signOut, useAuth } from '../auth';
+import { useStore } from '../store';
 
 export function StaffLogo(props: { h?: number; className?: string }) {
   const staff = useStaff();
@@ -26,6 +28,33 @@ export function StaffMenu({ inline = false }: { inline?: boolean }) {
   }, [open]);
   const host = document.getElementById('app') ?? document.body;
   const name = staffName();
+  const user = useAuth((s) => s.user);
+  const lead = useStore((s) => s.lead);
+  const home = useAuth((s) => s.home);
+  const screen = useStore((s) => s.screen);
+  // a staff member signed in with Google (auth.ts): their name, Finish visit, Admin / Staff list, Sign out
+  if (user) {
+    const atHome = home && screen === 'details';
+    const um = (
+      <div className="staff-menu" style={inline ? { position: 'relative', zIndex: 60 } : { position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', right: 12, zIndex: 60 }} data-testid="staff-menu">
+        <button className="btn sec um-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" data-testid="staff-menu-button">
+          {user.picture ? <img src={user.picture} alt="" referrerPolicy="no-referrer" /> : <span className="um-av" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>}
+          <span className="um-name">{inline ? user.name.split(' ')[0] : user.name}</span>
+        </button>
+        {open && (
+          <div className="sheet um-sheet" role="menu" data-testid="staff-sheet">
+            <div className="um-who"><b data-testid="staff-user-name">{user.name}</b><span>{user.email}</span><span className="um-role">{user.role === 'super' ? 'Super admin' : user.role === 'admin' ? 'Admin' : 'Staff'}</span></div>
+            {lead && <button className="btn pri" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('eye:new-visitor')); }} data-testid="finish-visit">Finish visit</button>}
+            {!lead && !atHome && <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); useAuth.setState({ home: true }); useStore.getState().go('details'); }} data-testid="staff-home-link">Staff home</button>}
+            {user.role === 'super' && <a className="btn sec" role="menuitem" href="/admin/" data-testid="staff-list-link">Staff list</a>}
+            {canAdmin(user) && <a className="btn sec" role="menuitem" href="/admin/" data-testid="admin-link">Admin</a>}
+            <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); void signOut(); if (useStore.getState().lead) window.dispatchEvent(new CustomEvent('eye:end-visit')); }} data-testid="sign-out">Sign out</button>
+          </div>
+        )}
+      </div>
+    );
+    return inline ? um : createPortal(um, host);
+  }
   const menu = (
     <div style={inline ? { position: 'relative', zIndex: 60 } : { position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', right: 12, zIndex: 60 }} data-testid="staff-menu">
       <button className="btn sec" style={{ padding: '6px 12px', minHeight: 0, fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => setOpen(!open)} aria-expanded={open} data-testid="staff-menu-button">Staff{name && !inline ? ` · ${name.split(' ')[0]}` : ''}</button>
