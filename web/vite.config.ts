@@ -33,9 +33,13 @@ function devApi(env: Record<string, string>): Plugin {
         }
         const isLead = url.split('?')[0] === '/api/lead';
         const isStaff = ['/api/staff', '/api/staff/hashes'].includes(url.split('?')[0]);
-        if (!url.startsWith('/api/admin/') && !isLead && !isStaff) return next();
+        // Google sign-in for staff (api/auth.ts): runs here too, so it works without the 4010 server
+        const isAuth = url.split('?')[0] === '/api/auth' || url.startsWith('/api/auth/');
+        // was: if (!url.startsWith('/api/admin/') && !isLead && !isStaff) return next();
+        if (!url.startsWith('/api/admin/') && !isLead && !isStaff && !isAuth) return next();
         try {
-          const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : isStaff ? '/api/staff.ts' : '/api/admin/[action].ts');
+          // was: const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : isStaff ? '/api/staff.ts' : '/api/admin/[action].ts');
+          const mod = await server.ssrLoadModule(isLead ? '/api/lead.ts' : isStaff ? '/api/staff.ts' : isAuth ? '/api/auth.ts' : '/api/admin/[action].ts');
           const chunks: Buffer[] = [];
           for await (const c of req) chunks.push(c as Buffer);
           const headers = new Headers();

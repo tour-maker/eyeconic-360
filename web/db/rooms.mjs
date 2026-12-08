@@ -114,6 +114,15 @@ export async function roomsForVisitor(sql, store, phone, email) {
   return rows.slice(0, 50).map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
 }
 
+/** Rooms of these lead ids (a staff member's visitors, db/staffUsers.mjs), same shape + key as roomsForVisitor; no compare copies. */
+export async function roomsForLeads(sql, store, leadIds) {
+  const ids = (leadIds ?? []).filter((x) => typeof x === 'string').slice(0, 500);
+  if (!ids.length) return [];
+  const who = sql`r.client_id in ${sql(ids)}`;
+  const rows = await select(sql, sql`${who} and r.compare_of is null`).catch((e) => { if (e?.code === '42703') return select(sql, who); throw e; });
+  return rows.map((r) => ({ ...view(store, r), token: roomToken(r.id) }));
+}
+
 /** Save a part the visitor drew on their own photo as a zone of the room. Returns its id. */
 export async function addClientZone(sql, store, room, { label, png, bbox }) {
   const id = (await sql`select gen_random_uuid() as id`)[0].id;

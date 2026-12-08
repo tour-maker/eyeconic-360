@@ -17,6 +17,8 @@ import { detect } from '../db/zones.mjs';
 import { tagRoom } from '../db/tagger.mjs';
 import { resolveSelections } from '../db/selections.mjs';
 import { buildPrompt } from '../db/prompt.mjs';
+import { readStaff } from '../db/staffSession.mjs';
+import { tagRoomStaff } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const LEAD_ID = /^s_[0-9]{8}_[a-z0-9]{3,10}$/;
@@ -78,6 +80,9 @@ async function upload(req: Request): Promise<Response> {
     clientId, source: 'upload', roomType, tagSource: ROOM_TYPES.includes(chosen) ? 'client' : auto ? 'auto' : 'none',
     original, originalExt: p.ext, work: p.work, width: p.width, height: p.height,
   });
+  // made by a signed-in showroom staff member (api/auth.ts): their room (and, by the trigger of migration 017, its versions)
+  const staff = readStaff(req);
+  if (staff?.uid) await tagRoomStaff(sql, id, staff.uid).catch((e: Error) => console.error('room staff tag:', e.message));
   return json({ ok: true, token, room: await getRoom(sql, store, id, token), needsTag: !roomType }, 201);
 }
 

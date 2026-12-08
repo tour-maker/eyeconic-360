@@ -19,6 +19,7 @@ import * as showroom from '../api/showroom';
 import * as kit from '../api/kit';
 import * as staff from '../api/staff';
 import * as compare from '../api/compare';
+import * as auth from '../api/auth';
 import { recoverStuck } from '../db/generate.mjs';
 import { connect } from '../db/client.mjs';
 import { startPublisher } from '../db/publish.mjs';
@@ -116,6 +117,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (path === '/api/rooms' || path.startsWith('/api/rooms/')) return api(req, res, rooms);
   if (path === '/api/designs') return api(req, res, designs);
   if (path === '/api/compare' || path === '/api/compare/keep') return api(req, res, compare);
+  if (path === '/api/auth' || path.startsWith('/api/auth/')) return api(req, res, auth);   // Google sign-in for staff
   if (path.startsWith('/api/showroom/')) return api(req, res, showroom); // 404 unless FEATURE_SHOWROOMS=1
   if (path === '/api/kit') return api(req, res, kit);
   // Keep-awake for Supabase's free plan (it pauses after ~7 days without activity): a daily cron on the VPS calls

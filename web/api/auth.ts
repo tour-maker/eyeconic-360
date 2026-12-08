@@ -1,0 +1,133 @@
+// Google sign-in for showroom staff (migration 017; db/google.mjs, db/staffSession.mjs, db/staffUsers.mjs).
+// Sub-paths /api/auth/<x>, or /api/auth?action=<x> (a host that routes only the file's own path, like Vercel).
+//   POST /api/auth/google {credential}  -> {user:{id,email,name,role,picture}} + Set-Cookie eye_staff
+//                                          403 {code:'not_allowed'} · 401 {code:'bad_token'}
+//   GET  /api/auth/me                   -> {user} | 401 {code:'signed_out'} (with a database: still approved?)
+//   POST /api/auth/logout               -> {ok:true}, cookie cleared
+//   GET  /api/auth/staff                -> {staff:[{id,name,email,role,disabled,createdAt,lastSeenAt}]} (admin, super)
+//   POST /api/auth/staff {name,email,role}                         -> {person} (super; 409 when the email is on the team)
+//   POST /api/auth/staff?action=update {id,name?,role?,disabled?}  -> {person} (super; also ?action=staff-update)
+//   GET  /api/auth/history[?all=1]      -> {visitors:[{lead, rooms, designs, staffName?}]} (all: admin, super)
+//   POST /api/auth/score {leadId, score, note?, suggested?, signals?} -> {ok:true}
+// Without DATABASE_URL (Vercel): only the super admins (env SUPER_ADMINS) sign in, uid null; history is empty.
+import { connect } from '../db/client.mjs';
+import { storage } from '../db/storage.mjs';
+import { verifyGoogleToken } from '../db/google.mjs';
+import { readStaff, sessionCookie, clearCookie, type StaffSession } from '../db/staffSession.mjs';
+import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing } from '../db/staffUsers.mjs';
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
+let pool: any;
+const dbOn = () => !!process.env.DATABASE_URL;
+const db = () => (dbOn() ? (pool ??= connect()) : null);
+const hits = new Map<string, { n: number; t: number }>();
+const pictures = new Map<string, string>();   // email -> Google picture (the cookie stays small)
+
+function guard(req: Request): Response | null {
+  const origin = req.headers.get('origin');
+  if (origin && new URL(origin).host !== req.headers.get('host')) return json({ error: 'Not allowed.' }, 403);
+  const ip = (req.headers.get('x-forwarded-for') || 'local').split(',')[0];
+  const now = Date.now(), h = hits.get(ip);
+  if (!h || now - h.t > 60_000) hits.set(ip, { n: 1, t: now });
+  else if (++h.n > 120) return json({ error: 'Too many requests.' }, 429);
+  if (hits.size > 5000) hits.clear();
+  return null;
+}
+const route = (req: Request) => {
+  const url = new URL(req.url);
+  const parts = url.pathname.replace(/^\/api\/auth\/?/, '').split('/').filter(Boolean);
+  const action = url.searchParams.get('action') || '';
+  if (parts[0]) return { what: parts[0], action };
+  if (action === 'staff-update') return { what: 'staff', action: 'update' };
+  return { what: action, action: '' };
+};
+const userOut = (u: StaffSession) => ({ id: u.uid ?? null, email: u.email, name: u.name, role: u.role, picture: pictures.get(u.email) ?? null });
+const signedOut = (req: Request) => json({ error: 'Please sign in.', code: 'signed_out' }, 401, { 'Set-Cookie': clearCookie(req) });
+const onlySuper = () => json({ error: 'Only a super admin can do that.' }, 403);
+
+/** The signed-in person, re-checked against the database when there is one; null = signed out. */
+async function me(req: Request): Promise<StaffSession | null> {
+  const s = readStaff(req);
+  if (!s) return null;
+  return stillAllowed(db(), s);
+}
+
+async function body(req: Request): Promise<any> {
+  if (!(req.headers.get('content-type') || '').includes('application/json')) return null;
+  const raw = await req.text();
+  if (raw.length > 20_000) return null;
+  try { const b = JSON.parse(raw); return b && typeof b === 'object' ? b : null; } catch { return null; }
+}
+
+async function handle(req: Request): Promise<Response> {
+  const g = guard(req); if (g) return g;
+  const { what, action } = route(req);
+  const post = req.method === 'POST';
+
+  if (what === 'google' && post) {
+    const b = await body(req);
+    let who;
+    try { who = await verifyGoogleToken(b?.credential); } catch (e: any) {
+      if (e?.code !== 'bad_token') console.error('google sign-in:', e?.message);
+      return json({ error: 'Sign-in failed. Please try again.', code: 'bad_token' }, 401);
+    }
+    const user = await signInPerson(db(), who);
+    if (!user) return json({ error: 'Not allowed, ask your admin.', code: 'not_allowed' }, 403);
+    if (who.picture) { pictures.set(user.email, who.picture); if (pictures.size > 2000) pictures.clear(); }
+    return json({ user: userOut(user) }, 200, { 'Set-Cookie': sessionCookie(req, user) });
+  }
+  if (what === 'logout' && post) return json({ ok: true }, 200, { 'Set-Cookie': clearCookie(req) });
+
+  if (what === 'me' && req.method === 'GET') {
+    const u = await me(req);
+    return u ? json({ user: userOut(u) }) : signedOut(req);
+  }
+
+  if (what === 'staff') {
+    const u = await me(req);
+    if (!u) return signedOut(req);
+    if (!dbOn()) return req.method === 'GET' && u.role !== 'staff' ? json({ staff: [] }) : json({ error: 'The team list needs the database.' }, 503);
+    if (req.method === 'GET') return u.role === 'staff' ? json({ error: 'Only an admin can see the team.' }, 403) : json({ staff: await listStaff(db()) });
+    if (!post) return json({ error: 'Not found.' }, 404);
+    if (u.role !== 'super') return onlySuper();
+    const b = await body(req);
+    if (!b) return json({ error: 'Send JSON.' }, 400);
+    if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined }) });
+    return json({ person: await addStaff(db(), { name: b.name, email: b.email, role: b.role ?? 'staff' }) });
+  }
+
+  if (what === 'history' && req.method === 'GET') {
+    const u = await me(req);
+    if (!u) return signedOut(req);
+    if (!dbOn()) return json({ visitors: [] });
+    const all = new URL(req.url).searchParams.get('all') === '1' && (u.role === 'admin' || u.role === 'super');
+    return json({ visitors: await staffHistory(db(), storage(), u.uid, all) });
+  }
+
+  if (what === 'score' && post) {
+    const u = await me(req);
+    if (!u) return signedOut(req);
+    if (!dbOn()) return json({ error: 'Scores need the database.' }, 503);
+    const b = await body(req);
+    if (!b) return json({ error: 'Send JSON.' }, 400);
+    const ok = await scoreLead(db(), u, { leadId: b.leadId, score: b.score, note: b.note, suggested: b.suggested, signals: b.signals });
+    return ok ? json({ ok: true }) : json({ error: 'Unknown visitor.' }, 404);
+  }
+
+  return json({ error: 'Not found.' }, 404);
+}
+
+async function safe(req: Request): Promise<Response> {
+  try {
+    return await handle(req);
+  } catch (e: any) {
+    if (e?.status && e.status < 500) return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, e.status);
+    if (e?.status === 503 || missing(e)) return json({ error: e?.status === 503 ? e.message : 'Not set up on this server yet.' }, 503);
+    console.error('auth:', e?.message);
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
+  }
+}
+
+export const GET = safe;
+export const POST = safe;

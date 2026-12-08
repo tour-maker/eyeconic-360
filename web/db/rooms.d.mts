@@ -11,3 +11,4 @@ export function hashToken(t: string): string;
 export function saveAutoZones(sql: any, store: any, roomId: string, clientId: string, zones: any[], width: number, height: number): Promise<number>;
 export function roomToken(roomId: string): string;
 export function roomsForVisitor(sql: any, store: any, phone: string, email: string): Promise<any[]>;
+export function roomsForLeads(sql: any, store: any, leadIds: string[]): Promise<any[]>;

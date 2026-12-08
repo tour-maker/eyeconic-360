@@ -1,0 +1,153 @@
+// Showroom staff signed in with Google (api/auth.ts): people, their visitors, lead scores, ownership tags (migration 017).
+// People live in admin_users (migrations 012/013). Google-only people get pass_hash '!' (no password login). Every
+// query tolerates a database without migration 017 yet (pg 42703 missing column / 42P01 missing table): it falls back or
+// does nothing, so the code may deploy before the migration.
+import { MASTER, idHash } from './showrooms.mjs';
+import { isSuper, ROLES } from './staffSession.mjs';
+import { roomsForLeads } from './rooms.mjs';
+import { view } from './generate.mjs';
+import { comparesForRooms } from './compare.mjs';
+import { listDesigns } from './designs.mjs';
+
+export const SCORES = ['hot', 'warm', 'cold'];
+export const missing = (e) => e?.code === '42703' || e?.code === '42P01';
+export class AuthError extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code; } }
+const fail = (status, m, code) => { throw new AuthError(status, m, code); };
+const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/;
+const normEmail = (e) => String(e ?? '').trim().toLowerCase().slice(0, 200);
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+const person = (u) => ({ id: Number(u.id), name: u.name ?? '', email: u.email ?? '', role: u.role, disabled: !!u.disabled_at,
+  createdAt: iso(u.created_at), lastSeenAt: iso(u.last_seen_at) });
+
+/** last_seen_at / google_sub, quietly (before migration 017 the columns are not there) */
+async function seen(sql, id, sub) {
+  await sql`update admin_users set last_seen_at = now(), google_sub = coalesce(${sub || null}, google_sub) where id = ${id}`.catch((e) => { if (!missing(e)) throw e; });
+}
+
+/** Google said who this is: the session user {uid, email, name, role}, or null (not allowed). */
+export async function signInPerson(sql, g) {
+  const email = normEmail(g.email);
+  if (isSuper(email)) {
+    if (!sql) return { uid: null, email, name: g.name || email, role: 'super' };
+    const [u] = await sql`insert into admin_users (email, pass_hash, role, name, email_hash) values (${email}, '!', 'super', ${g.name || null}, ${idHash('e', email)})
+      on conflict (email) do update set role = 'super', showroom_id = null, disabled_at = null, name = coalesce(admin_users.name, excluded.name), updated_at = now()
+      returning id, email, name, role`;
+    await seen(sql, u.id, g.sub);
+    return { uid: Number(u.id), email, name: u.name || g.name || email, role: 'super' };
+  }
+  if (!sql) return null;
+  const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
+  if (!u || !ROLES.includes(u.role)) return null;
+  await seen(sql, u.id, g.sub);
+  return { uid: Number(u.id), email, name: u.name || g.name || email, role: u.role };
+}
+
+/** /me: is this session's person still allowed? The fresh user (role may have changed), or null. */
+export async function stillAllowed(sql, s) {
+  if (isSuper(s.email)) return { ...s, role: 'super' };
+  if (!sql) return null;                                   // no database: only super admins can be signed in
+  const [u] = s.uid ? await sql`select id, email, name, role from admin_users where id = ${s.uid} and disabled_at is null` : [];
+  if (!u || normEmail(u.email) !== normEmail(s.email)) return null;
+  await seen(sql, u.id, null);
+  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: u.role };
+}
+
+export async function listStaff(sql) {
+  const rows = await sql`select id, email, name, role, disabled_at, created_at, last_seen_at from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`
+    .catch((e) => { if (!missing(e)) throw e; return sql`select id, email, name, role, disabled_at, created_at from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`; });
+  return rows.map(person);
+}
+
+const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: staff, admin or super.'); return r; };
+const cleanName = (n) => { const v = String(n ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80); if (v.length < 2) fail(400, 'Enter a name.'); return v; };
+
+export async function addStaff(sql, { name, email, role }) {
+  const nm = cleanName(name), e = normEmail(email), r = cleanRole(role ?? 'staff');
+  if (!EMAIL.test(e)) fail(400, 'Enter a valid email.');
+  const [old] = await sql`select id, disabled_at from admin_users where lower(email) = ${e} order by disabled_at nulls first limit 1`;
+  if (old && !old.disabled_at) fail(409, 'That email is already on the team.');
+  const sid = r === 'super' ? null : MASTER;
+  const [u] = old
+    // a disabled person comes back (the row is never deleted): same id, so their old visitors stay theirs
+    ? await sql`update admin_users set name = ${nm}, role = ${r}, showroom_id = coalesce(showroom_id, ${sid}), disabled_at = null, updated_at = now()
+        where id = ${old.id} returning id, email, name, role, disabled_at, created_at`
+    : await sql`insert into admin_users (email, pass_hash, role, showroom_id, name, email_hash) values (${e}, '!', ${r}, ${sid}, ${nm}, ${idHash('e', e)})
+        returning id, email, name, role, disabled_at, created_at`;
+  return person(u);
+}
+
+export async function updateStaff(sql, me, { id, name, role, disabled }) {
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n <= 0) fail(400, 'Unknown person.');
+  const [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where id = ${n}`;
+  if (!u) fail(404, 'Unknown person.');
+  const self = (me.uid && Number(me.uid) === n) || normEmail(u.email) === normEmail(me.email);
+  const r = role == null ? u.role : cleanRole(role);
+  if (self && (disabled === true || r !== 'super')) fail(400, 'You cannot disable or demote yourself.');
+  if (isSuper(u.email) && (disabled === true || r !== 'super')) fail(400, 'This person is a super admin by the server settings.');
+  const nm = name == null ? u.name : cleanName(name);
+  const sid = r === 'super' ? u.showroom_id : (u.showroom_id ?? MASTER);
+  const dis = disabled == null ? u.disabled_at : disabled ? (u.disabled_at ?? new Date()) : null;
+  const [o] = await sql`update admin_users set name = ${nm}, role = ${r}, showroom_id = ${sid}, disabled_at = ${dis}, updated_at = now()
+    where id = ${n} returning id, email, name, role, disabled_at, created_at`;
+  return person(o);
+}
+
+// ---------- ownership tags (never overwrite another staff member's) ----------
+const quiet = (p) => p.then(() => true, (e) => { if (missing(e)) return false; throw e; });
+export const tagLeadStaff = (sql, leadId, uid) => (uid ? quiet(sql`update leads set staff_user_id = ${uid} where id = ${leadId} and staff_user_id is null`) : Promise.resolve(false));
+export const tagRoomStaff = (sql, roomId, uid) => (uid ? quiet(sql`update client_rooms set staff_user_id = ${uid} where id = ${roomId} and staff_user_id is null`) : Promise.resolve(false));
+export const tagDesignStaff = (sql, clientId, roomKey, uid) => (uid ? quiet(sql`update designs set staff_user_id = ${uid} where client_id = ${clientId} and room_key = ${roomKey} and staff_user_id is null`) : Promise.resolve(false));
+
+// ---------- a staff member's visitors ----------
+const leadView = (l) => ({ id: l.id, name: l.name, phone: l.phone, email: l.email, createdAt: iso(l.created_at), updatedAt: iso(l.updated_at),
+  score: l.lead_score ?? null, scoreNote: l.score_note ?? null, scoredAt: iso(l.scored_at) });
+
+/** {visitors:[{lead, rooms, designs, staffName?}]} for this person's leads (all = everyone's, for admins), newest first, max 100. */
+export async function staffHistory(sql, store, uid, all = false) {
+  let leads;
+  try {
+    leads = all
+      ? await sql`select l.*, u.name as staff_name, u.email as staff_email from leads l left join admin_users u on u.id = l.staff_user_id
+          where l.deleted_at is null and l.staff_user_id is not null order by l.created_at desc limit 100`
+      : uid ? await sql`select l.* from leads l where l.deleted_at is null and l.staff_user_id = ${uid} order by l.created_at desc limit 100` : [];
+  } catch (e) { if (missing(e)) return []; throw e; }
+  if (!leads.length) return [];
+  const ids = leads.map((l) => l.id);
+  const rooms = await roomsForLeads(sql, store, ids);
+  const roomIds = rooms.map((r) => r.id);
+  const gens = roomIds.length ? await sql`select g.*, i.storage_key as result_key from generations g left join images i on i.id = g.result_image_id
+      where g.room_id in ${sql(roomIds)} order by g.version desc` : [];
+  const sets = roomIds.length ? await comparesForRooms(sql, store, roomIds).catch((e) => { console.error('staff history compares:', e?.message); return new Map(); }) : new Map();
+  const designs = await listDesigns(sql, ids);
+  return leads.map((l) => ({
+    lead: leadView(l),
+    ...(all ? { staffName: l.staff_name ?? l.staff_email ?? null } : {}),
+    rooms: rooms.filter((r) => r.clientId === l.id).map((r) => ({ ...r, generations: gens.filter((g) => g.room_id === r.id).map((g) => view(store, g)), compares: sets.get(r.id) ?? [] })),
+    designs: designs.filter((d) => d.clientId === l.id),
+  }));
+}
+
+// ---------- lead score ----------
+export async function scoreLead(sql, me, { leadId, score, note, suggested, signals }) {
+  if (typeof leadId !== 'string' || !/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(leadId)) fail(400, 'Unknown visitor.');
+  if (!SCORES.includes(score)) fail(400, 'Choose hot, warm or cold.');
+  if (note != null && (typeof note !== 'string' || note.length > 500)) fail(400, 'The note can have at most 500 characters.');
+  const sug = SCORES.includes(suggested) ? suggested : null;
+  const sig = signals && typeof signals === 'object' && !Array.isArray(signals) && JSON.stringify(signals).length <= 4000 ? signals : null;
+  const admin = me.role === 'admin' || me.role === 'super';
+  let rows;
+  try {
+    const [l] = await sql`select id, staff_user_id, created_at from leads where id = ${leadId} and deleted_at is null`;
+    if (!l) fail(404, 'Unknown visitor.');
+    const mine = me.uid && Number(l.staff_user_id) === Number(me.uid);
+    // an untagged lead made in the last day: the staff member who scores it now is taken as its owner
+    const fresh = l.staff_user_id == null && Date.now() - new Date(l.created_at).getTime() < 86400e3;
+    if (!admin && !mine && !(fresh && me.uid)) fail(403, 'This visitor belongs to someone else.');
+    rows = await sql`update leads set lead_score = ${score}, score_note = ${note ? note.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim() : null},
+        score_suggested = ${sug}, score_signals = ${sig ? sql.json(sig) : null}, scored_at = now(), scored_by = ${me.uid ?? null},
+        staff_user_id = case when staff_user_id is null and ${!admin && !!me.uid} then ${me.uid ?? null}::bigint else staff_user_id end
+      where id = ${leadId} returning id`;
+  } catch (e) { if (missing(e)) fail(503, 'Scores are not set up on this server yet.'); throw e; }
+  return rows.length > 0;
+}

@@ -4,6 +4,8 @@
 // Without DATABASE_URL nothing is stored: 202 {stored:false} and the design stays on the device.
 import { saveDesign } from '../db/designs.mjs';
 import { dbOn, leadsDb } from './lead';
+import { readStaff } from '../db/staffSession.mjs';
+import { tagDesignStaff } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
@@ -48,6 +50,8 @@ export async function POST(req: Request): Promise<Response> {
     const r = await saveDesign(leadsDb(), { clientId, roomKey, roomName: text(b?.roomName, 120), data, updatedAt: new Date(b.updatedAt).toISOString() });
     if (r === 'no-lead') return json({ error: 'Unknown visitor.' }, 404);
     if (r === 'deleted') return json({ error: 'This visitor was deleted.' }, 410);
+    const staff = readStaff(req);   // a signed-in showroom staff member (api/auth.ts) owns the design they saved
+    if (staff?.uid) await tagDesignStaff(leadsDb(), clientId, roomKey, staff.uid).catch((e: Error) => console.error('design staff tag:', e.message));
     return json({ ok: true, stored: true }); // 'old' too: a newer copy is already stored, nothing left to send
   } catch (e) {
     console.error('design not stored:', (e as Error).message);

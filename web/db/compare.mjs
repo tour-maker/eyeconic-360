@@ -147,6 +147,8 @@ export async function makeCopy(sql, store, room, token, getRoom, base) {
   const [{ id }] = await sql`select gen_random_uuid() as id`;
   await sql`insert into client_rooms (id, client_id, token_hash, source, demo_room, room_type, tag_source, original_image_id, work_image_id, width, height, compare_of)
     values (${id}, ${real.client_id}, ${real.token_hash}, ${real.source}, ${real.demo_room}, ${real.room_type}, ${real.tag_source}, ${real.original_image_id}, ${real.work_image_id}, ${real.width}, ${real.height}, ${room.id})`;
+  // the real room's staff member (migration 017), so the copy's picture is tagged too; before 017 there is nothing to copy
+  if (real.staff_user_id != null) await sql`update client_rooms set staff_user_id = ${real.staff_user_id} where id = ${id}`.catch((e) => { if (e?.code !== '42703') throw e; });
   const zoneMap = {};
   for (const z of await sql`select * from room_zones where room_id = ${room.id} order by created_at`) {
     const [{ id: zid }] = await sql`insert into room_zones (room_id, zone, label, mask_image_id, bbox, source, object_key, created_at)

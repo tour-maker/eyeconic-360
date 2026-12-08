@@ -11,6 +11,8 @@ import { join, resolve } from 'node:path';
 import { connect } from '../db/client.mjs';
 import { saveLead } from '../db/leads.mjs';
 import { showroomsOn, staffMatch, tagLead } from '../db/showrooms.mjs';
+import { readStaff } from '../db/staffSession.mjs';
+import { tagLeadStaff } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
@@ -91,6 +93,9 @@ export async function POST(req: Request): Promise<Response> {
   try {
     if (dbOn()) {
       await saveLead(leadsDb(), l);
+      // a signed-in showroom staff member (Google, api/auth.ts) owns the lead they saved; an existing owner is kept
+      const staff = readStaff(req);
+      if (staff?.uid) await tagLeadStaff(leadsDb(), l.id, staff.uid).catch((e: Error) => console.error('lead staff tag:', e.message));
       // the showroom link the visitor came through (FEATURE_SHOWROOMS=1 only)
       if (showroomsOn()) await tagLead(leadsDb(), l.id, (body as { showroom?: unknown })?.showroom).catch((e: Error) => console.error('lead showroom tag:', e.message));
     }

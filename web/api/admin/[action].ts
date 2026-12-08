@@ -30,6 +30,8 @@ import { usageToday } from '../../db/generate.mjs';
 import { showroomsOn } from '../../db/showrooms.mjs';
 import { showroomsAdmin } from '../_showrooms.js';
 import { pipelineInfo, pipelinePreview } from '../_roomPipeline';
+import { readStaff, type StaffSession } from '../../db/staffSession.mjs';
+import { stillAllowed } from '../../db/staffUsers.mjs';
 
 const COOKIE = 'eye_admin';
 const SESSION_HOURS = 12;
@@ -53,6 +55,14 @@ function sessionOk(req: Request) {
   if (!raw) return false;
   const [exp, mac] = decodeURIComponent(raw).split('.');
   return !!exp && !!mac && Number(exp) > Date.now() && sameText(mac, sign(exp));
+}
+
+/** A Google-signed-in admin or super admin (eye_staff cookie, api/auth.ts) counts as a logged-in admin; staff role: nothing. */
+async function staffAdmin(req: Request): Promise<StaffSession | null> {
+  const s = readStaff(req);
+  if (!s || s.role === 'staff') return null;
+  const u = await stillAllowed(dbOn() ? db() : null, s).catch((e: Error) => { console.error('admin staff session:', e.message); return null; });
+  return u && (u.role === 'admin' || u.role === 'super') ? u : null;
 }
 
 function cookie(value: string, maxAge: number) {
@@ -301,9 +311,12 @@ async function handle(req: Request): Promise<Response> {
 
   // Showrooms (FEATURE_SHOWROOMS=1, api/_showrooms.ts): roles, email logins and showroom scope. Off: nothing changes.
   let superViaShowrooms = false;
+  const person = await staffAdmin(req);
+  // was: legacyOk: sessionOk
+  const legacyOk = (r: Request) => sessionOk(r) || !!person;
   if (showroomsOn()) {
     const r = await showroomsAdmin(req, action, {
-      db, dbOn, legacyOk: sessionOk, checkDataset, clearLegacyCookie: cookie('', 0),
+      db, dbOn, legacyOk, checkDataset, clearLegacyCookie: cookie('', 0),
       sessionInfo: () => ({ storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() }),
       masterDataset: async (o) => {
         if (dbOn()) { const { dataset } = await readDataset(db()); if (dataset.categories.length) return dataset; }
@@ -326,10 +339,13 @@ async function handle(req: Request): Promise<Response> {
   }
   if (action === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   if (action === 'session') {
-    if (!sessionOk(req)) return json({ ok: false });
-    return json({ ok: true, storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() });
+    // was: if (!sessionOk(req)) return json({ ok: false });
+    if (!legacyOk(req)) return json({ ok: false });
+    return json({ ok: true, storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn(),
+      ...(person ? { person: { id: person.uid, email: person.email, name: person.name, role: person.role } } : {}) });
   }
-  if (!superViaShowrooms && !sessionOk(req)) return json({ error: 'Please log in.' }, 401);
+  // was: if (!superViaShowrooms && !sessionOk(req)) return json({ error: 'Please log in.' }, 401);
+  if (!superViaShowrooms && !legacyOk(req)) return json({ error: 'Please log in.' }, 401);
 
   if (action === 'dataset') {
     if (req.method === 'GET') {
