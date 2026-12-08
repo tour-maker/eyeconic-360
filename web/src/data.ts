@@ -29,8 +29,16 @@ export function typesOf(c: DataCategory): DataType[] {
   return [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types)];
 }
 
+/** A colour from the colour wheel: id "custom-a1b2c3" (lowercase hex). */
+export const customColourId = (hex: string) => `custom-${hex.replace('#', '').toLowerCase()}`;
+export const customColourHex = (id: string | undefined) => (id && /^custom-[0-9a-f]{6}$/.test(id) ? `#${id.slice(7).toUpperCase()}` : undefined);
+/** The colour library, plus any colour-wheel colour by its id, so the photo, names and AI all treat it like a catalogue colour. */
+class ColourMap extends Map<string, Colour> {
+  get(id: string) { const hex = customColourHex(id); return super.get(id) ?? (hex ? { id, name: `Custom ${hex}`, hex } : undefined); }
+}
+
 export function buildData(catalogue: Catalogue, dataset: Dataset): StudioData {
-  const colours = new Map<string, Colour>();
+  const colours = new ColourMap();
   for (const f of catalogue.finishes) colours.set(f.id, { id: f.id, name: f.name, hex: f.hex });
   const libraryOf = new Map<string, string>();
   for (const p of dataset.palettes)
@@ -97,7 +105,10 @@ export function buildData(catalogue: Catalogue, dataset: Dataset): StudioData {
 export const SURFACE_CATEGORIES = new Set(['floor', 'wall', 'ceiling']);
 export const isMultiCategory = (catId: string | undefined) => !!catId && !SURFACE_CATEGORIES.has(catId);
 
-export const isEmpty = (c: Choice | undefined) => !c || !(c.product || c.variant || c.surface || c.colour || c.type || c.note || c.refName);
+export const isEmpty = (c: Choice | undefined) => !c || !(c.product || c.variant || c.surface || c.colour || c.type || c.note || c.refName || hasUploads(c));
+export const hasUploads = (c: Choice | undefined) => !!c?.uploads && Object.values(c.uploads).some(Boolean);
+/** "Your design (sofa.jpg)": one line for the steps that have the visitor's own picture */
+export const uploadsLine = (c: Choice) => (hasUploads(c) ? `Your design: ${Object.values(c.uploads!).filter(Boolean).map((u) => u!.name).join(', ')}` : '');
 
 /** "Emerald velvet sofa · L-shape · Matt · Sage" */
 export function describe(choice: Choice | undefined, data: StudioData, typeId?: string): string {
@@ -114,6 +125,7 @@ export function describe(choice: Choice | undefined, data: StudioData, typeId?: 
   if (c.surface) parts.push(data.surfaces.get(c.surface)?.name ?? c.surface);
   if (c.colour) parts.push(colourName(c, data, typeId));
   if (c.note || c.refName) parts.push(c.note ? `Custom: ${c.note}` : 'Custom: reference photo');
+  if (hasUploads(c)) parts.push(uploadsLine(c));
   return parts.join(' · ');
 }
 
@@ -288,6 +300,7 @@ export function fullLine(c: Choice | undefined, data: StudioData, ownTypeId?: st
   if (x.surface) parts.push(data.surfaces.get(x.surface)?.name ?? x.surface);
   if (x.colour) parts.push(colourName(x, data, ownTypeId));
   if (x.note || x.refName) parts.push(x.note ? `Custom: ${x.note}` : 'Custom: reference photo');
+  if (hasUploads(x)) parts.push(uploadsLine(x));
   return parts.join(' · ');
 }
 /** The chosen colour as the current catalogue names it: the chosen variant's own colour first ("Grey", as in the picker,
@@ -311,6 +324,8 @@ const colourName = (c: Choice, data: StudioData, ownTypeId?: string) => colourOf
  *  plain colour. A colour's picture of ANOTHER variant (a tan leather Chesterfield for a grey 2-seater) is never shown. */
 export function choiceThumb(c: Choice | undefined, data: StudioData, ownTypeId?: string): { src?: string; hex?: string; placeholder?: boolean; chip?: boolean } {
   if (!c) return {};
+  const up = c.uploads && (c.uploads.colour ?? c.uploads.finish ?? c.uploads.variant ?? c.uploads.type);   // the visitor's own picture, the most specific
+  if (up) return { src: up.src };
   const t = data.types.get(c.type ?? ownTypeId ?? '');
   const hex = colourOf(c, data, ownTypeId)?.hex || undefined;
   if (!t) return { hex };

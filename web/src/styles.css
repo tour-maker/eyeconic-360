@@ -598,3 +598,26 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 /* twelve cards: Open stays on screen */
 .theme-grid+.btn{position:sticky;bottom:8px;z-index:2;flex:none}
 .theme-grid button.on{border-color:var(--red);box-shadow:0 0 0 1.5px var(--red);color:var(--red2);font-weight:600}
+
+/* "Upload your design" and "Colour wheel" tiles on every editor step, and the colour wheel panel (Panel.tsx, ColourWheel.tsx) */
+.xtile{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--surface2);transition:transform .12s;outline:1.5px dashed rgba(232,73,51,.55);outline-offset:-5px;padding:0;border:0;cursor:pointer;color:inherit;font:inherit}
+.xtile:active{transform:scale(.97)}
+.xtile .nm{position:absolute;left:0;right:0;bottom:0;background:rgba(255,253,249,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#1C1C1E;padding:3px 7px 4px;text-align:left;font-size:11px;font-weight:600;line-height:1.25}
+.xtile .nm em{display:inline;font-style:normal;font-weight:400;color:#6B665E;font-size:10px}
+.xtile .nm em::before{content:" · "}
+.xtile .add-ic{position:absolute;inset:0 0 26px;display:grid;place-items:center;color:var(--red)}
+.xtile.wheel{outline:none;box-shadow:0 8px 22px -14px rgba(60,40,20,.5)}
+.xtile .flat{position:absolute;inset:0;width:100%;height:100%;display:block}
+.xtile .cw-tile{background:radial-gradient(circle,#fff 0,rgba(255,255,255,0) 62%),conic-gradient(from 90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+.cwheel{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.cw-disc{position:relative;width:min(240px,70vw);aspect-ratio:1}
+.cw-disc canvas{width:100%;height:100%;border-radius:50%;touch-action:none;cursor:crosshair;display:block}
+.cw-dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.4);pointer-events:none}
+.cw-row{display:flex;align-items:center;gap:10px;width:100%;max-width:300px;font-size:12px;color:var(--muted)}
+.cw-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;outline:none}
+.cw-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.3)}
+.cw-row input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.3)}
+.cw-sw{width:40px;height:40px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cw-hex{flex:1;font:600 15px/1 ui-monospace,monospace;letter-spacing:.04em;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--surface2);color:inherit;text-transform:uppercase}
+.cw-acts{display:flex;gap:10px;width:100%;max-width:300px}
+.cw-acts .btn{flex:1}
