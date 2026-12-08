@@ -211,13 +211,28 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const order = finishLast ? VENEER_ORDER : ORDER;
   // every sheet is listed: the budget limit would hide most of them
   const listBudget = SHEET_CATEGORIES.has(data.categoryOfType.get(types[0]?.id ?? type?.id ?? '') ?? '') ? undefined : budget;
+  /** at most one choice: for the chosen variant, or (before one is chosen) for every variant of the type */
+  const oneOnly = (k: 'colours' | 'options') => {
+    if (!type || !offered || sel.uploads?.variant) return false;
+    if (variant || !type.variants.length) return offered[k].length <= 1;
+    return type.variants.every((v) => optionsFor(type, v.id)[k].length <= 1);
+  };
+  const fill = (c: Choice): Choice => {
+    const t = data.types.get(c.type ?? '') ?? own;
+    if (!t || c.product || c.uploads?.type || c.uploads?.variant || (t.variants.length && !c.variant)) return c;
+    const o = optionsFor(t, c.variant), full = { ...c };
+    if (!full.colour && !full.uploads?.colour && o.colours.length === 1) full.colour = o.colours[0].id;
+    if (!full.surface && !full.uploads?.finish && t.optionGroup !== 'none' && o.options.length === 1) full.surface = o.options[0].id;
+    return full;
+  };
   const steps: Step[] = [];
   if (type || types.length) steps.push('type');
   if (sel.product || upType) steps.push('colour');
   else {
     if (type && type.variants.length) steps.push('variant');
-    if (surfaces.length && type?.optionGroup !== 'none') steps.push('finish');
-    if (colours.length) steps.push('colour');
+    // a finish or colour step with nothing to choose (none, or only one) is not shown; fill() picks the single one
+    if (surfaces.length && type?.optionGroup !== 'none' && (!oneOnly('options') || sel.uploads?.finish)) steps.push('finish');
+    if (colours.length && (!oneOnly('colours') || sel.uploads?.colour || customColourHex(sel.colour))) steps.push('colour');
     steps.sort((a, b) => order.indexOf(a as Step4) - order.indexOf(b as Step4));
   }
   if (brands.length && !sel.product) steps.unshift('brand');
@@ -325,7 +340,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     else if (step === 'variant') next = { ...sel, variant: oid, surface: undefined, colour: undefined };
     else if (step === 'finish') next = finishLast ? { ...sel, surface: oid } : { ...sel, surface: oid, colour: undefined };
     else next = finishLast ? { ...sel, colour: oid, surface: undefined } : { ...sel, colour: oid };
-    advance({ ...next, uploads: uploadsBefore(sel, step, order) });
+    advance(fill({ ...next, uploads: uploadsBefore(sel, step, order) }));
   };
   /** the visitor's own picture for this step: it takes the step's place, and the later steps start again */
   const takeUpload = (u: { name: string; src: string }) => {
@@ -356,6 +371,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       next = { ...sel };
       if (lastSel && next.uploads?.[lastSel]) { next.uploads = uploadsBefore(next, lastSel, order); if (!next.uploads) delete next.uploads; }
       else if (lastSel === 'type') { delete next.type; delete next.product; } else if (lastSel) delete next[KEY[lastSel]];
+      // the automatic picks go with the variant they belong to
+      if (lastSel === 'variant') { delete next.surface; delete next.colour; }
     }
     setSel(next);
   };
@@ -400,7 +417,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     else if (st === 'finish') next = finishLast ? { ...sel, surface: oid } : { ...sel, surface: oid, colour: undefined };
     else next = finishLast ? { ...sel, colour: oid, surface: undefined } : { ...sel, colour: oid };
     delete next.uploads;
-    return next.variant && (next.type ?? own?.id) ? norm(next) : null;   // the AI needs a catalogue product (a variant)
+    return next.variant && (next.type ?? own?.id) ? norm(fill(next)) : null;   // the AI needs a catalogue product (a variant)
   };
   const canCompare = !!step && step !== 'type' && step !== 'brand' && !!type && !upType && !sel.product && !!type.variants.length;
   const cmpIndex = (c: Choice | null) => (c ? cmpOpts.findIndex((x) => same(x, c)) : -1);
