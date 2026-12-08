@@ -5,6 +5,8 @@
 import http from 'node:http'; import net from 'node:net'; import { readFileSync, existsSync, cpSync, mkdtempSync, writeFileSync, rmSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { details, prep, choosePath, editorTo, saved, pickCatalogue } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP offline: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const LIVE = process.argv[2];
 const ROOT = new URL('../', import.meta.url).pathname, OUT = ROOT + 'test-output/';
 const PW = /^ADMIN_PASSWORD=(.*)$/m.exec(readFileSync(ROOT + 'web/.env', 'utf8'))[1].trim().replace(/^["']|["']$/g, '');

@@ -7,6 +7,8 @@
 //   node tests/category-sweep-v2.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, openRoom } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP category-sweep-v2: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const args = process.argv.slice(2), ONLY = args.find((a) => a.startsWith('--only='))?.slice(7);
 const BASE = args.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:4351';
 const ds = await (await fetch(BASE + '/studio/catalogue/dataset.json')).json();

@@ -1,6 +1,8 @@
 // Rotate mid-flow (phone and tablet): choices, the open editor, its step and scroll must survive. Usage: node tests/rotate.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms, openRoom } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP rotate: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const b = await chromium.launch(); const problems = []; const notes = [];
 const check = (ok, m) => { if (!ok) problems.push(m); };

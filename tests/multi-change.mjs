@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, saved } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP multi-change: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const web = new URL('../web/', import.meta.url);
 const sharp = createRequire(new URL('package.json', web))('sharp');

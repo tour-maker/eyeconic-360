@@ -3,6 +3,8 @@
 //   node tests/reload-keep.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, openRoom, saved, generate } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP reload-keep: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4300';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
 const problems = [];

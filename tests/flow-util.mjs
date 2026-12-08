@@ -21,10 +21,23 @@ export async function details(p, { name = 'Test Visitor', phone = '98765 43210',
   await p.fill('[data-testid=lead-email]', email);
   await p.check('[data-testid=lead-consent]');
   await p.click('[data-testid=lead-continue]');
-  await p.waitForSelector('[data-testid=how-demo]');
+  // the start screen: "Upload your photos" (the demo card is DISABLED: Demo Room)
+  await p.waitForSelector('[data-testid=custom-card]');
+}
+/** DISABLED: Demo Room — demo rooms are switched off for visitors; tests that need them print a SKIP line and exit 0. */
+export function demoRoomDisabled(name = process.argv[1]?.split('/').pop() ?? 'this test') {
+  console.log(`SKIP ${name}: DISABLED: Demo Room (demo rooms are switched off for visitors; see DISABLED_FEATURES.md)`);
+  process.exit(0);
+}
+/** DISABLED: Interior Design Style — themes / ready looks are switched off; tests that need them print a SKIP line and exit 0. */
+export function designStyleDisabled(name = process.argv[1]?.split('/').pop() ?? 'this test') {
+  console.log(`SKIP ${name}: DISABLED: Interior Design Style (themes / ready looks are switched off; see DISABLED_FEATURES.md)`);
+  process.exit(0);
 }
 export async function toRooms(p) {
   await details(p);
+  // DISABLED: Demo Room — kept for when demo rooms come back
+  if (!(await p.locator('[data-testid=how-demo]').count())) demoRoomDisabled();
   await p.click('[data-testid=how-demo]');
   await p.waitForSelector('.rooms .rc img');
 }
@@ -106,4 +119,24 @@ export async function pickCatalogue(p, objectId) {
     await (st !== 'colour' && await on.count() ? on.first() : p.locator('.editor:not(.out) .grid .tile:not(.on)').first()).click(); await p.waitForTimeout(450);
   }
   await saved(p);
+}
+
+/** DISABLED: Demo Room — the visitor can no longer open a demo room; tests that load a SAVED demo-room design (the kit
+ * tests) open it straight through the store, as a returning visitor's saved design does. */
+export async function openSavedRoom(p, id = 'living-01') {
+  if (await p.locator(`[data-testid=welcome-room-${id}]`).count()) return openRoom(p, id);
+  await p.waitForFunction(() => !!window.__agneya?.store);
+  await p.evaluate((rid) => window.__agneya.store.getState().start(rid), id);
+  await p.waitForSelector('[data-testid=composite]', { timeout: 30000 });
+}
+/** Saved designs may use archived catalogue items (tools/showroom_catalogue.mjs archived the earlier types): answer
+ * dataset.json with every archived type active again, so a saved design's products resolve as when it was made. */
+export async function withArchived(ctx, base) {
+  const ds = await (await fetch(base + '/studio/catalogue/dataset.json')).json();
+  for (const c of ds.categories) {
+    const ids = new Set((c.types ?? []).map((t) => t.id));
+    c.types = [...(c.types ?? []), ...(c.archived ?? []).filter((t) => !ids.has(t.id))];
+  }
+  await ctx.route('**/studio/catalogue/dataset.json', (r) => r.fulfill({ status: 200, json: ds }));
+  return ds;
 }

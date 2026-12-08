@@ -3,6 +3,8 @@
 // it opens, and each of its ready looks shows its pre-made picture.   node tests/room-list.mjs [baseUrl] [screenshot.png]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, toRooms } from './flow-util.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP room-list: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4300';
 const SHOT = process.argv[3];
 const problems = [];

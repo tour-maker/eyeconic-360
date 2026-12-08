@@ -9,6 +9,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { homedir } from 'node:os';
 import { stubLeads, details, saved } from './flow-util.mjs';
 import { toRows, fromRows } from '../web/db/mapping.mjs';
+// DISABLED: Demo Room — demo rooms are switched off for visitors; the start goes straight to uploading a photo (see DISABLED_FEATURES.md). The test is kept; run it with DEMO_ROOMS=1 once the feature is back.
+if (process.env.DEMO_ROOMS !== '1') { console.log('SKIP phase1-size-budget: DISABLED: Demo Room (demo rooms are switched off for visitors; the start goes straight to uploading a photo)'); process.exit(0); }
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const OUT = new URL('../test-output/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const PHOTOS = `${homedir()}/Downloads/test-photos/`;
