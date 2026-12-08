@@ -6,7 +6,7 @@ import { SmallImg } from './SmallImg';
 import { ColourWheel } from './ColourWheel';
 import { customColourHex, customColourId, choiceThumb, fullLine, groupName, isEmpty, isMultiCategory, optionsFor, previewSrc, shortChoice, slotChanges, suggestionsFor, swatchSrc, optionSample, typePreview, fieldsOf, fieldText, typesOf, variantPreview, type StudioData } from '../data';
 import type { RoomAssets } from '../loader';
-import { useStore, type Step4 } from '../store';
+import { useStore, verKey, type Step4 } from '../store';
 import type { Choice, Colour, DataType, RoomObject, SlotChoice, Variant, VariantOption } from '../types';
 import { cropBackground, cropImgStyle } from '../crop';
 import { Ic } from './Flow';
@@ -123,6 +123,11 @@ export function productFacts(t: DataType, v: Variant): { details?: string; price
   return { ...(details ? { details } : {}), ...(price ? { price } : {}), ...(v.sample ? { sample: true } : {}) };
 }
 
+/** Compare: at most this many options of one category. */
+export const CMP_MAX = 3;
+/** "walls", "veneers", "lighting", "chairs": a category name for the "Compare walls instead of veneers?" question. */
+export const catPlural = (name: string) => { const n = name.replace(/\s*\(.*?\)\s*/g, ' ').trim().toLowerCase(); return /(s|ing)$/.test(n) ? n : `${n}s`; };
+
 const KEY: Record<Step4, keyof Choice> = { type: 'type', variant: 'variant', finish: 'surface', colour: 'colour' };
 const ORDER: Step4[] = ['type', 'variant', 'finish', 'colour'];
 // veneer is chosen sheet first, polish last: type, variant, colour, finish
@@ -167,6 +172,13 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
   const fileRef = useRef<HTMLInputElement>(null);
   const crumbs = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  // Compare (several options of this category): on when this object already holds the compare set
+  const cmpStart = useStore.getState().compareSet;
+  const mine = cmpStart && cmpStart.roomId === room.id && cmpStart.objectId === id ? cmpStart.options : null;
+  const [cmpOn, setCmpOn] = useState(!!mine);
+  const [cmpOpts, setCmpOpts] = useState<Choice[]>(mine ?? []);
+  const [ask, setAsk] = useState<{ choice: Choice; other: string } | null>(null);   // "Compare walls instead of veneers?"
+  const [cmpMsg, setCmpMsg] = useState('');
   // where the visitor scrolled the tiles: kept through a rotation, even via a size where all tiles fit (BUG-REPORT.md #12)
   const scrolled = useRef(0);
 
@@ -343,12 +355,68 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     (Object.keys(c) as (keyof Choice)[]).forEach((k) => c[k] === undefined && delete c[k]);
     const before = JSON.stringify(start ?? {});
     close(() => {
+      // a single pick saved here ends this category's compare (one option again)
+      const cs = s().compareSet;
+      if (cs && cs.roomId === room.id && cs.objectId === id) s().setCompareSet(null);
       if (JSON.stringify(c) === before) return;
       s().setChoice(id, isEmpty(c) ? undefined : c, `${id}:save`);
       s().notify(`${label} → ${fullLine(c, data, own?.id)}`, true);
     });
   };
   const draftForGoes: Choice = { ...sel, type: sel.type === own?.id ? undefined : sel.type };
+
+  // ---- Compare: up to 3 options (a variant, finish or colour each) of this category, one AI picture per option ----
+  const catId = obj ? data.categoryOf(room.id, obj.id)?.id : areaCat;
+  const catName = (cid?: string) => data.dataset.categories.find((c) => c.id === cid)?.name ?? label;
+  /** the saved form of a choice (as save() stores it), so two options can be told apart */
+  const norm = (from: Choice): Choice => { const c: Choice = { ...from }; if (c.type === own?.id) delete c.type; (Object.keys(c) as (keyof Choice)[]).forEach((k) => c[k] === undefined && delete c[k]); return c; };
+  const same = (a: Choice, b: Choice) => verKey(a as Record<string, unknown>) === verKey(b as Record<string, unknown>);
+  /** the whole choice a tile of this step stands for (the same rule as a pick) */
+  const choiceFor = (st: Step4, oid: string): Choice | null => {
+    if (st === 'type' || oid.startsWith('upload:') || customColourHex(oid)) return null;
+    let next: Choice;
+    if (st === 'variant') next = { ...sel, variant: oid, surface: undefined, colour: undefined };
+    else if (st === 'finish') next = finishLast ? { ...sel, surface: oid } : { ...sel, surface: oid, colour: undefined };
+    else next = finishLast ? { ...sel, colour: oid, surface: undefined } : { ...sel, colour: oid };
+    delete next.uploads;
+    return next.variant && (next.type ?? own?.id) ? norm(next) : null;   // the AI needs a catalogue product (a variant)
+  };
+  const canCompare = !!step && step !== 'type' && !!type && !upType && !sel.product && !!type.variants.length;
+  const cmpIndex = (c: Choice | null) => (c ? cmpOpts.findIndex((x) => same(x, c)) : -1);
+  const addCmp = (c: Choice) => { setCmpOpts((l) => [...l, c]); if (!sel.variant) setSel({ ...c, type: c.type ?? own?.id }); };
+  const toggleCmp = (oid: string) => {
+    const c = choiceFor(step, oid);
+    if (!c) return;
+    setCmpMsg('');
+    const i = cmpIndex(c);
+    if (i >= 0) { setCmpOpts((l) => l.filter((_, j) => j !== i)); return; }
+    if (cmpOpts.length >= CMP_MAX) { setCmpMsg(`You can compare up to ${CMP_MAX}. Untick one first.`); return; }
+    // only ONE category holds several options: a second option here, while another category compares, asks first
+    const other = s().compareSet;
+    if (cmpOpts.length >= 1 && other && other.roomId === room.id && other.objectId !== id && other.options.length > 1) { setAsk({ choice: c, other: other.cat }); return; }
+    addCmp(c);
+  };
+  const startCmp = () => {
+    setCmpMsg('');
+    if (cmpOn) { setCmpOn(false); setCmpOpts([]); return; }
+    setCmpOn(true);
+    // the choice already made here is option 1
+    const c = sel.variant && !sel.uploads ? norm(sel) : null;
+    setCmpOpts(c && (c.type ?? own?.id) ? [c] : []);
+  };
+  /** Done in compare mode: option 1 becomes this category's choice; 2 or 3 options are kept to compare */
+  const saveCmp = () => {
+    const list = cmpOpts;
+    const before = JSON.stringify(start ?? {});
+    const first = list[0];
+    close(() => {
+      const st = s();
+      if (list.length > 1) st.setCompareSet({ roomId: room.id, objectId: id, cat: catName(catId), options: list });
+      else if (st.compareSet?.objectId === id && st.compareSet.roomId === room.id) st.setCompareSet(null);
+      if (first && JSON.stringify(first) !== before) st.setChoice(id, first, `${id}:compare`);
+      st.notify(list.length > 1 ? `${label}: ${list.length} options to compare` : first ? `${label} → ${fullLine(first, data, own?.id)}` : `${label}: nothing picked`, list.length <= 1 && !!first);
+    });
+  };
 
   return (
     <div className={`editor${out ? ' out' : ''}`} role="dialog" aria-label={`${label} editor`} data-testid="panel" data-state="object">
@@ -387,7 +455,16 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
           </p>
         );
       })()}
-      {step && <p className="lbl pad" style={{ padding: '0 12px' }}>Choose {stepName(step).toLowerCase()} · step {at + 1} of {steps.length}</p>}
+      {canCompare && (
+        <div className={`cmpbar${cmpOn ? ' on' : ''}`} data-testid="compare-bar">
+          <button className="cmp-toggle" onClick={startCmp} aria-pressed={cmpOn} data-testid="compare-toggle">
+            <span className="cbox" aria-hidden="true" />{cmpOn ? 'Comparing' : `Compare up to ${CMP_MAX}`}
+          </button>
+          {cmpOn ? <b className="cmp-count" data-testid="compare-count" aria-live="polite">{cmpOpts.length} of {CMP_MAX}</b> : <span className="cmp-hint">See options side by side</span>}
+        </div>
+      )}
+      {cmpOn && cmpMsg && <p className="err pad" role="alert" style={{ padding: '0 12px' }} data-testid="compare-msg">{cmpMsg}</p>}
+      {step && <p className="lbl pad" style={{ padding: '0 12px' }}>{cmpOn && canCompare ? `Tick up to ${CMP_MAX} to compare` : `Choose ${stepName(step).toLowerCase()}`} · step {at + 1} of {steps.length}</p>}
       <input ref={fileRef} type="file" accept="image/*" hidden data-testid="upload-input" onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = '';
         if (!f) return;
@@ -402,24 +479,26 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       ) : (
       <div className="grid stepin" key={step} ref={gridRef} data-step={step} onScroll={(e) => { const g = e.currentTarget, max = g.scrollHeight - g.clientHeight; if (!(g.scrollTop >= max - 1 && scrolled.current > g.scrollTop)) scrolled.current = g.scrollTop; /* a smaller size pushed it to the end: keep the wish */ }}>
         {opts.map((o) => {
-          const on = chosenId(step) === o.id;
+          const cmpAt = cmpOn && canCompare ? cmpIndex(choiceFor(step, o.id)) : -1;
+          const on = cmpOn && canCompare ? cmpAt >= 0 : chosenId(step) === o.id;
           const tid = o.id.startsWith('upload:') ? `uploaded-${step}` : customColourHex(o.id) ? 'colour-custom' : step === 'type' ? (o.id.startsWith('product:') ? `option-${o.id.slice(8)}` : `type-${o.id}`) : step === 'finish' ? `surface-${o.id}` : `${step}-${o.id}`;
           return (
-            <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}`} aria-pressed={on} onClick={() => pick(o.id)} data-testid={tid}>
+            <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}${cmpOn && canCompare ? ' cmp' : ''}`} aria-pressed={on} onClick={() => (cmpOn && canCompare ? toggleCmp(o.id) : pick(o.id))} data-testid={tid} data-cmp={cmpAt >= 0 ? cmpAt + 1 : undefined}>
               {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
               {o.price && <b className="tile-price" data-testid="price">{o.price}</b>}
               {o.sample && <i className="sample-badge" data-testid="sample-badge">Sample</i>}
+              {cmpAt >= 0 && <i className="cmp-n" aria-label={`Option ${cmpAt + 1}`}>{cmpAt + 1}</i>}
             </button>
           );
         })}
         {/* the add buttons: class xtile, not tile (the catalogue's own tiles stay ".tile" for the tests that walk them) */}
-        {step === 'colour' && (
+        {step === 'colour' && !(cmpOn && canCompare) && (
           <button className="xtile wheel" onClick={() => setWheel(true)} aria-label="Pick any colour on the colour wheel" data-testid="colour-wheel">
             <span className="flat cw-tile" />
             <span className="nm">Colour wheel<em>Any colour</em></span>
           </button>
         )}
-        {step && (
+        {step && !(cmpOn && canCompare) && (
           <button className="xtile add" onClick={() => fileRef.current?.click()} aria-label={`Upload your own ${stepName(step).toLowerCase()} design`} data-testid={`upload-${step}`}>
             <span className="add-ic"><Ic n="plus" s={26} /></span>
             <span className="nm">Upload your design<em>{stepName(step)}</em></span>
@@ -430,8 +509,18 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
       {obj && complete && <GoesWith assets={assets} data={data} objectId={obj.id} current={draftForGoes} roomChoices={roomChoices} />}
       <div className="foot">
         <button className="ib" onClick={() => setStepAt(at - 1)} aria-label="Previous step" disabled={at === 0} data-testid="step-back"><Ic n="prev" /></button>
-
+        {cmpOn && canCompare && <button className="savep cmp-done" onClick={saveCmp} disabled={!cmpOpts.length} data-testid="compare-done">{cmpOpts.length > 1 ? `Done · compare ${cmpOpts.length}` : 'Done'}</button>}
       </div>
+      {ask && (
+        <div className="cmp-ask-wrap" data-testid="compare-ask-layer">
+          <div className="cmp-ask" role="alertdialog" aria-modal="true" aria-labelledby="cmp-ask-q" data-testid="compare-ask">
+            <b id="cmp-ask-q">Compare {catPlural(catName(catId))} instead of {catPlural(ask.other)}?</b>
+            <p>You can compare one category at a time. {ask.other} keeps its first pick.</p>
+            <button className="btn pri" onClick={() => { const c = ask.choice; setAsk(null); s().setCompareSet(null); addCmp(c); }} data-testid="compare-ask-yes">Yes, compare {catPlural(catName(catId))}</button>
+            <button className="btn sec" onClick={() => { setAsk(null); setCmpOn(false); setCmpOpts([]); }} data-testid="compare-ask-no">No, keep {catPlural(ask.other)}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
