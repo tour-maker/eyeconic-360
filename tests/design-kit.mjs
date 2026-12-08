@@ -121,7 +121,7 @@ for (const [tag, w, h, touch] of [['390x844', 390, 844, true], ['1440x900', 1440
   await ctx.route('**/api/kit?**', (r) => { kept.push(r.request().url()); return r.fulfill({ json: { ok: true, stored: true, id: 'bcdefghijklmnopqrstuvwxy', url: '/api/kit?id=bcdefghijklmnopqrstuvwxy' } }); });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => problems.push(`admin: ${e.message}`));
-  await p.goto(BASE + '/admin');
+  await p.goto(BASE + '/admin?view=canvas');
   await p.click('[data-testid=tab-leads]');
   await p.click('[data-testid=lead-row]');
   await p.waitForSelector('[data-testid=client-kits] [data-testid=kit-open]');

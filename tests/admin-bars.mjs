@@ -16,7 +16,7 @@ const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 144
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(e.message));
 p.on('dialog', (d) => d.accept());
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?view=canvas');
 await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=admin-ai-pill]', { timeout: 20000 });

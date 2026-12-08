@@ -96,14 +96,14 @@ if (!LIVE) {
 }
 // 6. admin button on a fresh browser
 {
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage(); await p.goto(BASE + '/admin');
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage(); await p.goto(BASE + '/admin?view=canvas');
   if (LIVE) { await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]'); }
   await p.click('[data-testid=admin-more]'); await p.click('[data-testid=prepare-offline]');
   await p.waitForSelector('[data-testid=prepare-offline][data-state=ready]', { timeout: 180000 }); notes.push('admin: ' + await p.textContent('.admin-toast.ok')); await p.screenshot({ path: OUT + 'offline-admin-ready.png' });
   net_('off'); const v = await ctx.newPage(); await visit(v, 'after-admin', false); await v.close(); net_('on');
-  const a = await ctx.newPage(); await a.goto(BASE + '/admin'); check(await a.locator('input[type=password], [data-testid=prepare-offline]').first().waitFor({ state: 'attached' }).then(() => true), 'admin must not be replaced by the visitor app');
+  const a = await ctx.newPage(); await a.goto(BASE + '/admin?view=canvas'); check(await a.locator('input[type=password], [data-testid=prepare-offline]').first().waitFor({ state: 'attached' }).then(() => true), 'admin must not be replaced by the visitor app');
   // a broken download says so and is not "ready"
-  const c2 = await b.newContext({ viewport: { width: 1440, height: 900 } }); const q = await c2.newPage(); await q.goto(BASE + '/admin'); if (LIVE) { await (await q.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), q).fill('[data-testid=password]', PW); await q.click('[data-testid=login]'); } await q.click('[data-testid=admin-more]');
+  const c2 = await b.newContext({ viewport: { width: 1440, height: 900 } }); const q = await c2.newPage(); await q.goto(BASE + '/admin?view=canvas'); if (LIVE) { await (await q.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), q).fill('[data-testid=password]', PW); await q.click('[data-testid=login]'); } await q.click('[data-testid=admin-more]');
   net_('off'); await q.click('[data-testid=prepare-offline]'); await q.waitForSelector('.admin-toast:not(.ok)', { timeout: 60000 }); check(await q.getAttribute('[data-testid=prepare-offline]', 'data-state') === 'idle', 'failed download shown as ready'); notes.push('failed download: ' + await q.textContent('.admin-toast')); net_('on'); await c2.close(); await ctx.close();
 }
 // 7. a new version is picked up, and the next visitor gets it

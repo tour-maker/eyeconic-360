@@ -79,7 +79,7 @@ try {
   page = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
   const p = page;
   p.on('pageerror', (e) => problems.push('ui: ' + e.message));
-  await p.goto(BASE + '/admin'); await p.waitForSelector('[data-testid=email]');
+  await p.goto(BASE + '/admin?view=canvas'); await p.waitForSelector('[data-testid=email]');
   await p.fill('[data-testid=email]', 'surat@test.local'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', 'surat-password-1'); await p.click('[data-testid=login]');
   await p.waitForSelector('[data-testid=node-variant]', { timeout: 20000 });
   await p.click('[data-testid=tab-showrooms]'); await p.waitForSelector('[data-testid=showroom-card]');

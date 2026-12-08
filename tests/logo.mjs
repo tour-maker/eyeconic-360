@@ -39,7 +39,7 @@ for (const scheme of ['light', 'dark']) for (const [w, h] of [[390, 844], [1440,
 }
 { // admin login + top bar: one colour on the dark admin
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
-  await p.goto(BASE + '/admin'); await p.waitForTimeout(1200);
+  await p.goto(BASE + '/admin?view=canvas'); await p.waitForTimeout(1200);
   const n = await p.locator('.logo').count(); check(n >= 1, 'admin: no logo');
   const fill = await p.$eval('.logo path', (e) => getComputedStyle(e).fill).catch(() => null); check(fill === 'rgb(243, 239, 232)', `admin logo colour ${fill}`);
   await p.screenshot({ path: `${OUT}logo-admin.png` }); await ctx.close();

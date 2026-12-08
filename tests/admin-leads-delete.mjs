@@ -25,7 +25,7 @@ for (const [w, h] of [[1440, 900], [1024, 768]]) {
   p.on('pageerror', (e) => problems.push(`${tag}: ${e.message}`));
   const rows = () => p.$$eval('[data-testid=lead-row] td:nth-child(2) b', (e) => e.map((x) => x.textContent));
   const csv = async () => { const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid=leads-csv]')]); return readFileSync(await dl.path(), 'utf8'); };
-  await p.goto(BASE + '/admin'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
+  await p.goto(BASE + '/admin?view=canvas'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
   await p.waitForSelector('[data-testid=tab-leads]'); await p.click('[data-testid=tab-leads]');
   const n0 = w === 1440 ? 5 : 3;
   await p.waitForFunction((n) => document.querySelectorAll('[data-testid=lead-row]').length === n, n0, { timeout: 8000 }).catch(() => problems.push(`${tag}: expected ${n0} rows, got ${0}`));

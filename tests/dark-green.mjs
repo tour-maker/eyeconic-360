@@ -29,7 +29,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await p.screenshot({ path: `${OUT}dark-green-${n}.png` });
   await ctx.close();
 }
-{ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' }); const p = await ctx.newPage(); await p.goto(BASE + '/admin'); await p.waitForTimeout(1000);
+{ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' }); const p = await ctx.newPage(); await p.goto(BASE + '/admin?view=canvas'); await p.waitForTimeout(1000);
   check(await p.getAttribute('html', 'data-theme') === 'dark', 'admin not dark'); await ctx.close(); }
 await b.close();
 if (problems.length) { console.log('Problems:\n- ' + problems.join('\n- ')); process.exitCode = 1; } else console.log('dark + green ok');

@@ -72,7 +72,7 @@ for (const [w, h] of [[1920, 1080], [1024, 768]]) {
   let body = null;
   await p.route('**/api/admin/client-history', async (rt) => { body = rt.request().postDataJSON(); await rt.fulfill({ json: T }); });
   let k = 0; await p.route('**/mock-img/**', (rt) => rt.fulfill({ body: jpg[k++ % 2], contentType: 'image/jpeg' }));
-  await p.goto(BASE + '/admin'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
+  await p.goto(BASE + '/admin?view=canvas'); await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PW); await p.click('[data-testid=login]');
   await p.waitForSelector('[data-testid=tab-leads]');
   if (w === 1920) check((await p.request.post(BASE + '/api/admin/leads-delete', { data: { ids: ['s_20261206_hst02'] } })).ok(), 'could not delete lead 2');
   await p.click('[data-testid=tab-leads]'); await p.waitForSelector('[data-testid=lead-row]');

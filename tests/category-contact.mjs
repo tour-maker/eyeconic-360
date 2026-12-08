@@ -30,7 +30,7 @@ const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { widt
 // ---- admin
 const p = await ctx.newPage();
 p.on('pageerror', (e) => problems.push(`admin: ${e.message}`));
-await p.goto(BASE + '/admin');
+await p.goto(BASE + '/admin?view=canvas');
 await (await p.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), p).fill('[data-testid=password]', PASSWORD);
 await p.click('[data-testid=login]');
 await p.waitForSelector('[data-testid=node-variant]');

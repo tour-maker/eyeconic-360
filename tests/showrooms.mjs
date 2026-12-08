@@ -178,7 +178,7 @@ try {
   await p.screenshot({ path: ROOT + 'test-output/showrooms-admin.png' });
 
   const q = await ui();
-  await q.goto(BASE + '/admin'); await q.waitForSelector('[data-testid=email]');
+  await q.goto(BASE + '/admin?view=canvas'); await q.waitForSelector('[data-testid=email]');
   await (await q.click('[data-testid=use-password]', { timeout: 4000 }).catch(() => {}), q).fill('[data-testid=password]', PW); await q.click('[data-testid=login]');
   await q.click('[data-testid=tab-showrooms]'); await q.waitForSelector('[data-testid=showroom-card]');
   check(await q.locator('[data-testid=showroom-card]').count() === 3, 'super admin should see 3 showrooms');

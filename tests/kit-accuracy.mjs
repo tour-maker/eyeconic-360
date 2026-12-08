@@ -138,7 +138,7 @@ await ctx.close();
   await actx.route('https://img.360eye.tech/**', imageRoute);
   const ap = await actx.newPage();
   ap.on('pageerror', (e) => problems.push(`admin page: ${e.message}`));
-  await ap.goto(BASE + '/admin');
+  await ap.goto(BASE + '/admin?view=canvas');
   await ap.click('[data-testid=tab-leads]');
   await ap.click('[data-testid=lead-row]');
   await ap.waitForSelector('[data-testid=kit-admin-make]:not([disabled])', { timeout: 20000 });
