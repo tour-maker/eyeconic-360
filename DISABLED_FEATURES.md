@@ -135,3 +135,25 @@ History offline: the start screen's History reads the server for a returning vis
 (`web/src/earlierCache.ts`) when offline or the server is down.
 
 **Restore:** uncomment the `was:` lines; the copies and `kept_from` are additive and can stay.
+
+## 7. Admin clean-up (showroom flow only, Dec 2026)
+
+The admin panel keeps only what the showroom flow uses: **Dataset, Leads, Staff** tabs, the AI on/off pill (today's cost), **Save**, **Prepare for offline** and **Log out** (the last two in the person menu with name + role). Showrooms / Users tabs are untouched (they only show with `FEATURE_SHOWROOMS=1`). Grep: `grep -rn "DISABLED: Admin clean-up" web`
+
+| File:line | What is off |
+|---|---|
+| `web/src/admin/main.tsx:18-20` | `PipelineView` / `RoomPipelineView` imports |
+| `web/src/admin/main.tsx:32-39` | `download()` (dataset.json download) |
+| `web/src/admin/main.tsx:217-218` | **Patches** tab (`tab-pipeline`, older demo-room patches) |
+| `web/src/admin/main.tsx:219-220` | **Room pipeline** tab (`tab-room-pipeline`, AI engine view) |
+| `web/src/admin/main.tsx:276-279` | **"Saved ✓"** chip (duplicated "Offline ready ✓"); the chip still shows Unsaved changes / Saving… / Read only |
+| `web/src/admin/main.tsx:291-292` | **Download JSON** menu item |
+| `web/src/admin/main.tsx:305-306` | Room pipeline / Patches view rendering (any other view falls back to Leads) |
+| `web/src/admin/admin.css:492-495` | the wrapping header rules for 901-1024 px (header now stays one row) |
+| `web/src/admin/admin.css:548-549` | hidden by CSS, code in `DatasetView.tsx` (being redesigned in parallel): **No image AI key** warning (`no-ai-key`), Tools > **Generate missing…** (`generate-all`), Tools > **AI prompt** (`studio-prompt-open`) |
+
+Changed, not disabled: the old "⋯ More" menu is now the person menu (avatar + first name; same `data-testid=admin-more`); the Google `who-chip` moved into it as `admin-who`. On <= 900 px the header is one 56 px row (logo, AI pill, person menu) and the tabs are their own horizontally scrolling row (`main.tsx` `useNarrow`).
+
+Tests that expect the old controls: `tests/admin-bars.mjs` ("Saved ✓", Download JSON), `tests/admin-pipeline.mjs` (Room pipeline), `tests/showrooms-off.mjs:60` (`tab-pipeline`). New check: `tests/admin-cleanup.mjs`.
+
+**Restore:** uncomment the marked lines and drop the CSS hide rule.
