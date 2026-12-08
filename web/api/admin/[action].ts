@@ -202,7 +202,8 @@ function checkDataset(d: any) {
   for (const c of d.categories) {
     if (!c.id || !c.name) fail('Every category needs a name.');
     const types = [...(c.types ?? []), ...(c.groups ?? []).flatMap((g: any) => g.types ?? [])];
-    if (types.length > 4) fail(`${c.name} has ${types.length} types. The limit is 4: archive one first.`);
+    const limit = c.id === 'veneer' ? 20 : 4; // veneer: one type per wood family (Natural, Teak, Burl ...)
+    if (types.length > limit) fail(`${c.name} has ${types.length} types. The limit is ${limit}: archive one first.`);
     for (const t of [...types, ...(c.archived ?? [])]) {
       if (!t.id || !t.name) fail(`A type in ${c.name} has no name.`);
       if (allIds.has(t.id)) fail(`Two types share the id "${t.id}".`);

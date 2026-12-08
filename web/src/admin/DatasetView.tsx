@@ -22,6 +22,8 @@ import { ColumnChips, ColumnHeaders, type Col } from './Columns';
 import { aiImage, generatePreview, pickImage, previewPath, targetKey, uploadPreview, type Target } from './previews';
 
 export const MAX_TYPES = 4;
+/** Veneer has one type per wood family, so it may hold more (the same limit as api/admin checkDataset). */
+export const maxTypes = (categoryId: string) => (categoryId === 'veneer' ? 20 : MAX_TYPES);
 const STRIP = { category: '#E84933', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
 const H = { cat: 176, type: 236, var: 236, fin: 88, col: 88 } as const;
 /** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
@@ -297,7 +299,7 @@ export function DatasetView({ d, setD, dirty, setDirty, saving, setSaving, stora
         id: `cat:${c.id}`, type: 'card', position: { x: x0, y: 0 },
         data: {
           kind: 'cat', strip: STRIP.category, badge: 'CATEGORY', title: c.name, inputs: false, height: H.cat,
-          subtitle: `${types.length} of ${MAX_TYPES} types${c.archived?.length ? ` · ${c.archived.length} archived` : ''}`,
+          subtitle: `${types.length} of ${maxTypes(c.id)} types${c.archived?.length ? ` · ${c.archived.length} archived` : ''}`,
           thumb: <div className="icon-tile"><LineIcon name={c.icon} size={28} /></div>,
           toggle: { open: catOpen, onClick: () => act.current.toggleCat(c.id), label: `${catOpen ? 'Collapse' : 'Expand'} ${c.name}` },
           outputs: catOpen && types.length > 0, outPos: 'bottom', outLeft: G.indent / 2,
@@ -630,7 +632,8 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
   if (!c) return null;
   const edit = (fn: (c: DataCategory) => void) => mutate((x) => fn(x.categories.find((y) => y.id === catId)!));
   const types = activeTypes(c);
-  const full = types.length >= MAX_TYPES;
+  const limit = maxTypes(c.id);
+  const full = types.length >= limit;
   return (
     <>
       <p className="badge">CATEGORY</p>
@@ -642,7 +645,7 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
         </select>
       </label>
       <fieldset>
-        <legend>Types · {types.length} of {MAX_TYPES}</legend>
+        <legend>Types · {types.length} of {limit}</legend>
         {types.map((t) => (
           <button key={t.id} className="list-link" onClick={() => onOpenType(t.id)}>{t.name}<span className="hint">{plural(t.variants.length, 'variant')}</span></button>
         ))}
@@ -654,7 +657,7 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
         >
           Add type
         </button>
-        {full && <p className="hint" data-testid="add-type-hint">This category has {MAX_TYPES} types, the most allowed. Archive one to add another.</p>}
+        {full && <p className="hint" data-testid="add-type-hint">This category has {limit} types, the most allowed. Archive one to add another.</p>}
       </fieldset>
       {!!c.archived?.length && (
         <fieldset data-testid="archived">
@@ -666,7 +669,7 @@ function CategoryForm({ d, mutate, notify, catId, onDeleted, onOpenType }: FormP
               <button
                 className="abtn small"
                 disabled={full}
-                title={full ? `Archive a type first: ${MAX_TYPES} is the limit` : ''}
+                title={full ? `Archive a type first: ${limit} is the limit` : ''}
                 onClick={() => edit((y) => { const i = y.archived!.findIndex((z) => z.id === t.id); (y.types ??= []).push(...y.archived!.splice(i, 1)); })}
               >
                 Restore
