@@ -66,9 +66,14 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
     const title = i === 0 ? (Object.keys(v.choices).length ? 'Starting look' : 'Original photo') : from === i - 1 ? `From V${from + 1}` : `Built on V${from + 1}`;
     return { k: `v${i}`, n: `V${i + 1}`, title, changes, v, i, ai: aiOf(v) };
   });
-  // AI pictures that belong to no version on this device (an earlier visit): listed too, with what the AI changed
-  for (const g of ai) if (!versions.some((v) => v.ai === `ai${g.version}`))
-    rows.push({ k: `ai${g.version}`, n: `AI ${g.version}`, title: 'AI picture', changes: (g.changes ?? []).map((c) => `${c.label} → ${c.line}`), ai: g });
+  // AI pictures that belong to no version on this device (an earlier visit): listed too, with what the AI changed.
+  // Each picture once: opening the same room, budget and theme again gives the same saved picture.
+  const seen = new Set(versions.map((v) => aiOf(v)?.resultUrl).filter(Boolean));
+  for (const g of [...ai].reverse()) {
+    if (versions.some((v) => v.ai === `ai${g.version}`) || (g.resultUrl && seen.has(g.resultUrl))) continue;
+    seen.add(g.resultUrl);
+    rows.splice(versions.length, 0, { k: `ai${g.version}`, n: 'Earlier', title: 'AI picture', changes: (g.changes ?? []).map((c) => `${c.label} → ${c.line}`), ai: g });
+  }
   const list = [...rows.filter((r) => r.v)].reverse().concat(rows.filter((r) => !r.v).reverse());
 
   const [sel, setSel] = useState(() => (versions.length > 1 || !list.some((r) => !r.v) ? `v${cur}` : list.find((r) => !r.v)!.k));

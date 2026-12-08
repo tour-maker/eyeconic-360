@@ -85,6 +85,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
   const staff = useStaff();   // staff only: the top-right "Finish visit" (new visitor) button
   const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
+  // pictures are called by their version (V2, V3…), never by the server's own count of every picture made for this room
+  const viewingAt = viewing == null ? -1 : versions.findIndex((v) => v.ai === `ai${viewing}`);
+  const viewingName = viewingAt < 0 ? 'AI picture' : `V${viewingAt + 1}`;
   const [ov, setOv] = useState<Ov>(null);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
   const { out, close } = useCloser();
@@ -183,6 +186,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const closeOv = () => close(() => setOv(null));
   useEffect(() => { if ((s.selectedId || s.drawMode || s.chooser) && s.viewAi) s.setViewAi(roomId, null); }, [s.selectedId, s.drawMode, s.chooser]); // eslint-disable-line react-hooks/exhaustive-deps
   const aiOf = (i: number) => { const k = versions[i]?.ai; return k ? Number(k.slice(2)) : null; };
+  const showAsVersion = (g: number) => { s.setViewAi(roomId, g); useStore.getState().adoptViewed(); s.setViewAi(roomId, g); };
   const loadVersion = (i: number) => guard(() => { s.openVersion(i); s.setViewAi(roomId, aiOf(i)); });
   const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
@@ -275,7 +279,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   }
 
   // compare needs two versions (V1 + a generated one) or an AI picture; pending changes are not a version
-  const canCompare = versions.length > 1 || aiList.length > 0;
+  const canCompare = versions.length > 1;
   const compare = () => {
     if (!canCompare) { setOv(null); s.notify('Make a change first, then compare.'); return; }
     setOv('compare');
@@ -297,9 +301,6 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {versions.map((v, i) => (
           <button key={i} className={`${i === cur && (viewing == null || viewing === aiOf(i)) ? 'on' : ''}${v.ai ? ' ai' : ''}`} title={v.ai ? 'AI preview' : v.label} onClick={() => { if (i !== cur) loadVersion(i); else s.setViewAi(roomId, viewing === aiOf(i) ? null : aiOf(i)); }} data-testid={`ver-${i + 1}`}>V{i + 1}{v.ai && <small aria-label="AI"> ✦</small>}</button>
         ))}
-        {aiList.filter((g) => !versions.some((v) => v.ai === `ai${g.version}`)).map((g) => (
-          <button key={`ai${g.version}`} className={viewing === g.version ? 'on' : ''} title="AI picture" onClick={() => s.setViewAi(roomId, g.version)} data-testid={`ver-ai-${g.version}`}>AI {g.version}</button>
-        ))}
         {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI · ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total} ${aiRun.total === 1 ? 'change' : 'changes'}`}</span>}
         <button className="hist" onClick={() => setOv('history')} data-testid="history-open"><Ic n="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" s={13} />History</button>
       </div>
@@ -318,7 +319,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className="edits" data-testid="design-strip">
-        <div className="eh"><b>{aiChanges ? `AI ${viewing} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button><button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}<button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button></span></div>
+        <div className="eh"><b>{aiChanges ? `${viewingName} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button><button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button>{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}<button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button></span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
@@ -487,9 +488,9 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       const { picks, skipped, keys, note } = aiInput();
       const rows = changed.map((oid) => ({ oid, label: `${catName(oid)}${label(oid) !== catName(oid) ? ` · ${label(oid)}` : ''}`, line: fullLine(choices[oid], data, own(oid)) }));
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
-        onDone={(k) => { s.setViewAi(roomId, Number(k.slice(2))); setOv(null); }} />);
+        onDone={(k) => { showAsVersion(Number(k.slice(2))); setOv(null); }} />);
     }
-    if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); s.setViewAi(roomId, g); }} />;
+    if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); showAsVersion(g); }} />;
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
@@ -515,7 +516,6 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
   const drawn = useStore((s) => s.drawn[assets.room.id]);
   const ai = useStore((s) => s.ai[assets.room.id]) ?? NO_AI;
   const opts = versions.map((_, i) => ({ v: String(i), n: `V${i + 1}` }));
-  for (const g of ai) opts.push({ v: `ai${g.version}`, n: `AI ${g.version}` });
   if (dirty) opts.push({ v: 'now', n: 'Now' });
   const [sel, setSel] = useState(() => {
     const focus = useStore.getState().compareAi;
