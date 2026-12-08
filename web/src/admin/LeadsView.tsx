@@ -5,14 +5,26 @@
 // their rooms are hidden at once and can be restored from "Recently deleted" for 30 days, then they are removed for good.
 import { useEffect, useMemo, useState } from 'react';
 import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
-import { api, type ClientDesign, type ClientRoom } from './api';
+import { api, type ClientDesign, type ClientRoom, type LeadScore, type Score } from './api';
 import { KitSection } from './KitSection';
 import { tierName } from '../tier';
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
-export const toCsv = (rows: Lead[]) => '﻿' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change', 'Budget', 'Room sizes'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt, tierName(l.budget), (l.sizes ?? []).join(' | ')].map(cell).join(','))].join('\r\n') + '\r\n';
+// Lead scoring (Hot / Warm / Cold, set by staff in the studio) and the staff member who took the lead; the CSV is built here.
+export const SCORE_NAME: Record<Score, string> = { hot: 'Hot', warm: 'Warm', cold: 'Cold' };
+const SCORE_RANK: Record<string, number> = { hot: 0, warm: 1, cold: 2 };
+const scoreName = (v?: Score | null) => (v ? SCORE_NAME[v] ?? v : '');
+export const toCsv = (rows: (Lead & LeadScore)[]) => '\ufeff' + [['Name', 'Mobile', 'Email', 'Room', 'Choices', 'Consent', 'First seen', 'Last change', 'Budget', 'Room sizes', 'Score', 'Score note', 'Suggested score', 'Scored at', 'Staff name', 'Staff email'].map(cell).join(','), ...rows.map((l) => [l.name, l.phone, l.email, l.room, l.choices.join(' | '), 'Yes', l.createdAt, l.updatedAt, tierName(l.budget), (l.sizes ?? []).join(' | '), scoreName(l.score), l.scoreNote ?? '', scoreName(l.scoreSuggested), l.scoredAt ?? '', l.staffName ?? '', l.staffEmail ?? ''].map(cell).join(','))].join('\r\n') + '\r\n';
 
-type Visit = Lead & { only?: boolean };
+type Visit = Lead & LeadScore & { only?: boolean };
+/** the client's score = the newest visit with a score; staff = the newest visit with a staff member */
+export const scoreOf = (c: Client) => c.visits.find((v) => v.score) ?? null;
+export const staffOf = (c: Client) => { const v = c.visits.find((x) => x.staffName || x.staffEmail); return v ? v.staffName || v.staffEmail || null : null; };
+export function ScoreTag({ score }: { score?: Score | null }) {
+  return <span className={`score-tag ${score ?? 'none'}`} data-testid="lead-score" data-score={score ?? 'none'}>{score ? SCORE_NAME[score] ?? score : 'Not scored'}</span>;
+}
+type ScoreFilter = 'all' | Score | 'none';
+type Sort = 'newest' | 'oldest' | 'score' | 'staff';
 export interface Client { key: string; name: string; phone: string; email: string; visits: Visit[]; first: string; last: string; only: boolean }
 
 /** Same person = same mobile (last 10 digits) and same email (any case). Visits newest first. */
@@ -37,7 +49,7 @@ const ROOM_NAME: Record<string, string> = { living_room: 'Living room', bedroom:
 type Ask = { how: 'delete' | 'purge'; ids: string[]; what: string } | null;
 
 export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void }) {
-  const [server, setServer] = useState<Lead[] | null>(null);
+  const [server, setServer] = useState<Visit[] | null>(null);
   const [gone, setGone] = useState<(Lead & { deletedAt: string })[]>([]);
   const [days, setDays] = useState(30);
   const [store, setStore] = useState<'database' | 'sheet' | 'file' | 'none' | 'error'>('none');
@@ -48,6 +60,9 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   const [ask, setAsk] = useState<Ask>(null);      // the confirm dialog
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);            // device leads changed
+  const [fScore, setFScore] = useState<ScoreFilter>('all');
+  const [fStaff, setFStaff] = useState('all');
+  const [sort, setSort] = useState<Sort>('newest');
   const load = () => sendPending().then(() => api.leads()).then((r) => { setServer(r.leads); setGone(r.deleted ?? []); setDays(r.restoreDays ?? 30); setStore(r.store); }).catch((e) => { setServer([]); setStore('error'); notify(e.message); });
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const s = q.toLowerCase();
@@ -67,7 +82,22 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
     for (const l of deviceLeads()) if (l.deletedAt && !m.has(l.id) && !(server ?? []).some((x) => x.id === l.id)) m.set(l.id, { ...l, deletedAt: l.deletedAt, only: true });
     return [...m.values()].filter(match);
   }, [server, gone, q, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const clients = useMemo(() => groupClients(visits), [visits]);
+  const allClients = useMemo(() => groupClients(visits), [visits]);
+  const staffNames = useMemo(() => [...new Set(allClients.map(staffOf).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b)), [allClients]);
+  const clients = useMemo(() => {
+    const out = allClients.filter((c) => {
+      const sc = scoreOf(c)?.score ?? null, st = staffOf(c);
+      return (fScore === 'all' || (fScore === 'none' ? !sc : sc === fScore)) && (fStaff === 'all' || st === fStaff);
+    });
+    const byLast = (a: Client, b: Client) => b.last.localeCompare(a.last);
+    if (sort === 'oldest') out.sort((a, b) => a.last.localeCompare(b.last));
+    else if (sort === 'score') out.sort((a, b) => (SCORE_RANK[scoreOf(a)?.score ?? ''] ?? 3) - (SCORE_RANK[scoreOf(b)?.score ?? ''] ?? 3) || byLast(a, b));
+    else if (sort === 'staff') out.sort((a, b) => { const x = staffOf(a), y = staffOf(b); return x && y ? x.localeCompare(y) || byLast(a, b) : x ? -1 : y ? 1 : byLast(a, b); });
+    else out.sort(byLast);
+    return out;
+  }, [allClients, fScore, fStaff, sort]);
+  // the CSV follows the filters (one line per visit of the clients shown)
+  const csvVisits = useMemo(() => clients.flatMap((c) => c.visits), [clients]);
   const binClients = useMemo(() => groupClients(deletedVisits).map((c) => ({ ...c, deletedAt: c.visits.map((v) => (v as Visit & { deletedAt: string }).deletedAt).sort().pop()! })).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)), [deletedVisits]);
   const shown = bin ? binClients : clients;
   const client = clients.find((c) => c.key === open);
@@ -106,19 +136,40 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
           : <button className="abtn danger" disabled={busy} data-testid="leads-delete" onClick={() => setAsk({ how: 'delete', ids: idsOf(picked), what: nameOf([...picked]) })}>Delete ({picked.size})</button>)}
         <button className="abtn" data-testid="leads-bin" onClick={() => setBin(!bin)}>{bin ? '← Back to clients' : `Recently deleted${gone.length || deletedVisits.length ? ` · ${binClients.length}` : ''}`}</button>
         {!bin && <button className="abtn" onClick={() => void load()}>Refresh</button>}
-        {!bin && <button className="abtn primary" disabled={!visits.length} data-testid="leads-csv" title="One line per visit; deleted leads are left out" onClick={() => {
+        {!bin && <button className="abtn primary" disabled={!csvVisits.length} data-testid="leads-csv" title="One line per visit of the clients shown; deleted leads are left out" onClick={() => {
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([toCsv(visits)], { type: 'text/csv;charset=utf-8' }));
+          a.href = URL.createObjectURL(new Blob([toCsv(csvVisits)], { type: 'text/csv;charset=utf-8' }));
           a.download = `360eye-leads-${new Date().toISOString().slice(0, 10)}.csv`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         }}>Export CSV</button>}
       </div>
+      {!bin && <div className="leads-filters" data-testid="leads-filters">
+        <div className="chips" role="group" aria-label="Filter by score">
+          <span className="hint">Score</span>
+          {(['all', 'hot', 'warm', 'cold', 'none'] as const).map((k) => (
+            <button key={k} type="button" className={`chip${fScore === k ? ' on' : ''}${k !== 'all' ? ` s-${k}` : ''}`} aria-pressed={fScore === k} data-testid={`score-filter-${k}`} onClick={() => setFScore(k)}>
+              {k === 'all' ? 'All' : k === 'none' ? 'Not scored' : SCORE_NAME[k]}
+            </button>
+          ))}
+        </div>
+        <label className="lf-sel">Staff
+          <select value={fStaff} onChange={(e) => setFStaff(e.target.value)} data-testid="staff-filter">
+            <option value="all">All</option>
+            {staffNames.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <label className="lf-sel">Sort
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} data-testid="leads-sort">
+            <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="score">Score (Hot first)</option><option value="staff">Staff name</option>
+          </select>
+        </label>
+      </div>}
       <div className="leads-scroll">
         <table>
           <thead><tr>
             <th className="pick"><input type="checkbox" aria-label="Select all" data-testid="leads-all" checked={allOn} onChange={() => setPicked(allOn ? new Set() : new Set(shown.map((c) => c.key)))} /></th>
-            <th>Name</th><th>Mobile</th><th>Email</th><th>Visits</th><th>{bin ? 'Deleted' : 'Latest choices'}</th><th>{bin ? '' : 'Last seen'}</th>
+            <th>Name</th>{!bin && <th>Score</th>}{!bin && <th>Staff</th>}<th>Mobile</th><th>Email</th><th>Visits</th><th>{bin ? 'Deleted' : 'Latest choices'}</th><th>{bin ? '' : 'Last seen'}</th>
           </tr></thead>
           <tbody>
             {shown.map((c) => {
@@ -136,7 +187,10 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
               return (
                 <tr key={c.key} data-testid="lead-row" className="client-row" tabIndex={0} onClick={() => setOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(c.key); }}>
                   {pick}
-                  <td><b>{c.name}</b>{c.only && <span className="hint"> · this device only</span>}</td><td>{c.phone}</td><td>{c.email}</td>
+                  <td><b>{c.name}</b>{c.only && <span className="hint"> · this device only</span>}</td>
+                  <td><ScoreTag score={scoreOf(c)?.score} /></td>
+                  <td data-testid="lead-staff">{staffOf(c) ? <span className="lead-staff">Staff: {staffOf(c)}</span> : <span className="hint">–</span>}</td>
+                  <td>{c.phone}</td><td>{c.email}</td>
                   <td>{c.visits.length}</td>
                   <td>{budget && <span className="tag" data-testid="lead-budget">{tierName(budget)} budget</span>}{sizes.length > 0 && <ul data-testid="lead-sizes">{sizes.slice(0, 3).map((x) => <li key={x} className="hint">{x}</li>)}</ul>}{latest ? <>{latest.room && <span className="hint">{latest.room} · </span>}{latest.choices.length} {latest.choices.length === 1 ? 'choice' : 'choices'}<ul>{latest.choices.slice(0, 3).map((x) => <li key={x}>{x}</li>)}{latest.choices.length > 3 && <li className="hint">+{latest.choices.length - 3} more</li>}</ul></> : '–'}</td>
                   <td>{when(c.last)}</td>
@@ -145,7 +199,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
             })}
           </tbody>
         </table>
-        {server && !shown.length && <p className="hint center-pad">{bin ? 'Nothing was deleted recently.' : 'No leads yet.'}</p>}
+        {server && !shown.length && <p className="hint center-pad">{bin ? 'Nothing was deleted recently.' : allClients.length ? 'No clients match these filters.' : 'No leads yet.'}</p>}
       </div>
       {client && <ClientPanel client={client} onClose={() => setOpen(null)} onDelete={() => setAsk({ how: 'delete', ids: client.visits.map((v) => v.id), what: client.name })} />}
       {ask && (
@@ -193,6 +247,7 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
           <div>
             <h3>{client.name}</h3>
             <p className="hint">{client.phone} · {client.email}</p>
+            <ScoreBlock client={client} />
             <p className="hint">{client.visits.length} {client.visits.length === 1 ? 'visit' : 'visits'} · first {when(client.first)} · last {when(client.last)}{rooms ? ` · ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} · ${pics} AI ${pics === 1 ? 'picture' : 'pictures'}` : ''}</p>
           </div>
           <div className="cp-btns">
@@ -255,7 +310,7 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
           <h4>Visits</h4>
           {client.visits.map((v) => (
             <div className="client-visit" key={v.id}>
-              <b>{when(v.createdAt)}</b>{v.room && <span className="hint"> · {v.room}</span>}{v.name !== client.name && <span className="hint"> · as “{v.name}”</span>}
+              <b>{when(v.createdAt)}</b>{v.room && <span className="hint"> · {v.room}</span>}{v.name !== client.name && <span className="hint"> · as “{v.name}”</span>}{v.score && <> <ScoreTag score={v.score} /></>}{v.staffName && <span className="hint"> · Staff: {v.staffName}</span>}
               {v.budget && <p className="hint" data-testid="visit-budget">Budget: {tierName(v.budget)}</p>}
               {v.sizes?.length ? <ul data-testid="visit-sizes">{v.sizes.map((x) => <li key={x}>{x}</li>)}</ul> : null}
               {v.choices.length ? <ul>{v.choices.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="hint">No choices saved on this visit.</p>}
@@ -264,6 +319,20 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
         </section>
       </aside>
       {big && <BigView room={big.room} i={big.i} onMove={(i) => setBig({ room: big.room, i })} onClose={() => setBig(null)} />}
+    </div>
+  );
+}
+
+/** score, note and "by <staff> · <when>" in the client panel */
+function ScoreBlock({ client }: { client: Client }) {
+  const v = scoreOf(client), staff = staffOf(client);
+  return (
+    <div className="score-block" data-testid="client-score">
+      <ScoreTag score={v?.score} />
+      {v?.scoreSuggested && v.scoreSuggested !== v.score && <span className="hint"> · suggested {SCORE_NAME[v.scoreSuggested]}</span>}
+      {v?.score && <span className="hint" data-testid="client-score-by"> · by {v.staffName || v.staffEmail || 'staff'}{v.scoredAt ? ` · ${when(v.scoredAt)}` : ''}</span>}
+      {v?.scoreNote && <p className="score-note" data-testid="client-score-note">“{v.scoreNote}”</p>}
+      {staff && <p className="hint" data-testid="client-staff">Staff: {staff}</p>}
     </div>
   );
 }
