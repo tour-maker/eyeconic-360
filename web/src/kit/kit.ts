@@ -65,11 +65,18 @@ export interface KitVersionInput {
   sent?: KitSent[];
   /** the saved AI request of its picture (the generation's selections), for versions saved before `sent` existed */
   request?: KitRequestLine[];
+  /** the options compared side by side when this version was kept (store.ts Version.compared; read defensively) */
+  compared?: KitCompared;
 }
+/** Options compared in one category (up to 3); `kept` marks the one this version is. */
+export interface KitCompared { setId?: string | null; category?: string; options: { label: string; price?: number | string | null; imageUrl?: string | null; kept?: boolean }[] }
+/** The other options of a compare set, ready to draw ("Also compared" strip on the version's page). */
+export interface KitAlso { category?: string; options: { label: string; price?: string; im?: HTMLImageElement }[] }
 /** A saved version that changed something: its changes (against the version it was built on) and its picture. */
 export interface KitVersion { n: number; label: string; baseN: number; items: KitItem[]; render?: HTMLImageElement; renderNote: string; before?: HTMLImageElement;
   /** the whole-room theme of its AI picture ("Bohemian · High budget") */ theme?: string;
-  /** where the list comes from: the products sent with its AI picture, what it changed when saved, or the difference */ source: 'sent' | 'request' | 'changed' | 'diff' }
+  /** where the list comes from: the products sent with its AI picture, what it changed when saved, or the difference */ source: 'sent' | 'request' | 'changed' | 'diff';
+  /** the other options compared when this version was kept */ also?: KitAlso }
 export interface KitInput { data: StudioData; showroom?: string; visitor: string; date?: Date; budget?: string; link?: string; rooms: KitRoomInput[] }
 /** Shown when no budget was given anywhere (the cover never shows "—"). */
 export const NO_BUDGET = 'To be discussed';
@@ -479,6 +486,19 @@ export async function buildKit(input: KitInput): Promise<Kit> {
         p.img(v.before, tx, ty, tw, th, 'cover', 4);
         pill(p, v.baseN ? `Before · V${v.baseN}` : 'Before · original', tx + 10, ty + 10, tw - 20);
       }
+      // "Also compared": the other options of the compare set, small, at the bottom right of the picture
+      if (v.also?.options.length) {
+        const os = v.also.options.slice(0, 3), n = os.length, cw = n >= 3 ? 140 : 200, ch = Math.round(cw * 0.65), g = 12, pad = 16;
+        const pw = pad * 2 + n * cw + (n - 1) * g, ph = 52 + ch + 62, px = W - 30 - pw, py = H - 30 - ph;
+        p.rect(px, py, pw, ph, alpha(T.panel, 0.88), SPACE.radius);
+        p.t(`Also compared${v.also.category ? ` · ${v.also.category}` : ''}`, px + pad, py + 34, { size: TYPE.caption, ls: TRACK.caption, upper: true, color: T.panelInk, maxW: pw - pad * 2 });
+        os.forEach((o, k) => {
+          const x = px + pad + k * (cw + g), y = py + 52;
+          if (!p.img(o.im, x, y, cw, ch, 'cover', 4)) p.rect(x, y, cw, ch, alpha(T.panelInk, 0.15), 4);
+          p.t(o.label, x, y + ch + 26, { size: TYPE.caption, w: 600, color: T.panelInk, maxW: cw });
+          if (o.price) p.t(o.price, x, y + ch + 52, { size: TYPE.caption, color: T.panelInk, maxW: cw });
+        });
+      }
       pages.push(await p.jpeg());
     }
   }
@@ -590,9 +610,21 @@ export async function roomVersions(data: StudioData, r: KitRoomInput, prefix: st
     if (!listed.items.length && !listed.theme) continue;
     const [pic, before] = await Promise.all([picOf(i), picOf(bi)]);
     out.push({ n: i + 1, label: v.label?.trim() || `Version ${i + 1}`, baseN: bi + 1, items: listed.items, theme: listed.theme, source: listed.source,
-      render: pic.im, renderNote: pic.ai ? 'AI concept render' : 'Studio preview', before: before.im });
+      render: pic.im, renderNote: pic.ai ? 'AI concept render' : 'Studio preview', before: before.im, ...(await alsoCompared(v.compared)) });
   }
   return out;
+}
+
+/** The options compared besides the kept one (with their pictures loaded), or nothing. Read defensively: any shape. */
+export async function alsoCompared(c: unknown): Promise<{ also?: KitAlso }> {
+  const cc = c as KitCompared | null | undefined;
+  if (!cc || typeof cc !== 'object' || !Array.isArray(cc.options) || cc.options.length < 2) return {};
+  const others = cc.options.filter((o) => o && typeof o === 'object' && o.kept !== true).slice(0, 3);
+  if (!others.length) return {};
+  const price = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? `₹${x.toLocaleString('en-IN')}` : typeof x === 'string' && x.trim() ? x.trim().slice(0, 20) : undefined);
+  const options = await Promise.all(others.map(async (o) => ({ label: String(o.label ?? 'Option').slice(0, 60), price: price(o.price),
+    im: (typeof o.imageUrl === 'string' && o.imageUrl ? await loadImg(o.imageUrl).catch(() => null) : null) ?? undefined })));
+  return { also: { category: typeof cc.category === 'string' && cc.category ? cc.category : undefined, options } };
 }
 
 const cap = (x: string) => x.replace(/[-_]+/g, ' ').trim().replace(/^./, (ch) => ch.toUpperCase());
