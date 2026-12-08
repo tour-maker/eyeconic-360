@@ -8,6 +8,20 @@ import { deviceLeads, markDeviceLeads, sendPending, type Lead } from '../lead';
 import { api, type ClientDesign, type ClientRoom, type LeadScore, type Score } from './api';
 import { KitSection } from './KitSection';
 import { tierName } from '../tier';
+import { ActionMenu, useNarrow, type ActionItem } from './ActionMenu';
+
+/** wa.me wants the number with its country code: a bare 10-digit Indian mobile gets 91 in front */
+const waNumber = (phone: string) => { const n = String(phone).replace(/\D/g, ''); return n.length === 10 ? `91${n}` : n; };
+const download = (name: string, text: string) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+/** distinct rooms named over a client's visits */
+const roomCount = (c: Client) => new Set(c.visits.map((v) => v.room).filter(Boolean)).size;
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 // Lead scoring (Hot / Warm / Cold, set by staff in the studio) and the staff member who took the lead; the CSV is built here.
@@ -63,6 +77,9 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   const [fScore, setFScore] = useState<ScoreFilter>('all');
   const [fStaff, setFStaff] = useState('all');
   const [sort, setSort] = useState<Sort>('newest');
+  /** phones: staff / sort sit in a Filters sheet, rows are cards */
+  const narrow = useNarrow(700);
+  const [sheet, setSheet] = useState(false);
   const load = () => sendPending().then(() => api.leads()).then((r) => { setServer(r.leads); setGone(r.deleted ?? []); setDays(r.restoreDays ?? 30); setStore(r.store); }).catch((e) => { setServer([]); setStore('error'); notify(e.message); });
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const s = q.toLowerCase();
@@ -120,29 +137,49 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   }
   const nameOf = (keys: string[]) => { const list = shown.filter((c) => keys.includes(c.key)); return list.length === 1 ? list[0].name : `${list.length} clients`; };
 
+  /** the "⋯" actions of one client: open, call, WhatsApp, email, CSV of this client, delete */
+  const clientActions = (c: Client): ActionItem[] => [
+    { label: 'Open history', testId: 'lead-act-open', onClick: () => setOpen(c.key) },
+    { label: `Call ${c.phone}`, testId: 'lead-act-call', href: `tel:${String(c.phone).replace(/[^\d+]/g, '')}`, hidden: !c.phone },
+    { label: 'WhatsApp', testId: 'lead-act-whatsapp', href: `https://wa.me/${waNumber(c.phone)}`, hidden: !c.phone },
+    { label: 'Email', testId: 'lead-act-email', href: `mailto:${c.email}`, hidden: !c.email },
+    { label: 'Export CSV (this client)', testId: 'lead-act-csv', onClick: () => download(`360eye-lead-${c.name.replace(/[^\w]+/g, '-').toLowerCase() || 'client'}.csv`, toCsv(c.visits)) },
+    { label: 'Delete client', testId: 'lead-act-delete', danger: true, disabled: busy, onClick: () => setAsk({ how: 'delete', ids: c.visits.map((v) => v.id), what: c.name }) },
+  ];
+  const binActions = (c: Client): ActionItem[] => [
+    { label: 'Restore', testId: 'lead-act-restore', disabled: busy, onClick: () => void change('restore', c.visits.map((v) => v.id), c.name) },
+    { label: 'Delete for good', testId: 'lead-act-purge', danger: true, disabled: busy, onClick: () => setAsk({ how: 'purge', ids: c.visits.map((v) => v.id), what: c.name }) },
+  ];
+  const activeFilters = (fStaff !== 'all' ? 1 : 0) + (sort !== 'newest' ? 1 : 0);
   const text = { database: 'Stored in the database', sheet: 'Stored in your Google Sheet', file: 'Stored on this computer (leads/leads.json)', none: 'No shared store is set up yet: this shows only leads taken on this device', error: 'The lead store could not be read: showing leads taken on this device' }[store];
   return (
-    <div className="view leads" data-testid="leads">
-      <div className="leads-bar">
+    <div className={`view leads${narrow ? ' narrow' : ''}`} data-testid="leads">
+      <div className={`leads-bar${narrow ? ' compact' : ''}`}>
         <h2>{bin ? <>Recently deleted · {binClients.length}</> : <>Clients · {clients.length}</>}</h2>
         <span className="hint">{bin ? `Restore within ${days} days; after that they are removed for good.` : `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}`}</span>
         {!bin && <span className={`store-badge${store === 'database' || store === 'sheet' || store === 'file' ? ' local' : ''}`}>{text}</span>}
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
+        {narrow && !bin && <button type="button" className={`abtn lb-filters${sheet ? ' active' : ''}`} aria-expanded={sheet} aria-controls="leads-more-filters" onClick={() => setSheet(!sheet)} data-testid="leads-filters-toggle">Filters{activeFilters ? ` · ${activeFilters}` : ''}</button>}
         {picked.size > 0 && (bin
           ? <>
               <button className="abtn" disabled={busy} data-testid="leads-restore" onClick={() => void change('restore', idsOf(picked), nameOf([...picked]))}>Restore ({picked.size})</button>
               <button className="abtn danger" disabled={busy} data-testid="leads-purge" onClick={() => setAsk({ how: 'purge', ids: idsOf(picked), what: nameOf([...picked]) })}>Delete for good ({picked.size})</button>
             </>
           : <button className="abtn danger" disabled={busy} data-testid="leads-delete" onClick={() => setAsk({ how: 'delete', ids: idsOf(picked), what: nameOf([...picked]) })}>Delete ({picked.size})</button>)}
-        <button className="abtn" data-testid="leads-bin" onClick={() => setBin(!bin)}>{bin ? '← Back to clients' : `Recently deleted${gone.length || deletedVisits.length ? ` · ${binClients.length}` : ''}`}</button>
-        {!bin && <button className="abtn" onClick={() => void load()}>Refresh</button>}
-        {!bin && <button className="abtn primary" disabled={!csvVisits.length} data-testid="leads-csv" title="One line per visit of the clients shown; deleted leads are left out" onClick={() => {
+        {(!narrow || bin) && <button className="abtn lb-bin" data-testid="leads-bin" onClick={() => setBin(!bin)}>{bin ? '← Back to clients' : `Recently deleted${gone.length || deletedVisits.length ? ` · ${binClients.length}` : ''}`}</button>}
+        {!bin && !narrow && <button className="abtn" onClick={() => void load()}>Refresh</button>}
+        {!bin && <button className="abtn primary lb-csv" disabled={!csvVisits.length} data-testid="leads-csv" title="One line per visit of the clients shown; deleted leads are left out" onClick={() => {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([toCsv(csvVisits)], { type: 'text/csv;charset=utf-8' }));
           a.download = `360eye-leads-${new Date().toISOString().slice(0, 10)}.csv`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        }}>Export CSV</button>}
+        }}>{narrow ? 'CSV' : 'Export CSV'}</button>}
+        {narrow && !bin && <span className="lb-more"><ActionMenu testId="leads-more" label="More" items={[
+          { label: `Recently deleted${binClients.length ? ` · ${binClients.length}` : ''}`, testId: 'leads-bin-menu', onClick: () => setBin(true) },
+          { label: 'Refresh', testId: 'leads-refresh', onClick: () => void load() },
+          { label: text, disabled: true },
+        ]} /></span>}
       </div>
       {!bin && <div className="leads-filters" data-testid="leads-filters">
         <div className="chips" role="group" aria-label="Filter by score">
@@ -153,6 +190,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
             </button>
           ))}
         </div>
+        <div className="lf-more" id="leads-more-filters" hidden={narrow && !sheet} data-testid="leads-more-filters">
         <label className="lf-sel">Staff
           <select value={fStaff} onChange={(e) => setFStaff(e.target.value)} data-testid="staff-filter">
             <option value="all">All</option>
@@ -164,12 +202,49 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
             <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="score">Score (Hot first)</option><option value="staff">Staff name</option>
           </select>
         </label>
+        {narrow && <button type="button" className="abtn" onClick={() => setSheet(false)} data-testid="leads-filters-done">Done</button>}
+        </div>
       </div>}
       <div className="leads-scroll">
+        {narrow ? (
+          <ul className="lead-cards" data-testid="lead-cards">
+            {shown.map((c) => {
+              const pick = <input type="checkbox" className="lc-pick" aria-label={`Select ${c.name}`} data-testid="lead-pick" checked={picked.has(c.key)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(c.key)} />;
+              const rooms = roomCount(c), staff = staffOf(c);
+              if (bin) return (
+                <li key={c.key} className="lead-card" data-testid="deleted-row">
+                  {pick}
+                  <div className="lc-main">
+                    <div className="lc-top"><b>{c.name}</b></div>
+                    <div className="lc-line">{c.phone}{c.only && <span className="hint"> · this device only</span>}</div>
+                    <div className="lc-line hint">Deleted {day((c as typeof c & { deletedAt: string }).deletedAt)} · {c.visits.length} {c.visits.length === 1 ? 'visit' : 'visits'}</div>
+                  </div>
+                  <ActionMenu testId="lead-menu" label={`Actions for ${c.name}`} items={binActions(c)} />
+                </li>
+              );
+              return (
+                <li key={c.key} className="lead-card client-row" data-testid="lead-row" tabIndex={0} onClick={() => setOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(c.key); }}>
+                  {pick}
+                  <div className="lc-main">
+                    <div className="lc-top"><b>{c.name}</b><ScoreTag score={scoreOf(c)?.score} /></div>
+                    <div className="lc-line">{c.phone ? <a href={`tel:${String(c.phone).replace(/[^\d+]/g, '')}`} onClick={(e) => e.stopPropagation()} data-testid="lead-phone">{c.phone}</a> : <span className="hint">No mobile</span>}<span className="hint"> · {day(c.last)}</span></div>
+                    <div className="lc-line hint">
+                      <span data-testid="lead-staff">{staff ? <span className="lead-staff">Staff: {staff}</span> : 'No staff'}</span>
+                      {' · '}<span data-testid="lead-rooms">{rooms} {rooms === 1 ? 'room' : 'rooms'}</span>
+                      {' · '}{c.visits.length} {c.visits.length === 1 ? 'visit' : 'visits'}{c.only && ' · this device only'}
+                    </div>
+                  </div>
+                  <ActionMenu testId="lead-menu" label={`Actions for ${c.name}`} items={clientActions(c)} />
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <table>
           <thead><tr>
             <th className="pick"><input type="checkbox" aria-label="Select all" data-testid="leads-all" checked={allOn} onChange={() => setPicked(allOn ? new Set() : new Set(shown.map((c) => c.key)))} /></th>
             <th>Name</th>{!bin && <th>Score</th>}{!bin && <th>Staff</th>}<th>Mobile</th><th>Email</th><th>Visits</th><th>{bin ? 'Deleted' : 'Latest choices'}</th><th>{bin ? '' : 'Last seen'}</th>
+            {!bin && <th className="act"><span className="sr">Actions</span></th>}
           </tr></thead>
           <tbody>
             {shown.map((c) => {
@@ -190,15 +265,17 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
                   <td><b>{c.name}</b>{c.only && <span className="hint"> · this device only</span>}</td>
                   <td><ScoreTag score={scoreOf(c)?.score} /></td>
                   <td data-testid="lead-staff">{staffOf(c) ? <span className="lead-staff">Staff: {staffOf(c)}</span> : <span className="hint">–</span>}</td>
-                  <td>{c.phone}</td><td>{c.email}</td>
+                  <td className="nowrap">{c.phone}</td><td className="email">{c.email}</td>
                   <td>{c.visits.length}</td>
                   <td>{budget && <span className="tag" data-testid="lead-budget">{tierName(budget)} budget</span>}{sizes.length > 0 && <ul data-testid="lead-sizes">{sizes.slice(0, 3).map((x) => <li key={x} className="hint">{x}</li>)}</ul>}{latest ? <>{latest.room && <span className="hint">{latest.room} · </span>}{latest.choices.length} {latest.choices.length === 1 ? 'choice' : 'choices'}<ul>{latest.choices.slice(0, 3).map((x) => <li key={x}>{x}</li>)}{latest.choices.length > 3 && <li className="hint">+{latest.choices.length - 3} more</li>}</ul></> : '–'}</td>
                   <td>{when(c.last)}</td>
+                  <td className="act" onClick={(e) => e.stopPropagation()}><ActionMenu testId="lead-menu" label={`Actions for ${c.name}`} items={clientActions(c)} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        )}
         {server && !shown.length && <p className="hint center-pad">{bin ? 'Nothing was deleted recently.' : allClients.length ? 'No clients match these filters.' : 'No leads yet.'}</p>}
       </div>
       {client && <ClientPanel client={client} onClose={() => setOpen(null)} onDelete={() => setAsk({ how: 'delete', ids: client.visits.map((v) => v.id), what: client.name })} />}

@@ -189,3 +189,17 @@ Changed, not disabled: the old "⋯ More" menu is now the person menu (avatar + 
 Tests that expect the old controls: `tests/admin-bars.mjs` ("Saved ✓", Download JSON), `tests/admin-pipeline.mjs` (Room pipeline), `tests/showrooms-off.mjs:60` (`tab-pipeline`). New check: `tests/admin-cleanup.mjs`.
 
 **Restore:** uncomment the marked lines and drop the CSS hide rule.
+
+## Admin clean-up: Dataset toolbar (`grep -rn "DISABLED: Admin clean-up" web/src/admin/DatasetView.tsx`)
+
+Old AI-preview tools not used in the showroom flow are hidden from the Dataset bar (both the new List view bar and the
+Canvas bar). The code is commented out, nothing deleted; Save and the rest of Tools (Add category, Room categories,
+Review images) are unchanged.
+
+| Marker in `web/src/admin/DatasetView.tsx` | What is off |
+|---|---|
+| `DISABLED: Admin clean-up (No image AI key warning)` (2) | the "No image AI key" bar warning (`data-testid=no-ai-key`) |
+| `DISABLED: Admin clean-up (Generate missing…, AI prompt …)` (2) | Tools > Generate missing… (`generate-all`, opens the bulk AI dialog) and Tools > AI prompt (`studio-prompt-open`) |
+
+Tests that used them (`tests/admin-bars.mjs`, `tests/admin-bulk.mjs`) need these restored to pass.
+**Restore:** uncomment the lines under each marker.
