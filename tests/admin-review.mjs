@@ -84,13 +84,13 @@ const l = (await ds()).looks;
 check(l.length === 5 && l[0].name === 'Modern luxe' && l[0].items.length === 5, `looks after save: ${l.map((x) => x.name)}`);
 }
 
-// a price field can never be shown to visitors (server forces it off)
+// showroom catalogue: a price field keeps the admin's show switch (the old server rule forcing it off is DISABLED)
 const d2 = await ds();
 const t = d2.categories[0].types[0];
 (t.fields ??= []).push({ id: 'price_test', label: 'Price', kind: 'price', show: true });
 const r = await p.evaluate(async (d) => (await fetch('/api/admin/dataset', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dataset: d }) })).status, d2);
 const f = (await ds()).categories[0].types[0].fields.find((x) => x.id === 'price_test');
-check(r === 200 && f && f.show === false, `price field show=${f?.show} (status ${r})`);
+check(r === 200 && f && f.show === true, `price field show=${f?.show} (status ${r})`);
 
 await browser.close();
 console.log(problems.length ? `PROBLEMS:\n${problems.join('\n')}` : 'admin-review ok');

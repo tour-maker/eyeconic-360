@@ -5,6 +5,10 @@
 // Usage: node tests/admin-pipeline.mjs [baseUrl] [password] [shotsDir]   (default http://127.0.0.1:4302, ADMIN_PASSWORD env)
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { restylePrompt, THEMES, BUDGETS } from '../web/db/restyle.mjs';
+import { designStyleDisabled } from './flow-util.mjs';
+// DISABLED: Interior Design Style: the product nodes come from the theme's ready products, which are archived with the
+// showroom catalogue. THEMES_ON=1 runs it. The Room pipeline tab itself still opens (checked live).
+if (!process.env.THEMES_ON) designStyleDisabled('admin-pipeline');
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4302';
 const PASSWORD = process.argv[3] ?? process.env.ADMIN_PASSWORD ?? 'super-test-pass-1';

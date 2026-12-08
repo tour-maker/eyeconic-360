@@ -183,7 +183,9 @@ function checkDataset(d: any) {
     for (const f of list ?? []) {
       if (!f.id || !f.label) fail(`A field of ${where} has no name.`);
       if (!KINDS.has(f.kind)) fail(`Field "${f.label}" of ${where} has an unknown kind.`);
-      if (f.kind === 'price') f.show = false; // prices are internal: never shown to visitors
+      // DISABLED: internal-only prices. The showroom catalogue shows a product's price to visitors when its price field
+      // is set to show (the admin's "show" switch decides). Restore by uncommenting the next line.
+      // if (f.kind === 'price') f.show = false; // prices are internal: never shown to visitors
       if (ids.has(f.id)) fail(`${where} has two fields with the id "${f.id}".`);
       ids.add(f.id);
     }

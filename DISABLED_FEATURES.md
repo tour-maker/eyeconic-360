@@ -71,3 +71,11 @@ Visitor flow now: Details, then Start (Upload your photos, plus Your earlier wor
 
 `tests/flow-util.mjs` `details()` waits for `[data-testid=how-demo]`, and `toRooms()` clicks it. Every test that uses these helpers needs `custom-card` instead, or must be retired. Tests that reference demo or theme UI (how-demo, welcome-room-*, open-room, theme-*, upload-theme-*, names-theme, setup-hero, /api/rooms/demo, /api/generate/themes):
 bath-look-items, categories-independent, category-picker, category-sweep, category-sweep-v2, compare-menu, custom-design, dark-green, demo-real, design-kit, editor-close, finish, floor-swatch, flow, generate-preview, history-view, kit-accuracy, layout-rules, layouts, logo, make-sample-kits, multi-change, names-shared, offline, phase1-size-budget, reload-keep, restore-colours, retry, room-column, room-list, room-mobile, sample-kit-v2, smoke-ui, sync, theme-designs, ui-fixes, versions, visitor-v2, workspaces. own-photo-ai and the other tests built on `details()` also break, but only because of that helper.
+
+## 3. Internal-only prices (server rule)
+
+| File:line | What is off |
+|---|---|
+| `web/api/admin/[action].ts` (checkFields, marked `DISABLED: internal-only prices`) | the save no longer forces a price field's `show` to false, so showroom prices reach visitors when the admin's show switch is on |
+
+**Restore:** uncomment that line. `tests/admin-review.mjs` then needs its price check back to `f.show === false`.

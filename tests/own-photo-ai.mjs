@@ -73,10 +73,10 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
   const what = await p.waitForSelector('[data-testid=what-sheet]', { timeout: 3000 }).catch(() => null);
   check(what, `${tag}: no "What do you want here?" after outlining`);
   if (what) {
-    await p.click('[data-testid=what-electric]');
-    await p.waitForSelector('[data-state=object]', { timeout: 3000 }).catch(() => problems.push(`${tag}: no editor after choosing Electric`));
+    await p.click('[data-testid=what-lighting]');   // showroom catalogue: Lighting (was Electric)
+    await p.waitForSelector('[data-state=object]', { timeout: 3000 }).catch(() => problems.push(`${tag}: no editor after choosing Lighting`));
     const head = await p.textContent('[data-state=object]').catch(() => '');
-    check(/Electric/.test(head ?? ''), `${tag}: the editor is not Electric's ("${(head ?? '').slice(0, 60)}")`);
+    check(/Lighting/.test(head ?? ''), `${tag}: the editor is not Lighting's ("${(head ?? '').slice(0, 60)}")`);
   }
   await ctx.close();
 }

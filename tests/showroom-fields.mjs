@@ -4,7 +4,10 @@
 // shows them too; the all-archived category is not offered to the visitor.
 //   node tests/showroom-fields.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
-import { stubLeads } from './flow-util.mjs';
+import { stubLeads, demoRoomDisabled } from './flow-util.mjs';
+// DISABLED: Demo Room: this test opens the /living demo room; tests/showroom-catalogue.mjs checks the same tiles, price,
+// badge and details through an uploaded photo. DEMO_ROOMS=1 runs it.
+if (!process.env.DEMO_ROOMS) demoRoomDisabled('showroom-fields');
 
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const problems = [];
