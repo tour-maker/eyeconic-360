@@ -534,3 +534,11 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
   .staff-act { text-align: left; }
   .staff-act .abtn { width: 100%; margin-top: 6px; }
 }
+
+/* ===================== Layout quality (tests/layout-check.mjs) ===================== */
+/* touch screens: admin controls at least 44 px to tap */
+@media (pointer: coarse) {
+  .abtn { min-height: 44px; }
+  .react-flow__controls-button { width: 44px; height: 44px; }
+  td.pick input[type=checkbox], th.pick input[type=checkbox] { width: 22px; height: 22px; margin: 11px; }
+}

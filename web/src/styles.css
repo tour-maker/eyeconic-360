@@ -785,3 +785,38 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .score-chip.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 14px rgba(232,73,51,.35)}
 .score-note{width:100%;box-sizing:border-box;min-height:72px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px}
 .score-acts{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+
+/* ===================== Layout quality (tests/layout-check.mjs) =====================
+   CSS-only fixes found by the layout check at 390x844, 844x390, 768x1024, 1024x768, 1440x900, 1920x1080. */
+/* staff home: long visitor names no longer widen the list (the score tag was pushed off the right edge) */
+.sh-list{grid-template-columns:minmax(0,1fr)}
+/* Before/After (room compare + shared page): the whole picture, never cropped by the square box */
+.cmpbox img,.cmpfull .cmpbox img{object-fit:contain}
+/* shared design page: scrolls on a short (landscape phone) screen instead of hiding the buttons
+   (#app.shared also matches ".shared>*{flex:none}", which made the page as tall as its content and clipped it) */
+#app.shared>.scr.shared{flex:1 1 auto;min-height:0;overflow-y:auto}
+/* room: the top bar (and the staff menu that drops from it) sits above the photo; the AI picture button covered the menu */
+#app.room>.top{z-index:3}
+/* phone on its side (short drawer): the product card + compare bar left a sliver for the tiles, which slid under them.
+   The whole drawer scrolls instead; its header and footer stay pinned. */
+@media (orientation:landscape) and (max-height:560px){
+ #app.room .editor{overflow-y:auto}
+ #app.room .editor>*{flex-shrink:0}
+ #app.room .editor .grid{flex:none;min-height:auto;overflow:visible}
+ #app.room .editor>.top{position:sticky;top:0;z-index:2;background:var(--bg)}
+ #app.room .editor>.foot{position:sticky;bottom:0;z-index:2;background:var(--bg)}
+}
+/* touch screens: every control at least 44 px to tap (small visuals keep their look and get a larger touch area) */
+@media (pointer:coarse){
+  .ib{width:44px;height:44px;border-radius:22px}
+  .x{width:44px;height:44px;border-radius:22px}
+  .field input{height:44px}
+  .check{min-height:44px;align-items:center;margin:0 0 8px}
+  .names .chips button{height:44px;padding:0 13px;border-radius:22px}
+  .names input{height:44px}
+  .hgo{position:relative}
+  .hgo::before{content:"";position:absolute;inset:-6px 0}
+  .vers .hist::after{content:"";position:absolute;inset:-10px -3px}
+  .edits .eh .acts .fs{position:relative}
+  .edits .eh .acts .fs::before{content:"";position:absolute;inset:-9px -2px}
+}
