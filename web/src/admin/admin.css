@@ -719,3 +719,7 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
   [data-testid=lead-menu], [data-testid=leads-more], [data-testid^=score-filter-] { min-width: 44px; min-height: 44px; }
   [data-testid=lead-phone] { display: inline-flex !important; align-items: center; min-height: 44px !important; }
 }
+
+/* ===== Download image + showroom logo ===== */
+.brand-logo-up { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
+.brand-logo-thumb { height: 24px; max-width: 80px; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
