@@ -56,7 +56,7 @@ export function ShowroomsView({ user, editing, onEdit, notify, current = null }:
 
 /** A showroom logo file -> a WebP (max 800 px wide / 400 px high, transparency kept) stored with the catalogue pictures;
  *  returns its address on this site (/studio/catalogue/previews/brand/logo-<id>-<time>.webp?v=…). */
-async function uploadLogo(id: string, f: File): Promise<string> {
+export async function uploadLogo(id: string, f: File): Promise<string> {
   if (f.size > 8_000_000) throw new Error('That logo file is too large (max 8 MB).');
   const src = URL.createObjectURL(f);
   try {

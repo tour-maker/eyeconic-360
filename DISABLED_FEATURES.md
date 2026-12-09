@@ -250,3 +250,10 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/designImage.ts` (old `designLines`, old `makeDesignImage`, `MAX_LINES`), `web/src/components/Studio.tsx` (old Finish `saveImage`), `web/src/showroom.ts` (no owner logo without a showroom link).
 - **What:** the first product bar: max 10 products cut to one line with an ellipsis, the showroom logo OR 360Eye in the corner, and only the version's own AI picture (not a kept Compare picture, a picture opened from the list or the version being edited). Now: every product as "Category: Product · Code" in max 2 rows, 360Eye small on the left + the owner's logo (master workspace 'agneya' without a showroom link) in the lower-right, and the picture on show (`shownPicture`).
 - **To restore:** uncomment the old blocks and remove the new `designLines` / `makeDesignImage` / `shownPicture` and the new `saveImage` line. Tests: `tests/download-check.mjs`, `tests/download-image.mjs`.
+
+## 13. Saved design image v2: showroom-only owner logo, caption title, generic name on a reopened photo (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: design-image-v2" web/src`
+- **Where:** `web/src/designImage.ts` (owner logo only from `/api/showroom/<id>`, 404 on the live site with workspaces off), `web/src/components/Studio.tsx` (`caption()` title "Riya’s bedroom · 360Eye"), `web/src/components/Flow.tsx` (a photo reopened from History was always named "Your photo").
+- **Now:** the owner logo comes from the workspace branding when workspaces are on, else from the admin Staff tab > Showroom logo (`dataset.branding`, settings row `branding` / dataset.json, admin action `branding`; a catalogue save keeps it). Title = first name + the room name the visitor picked ("Riya’s Bedroom"); a reopened photo keeps that name.
+- **To restore:** uncomment the lines under each marker and remove the new lines under them. Tests: `tests/download-check.mjs`, `tests/admin-branding.mjs`.

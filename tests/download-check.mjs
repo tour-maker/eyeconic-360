@@ -7,7 +7,7 @@
 // Each file is saved to ~/Downloads/test-photos/download-check/<path>.jpg and checked with sharp: size = picture + bar
 // (the picture at its own aspect, no black band at its edges), a dark bar at the bottom, and (window.__lastDesignImage)
 // every selected product as "Category: Product · Code" in max 2 rows, no "₹", 360Eye drawn, the owner's logo drawn
-// (GET /api/showroom/agneya mocked with a test logo) and visible in the lower-right corner.
+// (the admin's Showroom logo setting: dataset.branding in the dataset.json the studio loads; /api/showroom 404 = workspaces off) and visible in the lower-right corner.
 //   cd web && npm run build && npm run build:server
 //   ADMIN_PASSWORD=super-test-pass-1 PORT=4415 node dist-server/server.mjs &   then   node tests/download-check.mjs 4415
 //   (the returning path starts its own server + PGlite + tiny S3 on free ports the system gives)
@@ -35,8 +35,14 @@ const AI_PNG = await picture(1536, 1024, 20), CMP_PNG = await picture(1024, 1024
 const LOGO_PNG = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120"><rect x="6" y="18" width="84" height="84" rx="16" fill="#C8102E"/><text x="104" y="80" font-family="Arial" font-weight="700" font-size="54" fill="#1A1A2E">Tilez</text></svg>')).png().toBuffer();
 const LOGO_URL = '/test-assets/owner-logo.png';
 
+/** The admin's Showroom logo setting (dataset.branding, showrooms OFF): the real dataset.json the studio loads, with
+ *  branding added, as the 'branding' admin action writes it. /api/showroom/* stays the server's own answer (404 when off). */
+async function logoSetting(ctx) {
+  await ctx.route(/\/studio\/catalogue\/dataset\.json(\?|$)/, async (r) => { const res = await r.fetch(); const d = await res.json(); d.branding = { logoUrl: LOGO_URL }; return r.fulfill({ response: res, json: d }); });
+  await ctx.route(/\/api\/showroom\//, (r) => r.fulfill({ status: 404, json: { error: 'Not found.' } }));   // workspaces off, as on the live site
+}
 async function mocks(ctx, gens = []) {
-  await ctx.route(/\/api\/showroom\/agneya$/, (r) => r.fulfill({ json: { id: 'agneya', name: 'Test Showroom', branding: { logoUrl: LOGO_URL, colours: {} } } }));
+  await logoSetting(ctx);
   await ctx.route(/\/test-assets\/(.+)$/, (r) => { const f = new URL(r.request().url()).pathname.split('/').pop(); return r.fulfill({ status: 200, contentType: 'image/png', body: f === 'owner-logo.png' ? LOGO_PNG : f.startsWith('cmp') ? CMP_PNG : AI_PNG }); });
   await ctx.route(/\/api\/generate(\/|\?|$)/, (r) => new URL(r.request().url()).pathname.endsWith('/providers') ? r.fulfill({ json: { providers: [], ready: false, on: false } }) : r.fulfill({ json: { generations: gens } }));
 }
@@ -105,6 +111,7 @@ async function saveAndCheck(p, tag, want) {
     check(info.rows[i].length <= 2, `${tag}: item ${i} takes ${info.rows[i].length} rows`);
   });
   check(!JSON.stringify(info).includes('₹'), `${tag}: a price (₹) is in the bar`);
+  check(info.title === want.title, `${tag}: title "${info.title}", expected "${want.title}"`);
   if (want.wrap) check(info.rows.some((r) => r.length === 2), `${tag}: no long item wrapped to 2 rows (${JSON.stringify(info.rows)})`);
   // the logos: 360Eye on the left, the owner's on a white plate in the lower-right corner of the bar
   check(info.eyeLogo, `${tag}: 360Eye logo not drawn`);
@@ -128,13 +135,14 @@ async function page(W = 1440, H = 900, gens = []) {
   return { ctx, p };
 }
 const run = (t) => !ONLY || ONLY.includes(t);
+const T = 'Test’s Bedroom';   // the bar title: the visitor's first name + the room name they picked (name-0-bedroom)
 
 try {
   if (run('composite')) {   // 1. quick preview of an uploaded photo
     const { ctx, p } = await page();
     await upload(p);
     const w = await addProducts(p, 3, 'Version 1');
-    await saveAndCheck(p, 'composite', { ar: phoneAr, ...w });
+    await saveAndCheck(p, 'composite', { ar: phoneAr, title: T, ...w });
     await ctx.close();
   }
   if (run('ai')) {          // 2. the version's AI picture (3:2, the photo is another shape)
@@ -144,7 +152,7 @@ try {
     const w = await addProducts(p, 4, 'Version 1');
     await p.evaluate((gens) => { const st = window.__agneya.store, rid = st.getState().roomId;
       st.setState((x) => ({ ai: { ...x.ai, [rid]: gens.map((g) => ({ ...g, roomId: rid })) }, versions: { ...x.versions, [rid]: x.versions[rid].map((v, i, a) => (i === a.length - 1 ? { ...v, ai: 'ai1' } : v)) } })); }, gens);
-    await saveAndCheck(p, 'ai', { ar: 1.5, ...w });
+    await saveAndCheck(p, 'ai', { ar: 1.5, title: T, ...w });
     await ctx.close();
   }
   if (run('compare')) {     // 3. a kept Compare picture (the room's list has not got it yet: the kept option's imageUrl)
@@ -154,14 +162,14 @@ try {
     await p.evaluate((u) => { const st = window.__agneya.store, rid = st.getState().roomId;
       const compared = { setId: null, category: 'floor', options: [{ label: 'A', imageUrl: u.replace('cmp', 'ai'), kept: false }, { label: 'B', imageUrl: u, kept: true }] };
       st.setState((x) => ({ versions: { ...x.versions, [rid]: x.versions[rid].map((v, i, a) => (i === a.length - 1 ? { ...v, ai: 'ai7', compared } : v)) } })); }, `${BASE}/test-assets/cmp7.png`);
-    await saveAndCheck(p, 'compare', { ar: 1, ...w });
+    await saveAndCheck(p, 'compare', { ar: 1, title: T, ...w });
     await ctx.close();
   }
   if (run('uploaded')) {    // 4. another uploaded photo (marble, 4:3) with 6 products, some with long names
     const { ctx, p } = await page(768, 1024);
     await upload(p, 'marble-photo.jpg');
     const w = await addProducts(p, 6, 'Version 1');
-    await saveAndCheck(p, 'uploaded', { ar: await fixAr('marble-photo.jpg'), wrap: true, ...w });
+    await saveAndCheck(p, 'uploaded', { ar: await fixAr('marble-photo.jpg'), wrap: true, title: T, ...w });
     await ctx.close();
   }
 } catch (e) { problems.push('crashed: ' + (e?.stack ?? e)); }
@@ -204,7 +212,7 @@ if (run('returning')) {
       await signedIn(ctx);
       await ctx.addCookies([{ name: 'eye_staff', value: signStaff({ uid: null, email: 'staff@test.local', name: 'Test Staff', role: 'staff' }), url: RB }]);
       await ctx.route(/\/api\/staff(\?|$)/, (r) => r.fulfill({ status: 200, json: r.request().method() === 'POST' ? { staff: false } : { salt: null, hashes: [] } }));
-      await ctx.route(/\/api\/showroom\/agneya$/, (r) => r.fulfill({ json: { id: 'agneya', name: 'Test Showroom', branding: { logoUrl: LOGO_URL, colours: {} } } }));
+      await logoSetting(ctx);
       await ctx.route(/\/test-assets\/(.+)$/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: LOGO_PNG }));
       const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`returning page error: ${e.message}`));
       return { ctx, p };
@@ -231,7 +239,7 @@ if (run('returning')) {
         check(back, 'returning: the reopened design has not got its 3 products');
         // the reopened photo shows its versions (History sheet): close it, as the visitor would
         for (let i = 0; i < 3 && await B.p.locator('.layer .sheet button.x:visible').count(); i++) { await B.p.locator('.layer .sheet button.x:visible').first().click(); await B.p.waitForTimeout(400); }
-        await saveAndCheck(B.p, 'returning', { ar: phoneAr, ...w });
+        await saveAndCheck(B.p, 'returning', { ar: phoneAr, title: 'Back’s Bedroom', ...w });
       }
     }
     await B.ctx.close();
