@@ -673,6 +673,7 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
   const aiUrl = (k: string) => { const id = versions[Number(k)]?.ai ?? versions[Number(k)]?.from ?? k; return ai.find((g) => `ai${g.version}` === id)?.resultUrl ?? undefined; };
   const imgOf = (k: string): Promise<string> => { const u = aiUrl(k); return u ? Promise.resolve(u) : shotOf(assets, data, of(k), drawn); };
   const [x, setX] = useState(50);
+  const [ar, setAr] = useState(() => assets.room.size[0] / assets.room.size[1]);   // the picture's own aspect (tablet + computer window)
   const [src, setSrc] = useState<{ b?: string; a?: string }>({});
   const of = (k: string): Record<string, Choice> => (k === 'now' ? choices : versions[+k]?.choices ?? {});
   useEffect(() => {
@@ -727,7 +728,9 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     </button>
   );
   return (
-    <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
+    <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui" style={{ ['--ar' as string]: ar }}>
+      {/* the window on tablets + computers (display:contents on phones, so the phone layout is unchanged) */}
+      <div className="cmpwin" data-testid="cmp-win">
       <div className="top"><span style={{ width: 38 }} /><span className="title" style={{ color: '#fff' }}><span>Compare</span></span>
         <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-close"><Ic n="x" /></button></div>
       {/* the Before / After version pickers in a bar ABOVE the picture (they used to sit on top of it, hiding the room) */}
@@ -735,12 +738,13 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
         <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span>
       </div>
       <div className="cmpbox" style={{ ['--x' as string]: `${x}%` }}>
-        {src.b && <img src={src.b} alt="Before" />}{src.a && <img className="aft" src={src.a} alt="After" />}
+        {src.b && <img src={src.b} alt="Before" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setAr(i.naturalWidth / i.naturalHeight); }} />}{src.a && <img className="aft" src={src.a} alt="After" />}
         <span className="ln" /><span className="hd"><Ic n="lr" s={16} /></span>
         <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label="Slide to compare" />
         {/* was (pickers over the picture): <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span> */}
       </div>
       <p className="cmpnote">Drag left and right to compare · a version can’t be on both sides</p>
+      </div>
       {menu && (
         <div className="vmwrap" onPointerDown={(e) => { if (e.target === e.currentTarget) setMenu(null); }} data-testid="cmp-menu-wrap">
           <div className="vmenu" role="listbox" aria-label={menu.k === 'b' ? 'Before version' : 'After version'} style={{ ['--mx' as string]: `${menu.x}px`, ['--my' as string]: `${menu.y}px` }} data-testid="cmp-menu">
