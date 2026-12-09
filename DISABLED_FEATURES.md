@@ -271,3 +271,10 @@ The old lines are kept as comments with this marker:
   429 / 5xx / offline / an empty answer never replace a non-empty kept copy.
 - **To restore:** put the commented lines back and remove the `HISTORY AFTER REFRESH` blocks.
 - **Test:** `node tests/history-refresh.mjs <port>`.
+
+## 14. Saved design image v2: showroom-only owner logo, caption title, generic name on a reopened photo (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: design-image-v2" web/src`
+- **Where:** `web/src/designImage.ts` (owner logo only from `/api/showroom/<id>`, 404 on the live site with workspaces off), `web/src/components/Studio.tsx` (`caption()` title "Riya’s bedroom · 360Eye"), `web/src/components/Flow.tsx` (a photo reopened from History was always named "Your photo").
+- **Now:** the owner logo comes from the workspace branding when workspaces are on, else from the admin Staff tab > Showroom logo (`dataset.branding`, settings row `branding` / dataset.json, admin action `branding`; a catalogue save keeps it). Title = first name + the room name the visitor picked ("Riya’s Bedroom"); a reopened photo keeps that name.
+- **To restore:** uncomment the lines under each marker and remove the new lines under them. Tests: `tests/download-check.mjs`, `tests/admin-branding.mjs`.

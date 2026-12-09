@@ -120,6 +120,8 @@ export interface Dataset {
   objectMap: Record<string, Record<string, string>>;
   /** ready looks, first items of the visitor's dock */
   looks?: Look[];
+  /** the showroom owner's logo (admin > Staff > Showroom logo; settings row 'branding'): the saved design image's corner */
+  branding?: { logoUrl?: string };
 }
 
 export interface RoomOption {

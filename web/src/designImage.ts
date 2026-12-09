@@ -147,6 +147,13 @@ export async function shownPicture(data: StudioData, assets: RoomAssets): Promis
   return { url: null, choices: live, drawn };
 }
 
+/** The bar's title: "Riya’s Bedroom" (the room name the visitor picked, as written); a photo never named: "Riya’s design";
+ *  no first name: the room name. */
+export const designTitle = (first: string, room: string) => {
+  const r = room && !/^(your photo|custom(-\d+)?)$/i.test(room.trim()) ? room.trim() : '';
+  return first ? `${first}’s ${r || 'design'}` : r || 'Your design';
+};
+
 /** Word-wrap "head · tail" into at most 2 rows of `max` px; the code (`tail`) always stays visible at the end. */
 function wrap2(g: CanvasRenderingContext2D, head: string, tail: string, max: number): string[] {
   const end = ` · ${tail}`, full = head + end;
@@ -168,8 +175,12 @@ export async function makeDesignImage(photo: CanvasImageSource & { width: number
   // type scale from the picture's width, so the bar reads the same on a phone photo and a big AI picture
   const fs = Math.round(Math.min(34, Math.max(14, pw * 0.021))), lh = Math.round(fs * 1.38), pad = Math.round(fs * 1.1), gap = Math.round(fs * 0.5);
   // the logos: 360Eye (light, one colour) small on the left; the showroom owner's own logo on the right, when it has one
-  const brand = await showroomBranding().catch(() => null);
-  const owner = brand?.logoUrl ? await safeImg(brand.logoUrl) : null;
+  // DISABLED: design-image-v2 (showroom-only logo) — const brand = await showroomBranding().catch(() => null);
+  // the showroom's branding (FEATURE_SHOWROOMS on) wins; else the admin's Showroom logo setting (dataset.branding)
+  const sr = await showroomBranding().catch(() => null);
+  const setting = await import('./store').then((m) => m.useStore.getState().data?.dataset.branding?.logoUrl || null).catch(() => null);
+  const brand = { logoUrl: sr?.logoUrl || setting };
+  const owner = brand.logoUrl ? await safeImg(brand.logoUrl) : null;
   const u = URL.createObjectURL(new Blob([o.logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, `fill="${INK}"`)], { type: 'image/svg+xml' }));
   const eye = await img(u); URL.revokeObjectURL(u);
   const eyeH = Math.round(fs * 1.9), eyeW = eye ? Math.round(eyeH * (eye.naturalWidth / eye.naturalHeight || 0.69)) : 0;
@@ -223,7 +234,7 @@ export async function makeDesignImage(photo: CanvasImageSource & { width: number
     g.drawImage(owner, bx + ownPad, by + ownPad, ownW, ownH);
   }
   const info: DesignImageInfo = { width: pw, height: ph + barH, photoW: pw, photoH: ph, barH, title: o.title, lines: o.lines, more: 0, items: rows.map((r) => r.join(' ')), rows,
-    logo: owner ? 'showroom' : eye ? '360eye' : 'none', eyeLogo: !!eye, ownerLogo: !!owner, ownerLogoUrl: owner ? brand?.logoUrl ?? null : null };
+    logo: owner ? 'showroom' : eye ? '360eye' : 'none', eyeLogo: !!eye, ownerLogo: !!owner, ownerLogoUrl: owner ? brand.logoUrl ?? null : null };
   try {
     ((window as unknown as { __agneya?: Record<string, unknown> }).__agneya ??= {}).lastDesignImage = info;
     (window as unknown as { __lastDesignImage?: DesignImageInfo }).__lastDesignImage = info;

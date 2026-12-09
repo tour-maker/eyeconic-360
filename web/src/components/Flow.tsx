@@ -250,11 +250,15 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       const t = document.createElement('canvas'), k = 120 / Math.max(cv.width, cv.height);
       t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k);
       t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height);
-      setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      // the room name the visitor gave it on that visit ("Bedroom"), else "Your photo"
+      const nm = design?.roomName && !/^(your photo|custom(-\d+)?)$/i.test(design.roomName) ? design.roomName : 'Your photo';
+      // DISABLED: design-image-v2 (generic name) — setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      setCustomAssets(await makeCustomAssets(cv, nm, 'custom'), 'custom');
       void savePhoto(lead.id, 'custom', cv);   // kept for a page reload
       rememberRoom(lead.id, 'custom', { id: r.id, token: r.token });
       historyNext();
-      useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
+      // DISABLED: design-image-v2 (generic name) — useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
+      useStore.getState().openCustoms([{ id: 'custom', name: nm, thumb: t.toDataURL('image/jpeg', 0.8) }]);
       useStore.setState((st) => ({ ai: { ...st.ai, custom: doneOf(r) } }));
       applyDesign('custom', design);   // its quick-preview versions from that visit
     } catch { useStore.getState().notify('Could not open this photo. Please check your connection.'); } finally { setOpening(''); }

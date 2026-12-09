@@ -32,7 +32,7 @@ import { StaffLogo, StaffMenu } from './Staff';
 import { isClient, useAuth } from '../auth';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
-import { designLines, makeDesignImage, shownPicture } from '../designImage';
+import { designLines, designTitle, makeDesignImage, shownPicture } from '../designImage';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
 export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
@@ -808,7 +808,8 @@ export async function downloadDesign(assets: RoomAssets, data: StudioData, choic
   if (!photo) { const pic = document.createElement('canvas'); pic.width = W; pic.height = H; await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])); photo = pic; }
   const roomName = useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name;
   const lines = await designLines(data, assets, roomName, choices, drawn ?? []).catch(() => []);
-  const { canvas: c } = await makeDesignImage(photo, { title: caption(first, roomName), lines, logoSvg });
+  // DISABLED: design-image-v2 (caption title) — const { canvas: c } = await makeDesignImage(photo, { title: caption(first, roomName), lines, logoSvg });
+  const { canvas: c } = await makeDesignImage(photo, { title: designTitle(first, roomName), lines, logoSvg });
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.9));
   if (!blob) throw new Error('no image');
   const a = document.createElement('a');
