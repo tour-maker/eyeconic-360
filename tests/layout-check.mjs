@@ -295,6 +295,9 @@ for (const [W, H] of SIZES) {
       await p.click('[data-testid=names-continue]');
       await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }); await p.waitForTimeout(1000);
       await snap(p, tag, 'room', o);
+      await p.click('[data-testid=staff-menu-button]'); await p.waitForSelector('[data-testid=staff-sheet]');
+      await snap(p, tag, 'room-menu', o);
+      await p.click('[data-testid=staff-menu-button]'); await p.waitForTimeout(200);
     });
     const ed = '.editor:not(.out)[data-state=object]';
     await step(tag, 'category editors', async () => {

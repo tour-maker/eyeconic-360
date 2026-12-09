@@ -775,9 +775,12 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .staff-menu .um-btn img,.staff-menu .um-av{width:32px;height:32px;border-radius:50%;flex:none}
 .staff-menu .um-av{display:flex;align-items:center;justify-content:center;background:var(--red);color:#fff;font-weight:700}
 .staff-menu .um-name{overflow:hidden;text-overflow:ellipsis}
-.um-sheet{position:absolute;right:0;top:52px;width:260px;padding:12px;display:grid;gap:8px;border-radius:18px;animation:none;box-shadow:var(--shadow);border:1px solid var(--line)}
+.um-sheet{position:absolute;right:0;top:52px;width:260px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-radius:18px;animation:none;box-shadow:var(--shadow);border:1px solid var(--line);background:var(--surface);color:var(--ink);pointer-events:auto;z-index:70;max-height:none;overflow:visible}
+.um-sheet .btn{width:100%;min-width:0;flex:none;box-sizing:border-box}
 .um-sheet a.btn{text-decoration:none;color:inherit}
-.um-who{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;overflow-wrap:anywhere}
+.um-sheet .btn.pri{color:#fff}
+.um-who{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;overflow-wrap:anywhere;text-align:left;min-width:0}
+.um-who b{font-size:14px}
 .um-who span{color:var(--muted);font-size:12px}
 .um-who .um-role{font-weight:600;color:var(--gold)}
 .score-layer{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -821,7 +824,7 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
    (#app.shared also matches ".shared>*{flex:none}", which made the page as tall as its content and clipped it) */
 #app.shared>.scr.shared{flex:1 1 auto;min-height:0;overflow-y:auto}
 /* room: the top bar (and the staff menu that drops from it) sits above the photo; the AI picture button covered the menu */
-#app.room>.top{z-index:3}
+#app.room>.top{z-index:30}
 /* phone on its side (short drawer): the product card + compare bar left a sliver for the tiles, which slid under them.
    The whole drawer scrolls instead; its header and footer stay pinned. */
 @media (orientation:landscape) and (max-height:560px){
@@ -857,7 +860,7 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 @media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
  #app.room{box-sizing:border-box;max-width:100%;grid-template-columns:minmax(0,1fr) minmax(0,clamp(320px,40%,460px))}
  #app.room>.top,#app.room>.vers,#app.room>.edits,#app.room>.catbar{box-sizing:border-box;max-width:100%}
- #app.room>.top{overflow-x:clip}
+ #app.room>.top{overflow:visible}
  #app.room>.top{height:auto;min-height:56px;padding:8px 16px;gap:8px}
  #app.room>.top>*{flex-shrink:0}
  #app.room>.top>.title{flex:1 1 0;min-width:0}
