@@ -35,9 +35,10 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   check(cats.includes('furniture'), `${n}: living room bar lacks furniture: ${cats}`);
 
   // Finish & share from V1, no staff
-  const fs = w < 760 ? '[data-testid=finish-share-bar]' : '[data-testid=finish-share]';
+  // was: phones used the bottom-bar tile (finish-share-bar); now one button in the top bar at every size
+  const fs = '[data-testid=finish-share]';
   check(await p.locator(fs).isVisible(), `${n}: Finish & share not visible`);
-  check(!(await p.locator(w < 760 ? '[data-testid=finish-share]' : '[data-testid=finish-share-bar]').isVisible()), `${n}: both Finish & share buttons visible`);
+  check(await p.locator('[data-testid=finish-share-bar]').count() === 0 && await p.locator('[data-testid=finish-share]:visible').count() === 1, `${n}: more than one Finish & share button`);
   await p.click(fs); await p.waitForSelector('[data-testid=takehome]', { timeout: 4000 }).catch(() => check(false, `${n}: takehome did not open`));
   check(await p.locator('[data-testid=tool-new]').count() === 0, `${n}: Start a new visitor shown to a visitor`);
   check(await p.locator('[data-testid=takehome] [data-testid=copy-link]').count() === 1, `${n}: no Copy link`);

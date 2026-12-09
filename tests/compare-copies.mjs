@@ -5,7 +5,8 @@
 // 1. 3 options -> 3 hidden copies -> 3 engine runs AT THE SAME TIME (the engine refuses 2 on one room: checked too)
 // 2. each picture is polled with the real room's key (GET /api/generate/<id>); hourly limit + cost counted per picture
 // 3. copies are hidden: History, admin client-history (Leads timeline), the room's version list show only the real room
-// 4. Keep this -> the copy's picture becomes V1 of the real room (kept_from), once; the compare set says which was kept
+// 4. compare keeps all -> each copy's picture becomes the next version of the real room (V1, V2, V3, kept_from), once
+//    (DISABLED: compare-keep-one — was: Keep this -> one picture becomes V1; the compare set says which was kept)
 import { spawn } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -130,32 +131,59 @@ try {
   const own = await call(`/api/generate?roomId=${RID}`, { token: TOKEN, method: 'GET' });
   assert.equal(own.j.generations.length, 0, 'the room version list has no copy pictures');
 
-  // ---- 4. save the set, Keep #2 ----
+  // DISABLED: compare-keep-one — Keep #2 only became a version. Was:
+  // // ---- 4. save the set, Keep #2 ----
+  // const items = gens.map((g, i) => ({ generationId: g.id, label: ['Rust', 'Sage', 'Navy'][i], price: 100 * (i + 1), choice: { colour: i } }));
+  // const s = await call('/api/compare', { token: TOKEN, body: { roomId: RID, category: 'Wall', items } });
+  // assert.equal(s.status, 200, `save set with copy pictures: ${JSON.stringify(s.j)}`);
+  // const k = await call('/api/compare?action=keep', { token: TOKEN, body: { id: s.j.id, roomId: RID, generationId: gens[1].id, version: 2 } });
+  // assert.equal(k.status, 200, `keep: ${JSON.stringify(k.j)}`);
+  // assert.equal(k.j.version, 1, 'the kept picture is V1 of the real room');
+  // const again = await call('/api/compare?action=keep', { token: TOKEN, body: { roomId: RID, generationId: gens[1].id } });
+  // assert.equal(again.j.version, 1, 'keep twice = the same version (no duplicate)');
+  // const [kept] = await sql`select * from generations where room_id = ${RID}`;
+  // assert.equal(kept.kept_from, gens[1].id);
+  // assert.equal(Number(kept.cost), 0, 'the kept version costs nothing more (the copy already counted)');
+  // const [cimg] = await sql`select result_image_id from generations where id = ${gens[1].id}`;
+  // assert.equal(kept.result_image_id, cimg.result_image_id, 'same picture');
+  // assert.equal((await sql`select count(*)::int as n from generations where room_id = ${RID}`)[0].n, 1, 'only the kept one became a version');
+  // // another visitor's copy picture cannot be kept here
+  // assert.equal((await call('/api/compare?action=keep', { token: TOKEN, body: { roomId: RID, generationId: '00000000-0000-4000-8000-000000000001' } })).status, 404);
+  // const sets = (await comparesForRooms(sql, store, [RID])).get(RID);
+  // assert.equal(sets.length, 1);
+  // assert.equal(sets[0].keptAiVersion, 1, 'the set says V1 was kept');
+  // assert.deepEqual(sets[0].items.map((i) => i.kept), [false, true, false]);
+  // assert.ok(sets[0].items.every((i) => i.aiVersion === null && i.imageUrl), 'compared candidates keep their pictures, no room version');
+  // const h2 = await call('/api/history', { body: { phone: PHONE, email: EMAIL } });
+  // assert.deepEqual(h2.j.rooms.map((r) => r.id), [RID]);
+  // assert.deepEqual(h2.j.rooms[0].generations.map((g) => g.version), [1], 'History: V1 = the kept picture');
+  // assert.equal(h2.j.rooms[0].compares[0].items.filter((i) => !i.kept).length, 2, 'History: the other 2 show as compared');
+  // ---- 4. save the set; compare keeps all: each picture in order -> V1, V2, V3 of the real room (kept_from) ----
   const items = gens.map((g, i) => ({ generationId: g.id, label: ['Rust', 'Sage', 'Navy'][i], price: 100 * (i + 1), choice: { colour: i } }));
   const s = await call('/api/compare', { token: TOKEN, body: { roomId: RID, category: 'Wall', items } });
   assert.equal(s.status, 200, `save set with copy pictures: ${JSON.stringify(s.j)}`);
-  const k = await call('/api/compare?action=keep', { token: TOKEN, body: { id: s.j.id, roomId: RID, generationId: gens[1].id, version: 2 } });
-  assert.equal(k.status, 200, `keep: ${JSON.stringify(k.j)}`);
-  assert.equal(k.j.version, 1, 'the kept picture is V1 of the real room');
+  for (const [i, g] of gens.entries()) {
+    const k = await call('/api/compare?action=keep', { token: TOKEN, body: { id: s.j.id, roomId: RID, generationId: g.id, version: i + 1 } });
+    assert.equal(k.status, 200, `keep ${i + 1}: ${JSON.stringify(k.j)}`);
+    assert.equal(k.j.version, i + 1, `picture ${i + 1} is V${i + 1} of the real room`);
+  }
   const again = await call('/api/compare?action=keep', { token: TOKEN, body: { roomId: RID, generationId: gens[1].id } });
-  assert.equal(again.j.version, 1, 'keep twice = the same version (no duplicate)');
-  const [kept] = await sql`select * from generations where room_id = ${RID}`;
-  assert.equal(kept.kept_from, gens[1].id);
-  assert.equal(Number(kept.cost), 0, 'the kept version costs nothing more (the copy already counted)');
-  const [cimg] = await sql`select result_image_id from generations where id = ${gens[1].id}`;
-  assert.equal(kept.result_image_id, cimg.result_image_id, 'same picture');
-  assert.equal((await sql`select count(*)::int as n from generations where room_id = ${RID}`)[0].n, 1, 'only the kept one became a version');
+  assert.equal(again.j.version, 2, 'keep twice = the same version (no duplicate)');
+  const keptRows = await sql`select * from generations where room_id = ${RID} order by version`;
+  assert.deepEqual(keptRows.map((r) => r.kept_from), gens.map((g) => g.id), 'each version kept from its own copy picture, in order');
+  assert.ok(keptRows.every((r) => Number(r.cost) === 0), 'the kept versions cost nothing more (the copies already counted)');
+  const cimgs = await sql`select id, result_image_id from generations where id = any(${gens.map((g) => g.id)})`;
+  assert.ok(keptRows.every((r) => cimgs.find((c) => c.id === r.kept_from)?.result_image_id === r.result_image_id), 'same pictures');
+  assert.equal(keptRows.length, 3, 'all 3 became versions');
   // another visitor's copy picture cannot be kept here
   assert.equal((await call('/api/compare?action=keep', { token: TOKEN, body: { roomId: RID, generationId: '00000000-0000-4000-8000-000000000001' } })).status, 404);
   const sets = (await comparesForRooms(sql, store, [RID])).get(RID);
   assert.equal(sets.length, 1);
-  assert.equal(sets[0].keptAiVersion, 1, 'the set says V1 was kept');
-  assert.deepEqual(sets[0].items.map((i) => i.kept), [false, true, false]);
-  assert.ok(sets[0].items.every((i) => i.aiVersion === null && i.imageUrl), 'compared candidates keep their pictures, no room version');
+  assert.equal(sets[0].keptAiVersion, 3, 'the set says the last one (V3) was kept last');
+  assert.ok(sets[0].items.every((i) => i.imageUrl), 'compared candidates keep their pictures');
   const h2 = await call('/api/history', { body: { phone: PHONE, email: EMAIL } });
   assert.deepEqual(h2.j.rooms.map((r) => r.id), [RID]);
-  assert.deepEqual(h2.j.rooms[0].generations.map((g) => g.version), [1], 'History: V1 = the kept picture');
-  assert.equal(h2.j.rooms[0].compares[0].items.filter((i) => !i.kept).length, 2, 'History: the other 2 show as compared');
+  assert.deepEqual(h2.j.rooms[0].generations.map((g) => g.version).sort(), [1, 2, 3], 'History: V1, V2, V3 = the 3 compare pictures');
   // admin Leads timeline
   const login = await call('/api/admin/login', { body: { password: PW } });
   const cookie = login.r.headers.getSetCookie()[0]?.split(';')[0];
@@ -165,6 +193,7 @@ try {
   const ar = t.j.rooms.find((r) => r.id === RID);
   assert.equal(ar.compares[0].items.length, 3, 'admin: 3 candidates');
   assert.ok(ar.compares[0].keptLabel, 'admin: which one was kept');
+  assert.deepEqual((ar.versions ?? []).filter((v) => v.aiVersion != null).map((v) => v.aiVersion), [1, 2, 3], 'admin timeline: the 3 compare pictures are versions V1-V3, in order');
   // the leads list counts nothing extra (copies have the same lead)
   const leads = await fetch(BASE + '/api/admin/leads', { headers: { Cookie: cookie } }).then((r) => r.json()).catch(() => null);
   if (leads && Array.isArray(leads.leads)) assert.equal(leads.leads.filter((l) => l.id === LEAD).length, 1, 'one lead');

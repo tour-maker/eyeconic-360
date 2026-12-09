@@ -133,8 +133,9 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
       const res = await p.innerText('[data-testid=compare-results]');
       check(/›/.test(res), `${tag}: compare labels missing`);
       noPrice(res, `${tag} compare results`);
-      await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1200);
-      await body('after Keep this (compare slider / versions)');
+      // DISABLED: compare-keep-one — was: await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1200);
+      await p.waitForSelector('[data-testid=compare-results]', { state: 'detached', timeout: 8000 }).catch(() => problems.push(`${tag}: compare results did not close after saving`)); await p.waitForTimeout(500);
+      await body('after compare saved all (versions)');
     }
   }
 

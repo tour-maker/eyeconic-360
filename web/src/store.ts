@@ -50,9 +50,9 @@ export interface AiRun { vid: string; done: number; total: number; current: stri
  *  saved single choice; Generate makes one AI picture per option (with every other choice as it is). */
 export interface CompareSet { roomId: string; objectId: string; cat: string; options: Choice[] }
 /** One picture of a compare run: waiting, being made, done (its picture) or failed. */
-export interface CmpShot { choice: Choice; status: 'waiting' | 'running' | 'done' | 'failed'; url?: string; version?: number; error?: string; picks?: unknown[]; /** the server generation id of its AI picture */ generationId?: string; /** the server's progress while it is made */ progress?: { done: number; total: number; current: string } }
+export interface CmpShot { choice: Choice; status: 'waiting' | 'running' | 'done' | 'failed'; url?: string; version?: number; error?: string; picks?: unknown[]; /** the server generation id of its AI picture */ generationId?: string; /** the server's progress while it is made */ progress?: { done: number; total: number; current: string }; /** compare keeps all: the room version (V-n) this picture was saved as */ kept?: number }
 /** The pictures made for a compare set (not versions: "Keep this" makes one the next version, the others are dropped). */
-export interface CmpRun { roomId: string; objectId: string; cat: string; shots: CmpShot[]; /** the saved compare set (compareClient), null until saved / offline */ setId?: string | null }
+export interface CmpRun { roomId: string; objectId: string; cat: string; shots: CmpShot[]; /** the saved compare set (compareClient), null until saved / offline */ setId?: string | null; /** compare keeps all: the version index the pictures are built on, and its choices */ base?: number; baseChoices?: Record<string, Choice> }
 
 interface State {
   data: StudioData | null;

@@ -1,7 +1,8 @@
 // Compare several options of one category: upload a photo -> name it -> open a category -> tick 3 options (filled red,
 // tick, "3 of 3") -> a second category asks "Compare walls instead of floors?" and No keeps the first -> Generate makes
 // exactly 3 AI requests (one per option; /api/generate answered here with a different picture each) -> 3 results side
-// by side with product + price -> "Keep this" on #2 -> the next version (V2) with that option as the category's choice.
+// by side with product (no price) -> compare keeps all: the 3 pictures become V2, V3, V4 in order, each with its option as
+// the category's choice, the last one selected (DISABLED: compare-keep-one — was: "Keep this" on #2 -> V2 only).
 // Sizes 390x844, 768x1024, 1024x768, 1440x900; screenshots in SHOTS (editor with 3 ticked, the question, the results).
 //   node tests/multi-compare.mjs [baseUrl]
 import { mkdirSync } from 'node:fs';
@@ -27,13 +28,16 @@ async function fakeAi(ctx, posts) {
     const id = u.pathname.match(/\/g(\d+)$/);
     if (id) { const n = Number(id[1]); gens[n]++; if (gens[n] === 1 && posts.postsAtFirstDone == null) posts.postsAtFirstDone = posts.length; return r.fulfill({ json: { generation: gen(n, gens[n] >= 1 ? 'done' : 'running') } }); }
     // the room's own versions: only the kept picture (V7 here) is one; the compare copies are not
-    return r.fulfill({ json: { generations: posts.kept ? [{ ...gen(posts.kept.n, 'done'), id: 'k7', version: 7 }] : [] } });
+    // was: return r.fulfill({ json: { generations: posts.kept ? [{ ...gen(posts.kept.n, 'done'), id: 'k7', version: 7 }] : [] } });   (DISABLED: compare-keep-one)
+    return r.fulfill({ json: { generations: (posts.keeps ?? []).map((g, j) => ({ ...gen(Number(String(g).slice(1)), 'done'), id: `k${7 + j}`, version: 7 + j })) } });
   });
   // the compare pictures go to /api/compare?action=run (a hidden room copy each, made at the same time); Keep -> version 7
   await ctx.route(/\/api\/compare(\/|\?|$)/, (r) => {
     const u = new URL(r.request().url()), body = r.request().postDataJSON() ?? {};
     if (u.searchParams.get('action') === 'run') { posts.push(body); const n = posts.length; gens[n] = 0; return r.fulfill({ status: 202, json: { generation: gen(n, 'running') } }); }
-    if (u.searchParams.get('action') === 'keep') { posts.keepBody = body; posts.kept = { n: Number(String(body.generationId).slice(1)) }; return r.fulfill({ json: { ok: true, version: 7, generationId: 'k7' } }); }
+    // DISABLED: compare-keep-one — was: if (u.searchParams.get('action') === 'keep') { posts.keepBody = body; posts.kept = { n: Number(String(body.generationId).slice(1)) }; return r.fulfill({ json: { ok: true, version: 7, generationId: 'k7' } }); }
+    // keep all: each picture in turn -> the room's next version (7, 8, 9); held until the results were checked
+    if (u.searchParams.get('action') === 'keep') return (posts.keepGate ?? Promise.resolve()).then(() => { (posts.keeps ??= []).push(body.generationId); const v = 6 + posts.keeps.length; posts.kept = { n: Number(String(body.generationId).slice(1)) }; return r.fulfill({ json: { ok: true, version: v, generationId: `k${v}` } }); });
     return r.fulfill({ json: { ok: true, id: 'cs_' + '0'.repeat(24) } });
   });
 }
@@ -45,7 +49,7 @@ const layout = (p, sel, tag) => p.$$eval(`${sel} button, ${sel} [data-testid=com
 for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
   const tag = `${W}x${H}`, touch = W < 900;
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch });
-  await stubLeads(ctx); const posts = []; await fakeAi(ctx, posts);
+  await stubLeads(ctx); const posts = []; let openKeep; posts.keepGate = new Promise((res) => { openKeep = res; }); await fakeAi(ctx, posts);
   const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`${tag}: ${e.message}`));
   await p.goto(BASE + '/'); await details(p);
   await p.evaluate(() => localStorage.setItem('eye_ai_on', '1'));
@@ -129,27 +133,48 @@ for (const [W, H] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
     check(await p.locator('[data-testid^=compare-dot-]').count() === 3, `${tag}: no dots`);
   } else {
     check(boxes.every((x) => Math.abs(x[1] - boxes[0][1]) < 2) && boxes.every((x) => x[0] >= 0 && x[0] + x[2] <= W + 1), `${tag}: the 3 pictures are not side by side on screen`);
-    const k = await p.$$eval('[data-testid^=compare-keep-]', (e, H) => e.every((x) => x.getBoundingClientRect().bottom <= H && x.getBoundingClientRect().height >= 44), H);
-    check(k, `${tag}: a Keep this button is cut or small`);
+    // DISABLED: compare-keep-one — was: const k = await p.$$eval('[data-testid^=compare-keep-]', …); check(k, `${tag}: a Keep this button is cut or small`);
+    const k = await p.$$eval('[data-testid^=compare-saved-]', (e, H) => e.length === 3 && e.every((x) => x.getBoundingClientRect().bottom <= H && x.getBoundingClientRect().height >= 44), H);
+    check(k, `${tag}: a "saved as" line is cut or small`);
+    check(!(await p.locator('[data-testid^=compare-keep-]').count()), `${tag}: a Keep this button is still shown`);
   }
   await layout(p, '[data-testid=compare-results] > .top, [data-testid=compare-results] .cs-dots', `${tag} results`);
   await p.screenshot({ path: `${SHOTS}${tag}-3-results.png` });
 
-  // Keep this on #2 -> V2 with that option; the others are not versions
-  if (W < 700) { await p.click('[data-testid=compare-dot-2]'); await p.waitForTimeout(700); }
-  const want = 7;   // the room version the server made from picture #2 (not the copy's own number)
-  const gid2 = await p.evaluate(() => window.__agneya.store.getState().cmpRun?.shots[1]?.generationId);
-  await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1200);
-  const st = await p.evaluate((oid) => { const s = window.__agneya.store.getState(), l = s.versions[s.roomId]; return { n: l.length, last: l[l.length - 1], choice: s.choices[s.roomId][oid], set: s.compareSet, run: s.cmpRun, view: s.viewAi }; }, set?.objectId);
-  check(st.n === 2, `${tag}: ${st.n} versions (want V1 + V2)`);
-  check(posts.keepBody?.generationId === gid2 && !posts.onRoom, `${tag}: keep sent ${JSON.stringify(posts.keepBody)}, room-generate calls ${posts.onRoom ?? 0}`);
-  check(st.last?.ai === `ai${want}`, `${tag}: V2 is not picture #2 (${st.last?.ai}, want ai${want})`);
-  check(st.last?.compared?.options?.length === 3 && st.last.compared.options.map((o) => o.kept).join() === 'false,true,false' && st.last.compared.options.every((o) => o.label && o.imageUrl), `${tag}: V2.compared wrong ${JSON.stringify(st.last?.compared)}`);
-  check(JSON.stringify(st.last?.choices?.[set?.objectId]) === JSON.stringify(set?.options?.[1]), `${tag}: V2's choice is not option 2`);
-  check(JSON.stringify(st.choice) === JSON.stringify(set?.options?.[1]), `${tag}: the category's choice is not option 2`);
-  check(!st.set && !st.run, `${tag}: compare not cleared after Keep this`);
-  check(st.view?.version === want, `${tag}: picture #2 is not on show`);
-  check(await p.locator('[data-testid=ver-2]').count() === 1 && !(await p.locator('[data-testid=ver-3]').count()), `${tag}: version buttons wrong`);
+  // DISABLED: compare-keep-one — Keep this on #2 -> V2 only. Was:
+  // // Keep this on #2 -> V2 with that option; the others are not versions
+  // if (W < 700) { await p.click('[data-testid=compare-dot-2]'); await p.waitForTimeout(700); }
+  // const want = 7;   // the room version the server made from picture #2 (not the copy's own number)
+  // const gid2 = await p.evaluate(() => window.__agneya.store.getState().cmpRun?.shots[1]?.generationId);
+  // await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1200);
+  // const st = await p.evaluate((oid) => { const s = window.__agneya.store.getState(), l = s.versions[s.roomId]; return { n: l.length, last: l[l.length - 1], choice: s.choices[s.roomId][oid], set: s.compareSet, run: s.cmpRun, view: s.viewAi }; }, set?.objectId);
+  // check(st.n === 2, `${tag}: ${st.n} versions (want V1 + V2)`);
+  // check(posts.keepBody?.generationId === gid2 && !posts.onRoom, `${tag}: keep sent ${JSON.stringify(posts.keepBody)}, room-generate calls ${posts.onRoom ?? 0}`);
+  // check(st.last?.ai === `ai${want}`, `${tag}: V2 is not picture #2 (${st.last?.ai}, want ai${want})`);
+  // check(st.last?.compared?.options?.length === 3 && st.last.compared.options.map((o) => o.kept).join() === 'false,true,false' && st.last.compared.options.every((o) => o.label && o.imageUrl), `${tag}: V2.compared wrong ${JSON.stringify(st.last?.compared)}`);
+  // check(JSON.stringify(st.last?.choices?.[set?.objectId]) === JSON.stringify(set?.options?.[1]), `${tag}: V2's choice is not option 2`);
+  // check(JSON.stringify(st.choice) === JSON.stringify(set?.options?.[1]), `${tag}: the category's choice is not option 2`);
+  // check(!st.set && !st.run, `${tag}: compare not cleared after Keep this`);
+  // check(st.view?.version === want, `${tag}: picture #2 is not on show`);
+  // check(await p.locator('[data-testid=ver-2]').count() === 1 && !(await p.locator('[data-testid=ver-3]').count()), `${tag}: version buttons wrong`);
+  // compare keeps all: the 3 pictures become V2, V3, V4 in option order, the last one selected and on show
+  const gidVariant = Object.fromEntries(posts.map((x, n) => [`g${n + 1}`, (x.selections ?? []).map((s) => s.variant).join()]));
+  openKeep();
+  await p.waitForFunction(() => !window.__agneya.store.getState().cmpRun, null, { timeout: 8000 }).catch(() => problems.push(`${tag}: compare not over after saving`));
+  await p.waitForTimeout(400);
+  const st = await p.evaluate((oid) => { const s = window.__agneya.store.getState(), l = s.versions[s.roomId]; return { n: l.length, list: l.slice(1), cur: s.verCur[s.roomId], choice: s.choices[s.roomId][oid], set: s.compareSet, run: s.cmpRun, view: s.viewAi }; }, set?.objectId);
+  check(st.n === 4, `${tag}: ${st.n} versions (want V1 + V2, V3, V4)`);
+  check((posts.keeps ?? []).length === 3 && !posts.onRoom, `${tag}: ${posts.keeps?.length} keeps sent, room-generate calls ${posts.onRoom ?? 0}`);
+  check((posts.keeps ?? []).map((g) => gidVariant[g]).join('|') === set.options.map((o) => o.variant).join('|'), `${tag}: the versions are not in option order (${(posts.keeps ?? []).map((g) => gidVariant[g])})`);
+  check(st.list.map((v) => v.ai).join() === 'ai7,ai8,ai9', `${tag}: V2-V4 pictures ${st.list.map((v) => v.ai)}`);
+  check(st.list.every((v, i) => JSON.stringify(v.choices?.[set?.objectId]) === JSON.stringify(set?.options?.[i])), `${tag}: a version's choice is not its option`);
+  check(st.list.every((v, i) => v.label === labels[i]), `${tag}: version labels ${st.list.map((v) => v.label)} (want ${labels})`);
+  check(st.list.every((v, i) => v.compared?.options?.length === 3 && v.compared.options.map((o) => o.kept).join() === [0, 1, 2].map((j) => j === i).join() && v.compared.options.every((o) => o.label && o.imageUrl)), `${tag}: compared on the versions wrong`);
+  check(st.cur === 3 && JSON.stringify(st.choice) === JSON.stringify(set?.options?.[2]), `${tag}: the last version (V4) is not the selected one`);
+  check(!st.set && !st.run, `${tag}: compare not cleared after saving`);
+  check(st.view?.version === 9, `${tag}: V4's picture is not on show`);
+  check(await p.locator('[data-testid=ver-4]').count() === 1 && !(await p.locator('[data-testid=ver-5]').count()), `${tag}: version buttons wrong`);
+  check(await p.getAttribute('[data-testid=ver-4]', 'class').then((c) => /\bon\b/.test(c ?? '')), `${tag}: V4 is not highlighted in the versions row`);
   await p.screenshot({ path: `${SHOTS}${tag}-4-kept.png` });
   await ctx.close();
 }
