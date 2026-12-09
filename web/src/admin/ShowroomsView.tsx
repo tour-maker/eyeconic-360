@@ -54,6 +54,24 @@ export function ShowroomsView({ user, editing, onEdit, notify, current = null }:
   );
 }
 
+/** A showroom logo file -> a WebP (max 800 px wide / 400 px high, transparency kept) stored with the catalogue pictures;
+ *  returns its address on this site (/studio/catalogue/previews/brand/logo-<id>-<time>.webp?v=…). */
+async function uploadLogo(id: string, f: File): Promise<string> {
+  if (f.size > 8_000_000) throw new Error('That logo file is too large (max 8 MB).');
+  const src = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = src;
+    await im.decode().catch(() => { throw new Error('That file is not a picture we can read.'); });
+    const w0 = im.naturalWidth || 400, h0 = im.naturalHeight || 200, k = Math.min(1, 800 / w0, 400 / h0);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/webp', 0.9);
+    if (!data.startsWith('data:image/webp')) throw new Error('This browser cannot make WebP images. Please use Chrome or Edge for the admin.');
+    const r = await api.savePreview(`previews/brand/logo-${id}-${Date.now().toString(36)}.webp`, data);
+    return `/studio/catalogue/${r.path}`;
+  } finally { URL.revokeObjectURL(src); }
+}
+
 function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, run, reload, current, dlg, notify }: {
   s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
   reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
@@ -119,6 +137,17 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
         <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
         <input value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="Logo URL (https://… or /brand/…)" aria-label="Logo URL" style={{ minWidth: 260 }} data-testid="brand-logo" />
+        {/* Showroom logo upload: stored like the catalogue pictures (admin 'preview' action, studio/catalogue/previews/brand/)
+            and saved as branding.logoUrl at once. Used by the design-kit PDF and the saved design image. */}
+        <label className="abtn brand-logo-up" data-testid="brand-logo-upload-label">
+          {b.logoUrl ? <img src={b.logoUrl} alt="" className="brand-logo-thumb" data-testid="brand-logo-thumb" /> : null}Upload showroom logo
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style={{ display: 'none' }} data-testid="brand-logo-upload"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => {
+              const url = await uploadLogo(s.id, f);
+              setB((x) => ({ ...x, logoUrl: url }));
+              await api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: url, colours: { primary: b.primary, accent: b.accent } } });
+            }, 'Showroom logo saved.'); }} />
+        </label>
         <input value={b.primary} onChange={(e) => setB({ ...b, primary: e.target.value })} placeholder="#Primary" aria-label="Primary colour" size={9} data-testid="brand-primary" />
         <input value={b.accent} onChange={(e) => setB({ ...b, accent: e.target.value })} placeholder="#Accent" aria-label="Accent colour" size={9} data-testid="brand-accent" />
         <button className="abtn" data-testid="brand-save">Save branding</button>

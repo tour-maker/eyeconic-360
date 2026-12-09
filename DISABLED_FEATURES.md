@@ -222,3 +222,10 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/components/Studio.tsx`, the category tiles in the room screen's right column.
 - **What:** the `title` attribute on each category tile ("Wall: 3 in this room" / "Wall: draw the part, then pick"). On desktop its hover tooltip covered the next tile, and the tile already shows its name.
 - **To restore:** move the commented `title={…}` back onto the `<button className="cat…">`.
+
+## 12. Saved design image v1: one-line product list, one logo, only the version's own AI picture (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: design-image-v1" web/src`
+- **Where:** `web/src/designImage.ts` (old `designLines`, old `makeDesignImage`, `MAX_LINES`), `web/src/components/Studio.tsx` (old Finish `saveImage`), `web/src/showroom.ts` (no owner logo without a showroom link).
+- **What:** the first product bar: max 10 products cut to one line with an ellipsis, the showroom logo OR 360Eye in the corner, and only the version's own AI picture (not a kept Compare picture, a picture opened from the list or the version being edited). Now: every product as "Category: Product · Code" in max 2 rows, 360Eye small on the left + the owner's logo (master workspace 'agneya' without a showroom link) in the lower-right, and the picture on show (`shownPicture`).
+- **To restore:** uncomment the old blocks and remove the new `designLines` / `makeDesignImage` / `shownPicture` and the new `saveImage` line. Tests: `tests/download-check.mjs`, `tests/download-image.mjs`.
