@@ -222,3 +222,29 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/components/Studio.tsx`, the category tiles in the room screen's right column.
 - **What:** the `title` attribute on each category tile ("Wall: 3 in this room" / "Wall: draw the part, then pick"). On desktop its hover tooltip covered the next tile, and the tile already shows its name.
 - **To restore:** move the commented `title={…}` back onto the `<button className="cat…">`.
+
+## 12. Prices on customer screens (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: customer-prices" web/src tests`
+- **What:** no price (₹ amount) anywhere the customer sees. The price field, its value and the price display stay in the
+  admin (`web/src/admin/*`) for the team. Shared data and the server APIs are unchanged (the compare API still stores an
+  option's price; it is just not rendered). Section 3 (`internal-only prices`) still lets the admin's show switch through;
+  these call sites now ignore it for customers.
+
+| File | What is off |
+|---|---|
+| `web/src/components/Panel.tsx` (3) | the `₹` price tag on each product tile in the category editor (`data-testid=price`), the price in the chosen product's facts line (`chosen-price`), and the facts line no longer appears for a price alone |
+| `web/src/components/CompareShots.tsx` (2) | the price under each compare result (`compare-price`) and its read from `optionLabel` |
+| `web/src/components/Flow.tsx` (2) | the ` · ₹…` after each compared option in the start screen's earlier work (staff/client home) and its `rupee` helper |
+| `web/src/components/ShowroomDemo.tsx` (1) | the product price in the Showroom demo product list (that screen is itself off) |
+| `web/src/kit/kit.ts` (2) | the product price in the design kit PDF (items list / cards) and on the kit's "also compared" options (the kit is itself off) |
+
+Checked, no price there already: Your designs (Studio.tsx), the Finish sheet text, Copy link, the WhatsApp messages
+(Studio.tsx, Shared.tsx, kit/share.ts), the shared view-only page (Shared.tsx). The saved design image
+(`web/src/designImage.ts`) is owned separately. The budget words (Low / Mid / High) are tiers, not prices, and stay.
+
+Tests: `tests/no-prices.mjs` (new; gives every variant a shown ₹47,321 price and checks every customer screen).
+Updated under the marker: `tests/showroom-fields.mjs`, `tests/showroom-demo-start.mjs`, `tests/showroom-catalogue.mjs`
+(they asserted the price was shown; now they assert it is not).
+
+**Restore:** uncomment the lines under each marker (and the old test lines), and remove the replacement line next to each.

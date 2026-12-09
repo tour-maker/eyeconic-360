@@ -35,13 +35,15 @@ await p.$eval(`[data-testid=type-${t.id}]`, (e) => e.click()); await p.waitForTi
 const tile = p.locator(`[data-testid=variant-${v.id}]`);
 const spec = await tile.locator('[data-testid=specs]').textContent();
 check(/Porcelain/.test(spec) && /600 x 600 mm/.test(spec) && /Matt/.test(spec) && /Kajaria/.test(spec) && /KJ-6060/.test(spec), `tile details: ${spec}`);
-check((await tile.locator('[data-testid=price]').textContent()) === '₹12,500', 'tile price');
+// DISABLED: customer-prices  check((await tile.locator('[data-testid=price]').textContent()) === '₹12,500', 'tile price');
+check(await tile.locator('[data-testid=price]').count() === 0 && !/₹/.test(await tile.textContent()), 'no price on the tile');
 check(await tile.locator('[data-testid=sample-badge]').count() === 1, 'tile sample badge');
 const other = t.variants[1] && p.locator(`[data-testid=variant-${t.variants[1].id}]`);
 if (other) check(await other.locator('[data-testid=sample-badge]').count() === 0, 'no badge on a non-sample product');
 await tile.click(); await p.waitForTimeout(600);
 const facts = await p.locator('[data-testid=chosen-facts]').textContent().catch(() => '');
-check(/KJ-6060/.test(facts) && /₹12,500/.test(facts) && /Sample/.test(facts), `chosen panel: ${facts}`);
+// DISABLED: customer-prices  check(/KJ-6060/.test(facts) && /₹12,500/.test(facts) && /Sample/.test(facts), `chosen panel: ${facts}`);
+check(/KJ-6060/.test(facts) && !/₹/.test(facts) && /Sample/.test(facts), `chosen panel: ${facts}`);
 await p.screenshot({ path: new URL('../test-output/showroom-fields.png', import.meta.url).pathname });
 // the all-archived category: no category button for it
 const html = await p.content();

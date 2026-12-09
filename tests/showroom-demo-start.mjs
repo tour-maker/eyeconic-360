@@ -98,7 +98,8 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
       if (await vt.count()) {
         const vid = (await vt.getAttribute('data-testid')).slice(8), v = cat.types.flatMap((t) => t.variants).find((x) => x.id === vid);
         const tile = (await vt.textContent()) ?? '';
-        check(/₹[\d,]+/.test(tile), `${tag} ${room}: no price on the product tile`);
+        // DISABLED: customer-prices  check(/₹[\d,]+/.test(tile), `${tag} ${room}: no price on the product tile`);
+        check(!/₹/.test(tile), `${tag} ${room}: a price on the product tile`);
         check(!v || tile.includes(v.fields.material) || tile.includes(v.spec), `${tag} ${room}: no details on the product tile`);
         if (room === 'living-01') await shot('6-editor');
         await vt.click(); await p.waitForTimeout(500);

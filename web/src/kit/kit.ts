@@ -164,7 +164,9 @@ export function roomItems(data: StudioData, r: KitRoomInput, prefix: string): Ki
     const facts = !product && !c.uploads?.variant ? productFacts(v, t) : {};
     out.push({
       code: facts.code ?? (n > 1 ? `${base}${n}` : base), group, part, oid,
-      ...(facts.code ? { realCode: true } : {}), ...(facts.price ? { price: facts.price } : {}),
+      // DISABLED: customer-prices (the design kit PDF shows no product price)
+      // ...(facts.code ? { realCode: true } : {}), ...(facts.price ? { price: facts.price } : {}),
+      ...(facts.code ? { realCode: true } : {}),
       type: c.uploads?.type ? 'Own design' : product ? 'Ready option' : t?.name ?? (c.note || c.refName ? 'Custom' : '—'),
       variant: c.uploads?.variant ? 'Own design' : product?.name ?? v?.name ?? (c.note ? `“${c.note}”` : c.refName ? 'Reference photo' : '—'),
       finish: c.uploads?.finish ? 'Own design' : c.surface ? data.surfaces.get(c.surface)?.name ?? c.surface : '—',
@@ -622,7 +624,10 @@ export async function alsoCompared(c: unknown): Promise<{ also?: KitAlso }> {
   const others = cc.options.filter((o) => o && typeof o === 'object' && o.kept !== true).slice(0, 3);
   if (!others.length) return {};
   const price = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? `₹${x.toLocaleString('en-IN')}` : typeof x === 'string' && x.trim() ? x.trim().slice(0, 20) : undefined);
-  const options = await Promise.all(others.map(async (o) => ({ label: String(o.label ?? 'Option').slice(0, 60), price: price(o.price),
+  // DISABLED: customer-prices (the kit's "also compared" options show no price)
+  // const options = await Promise.all(others.map(async (o) => ({ label: String(o.label ?? 'Option').slice(0, 60), price: price(o.price),
+  void price;
+  const options = await Promise.all(others.map(async (o) => ({ label: String(o.label ?? 'Option').slice(0, 60),
     im: (typeof o.imageUrl === 'string' && o.imageUrl ? await loadImg(o.imageUrl).catch(() => null) : null) ?? undefined })));
   return { also: { category: typeof cc.category === 'string' && cc.category ? cc.category : undefined, options } };
 }

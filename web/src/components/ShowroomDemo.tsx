@@ -55,7 +55,7 @@ export function ShowroomDemoProducts({ onBack }: { onBack(): void }) {
                     <div className="dp-tx">
                       <b>{v.name}</b>
                       {f.details && <small>{f.details}</small>}
-                      <span className="dp-row">{f.price && <em className="dp-price" data-testid="demo-price">{f.price}</em>}{f.sample && <i className="dp-badge" data-testid="demo-sample">Sample</i>}</span>
+                      <span className="dp-row">{/* DISABLED: customer-prices  {f.price && <em className="dp-price" data-testid="demo-price">{f.price}</em>} */}{f.sample && <i className="dp-badge" data-testid="demo-sample">Sample</i>}</span>
                     </div>
                   </div>
                 ))}
