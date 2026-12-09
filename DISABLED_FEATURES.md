@@ -243,3 +243,24 @@ Tests: `tests/download-image.mjs` (the new image).
   the same scope as a staff member's My history). `POST /api/auth/score` answers 403 for a Client.
 - **To restore:** remove the `client` conditions next to each marker (the old line is quoted in the comment).
 - **Test:** `node tests/client-home.mjs <baseUrl>`.
+
+## 13. Finish & share at the top; compare keeps all (room screen, Dec 2026)
+
+Finish & share is now ONE button (`data-testid=finish-share`, class `fs-top`) in the room screen's top bar: phones next
+to the room name, tablet on its side / computers at the top of the right column. Compare no longer asks "Keep this":
+every compared picture becomes a normal version (V2, V3, V4…, in order, labelled with its product; the last one is
+selected), through the same save path the old Keep used (`/api/compare?action=keep` -> `db/compare.mjs` promote ->
+`generations.kept_from`). Existing compare data is unchanged; no migration.
+
+| Marker (`grep -rn "DISABLED: <name>" web/src tests`) | Where | What is off |
+|---|---|---|
+| `DISABLED: finish-share-bar` | `web/src/components/Studio.tsx` (category bar) | the phone "Finish & share" tile at the right end of the bottom bar (`finish-share-bar`) |
+| `DISABLED: finish-share-desk` | `web/src/components/Studio.tsx` ("Your designs" header) | the Finish & share pill next to View all (`finish-share`, class `fs fs-desk`) |
+| `DISABLED: top-share-icon` / `DISABLED: client-home (main) + top-share-icon` | `web/src/components/Studio.tsx` (top bar) | the staff "Finish visit" exit icon (`top-share`) and the visitor's 38 px spacer; staff now get the new button wrapped in `data-testid=top-share` so older tests still reach it (Clients: no wrapper, as main) |
+| `DISABLED: compare-keep-one` | `Studio.tsx` (`keepShot`, `onKeep`, `keepCandidate` import), `CompareShots.tsx` (Keep this button, `onKeep`, the kept state) | "Keep this" per picture: one picture became the next version, the others were dropped |
+| `DISABLED: compare-price` | `web/src/components/CompareShots.tsx` | the price on each compare card |
+| `DISABLED: compare-dot-by-width` | `web/src/components/CompareShots.tsx` | the dot guessed from scrollLeft / 88 % (now: the card nearest the centre) |
+| `DISABLED: compare-keep-one` (tests) | `tests/multi-compare.mjs`, `tests/compare-copies.mjs`, `tests/layout-check.mjs` | the Keep #2 assertions; replaced by keep-all ones (V2-V4 / V1-V3 in order) |
+
+**Restore:** uncomment the lines under each marker (and remove `keepAll` / the `fs-top` block). Tests:
+`tests/finish-top.mjs`, `tests/compare-results.mjs`, `tests/multi-compare.mjs`, `tests/compare-copies.mjs`.

@@ -206,21 +206,25 @@ const step = async (tag, what, fn) => { try { await fn(); } catch (e) { problems
 // --- mocked AI: each compare picture is a different demo-room thumbnail, done after one poll (as tests/multi-compare.mjs)
 const PICS = ['living-01', 'kitchen-01', 'bedroom-01', 'living-01'].map((r) => `/studio/rooms/${r}/thumb.webp`);
 async function fakeAi(ctx) {
-  const st = { n: 0, kept: null };
+  let open; const st = { n: 0, kept: null, keepGate: new Promise((res) => { open = res; }) };   // keepGate: compare keeps all (held until opened)
   const gen = (n, status) => ({ id: `g${n}`, roomId: 'test-room', version: n, status, provider: 'muse', providerUsed: 'muse', fellBack: false, resultUrl: status === 'done' ? `${BASE}${PICS[(n - 1) % PICS.length]}?n=${n}` : null, pastedBack: false, error: null, progress: { done: 1, total: 1, current: '' }, notes: [] });
   await ctx.route(/\/api\/generate(\/|\?|$)/, (r) => {
     const u = new URL(r.request().url());
     if (u.pathname.endsWith('/providers')) return r.fulfill({ json: { providers: [{ id: 'muse', name: 'Meta Muse', default: true }], on: true } });
     if (r.request().method() === 'POST') return r.fulfill({ status: 409, json: { error: 'busy' } });
     const id = u.pathname.match(/\/g(\d+)$/); if (id) return r.fulfill({ json: { generation: gen(Number(id[1]), 'done') } });
-    return r.fulfill({ json: { generations: st.kept ? [{ ...gen(st.kept, 'done'), id: 'k7', version: 7 }] : [] } });
+    // was: return r.fulfill({ json: { generations: st.kept ? [{ ...gen(st.kept, 'done'), id: 'k7', version: 7 }] : [] } });   (DISABLED: compare-keep-one)
+    return r.fulfill({ json: { generations: (st.keeps ?? []).map((g, j) => ({ ...gen(g, 'done'), id: `k${7 + j}`, version: 7 + j })) } });
   });
-  await ctx.route(/\/api\/compare(\/|\?|$)/, (r) => {
+  await ctx.route(/\/api\/compare(\/|\?|$)/, async (r) => {
     const u = new URL(r.request().url()), body = r.request().postDataJSON() ?? {};
     if (u.searchParams.get('action') === 'run') { st.n++; return r.fulfill({ status: 202, json: { generation: gen(st.n, 'running') } }); }
-    if (u.searchParams.get('action') === 'keep') { st.kept = Number(String(body.generationId).slice(1)); return r.fulfill({ json: { ok: true, version: 7, generationId: 'k7' } }); }
+    // DISABLED: compare-keep-one — was: if (u.searchParams.get('action') === 'keep') { st.kept = Number(String(body.generationId).slice(1)); return r.fulfill({ json: { ok: true, version: 7, generationId: 'k7' } }); }
+    // compare keeps all: one keep per picture (V7, V8, V9), held until the results screen was checked
+    if (u.searchParams.get('action') === 'keep') { await st.keepGate; (st.keeps ??= []).push(Number(String(body.generationId).slice(1))); const v = 6 + st.keeps.length; return r.fulfill({ json: { ok: true, version: v, generationId: `k${v}` } }); }
     return r.fulfill({ json: { ok: true, id: 'cs_' + '0'.repeat(24) } });
   });
+  return () => open();
 }
 const GSI = `window.google={accounts:{id:{initialize:function(o){window.__gsiCb=o.callback},disableAutoSelect:function(){},prompt:function(){},
   renderButton:function(el){var b=document.createElement('button');b.textContent='Sign in with Google';b.setAttribute('data-testid','gsi-fake');
@@ -265,7 +269,7 @@ for (const [W, H] of SIZES) {
     await ctx.route(/\/api\/auth\/history(\?|$)/, (r) => r.fulfill({ json: { visitors: VISITORS } }));
     // returning-visitor history: one earlier room, so the Start screen's History card opens its sheet
     await ctx.route('**/api/history', (r) => r.fulfill({ json: { rooms: [room('44444444-4444-4444-8444-444444444444', day(2))] } }));
-    await fakeAi(ctx);
+    const openKeep = await fakeAi(ctx);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`));
     await step(tag, 'staff home', async () => {
@@ -336,7 +340,8 @@ for (const [W, H] of SIZES) {
       await p.waitForTimeout(800);
       await snap(p, tag, 'compare-results', { ...o, scope: '[data-testid=compare-results]' });
       if (W < 700 && await p.locator('[data-testid=compare-dot-2]').count()) { await p.click('[data-testid=compare-dot-2]'); await p.waitForTimeout(700); }
-      await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1500);
+      // DISABLED: compare-keep-one — was: await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1500);
+      openKeep?.(); await p.waitForSelector('[data-testid=compare-results]', { state: 'detached', timeout: 8000 }); await p.waitForTimeout(500);
     });
     await step(tag, 'Before/After compare', async () => {
       await p.click('[data-testid=tool-compare]'); await p.waitForSelector('[data-testid=compare-ui]'); await p.waitForTimeout(800);

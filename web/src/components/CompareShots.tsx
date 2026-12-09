@@ -1,6 +1,7 @@
 // Compare results: one AI picture per compared option of ONE category, side by side (phones: swipe with dots;
-// tablets and desktops: 2-3 columns). Each is labelled with its product (type › variant › colour), no price; "Keep this"
-// makes that picture the next version with that option as the category's choice, the others are dropped.
+// tablets and desktops: 2-3 columns). Each is labelled with its product (type › variant › colour), no price. Compare keeps
+// all: when the pictures are made, each becomes a version (V2, V3, V4…, Studio.tsx keepAll) and the card says which.
+// (was: "Keep this" made one picture the next version and dropped the others — DISABLED: compare-keep-one)
 import { useEffect, useRef, useState } from 'react';
 import type { StudioData } from '../data';
 import type { Choice } from '../types';
@@ -17,14 +18,14 @@ export function optionLabel(data: StudioData, c: Choice, ownType?: string): { li
   return { line: parts.join(' › ') || 'Option', ...(t && v ? { price: productFacts(t, v).price, amount: Number.isFinite(n) && n > 0 ? n : null } : {}) };
 }
 
-interface Props { data: StudioData; ownType?: string; ar: number; out: boolean; onClose(): void; onKeep(i: number): void | Promise<unknown>; onRetry(i: number): void }
+// DISABLED: compare-keep-one — was: interface Props { …; onKeep(i: number): void | Promise<unknown>; onRetry(i: number): void }
+interface Props { data: StudioData; ownType?: string; ar: number; out: boolean; onClose(): void; onRetry(i: number): void }
 
-export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry }: Props) {
+export function CompareShots({ data, ownType, ar, out, onClose, onRetry }: Props) {   // was: …, onKeep, … (DISABLED: compare-keep-one)
   const run = useStore((s) => s.cmpRun);
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  /** the card whose "Keep this" was tapped (selected, while the server keeps it); null again if keeping failed */
-  const [kept, setKept] = useState<number | null>(null);
+  // DISABLED: compare-keep-one — was: const [kept, setKept] = useState<number | null>(null);   (the card whose "Keep this" was tapped)
   const shots: CmpShot[] = run?.shots ?? [];
   useEffect(() => {
     const r = row.current;
@@ -43,7 +44,9 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
   }, [shots.length]);
   if (!run) return null;
   const done = shots.filter((x) => x.status === 'done').length;
-  const keep = (i: number) => { setKept(i); void Promise.resolve(onKeep(i)).finally(() => setKept(null)); };
+  // DISABLED: compare-keep-one — was: const keep = (i: number) => { setKept(i); void Promise.resolve(onKeep(i)).finally(() => setKept(null)); };
+  // compare keeps all: each picture is saved as a version when all are made; the newest saved one is the one on show
+  const savedAll = shots.filter((x) => x.kept != null), last = savedAll.length ? Math.max(...savedAll.map((x) => x.kept!)) : null;
   const go = (i: number) => { const r = row.current, el = r?.children[i] as HTMLElement | undefined; if (r && el) r.scrollTo({ left: el.offsetLeft - r.offsetLeft - (r.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' }); };
   return (
     <div className={`cmpshots${out ? ' out' : ''}`} role="dialog" aria-label={`Compare ${run.cat}`} data-testid="compare-results" style={{ ['--ar' as string]: ar, ['--n' as string]: Math.max(1, shots.length) }}>
@@ -52,12 +55,12 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
         <span className="title"><span>Compare {run.cat}</span></span>
         <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-results-close"><Ic n="x" /></button>
       </div>
-      <p className="cs-sub" aria-live="polite">{done < shots.length ? `Making ${shots.length} pictures · ${done} ready` : `${shots.length} pictures ready · keep the one you like`}</p>
+      <p className="cs-sub" aria-live="polite">{/* was: … : `${shots.length} pictures ready · keep the one you like` (DISABLED: compare-keep-one) */}{done < shots.length ? `Making ${shots.length} pictures · ${done} ready · each becomes a version` : savedAll.length ? `Saved as ${shots.filter((x) => x.kept != null).map((x) => `V${x.kept}`).join(', ')}` : `${shots.length} pictures ready · saving them as versions…`}</p>
       <div className={`cs-row n${shots.length}`} ref={row} data-testid="compare-row">
         {shots.map((x, i) => {
           const { line } = optionLabel(data, x.choice, ownType);   // was: { line, price } (DISABLED: compare-price)
           return (
-            <figure className={`cs-card ${x.status}${kept === i ? ' sel' : ''}`} key={i} data-testid={`compare-shot-${i + 1}`} data-status={x.status} data-selected={kept === i ? 'true' : undefined} aria-current={kept === i ? 'true' : undefined}>
+            <figure className={`cs-card ${x.status}${x.kept != null && x.kept === last ? ' sel' : ''}${x.kept != null ? ' saved' : ''}`} key={i} data-testid={`compare-shot-${i + 1}`} data-status={x.status} data-selected={x.kept != null && x.kept === last ? 'true' : undefined} aria-current={x.kept != null && x.kept === last ? 'true' : undefined}>
               <div className="cs-pic">
                 {x.status === 'done' && x.url ? <img src={x.url} alt={`Option ${i + 1}: ${line}`} data-testid="compare-img" />
                   : x.status === 'failed' ? <span className="cs-state" role="alert"><Ic n="x" s={22} /><span>{x.error || 'Could not make this picture.'}</span><button className="btn sec" onClick={() => onRetry(i)} data-testid={`compare-retry-${i + 1}`}>Try again</button></span>
@@ -70,8 +73,9 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
                 <span className="cs-line" data-testid="compare-label">{line}</span>
                 {/* DISABLED: compare-price — no prices on the compare cards. Was: {price && <b className="cs-price" data-testid="compare-price">{price}</b>} */}
               </figcaption>
-              {/* DISABLED: compare-keep-plain — was: <button className="btn pri cs-keep" disabled={x.status !== 'done'} onClick={() => onKeep(i)} data-testid={`compare-keep-${i + 1}`}>Keep this</button> */}
-              <button className="btn pri cs-keep" disabled={x.status !== 'done' || kept != null} aria-pressed={kept === i} onClick={() => keep(i)} data-testid={`compare-keep-${i + 1}`}>{kept === i ? <><Ic n="M5 12l5 5 9-10" s={16} />Keeping…</> : 'Keep this'}</button>
+              {/* DISABLED: compare-keep-one — "Keep this" per picture. Was: <button className="btn pri cs-keep" disabled={x.status !== 'done'} onClick={() => onKeep(i)} data-testid={`compare-keep-${i + 1}`}>Keep this</button>
+                  (and, briefly, the same button with a "Keeping…" selected state) */}
+              <span className={`cs-ver${x.kept != null ? ' on' : ''}`} role="status" data-testid={`compare-saved-${i + 1}`}>{x.kept != null ? <><Ic n="M5 12l5 5 9-10" s={15} />Saved as V{x.kept}{x.kept === last ? ' · on show' : ''}</> : x.status === 'failed' ? 'Not saved' : x.status === 'done' ? 'Saving as a version…' : 'Becomes a version when ready'}</span>
             </figure>
           );
         })}

@@ -898,6 +898,13 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .fs-top{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:0;background:var(--red);color:#fff;font-weight:600;font-size:13px;white-space:nowrap;flex:none;box-shadow:0 6px 16px -8px rgba(214,58,36,.6)}
 .fs-top svg{flex:none}
 .fs-wrap{display:inline-flex;flex:none}
+/* the top bar sits above popups (z 20) only while the staff menu is open; otherwise Finish & share in the bar would
+   cover a sheet's own close button (History, Finish) */
+#app.room>.top{z-index:3}
+#app.room>.top:has(.um-sheet){z-index:30}
+/* Finish now sits right of the staff menu: its sheet hangs from the bar's right edge, not the menu button's */
+#app.room>.top>[data-testid=staff-menu]{position:static!important}
+#app.room>.top .um-sheet{right:10px;top:calc(100% - 2px)}
 #app.room>.top{gap:6px}
 #app.room>.top>.title{flex:1 1 0;min-width:0}
 #app.room>.top .title span{white-space:normal;overflow-wrap:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;line-height:1.15}
@@ -962,3 +969,8 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .cs-card.sel .cs-pic{box-shadow:0 0 0 4px var(--red)}
  .cmpshots .top{height:60px;padding:0 20px}
 }
+/* compare keeps all (DISABLED: compare-keep-one): under each name, the version it is saved as; the newest is on show */
+.cs-ver{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px dashed rgba(255,255,255,.22);color:rgba(243,239,232,.75);font-size:14px;font-weight:600;flex:none;text-align:center}
+.cs-ver.on{border:0;background:rgba(255,255,255,.12);color:#fff}
+.cs-card.sel .cs-ver{background:var(--red);color:#fff}
+.cs-ver svg{flex:none}

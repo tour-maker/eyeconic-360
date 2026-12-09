@@ -14,7 +14,7 @@ import { themeAreas, themeItems } from '../themeItems';
 import { composite } from '../render/compositor';
 import { aiStatus, /* DISABLED: compare-on-room — was: generate as makeAiPicture, */ generateCompare as makeComparePicture, keepCompared, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
 import { CompareShots, optionLabel } from './CompareShots';
-import { keepCandidate, saveCandidates, type Candidate } from '../compareClient';
+import { /* DISABLED: compare-keep-one — was: keepCandidate, */ saveCandidates, type Candidate } from '../compareClient';
 import { firstName, isCustom, useStore, type Compared, type Version } from '../store';
 import type { Choice, DataCategory } from '../types';
 import { AiSheet } from './AiSheet';
@@ -193,6 +193,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     // for (let i = 0; i < shots.length; i++) await makeShot(i);
     await Promise.all(shots.map((_, i) => makeShot(i)));
     await saveRun();
+    await keepAll();   // compare keeps all: every picture becomes a version, in order
   };
   /** The compared options to the server (compareClient), once every call has settled; again after a retry (idempotent). */
   const saveRun = async () => {
@@ -233,31 +234,77 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       useStore.getState().setCmpShot(i, { status: 'failed', error: (e as Error)?.message || 'Could not make this picture.' });
     }
   };
-  /** "Keep this": that option becomes the category's single choice and its picture the next version; the rest are dropped. */
-  const keepShot = async (i: number) => {
-    const st = useStore.getState(), run = st.cmpRun, lead = st.lead;
-    const shot = run?.shots[i];
-    if (!run || !shot || shot.status !== 'done' || shot.version == null || !lead || !shot.generationId) return;
-    // the server first: the picture becomes the room's next AI version (its number differs from the copy's)
-    let aiV: number;
-    try { aiV = await keepCompared(lead, roomId, shot.generationId, run.setId ?? null, (useStore.getState().versions[roomId] ?? []).length); }
-    catch (e) { useStore.getState().notify((e as Error)?.message || 'We could not keep this picture. Please try again.'); return; }
-    st.applyMany({ [run.objectId]: shot.choice }, `${run.objectId}:compare-keep`);
-    // was: useStore.getState().generateVersion('', `ai${shot.version}`);
-    useStore.getState().generateVersion('', `ai${aiV}`);
-    const list = useStore.getState().versions[roomId] ?? [];
-    const vid = list[list.length - 1]?.id ?? '';
-    if (vid && shot.picks?.length) useStore.getState().noteSent(roomId, vid, shot.picks);
-    // the compared options, kept on the version (PDF kit and History list them offline)
-    const compared: Compared = { setId: run.setId ?? null, category: run.cat, options: run.shots.map((x, j) => { const l = optionLabel(data, x.choice, own(run.objectId)); return { label: l.line, price: l.amount ?? null, imageUrl: x.url ?? null, kept: j === i }; }) };
-    useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: (x.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, compared } : v)) } }));
-    void keepCandidate(run.setId ?? null, roomId, shot.generationId ?? null, list.length)   /* was: shot.version (the copy's number) */.catch(() => { /* offline: the version is kept anyway */ });
-    useStore.setState({ compareSet: null, cmpRun: null });
-    setOv(null);
-    useStore.getState().notify(`Saved as V${list.length}`);
-    if (lead) await refreshPictures(lead, roomId);
-    // was: useStore.getState().setViewAi(roomId, shot.version);
-    useStore.getState().setViewAi(roomId, aiV);
+  // DISABLED: compare-keep-one — "Keep this" saved ONE compared picture as the next version and dropped the others;
+  // replaced by keepAll below (every picture becomes a version, in order). Was:
+  // /** "Keep this": that option becomes the category's single choice and its picture the next version; the rest are dropped. */
+  // const keepShot = async (i: number) => {
+  //   const st = useStore.getState(), run = st.cmpRun, lead = st.lead;
+  //   const shot = run?.shots[i];
+  //   if (!run || !shot || shot.status !== 'done' || shot.version == null || !lead || !shot.generationId) return;
+  //   // the server first: the picture becomes the room's next AI version (its number differs from the copy's)
+  //   let aiV: number;
+  //   try { aiV = await keepCompared(lead, roomId, shot.generationId, run.setId ?? null, (useStore.getState().versions[roomId] ?? []).length); }
+  //   catch (e) { useStore.getState().notify((e as Error)?.message || 'We could not keep this picture. Please try again.'); return; }
+  //   st.applyMany({ [run.objectId]: shot.choice }, `${run.objectId}:compare-keep`);
+  //   // was: useStore.getState().generateVersion('', `ai${shot.version}`);
+  //   useStore.getState().generateVersion('', `ai${aiV}`);
+  //   const list = useStore.getState().versions[roomId] ?? [];
+  //   const vid = list[list.length - 1]?.id ?? '';
+  //   if (vid && shot.picks?.length) useStore.getState().noteSent(roomId, vid, shot.picks);
+  //   // the compared options, kept on the version (PDF kit and History list them offline)
+  //   const compared: Compared = { setId: run.setId ?? null, category: run.cat, options: run.shots.map((x, j) => { const l = optionLabel(data, x.choice, own(run.objectId)); return { label: l.line, price: l.amount ?? null, imageUrl: x.url ?? null, kept: j === i }; }) };
+  //   useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: (x.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, compared } : v)) } }));
+  //   void keepCandidate(run.setId ?? null, roomId, shot.generationId ?? null, list.length)   /* was: shot.version (the copy's number) */.catch(() => { /* offline: the version is kept anyway */ });
+  //   useStore.setState({ compareSet: null, cmpRun: null });
+  //   setOv(null);
+  //   useStore.getState().notify(`Saved as V${list.length}`);
+  //   if (lead) await refreshPictures(lead, roomId);
+  //   // was: useStore.getState().setViewAi(roomId, shot.version);
+  //   useStore.getState().setViewAi(roomId, aiV);
+  // };
+  /** Compare keeps all: every done picture becomes a normal version of the room, in order (V2, V3, V4…), each labelled
+   *  with its product and built on the version the compare started from; the last one is left selected and on show.
+   *  Same save path as the old "Keep this" (POST /api/compare?action=keep, db/compare.mjs promote -> generations.kept_from),
+   *  once per picture, one after another so the numbers follow the order. A picture already saved is skipped (a retry). */
+  const keepAll = async () => {
+    const st0 = useStore.getState(), run = st0.cmpRun, lead = st0.lead;
+    if (!run || run.roomId !== roomId || !lead || st0.roomId !== roomId) return;
+    const todo = run.shots.map((x, i) => ({ x, i })).filter(({ x }) => x.status === 'done' && x.generationId && x.version != null && x.kept == null);
+    if (!todo.length) return;
+    // the starting point of every picture: the version on show when compare began (kept on the run for a later retry)
+    const baseIdx = run.base ?? st0.verCur[roomId] ?? 0;
+    const baseChoices = run.baseChoices ?? { ...(st0.choices[roomId] ?? {}) };
+    if (run.base == null) useStore.setState((x) => (x.cmpRun ? { cmpRun: { ...x.cmpRun, base: baseIdx, baseChoices } } : {}));
+    let lastAi: number | null = null;
+    const saved: number[] = [];
+    for (const { x: shot, i } of todo) {
+      let aiV: number;
+      try { aiV = await keepCompared(lead, roomId, shot.generationId!, run.setId ?? null, (useStore.getState().versions[roomId] ?? []).length); }
+      catch (e) { useStore.getState().notify((e as Error)?.message || 'We could not save one of the pictures. Please try again.'); continue; }
+      // each version = the starting choices + this option (not the previous compare picture's)
+      useStore.setState((x) => ({ verCur: { ...x.verCur, [roomId]: Math.min(baseIdx, Math.max(0, (x.versions[roomId] ?? []).length - 1)) }, choices: { ...x.choices, [roomId]: { ...baseChoices } } }));
+      useStore.getState().applyMany({ [run.objectId]: shot.choice }, `${run.objectId}:compare-keep`);
+      const label = optionLabel(data, shot.choice, own(run.objectId)).line;
+      useStore.getState().generateVersion(label, `ai${aiV}`);
+      const list = useStore.getState().versions[roomId] ?? [];
+      const vid = list[list.length - 1]?.id ?? '';
+      if (vid && shot.picks?.length) useStore.getState().noteSent(roomId, vid, shot.picks);
+      // the compared options, kept on each version (PDF kit and History list them offline); kept = this version's option
+      const compared: Compared = { setId: run.setId ?? null, category: run.cat, options: run.shots.map((o, j) => { const l = optionLabel(data, o.choice, own(run.objectId)); return { label: l.line, price: l.amount ?? null, imageUrl: o.url ?? null, kept: j === i }; }) };
+      useStore.setState((x) => ({ versions: { ...x.versions, [roomId]: (x.versions[roomId] ?? []).map((v) => (v.id === vid ? { ...v, compared } : v)) } }));
+      useStore.getState().setCmpShot(i, { kept: list.length });
+      saved.push(list.length); lastAi = aiV;
+    }
+    if (!saved.length) return;
+    const after = useStore.getState().cmpRun;
+    const allSaved = !!after && after.shots.every((x) => x.kept != null);
+    // the compare is over once anything is saved (Generate no longer offers "3 pictures"); a failed one can still be retried
+    // all saved: the cards show "Saved as V…" for a moment, then the room with the newest version selected
+    useStore.setState({ compareSet: null });
+    useStore.getState().notify(saved.length === 1 ? `Saved as V${saved[0]}` : `Saved as ${saved.map((n) => `V${n}`).join(', ')}`);
+    if (allSaved) window.setTimeout(() => { if (useStore.getState().cmpRun === after) { useStore.setState({ cmpRun: null }); setOv((o) => (o === 'cmpres' ? null : o)); } }, 1200);
+    await refreshPictures(lead, roomId);
+    if (lastAi != null) useStore.getState().setViewAi(roomId, lastAi);
   };
   /** The AI picture for a saved version (uploads the visitor's own photo first when the server has no copy). */
   const sendToAi = async (vid: string, number: number, picks: AiJob['picks'], note: string, quick: string, from?: number) => {
@@ -644,7 +691,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         onDone={(k) => { showAsVersion(Number(k.slice(2))); setOv(null); }} />);
     }
     if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); showAsVersion(g); }} />;
-    if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onKeep={(i) => keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)} />;
+    if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onRetry={(i) => void makeShot(i).then(saveRun).then(keepAll)} />;   // DISABLED: compare-keep-one — was: onKeep={(i) => void keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)}
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
