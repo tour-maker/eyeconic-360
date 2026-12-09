@@ -390,7 +390,7 @@ async function handle(req: Request): Promise<Response> {
   // Showroom logo (works with FEATURE_SHOWROOMS off): dataset.branding = {logoUrl}, i.e. the settings row 'branding' with a
   // database (published into dataset.json like every catalogue setting), else a key of studio/catalogue/dataset.json.
   // The studio reads it from the dataset it already loads (saved design image). GET {logoUrl} · POST {logoUrl} ('' = none).
-  if (action === 'branding') {
+  if (action === 'site-logo') {   // named site-logo, not 'branding': that name is the showroom action (api/_showrooms.ts) when FEATURE_SHOWROOMS is on
     if (req.method === 'GET') return json({ logoUrl: (await storedBranding(origin))?.logoUrl ?? '' });
     if (req.method === 'POST') {
       const { logoUrl } = (await req.json()) as { logoUrl?: unknown };

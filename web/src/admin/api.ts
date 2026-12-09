@@ -68,8 +68,8 @@ export const api = {
   /** save a square WebP preview; returns the stored path (with a version tag) */
   savePreview: (path: string, image: string) => call<{ ok: true; storage: Storage; path: string }>('preview', 'POST', { path, image }),
   /** the showroom logo with FEATURE_SHOWROOMS off (settings row 'branding' / dataset.json): the saved design image's corner */
-  branding: () => call<{ logoUrl: string }>('branding'),
-  brandingSave: (logoUrl: string) => call<{ ok: true; logoUrl: string }>('branding', 'POST', { logoUrl }),
+  branding: () => call<{ logoUrl: string }>('site-logo'),
+  brandingSave: (logoUrl: string) => call<{ ok: true; logoUrl: string }>('site-logo', 'POST', { logoUrl }),
   previewBatch: (files: { path: string; image: string }[]) => call<{ ok: true; items: { path: string; sha: string | null }[] }>('preview-batch', 'POST', { files }),
   previewCommit: (items: { path: string; sha: string | null }[], dataset: Dataset, message: string) =>
     call<{ ok: true; storage: Storage; rev?: number }>('preview-commit', 'POST', { items, dataset, message }).then((out) => {
