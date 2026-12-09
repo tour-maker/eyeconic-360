@@ -123,7 +123,9 @@ async function multiCompare(p, tag) {
   await check(p, `${tag} compare results open`);
   const W = p.viewportSize().width;
   if (W < 700 && await p.locator('[data-testid=compare-dot-2]').count()) { await p.click('[data-testid=compare-dot-2]'); await p.waitForTimeout(700); }
-  await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1500);
+  // DISABLED: compare-keep-one — was: await p.click('[data-testid=compare-keep-2]'); await p.waitForTimeout(1500);
+  // compare keeps all: every picture is saved as a version, then the results close on their own
+  await p.waitForSelector('[data-testid=compare-results]', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(800);
 }
 async function intoRoom(ctx) {
   await stubLeads(ctx);
