@@ -42,7 +42,8 @@ const route = (req: Request) => {
   if (action === 'staff-update') return { what: 'staff', action: 'update' };
   return { what: action, action: '' };
 };
-const userOut = (u: StaffSession) => ({ id: u.uid ?? null, email: u.email, name: u.name, role: u.role, picture: pictures.get(u.email) ?? null });
+// CLIENT PHONE (migration 019): the person's own phone (admin > Staff), used for a client's own lead + WhatsApp share
+const userOut = (u: StaffSession & { phone?: string | null }) => ({ id: u.uid ?? null, email: u.email, name: u.name, role: u.role, picture: pictures.get(u.email) ?? null, phone: u.phone ?? null });
 const signedOut = (req: Request) => json({ error: 'Please sign in.', code: 'signed_out' }, 401, { 'Set-Cookie': clearCookie(req) });
 const onlySuper = () => json({ error: 'Only a super admin can do that.' }, 403);
 
@@ -93,8 +94,8 @@ async function handle(req: Request): Promise<Response> {
     if (u.role !== 'super') return onlySuper();
     const b = await body(req);
     if (!b) return json({ error: 'Send JSON.' }, 400);
-    if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined, imageLimit: 'imageLimit' in b ? b.imageLimit : undefined }) });
-    return json({ person: await addStaff(db(), { name: b.name, email: b.email, role: b.role ?? 'staff', imageLimit: b.imageLimit }) });
+    if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined, imageLimit: 'imageLimit' in b ? b.imageLimit : undefined, phone: 'phone' in b ? b.phone : undefined }) });
+    return json({ person: await addStaff(db(), { name: b.name, email: b.email, role: b.role ?? 'staff', imageLimit: b.imageLimit, phone: b.phone }) });
   }
 
   if (what === 'history' && req.method === 'GET') {

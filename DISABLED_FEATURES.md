@@ -341,3 +341,10 @@ selected), through the same save path the old Keep used (`/api/compare?action=ke
 
 **Restore:** uncomment the lines under each marker (and remove `keepAll` / the `fs-top` block). Tests:
 `tests/finish-top.mjs`, `tests/compare-results.mjs`, `tests/multi-compare.mjs`, `tests/compare-copies.mjs`.
+
+## 18. Budget labels and a Client's phone-less lead (Dec 2026)
+
+- **Markers:** `grep -rn "DISABLED: budget-labels\|DISABLED: client-phone" web/src`
+- **budget-labels** (`web/src/components/Studio.tsx`): the "· Low / Mid / High budget" part of the Your designs size line, and the budget sheet (Low / Mid / High), are no longer shown to customers. The budget chip that opened the sheet was already off (Budget step, section above). The budget value itself is still stored and still filters options. ShowroomDemo and the design kit PDF, both switched off, keep their budget text.
+- **client-phone** (`web/src/clientHome.ts`): a Client's own lead used to have no phone. It now takes the phone set in admin > Staff (migration 019 `admin_users.phone`), so the lead has a phone and the WhatsApp share opens on it.
+- **To restore:** put the commented lines back.

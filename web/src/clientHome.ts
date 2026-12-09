@@ -9,8 +9,10 @@ import { keepLead, type Lead } from './lead';
 import { setCustomAssets } from './loader';
 import { useStore } from './store';
 
-/** A lead that is the client themself: their email, no phone. */
-export const ownLead = (l: Lead | null, u: StaffUser | null) => !!l && !!u && !l.phone && l.email === u.email.trim().toLowerCase();
+// DISABLED: client-phone — was (a client's own lead had no phone):
+// export const ownLead = (l: Lead | null, u: StaffUser | null) => !!l && !!u && !l.phone && l.email === u.email.trim().toLowerCase();
+/** A lead that is the client themself: their email, and their phone from admin > Staff (or none if not set). */
+export const ownLead = (l: Lead | null, u: StaffUser | null) => !!l && !!u && l.email === u.email.trim().toLowerCase() && (!l.phone || l.phone === (u.phone ?? ''));
 
 /** The client's visit: reuse their own lead on this tab, else start one from their name + email (any other visitor kept on
  *  this tab, e.g. from a staff member who used it before, is cleared first). */
@@ -18,12 +20,17 @@ export function ensureClientLead() {
   const u = useAuth.getState().user;
   if (!isClient(u)) return;
   const s = useStore.getState();
-  if (ownLead(s.lead, u)) { if (s.screen === 'details') s.go('how'); return; }
+  if (ownLead(s.lead, u)) {
+    // CLIENT PHONE: a phone added in admin after this lead was made is put on it (their lead + WhatsApp share)
+    if (u!.phone && s.lead!.phone !== u!.phone) { const l = { ...s.lead!, phone: u!.phone, updatedAt: new Date().toISOString() }; keepLead(l); useStore.getState().setLead(l); }
+    if (s.screen === 'details') s.go('how'); return;
+  }
   if (s.lead) { s.newVisitor(); setCustomAssets(null); }
   const email = u!.email.trim().toLowerCase();
   const name = (u!.name || '').trim().length >= 2 ? u!.name.trim().slice(0, 80) : (email.split('@')[0] || 'Client').slice(0, 80);
   const now = new Date().toISOString();
-  const l: Lead = { id: useStore.getState().visitorId, name, phone: '', email, consent: true, createdAt: now, updatedAt: now, room: '', choices: [] };
+  // DISABLED: client-phone — was: phone: '' (no phone). CLIENT PHONE: their phone from admin > Staff, else none
+  const l: Lead = { id: useStore.getState().visitorId, name, phone: u!.phone ?? '', email, consent: true, createdAt: now, updatedAt: now, room: '', choices: [] };
   keepLead(l);   // sent to /api/lead (with the session cookie), so uploads find their visitor
   useStore.getState().setLead(l);
 }

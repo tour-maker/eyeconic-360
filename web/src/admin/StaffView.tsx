@@ -15,7 +15,7 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
   const [staff, setStaff] = useState<StaffPerson[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const blank = { name: '', email: '', role: 'staff' as Role, limit: '15' };
+  const blank = { name: '', email: '', role: 'staff' as Role, limit: '15', phone: '' };
   const [nu, setNu] = useState(blank);
   const isSuper = me?.role === 'super';
   const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(e.message); }), []);
@@ -26,7 +26,8 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
     try { await fn(); notify(ok, true); await load(); return true; } catch (e) { notify((e as Error).message); return false; } finally { setBusy(false); }
   };
   const add = async () => {
-    const p = { name: nu.name.trim(), email: nu.email.trim().toLowerCase(), role: nu.role, imageLimit: nu.role !== 'client' || nu.limit.trim() === '' ? null : Number(nu.limit) };
+    const p = { name: nu.name.trim(), email: nu.email.trim().toLowerCase(), role: nu.role, imageLimit: nu.role !== 'client' || nu.limit.trim() === '' ? null : Number(nu.limit),
+      phone: nu.role === 'client' && nu.phone.trim() ? nu.phone.trim() : null };   // CLIENT PHONE
     if (await run(() => staffApi.add(p), `${p.name} added as ${ROLE_NAME[p.role]}.`)) setNu(blank);
   };
   const setRole = (s: StaffPerson, role: Role) => void run(() => staffApi.update({ id: s.id, role }), `${s.name ?? s.email} is now ${ROLE_NAME[role]}.`);
@@ -35,6 +36,14 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
     if (v !== null && (!Number.isInteger(v) || v < 0)) { notify('Picture limit must be a whole number, or empty for no limit.'); return; }
     if (v === (s.imageLimit ?? null)) return;
     void run(() => staffApi.update({ id: s.id, imageLimit: v }), `${s.name ?? s.email}: ${v === null ? 'no picture limit' : `${v} AI pictures`}.`);
+  };
+  // CLIENT PHONE: a Client's phone, for their own lead and the WhatsApp share ('' = none)
+  const PHONE = /^(\+?91|0)?\d{10}$/;
+  const setPhone = (s: StaffPerson, raw: string) => {
+    const v = raw.replace(/[\s()-]/g, '');
+    if (v && !PHONE.test(v)) { notify('Phone must be a 10-digit mobile number.'); return; }
+    if ((v || null) === (s.phone ?? null)) return;
+    void run(() => staffApi.update({ id: s.id, phone: v || null }), `${s.name ?? s.email}: ${v ? 'phone saved' : 'phone removed'}.`);
   };
   const toggle = async (s: StaffPerson) => {
     if (!s.disabled && !(await dlg.confirm({ title: `Disable ${s.name ?? s.email}?`, text: 'They can no longer sign in to the studio. Nothing is deleted: press Enable to undo.', ok: 'Disable', danger: true }))) return;
@@ -58,8 +67,9 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
           <label>Role<select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })} data-testid="staff-new-role">
             {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
           </select></label>
+          {nu.role === 'client' && <label>Phone<input type="tel" inputMode="tel" value={nu.phone} onChange={(e) => setNu({ ...nu, phone: e.target.value })} data-testid="staff-new-phone" autoComplete="off" placeholder="98765 43210" /></label>}
           {nu.role === 'client' && <label>AI picture limit<input type="number" min={0} max={100000} step={1} value={nu.limit} onChange={(e) => setNu({ ...nu, limit: e.target.value })} data-testid="staff-new-limit" placeholder="No limit" /></label>}
-          <button className="abtn primary" data-testid="staff-new-add" disabled={busy || nu.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nu.email.trim())}>Add person</button>
+          <button className="abtn primary" data-testid="staff-new-add" disabled={busy || nu.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nu.email.trim()) || (nu.role === 'client' && !!nu.phone.trim() && !PHONE.test(nu.phone.replace(/[\s()-]/g, '')))}>Add person</button>
         </form>
       )}
       <div className="staff-card">
@@ -68,7 +78,7 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
         {staff && !staff.length && !err && <p className="hint">Nobody yet.</p>}
         {staff && staff.length > 0 && (
           <table className="staff-table">
-            <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>AI pictures</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
+            <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Phone</th><th>AI pictures</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
             <tbody>
               {staff.map((s) => (
                 <tr key={s.id} data-testid="staff-row" data-role={s.role} className={s.disabled ? 'off' : ''}>
@@ -79,6 +89,12 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
                         {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
                       </select>
                     : <span className="badge" data-testid="staff-role-text">{ROLE_NAME[s.role] ?? s.role}</span>}</td>
+                  <td data-label="Phone" data-testid="staff-phone-cell">{s.role !== 'client'
+                    ? <span className="hint">–</span>
+                    : isSuper
+                    ? <input type="tel" inputMode="tel" className="staff-phone" defaultValue={s.phone ?? ''} key={`${s.id}-${s.phone ?? ''}`} placeholder="No phone" disabled={busy} aria-label={`Phone of ${s.name ?? s.email}`} data-testid="staff-phone"
+                        onBlur={(e) => setPhone(s, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+                    : <span className="hint">{s.phone ?? '–'}</span>}</td>
                   <td data-label="AI pictures" data-testid="staff-images">{s.role !== 'client'
                     ? <span className="hint">Unlimited</span>
                     : isSuper

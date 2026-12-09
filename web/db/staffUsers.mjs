@@ -18,13 +18,24 @@ const normEmail = (e) => String(e ?? '').trim().toLowerCase().slice(0, 200);
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const person = (u) => ({ id: Number(u.id), name: u.name ?? '', email: u.email ?? '', role: u.role, disabled: !!u.disabled_at,
   createdAt: iso(u.created_at), lastSeenAt: iso(u.last_seen_at),
-  imageLimit: u.image_limit == null ? null : Number(u.image_limit), imageUsed: Number(u.image_used ?? 0) });
+  imageLimit: u.image_limit == null ? null : Number(u.image_limit), imageUsed: Number(u.image_used ?? 0),
+  phone: u.phone ?? null });   // CLIENT PHONE (migration 019)
 const cleanLimit = (v) => {
   if (v === null || v === '' ) return null;
   const n = Number(v);
   if (!Number.isInteger(n) || n < 0 || n > 100000) fail(400, 'Picture limit must be a whole number, or empty for no limit.');
   return n;
 };
+// CLIENT PHONE (migration 019): an Indian mobile kept as 10 digits (as the lead form keeps it); '' / null = none.
+// Read and written on their own, quietly, so everything works before the migration runs.
+const cleanPhoneNo = (v) => {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const p = String(v).replace(/[\s()-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, '');
+  if (!/^\d{10}$/.test(p)) fail(400, 'Phone must be a 10-digit mobile number.');
+  return p;
+};
+const phoneOf = async (sql, id) => { try { const [r] = await sql`select phone from admin_users where id = ${id}`; return r?.phone ?? null; } catch (e) { if (!missing(e)) throw e; return null; } };
+const setPhone = (sql, id, phone) => sql`update admin_users set phone = ${phone} where id = ${id}`.catch((e) => { if (!missing(e)) throw e; else fail(503, 'Phone numbers need the latest database update (migration 019).'); });
 const USED = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed')`;
 
 /** last_seen_at / google_sub, quietly (before migration 017 the columns are not there) */
@@ -47,7 +58,7 @@ export async function signInPerson(sql, g) {
   const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
   if (!u || !ROLES.includes(u.role)) return null;
   await seen(sql, u.id, g.sub);
-  return { uid: Number(u.id), email, name: u.name || g.name || email, role: u.role };
+  return { uid: Number(u.id), email, name: u.name || g.name || email, role: u.role, phone: await phoneOf(sql, u.id) };
 }
 
 /** /me: is this session's person still allowed? The fresh user (role may have changed), or null. */
@@ -57,13 +68,15 @@ export async function stillAllowed(sql, s) {
   const [u] = s.uid ? await sql`select id, email, name, role from admin_users where id = ${s.uid} and disabled_at is null` : [];
   if (!u || normEmail(u.email) !== normEmail(s.email)) return null;
   await seen(sql, u.id, null);
-  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: u.role };
+  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: u.role, phone: await phoneOf(sql, u.id) };
 }
 
 export async function listStaff(sql) {
   const rows = await sql`select id, email, name, role, disabled_at, created_at, last_seen_at, image_limit, ${USED(sql)} as image_used from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`
     .catch((e) => { if (!missing(e)) throw e; return sql`select id, email, name, role, disabled_at, created_at from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`; });
-  return rows.map(person);
+  // CLIENT PHONE (migration 019): read on its own so the list works before the migration
+  const phones = new Map((await sql`select id, phone from admin_users where phone is not null`.catch((e) => { if (!missing(e)) throw e; return []; })).map((r) => [Number(r.id), r.phone]));
+  return rows.map((u) => person({ ...u, phone: phones.get(Number(u.id)) ?? null }));
 }
 
 /** Before an AI picture: has this signed-in person used up their limit? Throws 429 (code 'quota'). Only Clients are limited (staff, admins
@@ -80,7 +93,8 @@ export async function checkImageQuota(sql, me) {
 const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: client, staff, admin or super.'); return r; };
 const cleanName = (n) => { const v = String(n ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80); if (v.length < 2) fail(400, 'Enter a name.'); return v; };
 
-export async function addStaff(sql, { name, email, role, imageLimit }) {
+export async function addStaff(sql, { name, email, role, imageLimit, phone }) {
+  const ph = cleanPhoneNo(phone);   // CLIENT PHONE (migration 019)
   const nm = cleanName(name), e = normEmail(email), r = cleanRole(role ?? 'staff'), lim = r === 'client' ? cleanLimit(imageLimit ?? null) : null;
   if (!EMAIL.test(e)) fail(400, 'Enter a valid email.');
   const [old] = await sql`select id, disabled_at from admin_users where lower(email) = ${e} order by disabled_at nulls first limit 1`;
@@ -93,10 +107,11 @@ export async function addStaff(sql, { name, email, role, imageLimit }) {
     : await sql`insert into admin_users (email, pass_hash, role, showroom_id, name, email_hash) values (${e}, '!', ${r}, ${sid}, ${nm}, ${idHash('e', e)})
         returning id, email, name, role, disabled_at, created_at`;
   if (lim != null || old) await sql`update admin_users set image_limit = ${lim} where id = ${u.id}`.catch((er) => { if (!missing(er)) throw er; });
-  return person({ ...u, image_limit: lim });
+  if (ph || old) await setPhone(sql, u.id, ph);   // CLIENT PHONE
+  return person({ ...u, image_limit: lim, phone: ph });
 }
 
-export async function updateStaff(sql, me, { id, name, role, disabled, imageLimit }) {
+export async function updateStaff(sql, me, { id, name, role, disabled, imageLimit, phone }) {
   const n = Number(id);
   if (!Number.isSafeInteger(n) || n <= 0) fail(400, 'Unknown person.');
   const [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where id = ${n}`;
@@ -114,8 +129,9 @@ export async function updateStaff(sql, me, { id, name, role, disabled, imageLimi
   else if (imageLimit !== undefined) {
     await sql`update admin_users set image_limit = ${cleanLimit(imageLimit)} where id = ${n}`.catch((er) => { if (!missing(er)) throw er; else fail(503, 'Picture limits need the latest database update (migration 018).'); });
   }
+  if (phone !== undefined) await setPhone(sql, n, cleanPhoneNo(phone));   // CLIENT PHONE (migration 019)
   const [full] = await sql`select image_limit, ${USED(sql)} as image_used from admin_users where id = ${n}`.catch((er) => { if (!missing(er)) throw er; return []; });
-  return person({ ...o, ...(full ?? {}) });
+  return person({ ...o, ...(full ?? {}), phone: await phoneOf(sql, n) });
 }
 
 // ---------- ownership tags (never overwrite another staff member's) ----------

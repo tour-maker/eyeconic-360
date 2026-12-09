@@ -728,3 +728,6 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .brand-logo-big { height: 48px; max-width: 200px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px; }
 .brand-card .abtn { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ===== Client phone (Staff tab) ===== */
+.staff-phone { width: 140px; max-width: 100%; min-height: 44px; box-sizing: border-box; }

@@ -636,7 +636,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         <p className="note">A typical size for this kind of room. Our team uses it for your quote.</p>
       </div>,
     );
-    if (ov === 'budget') return wrap(
+    // DISABLED: budget-labels — the budget sheet (Low / Mid / High) is not shown to customers; was: if (ov === 'budget') return wrap(
+    if (false && ov === 'budget') return wrap(
       <div className="sheet" role="dialog" aria-label="Your budget" data-testid="budget-sheet">
         <div className="sh"><b>Your budget</b>{X}</div>
         <BudgetPick value={s.budget} label="" onPick={(b) => { s.setBudget(b); setOv(null); s.notify(`Budget: ${tierName(b)}. ${b === 'luxury' ? 'Every option is shown.' : 'The most affordable options are shown.'}`); }} />
@@ -659,7 +660,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     if (ov === 'all') return wrap(
       <div className="sheet" role="dialog" aria-label="Your designs" data-testid="design-sheet">
         <div className="sh"><b>{mine} ({n})</b>{X}</div>
-        <p className="sizeline" data-testid="designs-size">{roomName} · {sizeLine}{s.budget ? ` · ${tierName(s.budget)} budget` : ''}</p>
+        <p className="sizeline" data-testid="designs-size">{roomName} · {sizeLine}{/* DISABLED: budget-labels — was: {s.budget ? ` · ${tierName(s.budget)} budget` : ''} */}</p>
         <div className="list">
           {changed.map((oid) => (
             <div className="lr" key={oid} data-testid={`dr-${oid}`}>

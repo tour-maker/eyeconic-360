@@ -11,7 +11,10 @@ const PRICE = 47321;
 const PRICE_RE = /₹|\bRs\.?\s?\d|\bINR\b|47,321|47321/;
 const problems = [], notes = [];
 const check = (ok, m) => { if (!ok) problems.push(m); return ok; };
-const noPrice = (text, where) => { const m = String(text ?? '').match(PRICE_RE); check(!m, `${where}: price-like text "${m?.[0]}" in "${String(text).slice(Math.max(0, (m?.index ?? 0) - 40), (m?.index ?? 0) + 40)}"`); };
+// DISABLED: budget-labels — the budget levels (Low / Mid / High budget) are not shown to customers either
+const BUDGET_RE = /\b(Low|Mid|High) budget\b|Your budget/;
+const noBudget = (text, where) => { const m = String(text ?? '').match(BUDGET_RE); check(!m, `${where}: budget label "${m?.[0]}"`); };
+const noPrice = (text, where) => { noBudget(text, where); const m = String(text ?? '').match(PRICE_RE); check(!m, `${where}: price-like text "${m?.[0]}" in "${String(text).slice(Math.max(0, (m?.index ?? 0) - 40), (m?.index ?? 0) + 40)}"`); };
 
 // the catalogue, with a shown price field and a price on every variant
 const d = await (await fetch(BASE + '/studio/catalogue/dataset.json')).json();
@@ -62,6 +65,8 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
   await p.waitForSelector('[data-testid=names-continue]'); await p.click('[data-testid=name-0-other]'); await p.keyboard.type('Studio flat');
   await p.click('[data-testid=names-continue]');
   await p.waitForSelector('[data-testid=composite]', { timeout: 30000 }); await p.waitForTimeout(800);
+  await p.evaluate(() => window.__agneya.store.getState().setBudget('premium'));   // a budget is set: its label must not show
+  check(await p.evaluate(() => window.__agneya.store.getState().budget) === 'premium', 'budget was not set');
   const ed = '.editor:not(.out)[data-state=object]';
   const cats = await p.$$eval('[data-testid=dock] [data-testid^=cat-]', (e) => e.map((x) => x.dataset.testid.slice(4)));
   check(cats.length >= 4, `${tag}: only ${cats.length} categories`);

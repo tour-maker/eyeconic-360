@@ -107,7 +107,7 @@ export const savedMessage = (s: Storage) =>
 
 // ----- Google staff sign-in (api/auth; the session cookie is set by the Google sign-in in the studio) -----
 export interface StaffUser { id: number | string; email: string; name: string | null; role: Role; picture?: string | null }
-export interface StaffPerson { id: number | string; name: string | null; email: string; role: Role; disabled: boolean; createdAt: string | null; lastSeenAt: string | null; imageLimit?: number | null; imageUsed?: number }
+export interface StaffPerson { id: number | string; name: string | null; email: string; role: Role; disabled: boolean; createdAt: string | null; lastSeenAt: string | null; imageLimit?: number | null; imageUsed?: number; /** CLIENT PHONE (10 digits) */ phone?: string | null }
 export type Score = 'hot' | 'warm' | 'cold';
 /** lead scoring + the staff member who took the lead (added by the server to each lead of the admin list) */
 export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null }
@@ -124,6 +124,6 @@ export const staffApi = {
   /** the Google-signed-in person, or null (401 / no server route yet) */
   me: () => auth<{ user?: StaffUser }>('me').then((r) => r.user ?? null).catch(() => null),
   list: () => auth<{ staff: StaffPerson[] }>('staff'),
-  add: (p: { name: string; email: string; role: Role; imageLimit?: number | null }) => auth<{ person: StaffPerson }>('staff', 'POST', p),
-  update: (p: { id: StaffPerson['id']; name?: string; role?: Role; disabled?: boolean; imageLimit?: number | null }) => auth<{ person: StaffPerson }>('staff?action=update', 'POST', p),
+  add: (p: { name: string; email: string; role: Role; imageLimit?: number | null; phone?: string | null }) => auth<{ person: StaffPerson }>('staff', 'POST', p),
+  update: (p: { id: StaffPerson['id']; name?: string; role?: Role; disabled?: boolean; imageLimit?: number | null; phone?: string | null }) => auth<{ person: StaffPerson }>('staff?action=update', 'POST', p),
 };
