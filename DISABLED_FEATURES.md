@@ -222,3 +222,19 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/components/Studio.tsx`, the category tiles in the room screen's right column.
 - **What:** the `title` attribute on each category tile ("Wall: 3 in this room" / "Wall: draw the part, then pick"). On desktop its hover tooltip covered the next tile, and the tile already shows its name.
 - **To restore:** move the commented `title={…}` back onto the `<button className="cat…">`.
+
+## 12. Room photo fit: stretched AI picture and transformed measuring (Dec 2026)
+
+The room photo (Stage) now always shows whole at the shape of the picture that is on screen. The AI picture of the version
+being edited (`look-shot`) used to be stretched into the room photo's W x H box whenever a popup or the editor hid the
+full AI view (AI pictures are often 3:2 or square, the photo 4:3), so it looked cut / the wrong size until a reload.
+
+| Marker in `web/src/components/Stage.tsx` | What is off |
+|---|---|
+| `DISABLED: look-shot-stretched` | the look-shot `<img>` stretched to the room photo's W x H (now the frame and world take the picture's own shape) |
+| `DISABLED: stage-fit-room-shape` (3) | the fit, rounding and pointer mapping that assumed the room photo's shape (now W x Hd, ky = Hd / H) |
+| `DISABLED: stage-measure-rect` | measuring the stage with getBoundingClientRect (includes CSS transforms of slide animations); now clientWidth/Height, plus orientationchange / resize / visualViewport listeners next to the ResizeObserver |
+
+**Restore:** uncomment the lines under each marker and remove the new lines below them.
+Tests: `tests/photo-fit.mjs`, `tests/editor-fullsize.mjs` (CSS: `/* ===== Photo fit + full-size category popup ===== */`
+at the end of `web/src/styles.css`, overrides only).

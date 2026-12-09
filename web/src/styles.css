@@ -884,3 +884,26 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  #app.room .ov{right:16px;bottom:16px}
 }
 @media (min-width:1180px) and (min-height:561px){ #app.room{grid-template-columns:minmax(0,1fr) minmax(0,420px)} }
+
+/* ===== Photo fit + full-size category popup ===== */
+/* 1. the room photo is always whole at its own shape. The AI picture (button .ai-view) fills the photo area at its own
+   shape: it was only ever shrunk (max-width/max-height), so a smaller picture sat small in the middle of a big screen.
+   The picture over the canvas (.look-shot) sits in a box of its own shape (Stage.tsx); contain is a safety net. */
+.photo .ai-view img{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
+.shot.look-shot{object-fit:contain}
+/* 2. the category editor: full screen on phones (upright and on their side), header with close / back at the top, the
+   content scrolls inside it under the header */
+@media (max-width:759px),(orientation:landscape) and (max-height:560px){
+ #app.room>.editor{inset:0;left:0;right:0;width:auto;max-width:none;border-left:0;border-radius:0;box-shadow:none;
+   padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);animation:up .38s cubic-bezier(.32,.72,0,1) both}
+ #app.room>.editor.out{animation:down .28s cubic-bezier(.4,0,1,1) both}
+ #app.room>.editor>.top{padding-top:env(safe-area-inset-top,0px)}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #app.room>.editor .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+/* tablet on its side and computers: the editor is placed in the right column of the room grid itself (an absolutely
+   placed grid child takes its grid area as its box), so it is exactly the column's width, top to bottom */
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+ #app.room>.editor{grid-column:2;grid-row:1/-1;inset:0;left:0;right:0;width:auto;max-width:none;min-width:0}
+}
