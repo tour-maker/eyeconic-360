@@ -76,7 +76,6 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
   }
   const list = [...rows.filter((r) => r.v)].reverse().concat(rows.filter((r) => !r.v).reverse());
 
-  const [sel, setSel] = useState(() => (versions.length > 1 || !list.some((r) => !r.v) ? `v${cur}` : list.find((r) => !r.v)!.k));
   const [pics, setPics] = useState<Record<string, string>>({});
   const [broken, setBroken] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -87,7 +86,6 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
   // the AI picture when there is one (and it loads); offline it falls back to the quick picture kept on the device
   const src = (r: Row) => (r.ai?.resultUrl && !broken[r.k] ? r.ai.resultUrl : pics[r.k]);
   const onErr = (r: Row) => () => { if (r.ai?.resultUrl && !broken[r.k]) setBroken((b) => ({ ...b, [r.k]: true })); };
-  const shown = list.find((r) => r.k === sel) ?? list[0];
 
   const go = (r: Row) => (r.v ? onContinue(r.i!) : onShowAi(r.ai!.version));
   return (
@@ -95,25 +93,15 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
       <div className="dim" onClick={onClose} />
       <div className="sheet hist" role="dialog" aria-label="History" data-testid="history">
         <div className="sh"><b>History</b><button className="x" onClick={onClose} aria-label="Close" data-testid="history-close"><Ic n="x" s={16} /></button></div>
-        {shown && (
-          <div className="hview" data-testid="history-view" data-k={shown.k}>
-            <div className="hpic">{src(shown) ? <img src={src(shown)} alt={shown.n} onError={onErr(shown)} /> : <span className="hph" />}<span className="hn">{shown.n}{shown.ai ? ' ✦' : ''}</span></div>
-            <div className="hact">
-              {shown.v && shown.i === cur ? <span className="hon" data-testid="history-onshow">On show now</span> : null}
-              {(!shown.v || shown.i !== cur) && <button className="btn pri" onClick={() => go(shown)} data-testid="history-continue">{shown.v ? 'Continue from this' : 'Show in room'}</button>}
-            </div>
-          </div>
-        )}
         <div className="list hlist" data-testid="history-list">
           {list.map((r) => (
-            <div key={r.k} role="button" tabIndex={0} className={`hrow${r.k === shown?.k ? ' sel' : ''}`} onClick={() => setSel(r.k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(r.k); } }} data-testid={`history-${r.k}`}>
+            <div key={r.k} role="button" tabIndex={0} className="hrow" onClick={() => go(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(r); } }} data-testid={`history-${r.k}`}>
               {src(r) ? <img src={src(r)} alt="" onError={onErr(r)} /> : <span className="hph" />}
               <div className="ht">
                 <b>{r.n}{r.ai ? <small> ✦ AI</small> : null}<span>{r.title}</span>{r.v && r.i === cur ? <em>On show</em> : null}</b>
                 {r.changes.length ? <ul data-testid={`history-changes-${r.k}`}>{r.changes.slice(0, 4).map((c, j) => <li key={j}>{c}</li>)}{r.changes.length > 4 && <li>+{r.changes.length - 4} more</li>}</ul>
                   : <p>{r.v ? (r.i === 0 ? 'The photo as it is' : 'No changes') : 'Changes not listed'}</p>}
               </div>
-              {(!r.v || r.i !== cur) && <button className="hgo" onClick={(e) => { e.stopPropagation(); go(r); }} aria-label={`${r.v ? 'Continue from' : 'Show'} ${r.n}`} data-testid={`history-continue-${r.k}`}>{r.v ? 'Continue' : 'Show'}</button>}
             </div>
           ))}
         </div>
