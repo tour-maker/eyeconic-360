@@ -108,6 +108,7 @@ async function handle(req: Request): Promise<Response> {
   if (what === 'score' && post) {
     const u = await me(req);
     if (!u) return signedOut(req);
+    if (u.role === 'client') return json({ error: 'Only staff can score a visit.' }, 403);   // the score sheet is staff-only
     if (!dbOn()) return json({ error: 'Scores need the database.' }, 503);
     const b = await body(req);
     if (!b) return json({ error: 'Send JSON.' }, 400);

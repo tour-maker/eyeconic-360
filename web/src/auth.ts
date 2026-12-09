@@ -55,6 +55,8 @@ export const useAuth = create<AuthState>(() => ({
 }));
 export const signedIn = () => !!useAuth.getState().user;
 export const canAdmin = (u: StaffUser | null) => u?.role === 'admin' || u?.role === 'super';
+/** A Client (role 'client'): no staff home, no visitor details form, no staff menu items; their own work only (clientHome.ts). */
+export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client';
 
 function setUser(user: StaffUser | null) {
   writeJson(USER_KEY, user);

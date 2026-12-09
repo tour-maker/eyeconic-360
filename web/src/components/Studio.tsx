@@ -29,6 +29,7 @@ import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine, sizeKindOf } from '../roomSize';
 import { tierName } from '../tier';
 import { StaffLogo, StaffMenu } from './Staff';
+import { isClient, useAuth } from '../auth';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 import { designLines, makeDesignImage } from '../designImage';
@@ -89,6 +90,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const aiList = s.ai[roomId] ?? NO_AI;
   const viewing = s.viewAi?.roomId === roomId ? s.viewAi.version : null;
   const staff = useStaff();   // staff only: the top-right "Finish visit" (new visitor) button
+  const client = isClient(useAuth((st) => st.user));
   const aiChanges = viewing != null ? (aiList.find((g) => g.version === viewing)?.changes ?? []) : null;   // what made the AI picture on show
   // pictures are called by their version (V2, V3…), never by the server's own count of every picture made for this room
   const viewingAt = viewing == null ? -1 : versions.findIndex((v) => v.ai === `ai${viewing}`);
@@ -419,7 +421,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             ? <button className="title sw" onClick={() => setOv('rooms')} aria-label="Switch room" data-testid="room-switch">{title}<Ic n="M7 10l5 5 5-5" s={14} /></button>
             : <span className="title">{title}</span>;
         })()}
-        {staff ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><StaffMenu inline /><button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button></span> : <span style={{ width: 38 }} />}
+        {/* DISABLED: client-home — the top-right "Finish visit" button for a Client (auth.ts isClient); the menu (Sign out) and Finish & share stay. Was: <StaffMenu inline /><button … data-testid="top-share">… */}
+        {staff ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><StaffMenu inline />{!client && <button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button>}</span> : <span style={{ width: 38 }} />}
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
@@ -829,6 +832,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
   const staff = useStaff();
+  const client = isClient(useAuth((st) => st.user));
   const t = useRef(0);
   const rooms = useStore((s) => s.rooms);
   // was: encodeDesign(assets.room.id, choices, data) -> "/" (the bare site) on the visitor's own photo
@@ -851,7 +855,7 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   };
   return (
     <div className="sheet" style={{ textAlign: 'center' }} role="dialog" aria-label="Finish this visit" data-testid="takehome">
-      <div className="sh"><b>Finish this visit</b><button className="x" onClick={onClose} aria-label="Close" data-testid="finish-close"><Ic n="x" s={16} /></button></div>
+      <div className="sh"><b>{client ? 'Share your design' : 'Finish this visit'}</b><button className="x" onClick={onClose} aria-label="Close" data-testid="finish-close"><Ic n="x" s={16} /></button></div>
       <p className="sub" style={{ margin: '-4px 0 0' }}>Share {first || 'the client'}’s design. They scan or open the link.</p>
       <StaffLogo h={34} className="logo-qr" />
       {link ? <QrCode text={link} /> : <div className="qr" />}
@@ -861,7 +865,8 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
         <button className="btn sec" onClick={copy} disabled={!link} data-testid="copy-link"><Ic n="copy" s={16} />{copied ? 'Copied ✓' : 'Copy link'}</button>
         <button className="btn sec" onClick={saveImage} disabled={saving} data-testid="save-image"><Ic n="M12 4v11M7 10l5 5 5-5M5 20h14" s={16} />{saving ? 'Saving…' : 'Save image'}</button>
         {/* DISABLED: Design kit PDF — was: <KitButtons data={data} roomId={assets.room.id} link={link} /> */}
-        {staff && <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>}
+        {/* DISABLED: client-home — "Start a new visitor" for a Client. Was: {staff && <button … data-testid="tool-new">Start a new visitor</button>} */}
+        {staff && !client && <button className="btn sec" onClick={() => window.dispatchEvent(new CustomEvent('eye:new-visitor'))} data-testid="tool-new">Start a new visitor</button>}
       </div>
       {isCustom(assets.room.id) && <p className="note">Your photo is not part of the link: it shows the other rooms’ designs.</p>}
     </div>

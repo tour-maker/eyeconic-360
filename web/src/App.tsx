@@ -17,7 +17,7 @@ import { loadRoom, loadRoomIndex, loadStudioData, setCustomAssets, type RoomAsse
 import { onRetry } from './net';
 import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
-import { signedIn, useAuth } from './auth';
+import { isClient, signedIn, useAuth } from './auth';
 import { SignIn } from './components/StaffHome';
 
 export const BRAND = '360Eye';
@@ -198,6 +198,8 @@ async function updateLead() {
 /** New visitor (from the island menu): clears everything after a confirm. */
 async function newVisitor() {
   const s = useStore.getState();
+  // DISABLED: client-home — a Client has no next visitor and no score sheet (they are their own visitor; clientHome.ts)
+  if (isClient(useAuth.getState().user)) return;
   // a staff member signed in with Google: the visit ends with the lead score sheet (StaffHome.tsx), which then clears it
   if (signedIn()) {
     if (s.lead) { useAuth.setState({ scoring: true }); return; }
