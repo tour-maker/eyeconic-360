@@ -454,7 +454,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           <button className="cmp-reopen" onClick={() => setOv('cmpres')} data-testid="compare-results-open">See {cmpRun.shots.length} pictures</button>
         )}
       </div>
-      <div className="edits" data-testid="design-strip">
+      <div className={`edits${!aiChanges && n === 0 ? ' empty' : ''}`} data-testid="design-strip">
         <div className="eh"><b>{aiChanges ? `${viewingName} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button>{/* DISABLED: Budget step — the room screen's budget chip (every option shows). Was: <button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button> */}{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}<button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button></span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
@@ -501,7 +501,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             // badge = changed objects of this category (a drawn part without a category counts under its chosen type's)
             const k = custom ? drawn.filter((d) => choices[d.id] && (d.cat ?? data.categoryOfType.get(choices[d.id].type ?? '')) === c.id).length : mineOf(c).filter((o) => choices[o.id]).length;
             return (
-              <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`} title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`}>
+              <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`}>
+                {/* DISABLED: category-tile-tooltip — the hover tooltip covered the next tile; the label is on the tile. Was: title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`} */}
                 {/* DISABLED: dock-icon-by-name — was: <span className="ic"><LineIcon name={c.icon} size={20} /></span>{c.name}{k > 0 && <b>{k}</b>} */}
                 <span className="ic"><CategoryIcon cat={c} size={20} /></span><span className="nm">{c.name}</span>{k > 0 && <b>{k}</b>}
               </button>

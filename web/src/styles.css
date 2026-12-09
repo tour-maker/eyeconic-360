@@ -845,3 +845,42 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
   .edits .eh .acts .fs{position:relative}
   .edits .eh .acts .fs::before{content:"";position:absolute;inset:-9px -2px}
 }
+
+/* ===== Right column polish (room screen, desktop + tablet on its side) =====
+   1. the column always fits inside the screen: every block is capped at the column width, the room name wraps (2 lines)
+   2. equal 16 px padding, cards rounded on all 4 sides, 12 px gaps
+   3. "Your designs" with 0 designs: a compact card (title, size, Finish & share, a one-line hint), categories right below
+   4. categories: 2-3 equal tiles that fit the column, label inside the tile (the hover tooltip is switched off in Studio.tsx)
+   5. photo buttons: 16 px inside the photo, "Draw" is a pill so its word is never cut */
+.ov [data-testid=tool-draw]{width:auto;padding:0 14px;border-radius:20px}
+.ov [data-testid=tool-draw]::before{border-radius:22px}
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+ #app.room{box-sizing:border-box;max-width:100%;grid-template-columns:minmax(0,1fr) minmax(0,clamp(320px,40%,460px))}
+ #app.room>.top,#app.room>.vers,#app.room>.edits,#app.room>.catbar{box-sizing:border-box;max-width:100%}
+ #app.room>.top{overflow-x:clip}
+ #app.room>.top{height:auto;min-height:56px;padding:8px 16px;gap:8px}
+ #app.room>.top>*{flex-shrink:0}
+ #app.room>.top>.title{flex:1 1 0;min-width:0}
+ #app.room>.top .title span{white-space:normal;overflow-wrap:normal;word-break:normal;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.2;text-align:center}
+ #app.room>.top .um-name{max-width:10ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #app.room>.vers{padding:10px 16px}
+ #app.room>.edits{margin:0 16px;padding:16px;border-radius:16px}
+ #app.room .edits .elist{margin:0 -16px;padding:0 16px}
+ #app.room .edits .sub{overflow-wrap:anywhere}
+ #app.room>.catbar{margin:12px 16px 16px;padding:16px;border:1px solid var(--line);border-radius:16px;box-shadow:none;gap:10px;grid-auto-rows:1fr;max-height:min(52vh,460px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+   grid-template-columns:repeat(auto-fill,minmax(max(96px,calc((100% - 20px) / 3)),1fr))}
+ #app.room>.catbar .cat:not(.fs-bar){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 6px;position:relative}
+ #app.room>.catbar .cat .nm{max-width:100%;overflow-wrap:anywhere}
+ #app.room:has(>.edits.empty){grid-template-rows:auto auto auto minmax(0,1fr)}
+ #app.room>.edits.empty{flex:none}
+ #app.room>.edits.empty .elist{flex:none}
+ #app.room:has(>.edits.empty)>.catbar{align-self:start;max-height:calc(100% - 28px)}
+ /* narrow column: the staff pill shows only the avatar so the room name has room */
+ #app.room>.top .title img{flex:none}
+}
+@media (min-width:760px) and (max-width:1179px) and (min-height:561px) and (orientation:landscape){
+ #app.room>.top .um-name{display:none}
+ #app.room>.top .um-btn{padding:0 6px}
+ #app.room .ov{right:16px;bottom:16px}
+}
+@media (min-width:1180px) and (min-height:561px){ #app.room{grid-template-columns:minmax(0,1fr) minmax(0,420px)} }

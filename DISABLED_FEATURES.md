@@ -215,3 +215,10 @@ owner's logo, else 360Eye, in the lower-right corner): `web/src/designImage.ts`.
 
 **Restore:** uncomment the block in `downloadDesign` and remove the `makeDesignImage` lines under it.
 Tests: `tests/download-image.mjs` (the new image).
+
+## 11. Category tile hover tooltip (room screen, Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: category-tile-tooltip" web/src`
+- **Where:** `web/src/components/Studio.tsx`, the category tiles in the room screen's right column.
+- **What:** the `title` attribute on each category tile ("Wall: 3 in this room" / "Wall: draw the part, then pick"). On desktop its hover tooltip covered the next tile, and the tile already shows its name.
+- **To restore:** move the commented `title={…}` back onto the `<button className="cat…">`.
