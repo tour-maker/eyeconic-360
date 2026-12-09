@@ -21,6 +21,7 @@ import { getRoom } from '../db/rooms.mjs';
 import { saveCompare, keepCompare, makeCopy, onCopy } from '../db/compare.mjs';
 import { startGeneration } from '../db/generate.mjs';
 import { readStaff } from '../db/staffSession.mjs';
+import { checkImageQuota, tagGeneratedBy } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 let pool: any;
@@ -42,7 +43,8 @@ const noTable = (e: any) => e?.code === '42P01' || /compare_sets/.test(String(e?
 
 export async function POST(req: Request): Promise<Response> {
   // staff session required (showroom): a shared design link (?s=1) only views, it never makes or keeps pictures
-  if (!readStaff(req)) return json({ error: 'Please sign in.' }, 401);
+  const staff = readStaff(req);
+  if (!staff) return json({ error: 'Please sign in.' }, 401);
   const g = guard(req); if (g) return g;
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
   // /api/compare/keep, or /api/compare?action=keep (a host that routes only the file's own path, like Vercel)
@@ -62,11 +64,13 @@ export async function POST(req: Request): Promise<Response> {
     const room = await getRoom(sql, storage(), String(body.roomId ?? ''), token);
     if (!room) return json({ error: 'Room not found.' }, 404);
     if (what === 'run') {
+      await checkImageQuota(sql, staff);
       const base = Number.isInteger(body.base) ? body.base : undefined;
       const copy = await makeCopy(sql, storage(), room, token, getRoom, base);
       if (!copy.room) return json({ error: 'Something went wrong. Please try again.' }, 500);
       const { _job, ...gen } = await startGeneration(sql, storage(), copy.room, { selections: onCopy(body.selections, copy.zoneMap), customText: body.customText,
         provider: typeof body.provider === 'string' ? body.provider : undefined, quick: body.quick, base });
+      await tagGeneratedBy(sql, gen.id, staff.uid);
       return json({ generation: gen }, 202);
     }
     if (what === 'keep') {

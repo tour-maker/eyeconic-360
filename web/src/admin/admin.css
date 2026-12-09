@@ -447,10 +447,12 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 .staff-head h2 { margin: 0 0 4px; font: 600 22px/1.2 'Iowan Old Style', Palatino, Georgia, serif; }
 .staff-head p { margin: 2px 0; }
 .staff-card { border: 1px solid var(--a-line); border-radius: 10px; padding: 16px; margin: 16px 0; background: var(--a-node); }
-.staff-add { display: grid; grid-template-columns: 1.2fr 1.6fr 1fr auto; gap: 12px; align-items: end; }
+.staff-add { display: grid; grid-template-columns: 1.2fr 1.6fr 1fr 1fr auto; gap: 12px; align-items: end; }
 .staff-add h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
 .staff-add input, .staff-add select, .staff-table select { min-height: 44px; }
 .staff-add .abtn, .staff-act .abtn { height: 44px; }
+.staff-limit { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.staff-limit input { width: 96px; min-height: 44px; }
 .staff-table { width: 100%; border-collapse: collapse; }
 .staff-table th { text-align: left; font-size: 12px; color: var(--a-muted); padding: 8px 10px; border-bottom: 1px solid var(--a-line); }
 .staff-table td { padding: 10px; border-bottom: 1px solid var(--a-line); vertical-align: middle; }

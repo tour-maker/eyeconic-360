@@ -21,7 +21,9 @@ const iso = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v
 export interface LeadRow { id: string; name: string; phone: string; email: string; consent: true; createdAt: string; updatedAt: string; room: string; choices: string[];
   /** value | premium | luxury */ budget?: string; /** "Living room: Medium · 12' x 16' (3.7 x 4.9 m)" */ sizes?: string[] }
 
-function clean(b: any): LeadRow | string {
+// selfEmail: the email of a signed-in Client (role 'client', staffSession cookie). Their own lead (src/clientHome.ts: their
+// Google name + email, no phone) is accepted without a phone; every other lead still needs one.
+function clean(b: any, selfEmail: string | null = null): LeadRow | string {
   const l: LeadRow = {
     id: text(b?.id, 40), name: text(b?.name, 80), phone: text(b?.phone, 12), email: text(b?.email, 120).toLowerCase(), consent: true,
     createdAt: iso(b?.createdAt), updatedAt: iso(b?.updatedAt), room: text(b?.room, 120),
@@ -32,7 +34,8 @@ function clean(b: any): LeadRow | string {
   if (sizes.length) l.sizes = sizes;
   if (!/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(l.id)) return 'Bad id.';
   if (l.name.length < 2) return 'Name is missing.';
-  if (!/^[6-9]\d{9}$/.test(l.phone)) return 'Phone must be a 10-digit Indian mobile number.';
+  // was: if (!/^[6-9]\d{9}$/.test(l.phone)) return 'Phone must be a 10-digit Indian mobile number.';
+  if (!/^[6-9]\d{9}$/.test(l.phone) && !(selfEmail && l.phone === '' && l.email === selfEmail)) return 'Phone must be a 10-digit Indian mobile number.';
   if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(l.email)) return 'Email is not valid.';
   if (b?.consent !== true) return 'Consent is required.';
   return l;
@@ -86,10 +89,15 @@ export async function POST(req: Request): Promise<Response> {
   if (raw.length > 40_000) return json({ error: 'Too large.' }, 413);
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return json({ error: 'Send JSON.' }, 400); }
-  const l = clean(body);
+  const who = readStaff(req);
+  const self = who?.role === 'client' ? who.email.trim().toLowerCase() : null;   // a signed-in Client saving their own visit
+  // was: const l = clean(body);
+  const l = clean(body, self);
   if (typeof l === 'string') return json({ error: l }, 400);
   // a staff member's details are never a lead (FEATURE_SHOWROOMS=1; the device turns on staff mode instead)
-  if (showroomsOn() && dbOn() && await staffMatch(leadsDb(), l, (body as { showroom?: unknown })?.showroom).catch(() => null)) return json({ ok: true, stored: true, staff: true });
+  // (a Client's own lead is: they are in the team list only to sign in, and their uploads need the lead)
+  // was: if (showroomsOn() && dbOn() && await staffMatch(...)) return ...
+  if (!(self && l.email === self) && showroomsOn() && dbOn() && await staffMatch(leadsDb(), l, (body as { showroom?: unknown })?.showroom).catch(() => null)) return json({ ok: true, stored: true, staff: true });
   try {
     if (dbOn()) {
       await saveLead(leadsDb(), l);

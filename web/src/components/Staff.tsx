@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Logo } from './Logo';
 import { leaveStaff, staffByAdmin, staffName, useStaff } from '../staff';
-import { canAdmin, signOut, useAuth } from '../auth';
+import { canAdmin, isClient, signOut, useAuth } from '../auth';
 import { useStore } from '../store';
 
 export function StaffLogo(props: { h?: number; className?: string }) {
@@ -35,6 +35,7 @@ export function StaffMenu({ inline = false }: { inline?: boolean }) {
   // a staff member signed in with Google (auth.ts): their name, Finish visit, Admin / Staff list, Sign out
   if (user) {
     const atHome = home && screen === 'details';
+    const client = isClient(user);   // a Client: their name, email and Sign out only (no Finish visit, no Staff home)
     const um = (
       <div className="staff-menu" style={inline ? { position: 'relative', zIndex: 60 } : { position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', right: 12, zIndex: 60 }} data-testid="staff-menu">
         <button className="btn sec um-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" data-testid="staff-menu-button">
@@ -43,9 +44,10 @@ export function StaffMenu({ inline = false }: { inline?: boolean }) {
         </button>
         {open && (
           <div className="sheet um-sheet" role="menu" data-testid="staff-sheet">
-            <div className="um-who"><b data-testid="staff-user-name">{user.name}</b><span>{user.email}</span><span className="um-role">{user.role === 'super' ? 'Super admin' : user.role === 'admin' ? 'Admin' : 'Staff'}</span></div>
-            {lead && <button className="btn pri" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('eye:new-visitor')); }} data-testid="finish-visit">Finish visit</button>}
-            {!lead && !atHome && <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); useAuth.setState({ home: true }); useStore.getState().go('details'); }} data-testid="staff-home-link">Staff home</button>}
+            <div className="um-who"><b data-testid="staff-user-name">{user.name}</b><span>{user.email}</span><span className="um-role">{user.role === 'super' ? 'Super admin' : user.role === 'admin' ? 'Admin' : client ? 'Client' : 'Staff'}</span></div>
+            {/* DISABLED: client-home — for a Client: Finish visit and Staff home. Was: {lead && <button … data-testid="finish-visit">…} and {!lead && !atHome && <button … data-testid="staff-home-link">…} */}
+            {!client && lead && <button className="btn pri" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('eye:new-visitor')); }} data-testid="finish-visit">Finish visit</button>}
+            {!client && !lead && !atHome && <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); useAuth.setState({ home: true }); useStore.getState().go('details'); }} data-testid="staff-home-link">Staff home</button>}
             {user.role === 'super' && <a className="btn sec" role="menuitem" href="/admin#staff" data-testid="staff-list-link">Staff list</a>}
             {canAdmin(user) && <a className="btn sec" role="menuitem" href="/admin" data-testid="admin-link">Admin</a>}
             <button className="btn sec" role="menuitem" onClick={() => { setOpen(false); void signOut(); if (useStore.getState().lead) window.dispatchEvent(new CustomEvent('eye:end-visit')); }} data-testid="sign-out">Sign out</button>

@@ -1,0 +1,40 @@
+// CLIENT HOME: a person signed in with the role 'client' (auth.ts isClient) skips the staff home and the visitor details
+// form. They are their own visitor: the lead is made silently from their Google name + email (no phone; the server's
+// /api/lead accepts that only for the signed-in client's own email). Their History (Start screen) is their own earlier
+// work, from GET /api/auth/history: the server picks the leads, rooms and designs tagged with their own user id
+// (staff_user_id, the same column that scopes a staff member's My history). Nothing here changes staff behaviour.
+import { isClient, loadHistory, useAuth, type StaffUser } from './auth';
+import { keepLead, type Lead } from './lead';
+import { setCustomAssets } from './loader';
+import { useStore } from './store';
+
+/** A lead that is the client themself: their email, no phone. */
+export const ownLead = (l: Lead | null, u: StaffUser | null) => !!l && !!u && !l.phone && l.email === u.email.trim().toLowerCase();
+
+/** The client's visit: reuse their own lead on this tab, else start one from their name + email (any other visitor kept on
+ *  this tab, e.g. from a staff member who used it before, is cleared first). */
+export function ensureClientLead() {
+  const u = useAuth.getState().user;
+  if (!isClient(u)) return;
+  const s = useStore.getState();
+  if (ownLead(s.lead, u)) { if (s.screen === 'details') s.go('how'); return; }
+  if (s.lead) { s.newVisitor(); setCustomAssets(null); }
+  const email = u!.email.trim().toLowerCase();
+  const name = (u!.name || '').trim().length >= 2 ? u!.name.trim().slice(0, 80) : (email.split('@')[0] || 'Client').slice(0, 80);
+  const now = new Date().toISOString();
+  const l: Lead = { id: useStore.getState().visitorId, name, phone: '', email, consent: true, createdAt: now, updatedAt: now, room: '', choices: [] };
+  keepLead(l);   // sent to /api/lead (with the session cookie), so uploads find their visitor
+  useStore.getState().setLead(l);
+}
+
+/** Their earlier work, every visit of theirs flattened into the Start screen's History (rooms + quick-preview designs). */
+function showHistory() {
+  const u = useAuth.getState().user, s = useStore.getState();
+  if (!isClient(u) || !ownLead(s.lead, u)) return;
+  const visitors = useAuth.getState().history;
+  useStore.setState({ earlier: visitors.flatMap((v) => v.rooms), earlierDesigns: visitors.flatMap((v) => v.designs) });
+}
+export async function loadClientHistory() {
+  await loadHistory();   // offline: the copy kept on this device for this same email (auth.ts)
+  showHistory();
+}

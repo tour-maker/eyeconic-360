@@ -7,7 +7,7 @@
 //   by area  { area: { mask, label? }, colourName, hex?, surfaceName? }
 //            for the visitor's own photo: a PNG (white = the part to change) drawn in the studio, plus a colour and optional finish.
 import sharp from 'sharp';
-import { SURFACE_CATEGORIES, MAX_EDITS, MAX_REFS } from './prompt.mjs';
+import { SURFACE_CATEGORIES, FINISH_CATEGORIES, MAX_EDITS, MAX_REFS } from './prompt.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
@@ -102,7 +102,7 @@ export async function resolveSelections(sql, room, all) {
     const surface = SURFACE_CATEGORIES.includes(v.category);
     const usable = (key, status) => (key && status !== 'rejected' ? key : null);
     const refKey = usable(col?.img, col?.img_status) ?? usable(v.variant_img, v.variant_img_status);
-    const mode = surface ? 'surface' : refKey ? 'product' : 'recolour';
+    const mode = surface ? 'surface' : FINISH_CATEGORIES.includes(v.category) && (refKey || col?.name || p.colourName) ? 'finish' : refKey ? 'product' : 'recolour';
     const colourName = col?.name ?? (p.colourName || undefined), hex = col?.hex ?? p.hex ?? undefined;
     if (mode === 'recolour' && !colourName) throw bad(`"${v.variant_name}" has no picture yet; pick a colour for it.`);
     const e = {

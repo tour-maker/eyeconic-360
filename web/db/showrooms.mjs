@@ -52,7 +52,7 @@ export const tempPassword = () => randomBytes(9).toString('base64url').replace(/
 /** Email + password -> a new session token (raw, for the cookie), or null. */
 export async function login(sql, email, pw) {
   const e = normEmail(email);
-  const [u] = await sql`select id, email, pass_hash, role, showroom_id from admin_users where email = ${e} and disabled_at is null and role <> 'staff'`;
+  const [u] = await sql`select id, email, pass_hash, role, showroom_id from admin_users where email = ${e} and disabled_at is null and role not in ('staff', 'client')`;
   // same work whether or not the user exists
   const ok = await verifyPassword(pw, u?.pass_hash ?? 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
   if (!u || !ok) return null;
@@ -64,7 +64,7 @@ export async function login(sql, email, pw) {
 export async function sessionUser(sql, token) {
   if (!token || token.length > 100) return null;
   const [u] = await sql`select u.id, u.email, u.role, u.showroom_id from admin_sessions s join admin_users u on u.id = s.user_id
-                        where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and u.disabled_at is null and u.role <> 'staff'`;
+                        where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and u.disabled_at is null and u.role not in ('staff', 'client')`;
   return u ? userShape(u) : null;
 }
 export const logout = (sql, token) => (token ? sql`delete from admin_sessions where token_hash = ${tokenHash(token)}` : null);

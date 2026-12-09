@@ -25,7 +25,8 @@ import { CustomCard, openPhotoFile } from './CustomStart';
 // import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
 import { checkStaff } from '../staff';
-import { useAuth } from '../auth';
+import { isClient, useAuth } from '../auth';
+import { ensureClientLead, loadClientHistory } from '../clientHome';
 import { SignIn, StaffHome } from './StaffHome';
 
 const PATHS: Record<string, string> = {
@@ -67,7 +68,13 @@ export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   // showroom staff sign-in (auth.ts): nobody signed in -> the sign-in screen; signed in and no visitor -> the staff home
   const user = useAuth((s) => s.user);
   const home = useAuth((s) => s.home);
+  // DISABLED: client-home — the staff home and details form for a Client (clientHome.ts): a Client never sees the staff home or the details form; they are their own visitor and land
+  // on Start (Upload image + History). Staff, Admin and Super admin keep the staff home below.
+  const client = isClient(user);
+  const lead = useStore((s) => s.lead);
+  useEffect(() => { if (client) ensureClientLead(); }, [client, lead]);
   if (!user) return <SignIn />;
+  if (client) return lead ? <How rooms={rooms} /> : <div className="scr app-loading" aria-busy="true" data-testid="client-starting" />;
   if (screen === 'details' && home) return <StaffHome />;
   if (screen === 'details') return <Details />;
   if (screen === 'how') return <How rooms={rooms} />;
@@ -300,6 +307,9 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const go = useStore((s) => s.go);
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
+  const client = isClient(useAuth((s) => s.user));
+  // a Client's History is their own earlier work (GET /api/auth/history, scoped by their user id on the server)
+  useEffect(() => { if (client && lead) void loadClientHistory(); }, [client, lead?.id]);
   // a visitor reopened from the staff's My history opens straight into their earlier work
   const [showEarlier, setShowEarlier] = useState(() => useAuth.getState().reopenEarlier);
   useEffect(() => { if (useAuth.getState().reopenEarlier) useAuth.setState({ reopenEarlier: false }); }, []);
@@ -314,7 +324,8 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   // if (demo) return <ShowroomDemo onBack={() => setDemo(false)} />;
   return (
     <>
-      <Top back={() => go('details')} title="Start" />
+      {/* DISABLED: client-home — Back for a Client (no screen before Start). Was: <Top back={() => go('details')} title="Start" /> */}
+      <Top back={client ? undefined : () => go('details')} title="Start" />
       <div className="scr pad" data-testid="welcome" data-screen="how">
         <StaffLogo h={40} className="logo-top" />
         <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>

@@ -183,7 +183,8 @@ export async function loadEarlier(l: Lead) {
 if (typeof window !== 'undefined') {
   // was: window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
   // was: window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email) }); });
-  window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email), earlierDesigns: cachedDesigns(l?.phone, l?.email) }); });
+  // a Client's own lead (no phone) keeps the History from /api/auth/history (clientHome.ts; cached by auth.ts for offline)
+  window.addEventListener('offline', () => { const l = useStore.getState().lead; if (l && !l.phone) return; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email), earlierDesigns: cachedDesigns(l?.phone, l?.email) }); });
   window.addEventListener('online', () => { const l = useStore.getState().lead; if (l?.phone && l.email) void loadEarlier(l); });
 }
 

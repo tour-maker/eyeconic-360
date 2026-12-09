@@ -222,3 +222,24 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/components/Studio.tsx`, the category tiles in the room screen's right column.
 - **What:** the `title` attribute on each category tile ("Wall: 3 in this room" / "Wall: draw the part, then pick"). On desktop its hover tooltip covered the next tile, and the tile already shows its name.
 - **To restore:** move the commented `title={…}` back onto the `<button className="cat…">`.
+
+## 12. Staff-only screens for a Client (client home, Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: client-home" web/src`
+- **Who:** only people signed in with the role `client` (`isClient` in `web/src/auth.ts`). Staff, Admin and Super admin see everything as before.
+- **What is off for a Client:**
+
+| File | What is off |
+|---|---|
+| `web/src/components/Flow.tsx` | the staff home ("Start a new visitor", My history) and the visitor details form: a Client lands on Start (Upload image + History); Start has no Back |
+| `web/src/components/Staff.tsx` | the menu's "Finish visit" and "Staff home" (name, email, role "Client" and Sign out stay) |
+| `web/src/components/Studio.tsx` | the room screen's top-right "Finish visit" button and the Finish sheet's "Start a new visitor" (Finish & share stays, titled "Share your design") |
+| `web/src/App.tsx` | the new-visitor / score-sheet path (`newVisitor()` returns for a Client) |
+
+- **How a Client's visit works (`web/src/clientHome.ts`):** the lead is the Client themself (their Google name + email, no
+  phone, consent true), made silently and kept for the tab. `web/api/lead.ts` accepts a lead without a phone only when the
+  request carries a signed-in Client session and the lead's email is that Client's own email. History on Start = their
+  own earlier work from `GET /api/auth/history` (leads, rooms and designs tagged with their own user id, `staff_user_id`,
+  the same scope as a staff member's My history). `POST /api/auth/score` answers 403 for a Client.
+- **To restore:** remove the `client` conditions next to each marker (the old line is quoted in the comment).
+- **Test:** `node tests/client-home.mjs <baseUrl>`.
