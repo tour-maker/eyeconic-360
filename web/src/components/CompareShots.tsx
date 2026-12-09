@@ -44,7 +44,9 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
       <p className="cs-sub" aria-live="polite">{done < shots.length ? `Making ${shots.length} pictures · ${done} ready` : `${shots.length} pictures ready · keep the one you like`}</p>
       <div className={`cs-row n${shots.length}`} ref={row} data-testid="compare-row">
         {shots.map((x, i) => {
-          const { line, price } = optionLabel(data, x.choice, ownType);
+          // DISABLED: customer-prices (the compared option's price is not shown)
+          // const { line, price } = optionLabel(data, x.choice, ownType);
+          const { line } = optionLabel(data, x.choice, ownType);
           return (
             <figure className={`cs-card ${x.status}`} key={i} data-testid={`compare-shot-${i + 1}`} data-status={x.status}>
               <div className="cs-pic">
@@ -55,7 +57,7 @@ export function CompareShots({ data, ownType, ar, out, onClose, onKeep, onRetry 
               </div>
               <figcaption>
                 <span className="cs-line" data-testid="compare-label">{line}</span>
-                {price && <b className="cs-price" data-testid="compare-price">{price}</b>}
+                {/* DISABLED: customer-prices  {price && <b className="cs-price" data-testid="compare-price">{price}</b>} */}
               </figcaption>
               <button className="btn pri cs-keep" disabled={x.status !== 'done'} onClick={() => onKeep(i)} data-testid={`compare-keep-${i + 1}`}>Keep this</button>
             </figure>

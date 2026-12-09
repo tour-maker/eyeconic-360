@@ -154,7 +154,8 @@ function deviceCompared(versions: Record<string, unknown[]>, names: Map<string, 
   }
   return out;
 }
-const rupee = (n?: number | null) => (n == null ? '' : ` · ₹${n.toLocaleString('en-IN')}`);
+// DISABLED: customer-prices (the compared options' price is not shown in the earlier designs)
+// const rupee = (n?: number | null) => (n == null ? '' : ` · ₹${n.toLocaleString('en-IN')}`);
 /** The kept picture first, then the other options labelled "compared". */
 function Compared({ set }: { set: CmpSet }) {
   const opts = [...set.options].sort((a, b) => Number(b.kept) - Number(a.kept));
@@ -166,7 +167,7 @@ function Compared({ set }: { set: CmpSet }) {
           <figure key={k} style={{ margin: 0, width: 84, flex: '0 0 auto' }} data-testid={o.kept ? 'compared-kept' : 'compared-option'}>
             {o.imageUrl ? <img src={o.imageUrl} alt={o.label} style={{ width: 84, height: 60, borderRadius: 8, objectFit: 'cover', outline: o.kept ? '2px solid currentColor' : undefined, opacity: o.kept ? 1 : 0.85 }} />
               : <div style={{ width: 84, height: 60, borderRadius: 8, background: 'rgba(127,127,127,.15)' }} />}
-            <figcaption style={{ fontSize: 10, lineHeight: 1.25 }}><b>{o.kept ? 'kept' : 'compared'}</b><br />{o.label}{rupee(o.price)}</figcaption>
+            <figcaption style={{ fontSize: 10, lineHeight: 1.25 }}><b>{o.kept ? 'kept' : 'compared'}</b><br />{o.label}{/* DISABLED: customer-prices  {rupee(o.price)} */}</figcaption>
           </figure>
         ))}
       </div>

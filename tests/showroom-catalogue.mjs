@@ -94,7 +94,8 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
       check(after.includes(v.name), `${tag} ${id}: picked product name not shown`);
       if (V2) {
         const pr = v.fields.price, ok = [String(pr), pr.toLocaleString('en-IN'), pr.toLocaleString('en-US')].some((s) => after.includes(s));
-        check(ok, `${tag} ${id}: price ${pr} not shown to the visitor`);
+        // DISABLED: customer-prices  check(ok, `${tag} ${id}: price ${pr} not shown to the visitor`);
+        check(!/₹/.test(after), `${tag} ${id}: a price is shown to the visitor`); void ok;
       }
     }
     await p.click('[data-testid=panel-close]').catch(() => {}); await p.waitForTimeout(350);
