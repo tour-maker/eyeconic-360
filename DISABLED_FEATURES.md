@@ -243,3 +243,24 @@ Tests: `tests/download-image.mjs` (the new image).
   the same scope as a staff member's My history). `POST /api/auth/score` answers 403 for a Client.
 - **To restore:** remove the `client` conditions next to each marker (the old line is quoted in the comment).
 - **Test:** `node tests/client-home.mjs <baseUrl>`.
+
+## DISABLED: history-after-refresh
+
+History (Start screen) was empty / "No earlier work yet" after a page reload: a visitor's earlier work was asked for only
+when the details form was sent, never again when the page was reloaded (the lead is restored from the device, Start opens
+straight away, nothing called `loadEarlier`). A Client's card also said "No earlier work yet" until the server answered.
+The old lines are kept as comments with this marker:
+
+| File | What is replaced |
+|---|---|
+| `web/src/components/Flow.tsx` | `void loadEarlier(l)` after the details form (Start now asks on every load) and the History card without a loading line |
+| `web/src/aiClient.ts` | the old `loadEarlier` body (no request ids, a failure could empty the list) and the `offline` listener (an empty kept copy emptied a list on screen) |
+| `web/src/auth.ts` | `void refreshMe()` at start (now kept as `authReady`, which History waits for, at most 4 s) |
+| `web/src/clientHome.ts` | the old `loadClientHistory` (no kept copy first, no loading state) |
+
+- **Now:** the copy kept on this device for the same person (visitor: phone + email, `earlierCache.ts`; Client: their
+  email, `eye_staff_history`) shows at once; the card says "Looking for earlier work…" until the first answer
+  (`web/src/historyStatus.ts`); only the newest request may change the list and only for the person still on screen;
+  429 / 5xx / offline / an empty answer never replace a non-empty kept copy.
+- **To restore:** put the commented lines back and remove the `HISTORY AFTER REFRESH` blocks.
+- **Test:** `node tests/history-refresh.mjs <port>`.
