@@ -321,7 +321,7 @@ selected), through the same save path the old Keep used (`/api/compare?action=ke
 | `DISABLED: top-share-icon` / `DISABLED: client-home (main) + top-share-icon` | `web/src/components/Studio.tsx` (top bar) | the staff "Finish visit" exit icon (`top-share`) and the visitor's 38 px spacer; staff now get the new button wrapped in `data-testid=top-share` so older tests still reach it (Clients: no wrapper, as main) |
 | `DISABLED: compare-keep-one` | `Studio.tsx` (`keepShot`, `onKeep`, `keepCandidate` import), `CompareShots.tsx` (Keep this button, `onKeep`, the kept state) | "Keep this" per picture: one picture became the next version, the others were dropped |
 | `DISABLED: compare-dot-by-width` | `web/src/components/CompareShots.tsx` | the dot guessed from scrollLeft / 88 % (now: the card nearest the centre) |
-| `DISABLED: compare-keep-one` (tests) | `tests/multi-compare.mjs`, `tests/compare-copies.mjs`, `tests/layout-check.mjs` | the Keep #2 assertions; replaced by keep-all ones (V2-V4 / V1-V3 in order) |
+| `DISABLED: compare-keep-one` (tests) | `tests/multi-compare.mjs`, `tests/compare-copies.mjs`, `tests/layout-check.mjs`, `tests/no-prices.mjs` | the Keep #2 assertions / click; replaced by keep-all ones (V2-V4 / V1-V3 in order) |
 
 **Restore:** uncomment the lines under each marker (and remove `keepAll` / the `fs-top` block). Tests:
 `tests/finish-top.mjs`, `tests/compare-results.mjs`, `tests/multi-compare.mjs`, `tests/compare-copies.mjs`.
