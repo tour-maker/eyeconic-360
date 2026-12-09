@@ -250,3 +250,24 @@ Tests: `tests/download-image.mjs` (the new image).
 - **Where:** `web/src/designImage.ts` (old `designLines`, old `makeDesignImage`, `MAX_LINES`), `web/src/components/Studio.tsx` (old Finish `saveImage`), `web/src/showroom.ts` (no owner logo without a showroom link).
 - **What:** the first product bar: max 10 products cut to one line with an ellipsis, the showroom logo OR 360Eye in the corner, and only the version's own AI picture (not a kept Compare picture, a picture opened from the list or the version being edited). Now: every product as "Category: Product · Code" in max 2 rows, 360Eye small on the left + the owner's logo (master workspace 'agneya' without a showroom link) in the lower-right, and the picture on show (`shownPicture`).
 - **To restore:** uncomment the old blocks and remove the new `designLines` / `makeDesignImage` / `shownPicture` and the new `saveImage` line. Tests: `tests/download-check.mjs`, `tests/download-image.mjs`.
+
+## DISABLED: history-after-refresh
+
+History (Start screen) was empty / "No earlier work yet" after a page reload: a visitor's earlier work was asked for only
+when the details form was sent, never again when the page was reloaded (the lead is restored from the device, Start opens
+straight away, nothing called `loadEarlier`). A Client's card also said "No earlier work yet" until the server answered.
+The old lines are kept as comments with this marker:
+
+| File | What is replaced |
+|---|---|
+| `web/src/components/Flow.tsx` | `void loadEarlier(l)` after the details form (Start now asks on every load) and the History card without a loading line |
+| `web/src/aiClient.ts` | the old `loadEarlier` body (no request ids, a failure could empty the list) and the `offline` listener (an empty kept copy emptied a list on screen) |
+| `web/src/auth.ts` | `void refreshMe()` at start (now kept as `authReady`, which History waits for, at most 4 s) |
+| `web/src/clientHome.ts` | the old `loadClientHistory` (no kept copy first, no loading state) |
+
+- **Now:** the copy kept on this device for the same person (visitor: phone + email, `earlierCache.ts`; Client: their
+  email, `eye_staff_history`) shows at once; the card says "Looking for earlier work…" until the first answer
+  (`web/src/historyStatus.ts`); only the newest request may change the list and only for the person still on screen;
+  429 / 5xx / offline / an empty answer never replace a non-empty kept copy.
+- **To restore:** put the commented lines back and remove the `HISTORY AFTER REFRESH` blocks.
+- **Test:** `node tests/history-refresh.mjs <port>`.

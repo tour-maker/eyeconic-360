@@ -7,6 +7,8 @@ import type { Lead } from './lead';
 import { useStore, type DrawnArea } from './store';
 import type { Choice } from './types';
 import { cacheEarlier, cachedEarlier, cachedDesigns } from './earlierCache';
+import { authReady } from './auth';
+import { atMost, historyLoading } from './historyStatus';
 
 export interface AiChange { label: string; line: string; hex: string | null }
 export interface AiProgress { done: number; total: number; current: string }
@@ -170,21 +172,58 @@ export async function loadEarlier(l: Lead) {
   // if (!navigator.onLine) { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); return; }
   // try { const rooms = await history(l.phone, l.email); cacheEarlier(l.phone, l.email, rooms); useStore.setState({ earlier: rooms }); }
   // catch { useStore.setState({ earlier: cachedEarlier(l.phone, l.email) }); }
-  const kept = () => ({ earlier: cachedEarlier(l.phone, l.email), earlierDesigns: cachedDesigns(l.phone, l.email) });
-  if (!navigator.onLine) { useStore.setState(kept()); return; }
+  // DISABLED: history-after-refresh (was) const kept = () => ({ earlier: cachedEarlier(l.phone, l.email), earlierDesigns: cachedDesigns(l.phone, l.email) });
+  // DISABLED: history-after-refresh (was) if (!navigator.onLine) { useStore.setState(kept()); return; }
+  // DISABLED: history-after-refresh (was) try {
+  // DISABLED: history-after-refresh (was) const { rooms, designs } = await historyAll(l.phone, l.email);
+  // DISABLED: history-after-refresh (was) cacheEarlier(l.phone, l.email, rooms, designs);
+  // DISABLED: history-after-refresh (was) // a late answer for the visitor before never lands on the next visitor's Start screen
+  // DISABLED: history-after-refresh (was) if (useStore.getState().lead?.id === l.id) useStore.setState({ earlier: rooms, earlierDesigns: designs });
+  // DISABLED: history-after-refresh (was) } catch { if (useStore.getState().lead?.id === l.id) useStore.setState(kept()); }
+  // DISABLED: history-after-refresh (was) }
+  // HISTORY AFTER REFRESH: also called by the Start screen on every load (Flow.tsx How), so a reload asks again. Rules:
+  // the copy kept on this device for this phone + email shows at once; the session check (auth.ts authReady) is waited
+  // for (at most 4 s); only the newest request may change the list (earlierSeq) and only for the visitor still on screen;
+  // an error (offline, 429 too many tries, 5xx) or an empty answer never replaces a non-empty copy.
+  if (!l?.phone || !l.email) { historyLoading(l?.id, false); return; }
+  const seq = ++earlierSeq;
+  const current = () => seq === earlierSeq && useStore.getState().lead?.id === l.id;
+  const kept = { earlier: cachedEarlier(l.phone, l.email), earlierDesigns: cachedDesigns(l.phone, l.email) };
+  const hasKept = kept.earlier.length > 0 || kept.earlierDesigns.length > 0;
+  const shown = useStore.getState();
+  // nothing on screen yet (a reload): the kept copy; a list already shown (with its room keys) is left as it is
+  if (hasKept && shown.lead?.id === l.id && !shown.earlier.length && !shown.earlierDesigns.length) useStore.setState(kept);
+  historyLoading(l.id, true);
   try {
+    if (!navigator.onLine) return;
+    await atMost(authReady, 4000);
+    if (!current()) return;
     const { rooms, designs } = await historyAll(l.phone, l.email);
+    if (!current()) return;   // a stale answer, or one for the visitor before: never lands on this screen
+    if (!rooms.length && !designs.length && hasKept) return;   // an empty answer keeps the kept copy
     cacheEarlier(l.phone, l.email, rooms, designs);
-    // a late answer for the visitor before never lands on the next visitor's Start screen
-    if (useStore.getState().lead?.id === l.id) useStore.setState({ earlier: rooms, earlierDesigns: designs });
-  } catch { if (useStore.getState().lead?.id === l.id) useStore.setState(kept()); }
+    useStore.setState({ earlier: rooms, earlierDesigns: designs });
+  } catch {
+    // offline / 429 / 5xx: the kept copy (already on screen when there was one)
+    const s = useStore.getState();
+    if (current() && hasKept && !s.earlier.length && !s.earlierDesigns.length) useStore.setState(kept);
+  } finally { if (seq === earlierSeq) historyLoading(l.id, false); }
 }
+let earlierSeq = 0;
+
 // offline: the list falls back to the copy kept on this device; back online: it is asked again for the visitor on screen
 if (typeof window !== 'undefined') {
   // was: window.addEventListener('offline', () => useStore.setState({ earlier: [] }));
   // was: window.addEventListener('offline', () => { const l = useStore.getState().lead; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email) }); });
   // a Client's own lead (no phone) keeps the History from /api/auth/history (clientHome.ts; cached by auth.ts for offline)
-  window.addEventListener('offline', () => { const l = useStore.getState().lead; if (l && !l.phone) return; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email), earlierDesigns: cachedDesigns(l?.phone, l?.email) }); });
+  // DISABLED: history-after-refresh (was; an empty kept copy emptied a list already on screen)
+  // window.addEventListener('offline', () => { const l = useStore.getState().lead; if (l && !l.phone) return; useStore.setState({ earlier: cachedEarlier(l?.phone, l?.email), earlierDesigns: cachedDesigns(l?.phone, l?.email) }); });
+  // offline: the list on screen stays (its room keys too); only an empty one falls back to the kept copy
+  window.addEventListener('offline', () => {
+    const s = useStore.getState(), l = s.lead;
+    if (!l?.phone || s.earlier.length || s.earlierDesigns.length) return;
+    useStore.setState({ earlier: cachedEarlier(l.phone, l.email), earlierDesigns: cachedDesigns(l.phone, l.email) });
+  });
   window.addEventListener('online', () => { const l = useStore.getState().lead; if (l?.phone && l.email) void loadEarlier(l); });
 }
 
