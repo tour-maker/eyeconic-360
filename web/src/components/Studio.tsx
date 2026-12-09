@@ -419,7 +419,14 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             ? <button className="title sw" onClick={() => setOv('rooms')} aria-label="Switch room" data-testid="room-switch">{title}<Ic n="M7 10l5 5 5-5" s={14} /></button>
             : <span className="title">{title}</span>;
         })()}
-        {staff ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><StaffMenu inline /><button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button></span> : <span style={{ width: 38 }} />}
+        {/* DISABLED: top-share-icon — staff had a separate "Finish visit" icon here (and visitors a 38 px spacer); replaced by
+            the one Finish & share button below (staff: wrapped in data-testid=top-share so older tests still reach it). Was:
+        {staff ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><StaffMenu inline /><button className="ib" onClick={() => setOv('exit')} aria-label="Finish visit" data-testid="top-share"><Ic n="exit" /></button></span> : <span style={{ width: 38 }} />} */}
+        {staff && <StaffMenu inline />}
+        {(() => {
+          const fin = <button className="fs-top" onClick={() => setOv('exit')} aria-label="Finish & share" data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={16} /><span>Finish<span className="fs-more"> &amp; share</span></span></button>;
+          return staff ? <span className="fs-wrap" data-testid="top-share">{fin}</span> : fin;
+        })()}
       </div>
       <div className="vers" data-testid="versions">
         {versions.map((v, i) => (
@@ -455,7 +462,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         )}
       </div>
       <div className={`edits${!aiChanges && n === 0 ? ' empty' : ''}`} data-testid="design-strip">
-        <div className="eh"><b>{aiChanges ? `${viewingName} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button>{/* DISABLED: Budget step — the room screen's budget chip (every option shows). Was: <button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button> */}{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}<button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button></span></div>
+        <div className="eh"><b>{aiChanges ? `${viewingName} · changes` : mine}<span data-testid="strip-count">{aiChanges ? aiChanges.length : n}</span></b><span className="acts"><button className="meta" onClick={() => setOv('size')} title={`Room size: ${sizeLine}`} data-testid="room-size">{sizeLine.replace(/ \(.*$/, '')}</button>{/* DISABLED: Budget step — the room screen's budget chip (every option shows). Was: <button className={`meta${s.budget ? '' : ' unset'}`} onClick={() => setOv('budget')} title="Your budget" data-testid="budget-chip">{s.budget ? tierName(s.budget) : 'Budget?'}</button> */}{n > 0 && <button onClick={() => setOv('all')} data-testid="design-all">View all ›</button>}{/* DISABLED: finish-share-desk — Finish & share moved to the top bar (fs-top). Was: <button className="fs fs-desk" onClick={() => setOv('exit')} data-testid="finish-share"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={13} />Finish &amp; share</button> */}</span></div>
         <div className="row">
           {aiChanges && aiChanges.map((c, i) => <span key={i} className="chip" data-testid={`ai-chip-${i}`}>{c.hex && <i style={{ width: 14, height: 14, borderRadius: 7, background: c.hex, display: 'inline-block' }} />}{c.label} · {c.line.split(' · ').pop()}</span>)}
           {!aiChanges && n === 0 && <span className="chip empty" data-testid="side-hint">{custom ? 'Tap a category below, then draw around the part' : 'Tap a category below'}</span>}
@@ -508,10 +515,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               </button>
             );
           })}
-          {/* phones: Finish & share stays at the right end of the bottom bar (bigger screens: next to View all) */}
+          {/* DISABLED: finish-share-bar — the bottom bar shows only categories; Finish & share is in the top bar (fs-top). Was:
           <button className="cat fs-bar" onClick={() => setOv('exit')} data-testid="finish-share-bar">
             <span className="ic"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={20} /></span>Finish &amp; share
-          </button>
+          </button> */}
         </nav>
       )}
       {editor}
@@ -631,7 +638,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         onDone={(k) => { showAsVersion(Number(k.slice(2))); setOv(null); }} />);
     }
     if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); showAsVersion(g); }} />;
-    if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onKeep={(i) => void keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)} />;
+    if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onKeep={(i) => keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)} />;
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);
   }
