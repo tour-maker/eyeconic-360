@@ -5,7 +5,7 @@
 // (POST /api/auth/score, queued on the device and sent again when back online; it never blocks the visit ending).
 import { create } from 'zustand';
 
-export type Role = 'staff' | 'admin' | 'super';
+export type Role = 'client' | 'staff' | 'admin' | 'super';
 export interface StaffUser { id: number | null; email: string; name: string; role: Role; picture: string | null }
 export type Score = 'hot' | 'warm' | 'cold';
 export interface HistLead { id: string | number; name: string; phone: string; email: string; createdAt: string; updatedAt: string; score?: Score | null; scoreNote?: string | null; scoredAt?: string | null }
@@ -31,7 +31,7 @@ try {
 
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const writeJson = (k: string, v: unknown) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['staff', 'admin', 'super'].includes(u.role)
+const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['client', 'staff', 'admin', 'super'].includes(u.role)
   ? { id: typeof u.id === 'number' ? u.id : null, email: u.email, name: u.name, role: u.role, picture: typeof u.picture === 'string' ? u.picture : null } : null);
 
 interface AuthState {

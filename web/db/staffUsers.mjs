@@ -17,7 +17,15 @@ const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/;
 const normEmail = (e) => String(e ?? '').trim().toLowerCase().slice(0, 200);
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const person = (u) => ({ id: Number(u.id), name: u.name ?? '', email: u.email ?? '', role: u.role, disabled: !!u.disabled_at,
-  createdAt: iso(u.created_at), lastSeenAt: iso(u.last_seen_at) });
+  createdAt: iso(u.created_at), lastSeenAt: iso(u.last_seen_at),
+  imageLimit: u.image_limit == null ? null : Number(u.image_limit), imageUsed: Number(u.image_used ?? 0) });
+const cleanLimit = (v) => {
+  if (v === null || v === '' ) return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 100000) fail(400, 'Picture limit must be a whole number, or empty for no limit.');
+  return n;
+};
+const USED = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed')`;
 
 /** last_seen_at / google_sub, quietly (before migration 017 the columns are not there) */
 async function seen(sql, id, sub) {
@@ -53,16 +61,27 @@ export async function stillAllowed(sql, s) {
 }
 
 export async function listStaff(sql) {
-  const rows = await sql`select id, email, name, role, disabled_at, created_at, last_seen_at from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`
+  const rows = await sql`select id, email, name, role, disabled_at, created_at, last_seen_at, image_limit, ${USED(sql)} as image_used from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`
     .catch((e) => { if (!missing(e)) throw e; return sql`select id, email, name, role, disabled_at, created_at from admin_users where email is not null order by disabled_at nulls first, role, coalesce(name, email)`; });
   return rows.map(person);
 }
 
-const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: staff, admin or super.'); return r; };
+/** Before an AI picture: has this signed-in person used up their limit? Throws 429 (code 'quota'). Only Clients are limited (staff, admins
+ *  and super admins never are). Clients without a limit (or a server without migration 018) are never stopped. */
+export async function checkImageQuota(sql, me) {
+  if (!me?.uid || isSuper(me.email)) return;
+  let row;
+  try { [row] = await sql`select role, image_limit, ${USED(sql)} as image_used from admin_users where id = ${me.uid}`; }
+  catch (e) { if (missing(e)) return; throw e; }
+  if (!row || row.role !== 'client' || row.image_limit == null) return;   // only Clients are limited: Staff, Admin and Super admin generate freely
+  if (Number(row.image_used) >= Number(row.image_limit)) fail(429, `You have used all ${row.image_limit} of your AI pictures. Ask a super admin for more.`, 'quota');
+}
+
+const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: client, staff, admin or super.'); return r; };
 const cleanName = (n) => { const v = String(n ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80); if (v.length < 2) fail(400, 'Enter a name.'); return v; };
 
-export async function addStaff(sql, { name, email, role }) {
-  const nm = cleanName(name), e = normEmail(email), r = cleanRole(role ?? 'staff');
+export async function addStaff(sql, { name, email, role, imageLimit }) {
+  const nm = cleanName(name), e = normEmail(email), r = cleanRole(role ?? 'staff'), lim = r === 'client' ? cleanLimit(imageLimit ?? null) : null;
   if (!EMAIL.test(e)) fail(400, 'Enter a valid email.');
   const [old] = await sql`select id, disabled_at from admin_users where lower(email) = ${e} order by disabled_at nulls first limit 1`;
   if (old && !old.disabled_at) fail(409, 'That email is already on the team.');
@@ -73,10 +92,11 @@ export async function addStaff(sql, { name, email, role }) {
         where id = ${old.id} returning id, email, name, role, disabled_at, created_at`
     : await sql`insert into admin_users (email, pass_hash, role, showroom_id, name, email_hash) values (${e}, '!', ${r}, ${sid}, ${nm}, ${idHash('e', e)})
         returning id, email, name, role, disabled_at, created_at`;
-  return person(u);
+  if (lim != null || old) await sql`update admin_users set image_limit = ${lim} where id = ${u.id}`.catch((er) => { if (!missing(er)) throw er; });
+  return person({ ...u, image_limit: lim });
 }
 
-export async function updateStaff(sql, me, { id, name, role, disabled }) {
+export async function updateStaff(sql, me, { id, name, role, disabled, imageLimit }) {
   const n = Number(id);
   if (!Number.isSafeInteger(n) || n <= 0) fail(400, 'Unknown person.');
   const [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where id = ${n}`;
@@ -90,7 +110,12 @@ export async function updateStaff(sql, me, { id, name, role, disabled }) {
   const dis = disabled == null ? u.disabled_at : disabled ? (u.disabled_at ?? new Date()) : null;
   const [o] = await sql`update admin_users set name = ${nm}, role = ${r}, showroom_id = ${sid}, disabled_at = ${dis}, updated_at = now()
     where id = ${n} returning id, email, name, role, disabled_at, created_at`;
-  return person(o);
+  if (r !== 'client') await sql`update admin_users set image_limit = null where id = ${n} and image_limit is not null`.catch((er) => { if (!missing(er)) throw er; });
+  else if (imageLimit !== undefined) {
+    await sql`update admin_users set image_limit = ${cleanLimit(imageLimit)} where id = ${n}`.catch((er) => { if (!missing(er)) throw er; else fail(503, 'Picture limits need the latest database update (migration 018).'); });
+  }
+  const [full] = await sql`select image_limit, ${USED(sql)} as image_used from admin_users where id = ${n}`.catch((er) => { if (!missing(er)) throw er; return []; });
+  return person({ ...o, ...(full ?? {}) });
 }
 
 // ---------- ownership tags (never overwrite another staff member's) ----------
@@ -151,3 +176,6 @@ export async function scoreLead(sql, me, { leadId, score, note, suggested, signa
   } catch (e) { if (missing(e)) fail(503, 'Scores are not set up on this server yet.'); throw e; }
   return rows.length > 0;
 }
+
+/** Record who pressed generate, so the picture counts against their limit (quiet before migration 018). */
+export const tagGeneratedBy = (sql, generationId, uid) => (uid && generationId ? quiet(sql`update generations set generated_by = ${uid} where id = ${generationId}`) : Promise.resolve(false));

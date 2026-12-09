@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from './api';
 import { useDialog } from './Dialog';
 
-const ROLES: Role[] = ['staff', 'admin', 'super'];
+const ROLES: Role[] = ['client', 'staff', 'admin', 'super'];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
 
 export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: string, ok?: boolean): void }) {
@@ -14,7 +14,7 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
   const [staff, setStaff] = useState<StaffPerson[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const blank = { name: '', email: '', role: 'staff' as Role };
+  const blank = { name: '', email: '', role: 'staff' as Role, limit: '15' };
   const [nu, setNu] = useState(blank);
   const isSuper = me?.role === 'super';
   const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(e.message); }), []);
@@ -25,10 +25,16 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
     try { await fn(); notify(ok, true); await load(); return true; } catch (e) { notify((e as Error).message); return false; } finally { setBusy(false); }
   };
   const add = async () => {
-    const p = { name: nu.name.trim(), email: nu.email.trim().toLowerCase(), role: nu.role };
+    const p = { name: nu.name.trim(), email: nu.email.trim().toLowerCase(), role: nu.role, imageLimit: nu.role !== 'client' || nu.limit.trim() === '' ? null : Number(nu.limit) };
     if (await run(() => staffApi.add(p), `${p.name} added as ${ROLE_NAME[p.role]}.`)) setNu(blank);
   };
   const setRole = (s: StaffPerson, role: Role) => void run(() => staffApi.update({ id: s.id, role }), `${s.name ?? s.email} is now ${ROLE_NAME[role]}.`);
+  const setLimit = (s: StaffPerson, raw: string) => {
+    const v = raw.trim() === '' ? null : Number(raw);
+    if (v !== null && (!Number.isInteger(v) || v < 0)) { notify('Picture limit must be a whole number, or empty for no limit.'); return; }
+    if (v === (s.imageLimit ?? null)) return;
+    void run(() => staffApi.update({ id: s.id, imageLimit: v }), `${s.name ?? s.email}: ${v === null ? 'no picture limit' : `${v} AI pictures`}.`);
+  };
   const toggle = async (s: StaffPerson) => {
     if (!s.disabled && !(await dlg.confirm({ title: `Disable ${s.name ?? s.email}?`, text: 'They can no longer sign in to the studio. Nothing is deleted: press Enable to undo.', ok: 'Disable', danger: true }))) return;
     void run(() => staffApi.update({ id: s.id, disabled: !s.disabled }), `${s.name ?? s.email} ${s.disabled ? 'enabled' : 'disabled'}.`);
@@ -49,6 +55,7 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
           <label>Role<select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })} data-testid="staff-new-role">
             {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
           </select></label>
+          {nu.role === 'client' && <label>AI picture limit<input type="number" min={0} max={100000} step={1} value={nu.limit} onChange={(e) => setNu({ ...nu, limit: e.target.value })} data-testid="staff-new-limit" placeholder="No limit" /></label>}
           <button className="abtn primary" data-testid="staff-new-add" disabled={busy || nu.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nu.email.trim())}>Add person</button>
         </form>
       )}
@@ -58,7 +65,7 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
         {staff && !staff.length && !err && <p className="hint">Nobody yet.</p>}
         {staff && staff.length > 0 && (
           <table className="staff-table">
-            <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
+            <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>AI pictures</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
             <tbody>
               {staff.map((s) => (
                 <tr key={s.id} data-testid="staff-row" data-role={s.role} className={s.disabled ? 'off' : ''}>
@@ -69,6 +76,13 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
                         {ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
                       </select>
                     : <span className="badge" data-testid="staff-role-text">{ROLE_NAME[s.role] ?? s.role}</span>}</td>
+                  <td data-label="AI pictures" data-testid="staff-images">{s.role !== 'client'
+                    ? <span className="hint">Unlimited</span>
+                    : isSuper
+                    ? <span className="staff-limit"><span className="hint">{s.imageUsed ?? 0} of</span>
+                        <input type="number" min={0} max={100000} step={1} defaultValue={s.imageLimit ?? ''} key={`${s.id}-${s.imageLimit ?? ''}`} placeholder="No limit" disabled={busy} aria-label={`AI picture limit of ${s.name ?? s.email}`} data-testid="staff-limit"
+                          onBlur={(e) => setLimit(s, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></span>
+                    : <span className="hint">{s.imageUsed ?? 0} of {s.imageLimit ?? '∞'}</span>}</td>
                   <td data-label="Last seen" className="hint">{when(s.lastSeenAt)}</td>
                   <td data-label="Status"><span className={`tag status ${s.disabled ? 'off' : 'on'}`} data-testid="staff-status">{s.disabled ? 'Disabled' : 'Active'}</span></td>
                   {isSuper && <td className="staff-act"><button className={`abtn${s.disabled ? '' : ' danger'}`} disabled={busy} data-testid="staff-toggle" onClick={() => void toggle(s)}>{s.disabled ? 'Enable' : 'Disable'}</button></td>}

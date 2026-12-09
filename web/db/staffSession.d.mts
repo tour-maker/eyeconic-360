@@ -1,4 +1,4 @@
-export type StaffRole = 'staff' | 'admin' | 'super';
+export type StaffRole = 'client' | 'staff' | 'admin' | 'super';
 export interface StaffSession { uid: number | null; email: string; name: string; role: StaffRole }
 export const STAFF_COOKIE: string;
 export const STAFF_DAYS: number;

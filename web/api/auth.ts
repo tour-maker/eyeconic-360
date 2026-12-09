@@ -87,14 +87,14 @@ async function handle(req: Request): Promise<Response> {
   if (what === 'staff') {
     const u = await me(req);
     if (!u) return signedOut(req);
-    if (!dbOn()) return req.method === 'GET' && u.role !== 'staff' ? json({ staff: [] }) : json({ error: 'The team list needs the database.' }, 503);
-    if (req.method === 'GET') return u.role === 'staff' ? json({ error: 'Only an admin can see the team.' }, 403) : json({ staff: await listStaff(db()) });
+    if (!dbOn()) return req.method === 'GET' && u.role !== 'staff' && u.role !== 'client' ? json({ staff: [] }) : json({ error: 'The team list needs the database.' }, 503);
+    if (req.method === 'GET') return u.role === 'staff' || u.role === 'client' ? json({ error: 'Only an admin can see the team.' }, 403) : json({ staff: await listStaff(db()) });
     if (!post) return json({ error: 'Not found.' }, 404);
     if (u.role !== 'super') return onlySuper();
     const b = await body(req);
     if (!b) return json({ error: 'Send JSON.' }, 400);
-    if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined }) });
-    return json({ person: await addStaff(db(), { name: b.name, email: b.email, role: b.role ?? 'staff' }) });
+    if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined, imageLimit: 'imageLimit' in b ? b.imageLimit : undefined }) });
+    return json({ person: await addStaff(db(), { name: b.name, email: b.email, role: b.role ?? 'staff', imageLimit: b.imageLimit }) });
   }
 
   if (what === 'history' && req.method === 'GET') {

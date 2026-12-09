@@ -8,7 +8,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const STAFF_COOKIE = 'eye_staff';
 export const STAFF_DAYS = 30;
-export const ROLES = ['staff', 'admin', 'super'];
+export const ROLES = ['client', 'staff', 'admin', 'super'];
 
 const secret = () => process.env.STAFF_SESSION_SECRET
   || createHash('sha256').update(`eye-staff-v1|${process.env.ADMIN_PASSWORD || ''}|${process.env.DATABASE_URL || ''}`).digest('hex');
