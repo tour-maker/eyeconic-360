@@ -71,14 +71,30 @@ export function Stage({ assets, data }: Props) {
   const [points, setPoints] = useState<[number, number][]>([]);
   const fadeRef = useRef<HTMLCanvasElement>(null);
   const drawnFor = useRef<RoomAssets | null>(null);
+  // The picture on top (a ready look / the AI picture of the version being edited) can have another shape than the room
+  // photo (AI providers return 3:2 or square pictures). It used to be stretched into the photo's W x H box; now the whole
+  // photo area (frame + world) takes the shape of the picture that is shown: the world is W wide and Hd tall, and room
+  // coordinates (zones, drawing) map onto it with ky = Hd / H (the same mapping as the stretched picture had).
+  const showLook = !!lookShot && (!drawMode || !!verShot) && !compare;
+  const [lookAr, setLookAr] = useState<{ src: string; ar: number } | null>(null);
+  const shownAr = showLook && lookAr && lookAr.src === lookShot && Math.abs(lookAr.ar - W / H) > 0.005 ? lookAr.ar : W / H;
+  const Hd = shownAr === W / H ? H : W / shownAr;
+  const ky = Hd / H;
 
   // fit the photo inside the stage. Phones held upright: the photo fills the stage's height (at least 64 % of its
   // width shows) and can be swiped sideways; everywhere else the whole photo shows.
+  // Re-measured whenever the stage's own box changes (ResizeObserver: popups, the editor drawer, the AI picture, window
+  // size), on rotation and when the visible viewport changes. The size is the stage's layout box (clientWidth/Height),
+  // never getBoundingClientRect: that one includes CSS transforms of the screen (slide-in animations) and gave a wrong,
+  // scaled size that stayed until the next resize.
   useLayoutEffect(() => {
     const el = wrapRef.current!;
     const update = () => {
-      const r = el.getBoundingClientRect();
-      const contain = Math.min(r.width / W, r.height / H);
+      // DISABLED: stage-measure-rect — const r = el.getBoundingClientRect();
+      const r = { width: el.clientWidth, height: el.clientHeight };
+      if (!r.width || !r.height) return;   // hidden for a moment: keep the last size, measured again when it shows
+      // DISABLED: stage-fit-room-shape — const contain = Math.min(r.width / W, r.height / H);
+      const contain = Math.min(r.width / W, r.height / Hd);
       // the photo fills its box (object-fit: cover, as in the prototype); a custom photo being drawn on shows whole
       // tablets and computers show the whole photo; phones fill the box
       const big = matchMedia('(min-width: 760px) and (min-height: 561px)').matches;
@@ -87,16 +103,25 @@ export function Stage({ assets, data }: Props) {
       // const scale = isCustom(useStore.getState().roomId) || big ? contain : Math.max(r.width / W, r.height / H);
       void big;
       const scale = contain;
-      const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
-      setFit({ scale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h });
+      // DISABLED: stage-fit-room-shape — const w = Math.round(Math.min(W * scale, r.width)), h = Math.round(Math.min(H * scale, r.height));
+      // whole pixels never larger than the stage, and the scale follows the rounded box so the picture fills it exactly
+      const w = Math.min(Math.round(W * scale), Math.floor(r.width)), h = Math.min(Math.round(Hd * scale), Math.floor(r.height));
+      const fitScale = Math.min(w / W, h / Hd);
+      setFit((f) => (f.scale === fitScale && f.w === w && f.h === h && f.x === Math.round((r.width - w) / 2) && f.y === Math.round((r.height - h) / 2) ? f
+        : { scale: fitScale, x: Math.round((r.width - w) / 2), y: Math.round((r.height - h) / 2), w, h }));
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [W, H]);
+    // rotation and the visible viewport (phone toolbars, pinch): measure again once the new layout is in place
+    const later = () => requestAnimationFrame(update);
+    addEventListener('orientationchange', later);
+    addEventListener('resize', later);
+    visualViewport?.addEventListener('resize', later);
+    return () => { ro.disconnect(); removeEventListener('orientationchange', later); removeEventListener('resize', later); visualViewport?.removeEventListener('resize', later); };
+  }, [W, Hd]);
   /** the whole photo at zoom 1, centred (a filled photo shows its middle) */
-  const home = () => ({ zoom: 1, px: Math.min(0, (fit.w - W * fit.scale) / 2), py: Math.min(0, (fit.h - H * fit.scale) / 2) });
+  const home = () => ({ zoom: 1, px: Math.min(0, (fit.w - W * fit.scale) / 2), py: Math.min(0, (fit.h - Hd * fit.scale) / 2) });
   // a new size keeps the zoom and keeps the photo inside the frame
   useEffect(() => { if (fit.scale) setView((v) => (v.zoom > 1 ? { ...v, ...clampPan(v.px, v.py, v.zoom) } : home())); }, [fit]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,10 +164,11 @@ export function Stage({ assets, data }: Props) {
 
   const fw = fit.w, fh = fit.h;
   const scale = fit.scale * view.zoom;
-  const canPan = W * scale > fw + 1 || H * scale > fh + 1;
+  const canPan = W * scale > fw + 1 || Hd * scale > fh + 1;
   const toPhoto = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = frameRef.current!.getBoundingClientRect();
-    return [(e.clientX - r.left - view.px) / scale, (e.clientY - r.top - view.py) / scale];
+    // DISABLED: stage-fit-room-shape — return [(e.clientX - r.left - view.px) / scale, (e.clientY - r.top - view.py) / scale];
+    return [(e.clientX - r.left - view.px) / scale, (e.clientY - r.top - view.py) / scale / ky];
   };
 
   const objectAt = (x: number, y: number) => {
@@ -160,7 +186,7 @@ export function Stage({ assets, data }: Props) {
   const lastTap = useRef({ t: 0, x: 0, y: 0 });
   const clampPan = (px: number, py: number, zoom: number) => ({
     px: Math.min(0, Math.max(fw - W * fit.scale * zoom, px)),
-    py: Math.min(0, Math.max(fh - H * fit.scale * zoom, py)),
+    py: Math.min(0, Math.max(fh - Hd * fit.scale * zoom, py)),
   });
   // choosing something the frame cuts off (a filled or zoomed photo) slides the photo to it
   useEffect(() => {
@@ -169,9 +195,9 @@ export function Stage({ assets, data }: Props) {
     setView((v) => {
       const s = fit.scale * v.zoom;
       const [bx, by, bw, bh] = o.bbox;
-      const x = (bx + bw / 2) * s + v.px, y = (by + bh / 2) * s + v.py;
+      const x = (bx + bw / 2) * s + v.px, y = (by + bh / 2) * ky * s + v.py;
       if (x > fw * 0.2 && x < fw * 0.8 && y > fh * 0.2 && y < fh * 0.8) return v;
-      return { ...v, ...clampPan(fw / 2 - (bx + bw / 2) * s, fh / 2 - (by + bh / 2) * s, v.zoom) };
+      return { ...v, ...clampPan(fw / 2 - (bx + bw / 2) * s, fh / 2 - (by + bh / 2) * ky * s, v.zoom) };
     });
   }, [selectedId, fit]); // eslint-disable-line react-hooks/exhaustive-deps
   const zoomAt = (zoom: number, cx: number, cy: number, from = view) => {
@@ -212,7 +238,7 @@ export function Stage({ assets, data }: Props) {
     if (cur) {
       const [x, y] = toPhoto(e);
       const [lx, ly] = cur.points[cur.points.length - 1];
-      if (Math.hypot(x - lx, y - ly) * scale >= 3) setCur({ ...cur, points: [...cur.points, [Math.round(x), Math.round(y)]] });
+      if (Math.hypot(x - lx, (y - ly) * ky) * scale >= 3) setCur({ ...cur, points: [...cur.points, [Math.round(x), Math.round(y)]] });
       return;
     }
     const d = drag.current;
@@ -265,7 +291,7 @@ export function Stage({ assets, data }: Props) {
     if (drawMode) {
       if (points.length >= 3) {
         const [fx, fy] = points[0];
-        if (Math.hypot(fx - x, fy - y) * scale < 22) return finishPolygon();
+        if (Math.hypot(fx - x, (fy - y) * ky) * scale < 22) return finishPolygon();
       }
       setPoints((p) => [...p, [x, y]]);
       return;
@@ -279,6 +305,8 @@ export function Stage({ assets, data }: Props) {
   const onCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) pinch.current = null; drag.current = null; };
   const showCompare = compare;
   const cut = Math.min(1, Math.max(0, (slider * fw - view.px) / (W * scale)));
+  // the room's own pictures (canvas, original, drawings) are W x H; in a world of another shape they stretch to it like the
+  // picture on top (.shot is 100% x 100%; preserveAspectRatio none on the drawings)
 
   return (
     <div ref={wrapRef} className={`stage${drawMode ? ' drawing' : ''}`} data-testid="stage">
@@ -294,15 +322,18 @@ export function Stage({ assets, data }: Props) {
         // keyboard focus must never scroll the photo inside its frame
         onScroll={(e) => { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; }}
       >
-        <div className="world" style={{ width: W, height: H, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
+        <div className="world" style={{ width: W, height: Hd, transform: `translate(${view.px}px, ${view.py}px) scale(${scale})` }}>
           <canvas ref={canvasRef} width={W} height={H} className="shot" data-testid="composite" aria-label={`${room.name} photo`} />
           <canvas ref={fadeRef} width={W} height={H} className="shot fade-old" aria-hidden="true" />
-          {lookShot && (!drawMode || verShot) && !compare && <img src={lookShot} className="shot look-shot" alt={verShot ? 'AI picture' : 'Ready look'} draggable={false} data-testid="look-shot" />}
+          {/* DISABLED: look-shot-stretched — was: {lookShot && (!drawMode || verShot) && !compare && <img src={lookShot} className="shot look-shot" … />} (stretched into W x H) */}
+          {showLook && lookShot && <img src={lookShot} className="shot look-shot" alt={verShot ? 'AI picture' : 'Ready look'} draggable={false} data-testid="look-shot"
+            ref={(i) => { if (i?.complete && i.naturalWidth && (lookAr?.src !== lookShot)) setLookAr({ src: lookShot, ar: i.naturalWidth / i.naturalHeight }); }}
+            onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setLookAr({ src: lookShot, ar: i.naturalWidth / i.naturalHeight }); }} />}
           {showCompare && (
             <img src={assets.photo.src} className="shot before" alt="Original photo" style={{ clipPath: `inset(0 ${(1 - cut) * 100}% 0 0)` }} draggable={false} />
           )}
           {drawMode && drawTool === 'brush' && (strokes.length > 0 || cur) && (
-            <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} data-testid="brush-preview">
+            <svg className="draw-svg" width={W} height={Hd} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-testid="brush-preview">
               <g className="brush-strokes">
                 {[...strokes, ...(cur ? [cur] : [])].map((st, i) => (
                   <polyline key={i} points={st.points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: st.r * 2 }} />
@@ -311,7 +342,7 @@ export function Stage({ assets, data }: Props) {
             </svg>
           )}
           {drawMode && drawTool === 'outline' && points.length > 0 && (
-            <svg className="draw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+            <svg className="draw-svg" width={W} height={Hd} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
               <polygon points={points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: 2 / scale }} />
               {points.map(([x, y], i) => (
                 <circle key={i} cx={x} cy={y} r={(i === 0 ? 8 : 5) / scale} className={i === 0 ? 'first' : ''} style={{ strokeWidth: 2 / scale }} />
