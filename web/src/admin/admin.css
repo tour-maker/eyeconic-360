@@ -719,3 +719,12 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
   [data-testid=lead-menu], [data-testid=leads-more], [data-testid^=score-filter-] { min-width: 44px; min-height: 44px; }
   [data-testid=lead-phone] { display: inline-flex !important; align-items: center; min-height: 44px !important; }
 }
+
+/* ===== Download image + showroom logo ===== */
+.brand-logo-up { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
+.brand-logo-thumb { height: 24px; max-width: 80px; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
+.brand-card { border: 1px solid var(--a-line); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; background: var(--a-node); }
+.brand-card h3 { margin: 0 0 4px; font-size: 15px; }
+.brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.brand-logo-big { height: 48px; max-width: 200px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px; }
+.brand-card .abtn { min-height: 44px; display: inline-flex; align-items: center; }

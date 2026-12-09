@@ -32,7 +32,7 @@ import { StaffLogo, StaffMenu } from './Staff';
 import { isClient, useAuth } from '../auth';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
-import { designLines, makeDesignImage } from '../designImage';
+import { designLines, designTitle, makeDesignImage, shownPicture } from '../designImage';
 
 /** "Floor" or "Sofa" for an object; the drawn area's own label. */
 export function nameOf(data: StudioData, assets: RoomAssets, objectId: string, drawnLabel?: string) {
@@ -730,6 +730,7 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
   const aiUrl = (k: string) => { const id = versions[Number(k)]?.ai ?? versions[Number(k)]?.from ?? k; return ai.find((g) => `ai${g.version}` === id)?.resultUrl ?? undefined; };
   const imgOf = (k: string): Promise<string> => { const u = aiUrl(k); return u ? Promise.resolve(u) : shotOf(assets, data, of(k), drawn); };
   const [x, setX] = useState(50);
+  const [ar, setAr] = useState(() => assets.room.size[0] / assets.room.size[1]);   // the picture's own aspect (tablet + computer window)
   const [src, setSrc] = useState<{ b?: string; a?: string }>({});
   const of = (k: string): Record<string, Choice> => (k === 'now' ? choices : versions[+k]?.choices ?? {});
   useEffect(() => {
@@ -784,7 +785,9 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
     </button>
   );
   return (
-    <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui">
+    <div ref={root} className={`cmpfull${out ? ' out' : ''}`} role="dialog" aria-label="Compare versions" data-testid="compare-ui" style={{ ['--ar' as string]: ar }}>
+      {/* the window on tablets + computers (display:contents on phones, so the phone layout is unchanged) */}
+      <div className="cmpwin" data-testid="cmp-win">
       <div className="top"><span style={{ width: 38 }} /><span className="title" style={{ color: '#fff' }}><span>Compare</span></span>
         <button className="ib cx" onClick={onClose} aria-label="Close" data-testid="compare-close"><Ic n="x" /></button></div>
       {/* the Before / After version pickers in a bar ABOVE the picture (they used to sit on top of it, hiding the room) */}
@@ -792,12 +795,13 @@ function Compare({ assets, data, versions, cur, dirty, choices, out, onClose }: 
         <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span>
       </div>
       <div className="cmpbox" style={{ ['--x' as string]: `${x}%` }}>
-        {src.b && <img src={src.b} alt="Before" />}{src.a && <img className="aft" src={src.a} alt="After" />}
+        {src.b && <img src={src.b} alt="Before" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setAr(i.naturalWidth / i.naturalHeight); }} />}{src.a && <img className="aft" src={src.a} alt="After" />}
         <span className="ln" /><span className="hd"><Ic n="lr" s={16} /></span>
         <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label="Slide to compare" />
         {/* was (pickers over the picture): <span className="vsel b"><small>Before</small>{pick('b')}</span><span className="vsel a"><small>After</small>{pick('a')}</span> */}
       </div>
       <p className="cmpnote">Drag left and right to compare · a version can’t be on both sides</p>
+      </div>
       {menu && (
         <div className="vmwrap" onPointerDown={(e) => { if (e.target === e.currentTarget) setMenu(null); }} data-testid="cmp-menu-wrap">
           <div className="vmenu" role="listbox" aria-label={menu.k === 'b' ? 'Before version' : 'After version'} style={{ ['--mx' as string]: `${menu.x}px`, ['--my' as string]: `${menu.y}px` }} data-testid="cmp-menu">
@@ -854,20 +858,24 @@ export async function downloadDesign(assets: RoomAssets, data: StudioData, choic
   g.fillText(caption(first, useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name), band * 0.3 + lh * 0.69 + band * 0.25, H + band / 2);
   */
   // the version's AI picture when there is one (at its own shape), else the studio's own preview (the photo's W x H)
+  // any failure (picture not loading, canvas too big) says so instead of leaving the button on "Saving…" with no file
+  try {
   const shot = aiSrc ? await loadImage(aiSrc).catch(() => null) : null;
   let photo: HTMLImageElement | HTMLCanvasElement | null = shot;
   if (!photo) { const pic = document.createElement('canvas'); pic.width = W; pic.height = H; await composite(pic.getContext('2d')!, assets, data, layerSpecs(assets, choices, drawn ?? [])); photo = pic; }
   const roomName = useStore.getState().rooms.find((r) => r.id === assets.room.id)?.name ?? assets.room.name;
   const lines = await designLines(data, assets, roomName, choices, drawn ?? []).catch(() => []);
-  const { canvas: c } = await makeDesignImage(photo, { title: caption(first, roomName), lines, logoSvg });
+  // DISABLED: design-image-v2 (caption title) — const { canvas: c } = await makeDesignImage(photo, { title: caption(first, roomName), lines, logoSvg });
+  const { canvas: c } = await makeDesignImage(photo, { title: designTitle(first, roomName), lines, logoSvg });
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.9));
-  if (!blob) return;
+  if (!blob) throw new Error('no image');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `360eye-${assets.room.id}-design.jpg`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  document.body.appendChild(a); a.click(); a.remove();   // in the page: Firefox / iPad Safari ignore a detached link
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   useStore.getState().notify('Image saved');
+  } catch (e) { console.error('save image failed', e); useStore.getState().notify('We could not save the image. Please try again.'); }
 }
 
 /** The visitor's first name (empty before the details screen and after New visitor). */
@@ -897,8 +905,12 @@ function Finish({ assets, data, onClose }: { assets: RoomAssets; data: StudioDat
   const first = firstOf(lead?.name);
   const drawn = useStore((s) => s.drawn[assets.room.id]);
   const [saving, setSaving] = useState(false);
+  /* DISABLED: design-image-v1 (saveImage) — only the version's own AI picture (not a picture opened from the list, the
+     version being edited, a kept Compare option or a ready look): the download could differ from the screen.
   const saveImage = async () => { setSaving(true); const st = useStore.getState(), id = assets.room.id, v = st.versions[id]?.[st.verCur[id] ?? 0];
-    await downloadDesign(assets, data, choices[id] ?? {}, drawn ?? [], first, v?.ai ? st.ai[id]?.find((x) => `ai${x.version}` === v.ai)?.resultUrl : null); setSaving(false); };
+    await downloadDesign(assets, data, choices[id] ?? {}, drawn ?? [], first, v?.ai ? st.ai[id]?.find((x) => `ai${x.version}` === v.ai)?.resultUrl : null); setSaving(false); }; */
+  // the picture on the room screen now (designImage.ts shownPicture) with every product of that version
+  const saveImage = async () => { setSaving(true); try { const s = await shownPicture(data, assets); await downloadDesign(assets, data, s.choices, s.drawn ?? drawn ?? [], first, s.url); } finally { setSaving(false); } };
   const wa = () => {
     const id = assets.room.id, st = useStore.getState(), nm = st.rooms.find((r) => r.id === id)?.name ?? assets.room.name;
     const msg = `Hi ${first || 'there'}, here is your ${BRAND} interior design (${nm}, ${roomSizeLine(id, nm, st.roomSizes[id] ?? 'Medium')}): ${link}`;

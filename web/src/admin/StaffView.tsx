@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from './api';
 import { useDialog } from './Dialog';
+import { BrandingCard } from './BrandingCard';
 
 const ROLES: Role[] = ['client', 'staff', 'admin', 'super'];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
@@ -47,6 +48,8 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
         <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>
         {!isSuper && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
       </div>
+      {/* the showroom logo on the saved design image (BrandingCard; works with workspaces off) */}
+      <BrandingCard notify={notify} />
       {isSuper && (
         <form className="staff-card staff-add" data-testid="staff-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <h3>Add person</h3>

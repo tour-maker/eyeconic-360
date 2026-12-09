@@ -75,6 +75,10 @@ export async function signInWithCredential(credential: string): Promise<string |
   } catch { return navigator.onLine ? 'Could not reach the server. Please try again.' : 'Connect to the internet to sign in the first time.'; }
 }
 
+/** HISTORY AFTER REFRESH: the first GET /api/auth/me of this page load (the saved session checked with the server).
+ *  Resolves at once when nobody is saved or offline; never rejects. */
+export let authReady: Promise<void> = Promise.resolve();
+
 /** Online: ask the server who is signed in. Only an explicit 401 signs out; offline / errors keep the saved user. */
 export async function refreshMe(): Promise<void> {
   if (!useAuth.getState().user || !navigator.onLine) return;
@@ -94,23 +98,38 @@ export async function signOut(): Promise<void> {
 }
 
 /** My history: this staff member's visitors, newest first (cached on the device so it shows offline). */
+/** HISTORY AFTER REFRESH: the copy of My history kept on this device for this email only (never another person's). */
+export function cachedHistory(email: string | undefined): HistVisitor[] {
+  const c = readJson<{ email: string; visitors: HistVisitor[] } | null>(HIST_KEY, null);
+  return c && email && c.email === email && Array.isArray(c.visitors) ? c.visitors : [];
+}
+let historySeq = 0;
 export async function loadHistory(): Promise<void> {
   const u = useAuth.getState().user;
   if (!u) return;
   const cached = readJson<{ email: string; visitors: HistVisitor[] } | null>(HIST_KEY, null);
   if (cached && cached.email !== u.email) { writeJson(HIST_KEY, null); useAuth.setState({ history: [] }); }
   if (!navigator.onLine) { useAuth.setState({ historyLoaded: true }); return; }
+  // HISTORY AFTER REFRESH: the session check first (a reload), only the newest request counts, still the same person
+  const seq = ++historySeq;
+  await Promise.race([authReady, new Promise((r) => setTimeout(r, 4000))]);
+  const stale = () => seq !== historySeq || useAuth.getState().user?.email !== u.email;
+  if (stale()) return;
   try {
     const r = await authFetch('history', { credentials: 'same-origin', cache: 'no-store' });
+    if (stale()) return;
     if (r.status === 401) { setUser(null); return; }
     if (!r.ok) throw new Error('x');
     const j = await r.json();
     const visitors: HistVisitor[] = (Array.isArray(j?.visitors) ? j.visitors : []).filter((v: any) => v?.lead)
       .map((v: any) => ({ lead: v.lead, rooms: Array.isArray(v.rooms) ? v.rooms : [], designs: Array.isArray(v.designs) ? v.designs : [] }))
       .sort((a: HistVisitor, b: HistVisitor) => (b.lead.updatedAt || b.lead.createdAt || '').localeCompare(a.lead.updatedAt || a.lead.createdAt || ''));
+    if (stale()) return;
+    // HISTORY AFTER REFRESH: an empty answer never replaces this person's non-empty copy (kept on the device)
+    if (!visitors.length && cachedHistory(u.email).length) { useAuth.setState({ historyLoaded: true }); return; }
     writeJson(HIST_KEY, { email: u.email, visitors });
     useAuth.setState({ history: visitors, historyLoaded: true });
-  } catch { useAuth.setState({ historyLoaded: true }); }
+  } catch { if (!stale()) useAuth.setState({ historyLoaded: true }); }
 }
 
 // ---- lead score (end of visit) ----
@@ -157,7 +176,8 @@ export async function flushScores() {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => { void refreshMe(); void flushScores(); });
-  void refreshMe();
+  // DISABLED: history-after-refresh (was) void refreshMe();
+  authReady = refreshMe();   // History waits for this (at most a few seconds) before asking the server
   void flushScores();
 }
 

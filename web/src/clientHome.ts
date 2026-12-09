@@ -3,7 +3,8 @@
 // /api/lead accepts that only for the signed-in client's own email). Their History (Start screen) is their own earlier
 // work, from GET /api/auth/history: the server picks the leads, rooms and designs tagged with their own user id
 // (staff_user_id, the same column that scopes a staff member's My history). Nothing here changes staff behaviour.
-import { isClient, loadHistory, useAuth, type StaffUser } from './auth';
+import { cachedHistory, isClient, loadHistory, useAuth, type StaffUser } from './auth';
+import { historyLoading } from './historyStatus';
 import { keepLead, type Lead } from './lead';
 import { setCustomAssets } from './loader';
 import { useStore } from './store';
@@ -32,9 +33,24 @@ function showHistory() {
   const u = useAuth.getState().user, s = useStore.getState();
   if (!isClient(u) || !ownLead(s.lead, u)) return;
   const visitors = useAuth.getState().history;
+  // HISTORY AFTER REFRESH: never empty a list already on screen (an empty answer, a failed request)
+  if (!visitors.length && (s.earlier.length || s.earlierDesigns.length)) return;
   useStore.setState({ earlier: visitors.flatMap((v) => v.rooms), earlierDesigns: visitors.flatMap((v) => v.designs) });
 }
+// DISABLED: history-after-refresh (was; the card said "No earlier work yet" until the server answered)
+// export async function loadClientHistory() {
+//   await loadHistory();   // offline: the copy kept on this device for this same email (auth.ts)
+//   showHistory();
+// }
+// HISTORY AFTER REFRESH: their copy kept on this device (same email only) shows at once, the card says it is loading until
+// the first answer, and an error / empty answer keeps the copy (auth.ts loadHistory).
 export async function loadClientHistory() {
-  await loadHistory();   // offline: the copy kept on this device for this same email (auth.ts)
-  showHistory();
+  const u = useAuth.getState().user, l = useStore.getState().lead;
+  if (!isClient(u) || !ownLead(l, u)) { historyLoading(l?.id, false); return; }
+  const kept = cachedHistory(u!.email);
+  const s = useStore.getState();
+  if (kept.length && !s.earlier.length && !s.earlierDesigns.length) { useAuth.setState({ history: kept }); showHistory(); }
+  historyLoading(l!.id, true);
+  try { await loadHistory(); showHistory(); }   // offline: the copy kept on this device for this same email (auth.ts)
+  finally { historyLoading(l!.id, false); }
 }

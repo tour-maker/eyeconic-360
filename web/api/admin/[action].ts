@@ -158,6 +158,14 @@ async function mirrorImage(path: string, b64: string) {
   if (!imagesOn()) return;
   try { await storage().put(path, Buffer.from(b64, 'base64')); } catch (e) { console.error('image server upload failed for', path, (e as Error).message); }
 }
+/** The stored showroom logo setting ({logoUrl}) or null: settings row 'branding' with a database, else dataset.json. */
+async function storedBranding(origin: string): Promise<{ logoUrl: string } | null> {
+  const ok = (v: any) => (v && typeof v.logoUrl === 'string' && v.logoUrl ? { logoUrl: v.logoUrl as string } : null);
+  try {
+    if (dbOn()) { const { dataset } = await readDataset(db()); if (dataset.categories.length) return ok(dataset.branding); }
+    return ok(JSON.parse(await readText('studio/catalogue/dataset.json', origin)).branding);
+  } catch { return null; }
+}
 async function saveCatalogue(dataset: any, rev?: number | null) {
   const out = await saveDataset(db(), dataset, rev);
   const text = JSON.stringify(dataset, null, 2) + '\n';
@@ -358,6 +366,9 @@ async function handle(req: Request): Promise<Response> {
     if (req.method === 'PUT') {
       const { dataset, rev } = (await req.json()) as { dataset: any; rev?: number | null };
       checkDataset(dataset);
+      // the showroom logo (dataset.branding) is changed only by the 'branding' action: a catalogue save keeps the stored one
+      const kept = await storedBranding(origin);
+      if (kept) dataset.branding = kept; else delete dataset.branding;
       if (dbOn()) {
         try {
           const out = await saveCatalogue(dataset, rev);
@@ -373,6 +384,31 @@ async function handle(req: Request): Promise<Response> {
         'Update dataset',
       );
       return json({ ok: true, storage: mode() });
+    }
+  }
+
+  // Showroom logo (works with FEATURE_SHOWROOMS off): dataset.branding = {logoUrl}, i.e. the settings row 'branding' with a
+  // database (published into dataset.json like every catalogue setting), else a key of studio/catalogue/dataset.json.
+  // The studio reads it from the dataset it already loads (saved design image). GET {logoUrl} · POST {logoUrl} ('' = none).
+  if (action === 'branding') {
+    if (req.method === 'GET') return json({ logoUrl: (await storedBranding(origin))?.logoUrl ?? '' });
+    if (req.method === 'POST') {
+      const { logoUrl } = (await req.json()) as { logoUrl?: unknown };
+      const logo = typeof logoUrl === 'string' ? logoUrl.trim().slice(0, 500) : '';
+      if (logo && !/^(https:\/\/|\/)[^\s"'<>]*$/.test(logo)) return json({ error: 'The logo must be an https:// address or a /path on this site.' }, 400);
+      if (dbOn()) {
+        const { dataset, rev } = await readDataset(db());
+        if (dataset.categories.length) {
+          if (logo) dataset.branding = { logoUrl: logo }; else delete dataset.branding;
+          const out = await saveCatalogue(dataset, rev);
+          return json({ ok: true, logoUrl: logo, rev: out.rev }, 200, { 'X-Rev': String(out.rev) });
+        }
+      }
+      const dataset = JSON.parse(await readText('studio/catalogue/dataset.json', origin));
+      if (logo) dataset.branding = { logoUrl: logo }; else delete dataset.branding;
+      const text = JSON.stringify(dataset, null, 2) + '\n';
+      await writeFiles([{ path: 'studio/catalogue/dataset.json', content: text }, { path: 'web/public/studio/catalogue/dataset.json', content: text }], 'Showroom logo');
+      return json({ ok: true, logoUrl: logo });
     }
   }
 

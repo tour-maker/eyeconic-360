@@ -27,6 +27,7 @@ import { StaffLogo } from './Staff';
 import { checkStaff } from '../staff';
 import { isClient, useAuth } from '../auth';
 import { ensureClientLead, loadClientHistory } from '../clientHome';
+import { historyBusyFor, useHistoryStatus } from '../historyStatus';
 import { SignIn, StaffHome } from './StaffHome';
 
 const PATHS: Record<string, string> = {
@@ -109,7 +110,8 @@ function Details() {
     const l = { id: s.lead?.id ?? s.visitorId, name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email.trim().toLowerCase(), consent: true as const, createdAt: s.lead?.createdAt ?? now, updatedAt: now, room: s.lead?.room ?? '', choices: s.lead?.choices ?? [], ...(s.lead?.budget ? { budget: s.lead.budget } : {}), ...(s.lead?.sizes ? { sizes: s.lead.sizes } : {}) };
     keepLead(l);
     s.setLead(l);
-    void loadEarlier(l); // a returning visitor (same phone + email) sees their earlier work on the next screen
+    // DISABLED: history-after-refresh (was; the Start screen now asks on every load, also after a reload: How below)
+    // void loadEarlier(l); // a returning visitor (same phone + email) sees their earlier work on the next screen
   };
   return (
     <div className="scr" data-testid="welcome" data-screen="details">
@@ -152,7 +154,8 @@ function deviceCompared(versions: Record<string, unknown[]>, names: Map<string, 
   }
   return out;
 }
-const rupee = (n?: number | null) => (n == null ? '' : ` · ₹${n.toLocaleString('en-IN')}`);
+// DISABLED: customer-prices (the compared options' price is not shown in the earlier designs)
+// const rupee = (n?: number | null) => (n == null ? '' : ` · ₹${n.toLocaleString('en-IN')}`);
 /** The kept picture first, then the other options labelled "compared". */
 function Compared({ set }: { set: CmpSet }) {
   const opts = [...set.options].sort((a, b) => Number(b.kept) - Number(a.kept));
@@ -164,7 +167,7 @@ function Compared({ set }: { set: CmpSet }) {
           <figure key={k} style={{ margin: 0, width: 84, flex: '0 0 auto' }} data-testid={o.kept ? 'compared-kept' : 'compared-option'}>
             {o.imageUrl ? <img src={o.imageUrl} alt={o.label} style={{ width: 84, height: 60, borderRadius: 8, objectFit: 'cover', outline: o.kept ? '2px solid currentColor' : undefined, opacity: o.kept ? 1 : 0.85 }} />
               : <div style={{ width: 84, height: 60, borderRadius: 8, background: 'rgba(127,127,127,.15)' }} />}
-            <figcaption style={{ fontSize: 10, lineHeight: 1.25 }}><b>{o.kept ? 'kept' : 'compared'}</b><br />{o.label}{rupee(o.price)}</figcaption>
+            <figcaption style={{ fontSize: 10, lineHeight: 1.25 }}><b>{o.kept ? 'kept' : 'compared'}</b><br />{o.label}{/* DISABLED: customer-prices  {rupee(o.price)} */}</figcaption>
           </figure>
         ))}
       </div>
@@ -248,11 +251,15 @@ function Earlier({ rooms, onClose }: { rooms: { id: string; name: string }[]; on
       const t = document.createElement('canvas'), k = 120 / Math.max(cv.width, cv.height);
       t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k);
       t.getContext('2d')!.drawImage(cv, 0, 0, t.width, t.height);
-      setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      // the room name the visitor gave it on that visit ("Bedroom"), else "Your photo"
+      const nm = design?.roomName && !/^(your photo|custom(-\d+)?)$/i.test(design.roomName) ? design.roomName : 'Your photo';
+      // DISABLED: design-image-v2 (generic name) — setCustomAssets(await makeCustomAssets(cv, 'Your photo', 'custom'), 'custom');
+      setCustomAssets(await makeCustomAssets(cv, nm, 'custom'), 'custom');
       void savePhoto(lead.id, 'custom', cv);   // kept for a page reload
       rememberRoom(lead.id, 'custom', { id: r.id, token: r.token });
       historyNext();
-      useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
+      // DISABLED: design-image-v2 (generic name) — useStore.getState().openCustoms([{ id: 'custom', name: 'Your photo', thumb: t.toDataURL('image/jpeg', 0.8) }]);
+      useStore.getState().openCustoms([{ id: 'custom', name: nm, thumb: t.toDataURL('image/jpeg', 0.8) }]);
       useStore.setState((st) => ({ ai: { ...st.ai, custom: doneOf(r) } }));
       applyDesign('custom', design);   // its quick-preview versions from that visit
     } catch { useStore.getState().notify('Could not open this photo. Please check your connection.'); } finally { setOpening(''); }
@@ -310,6 +317,10 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const client = isClient(useAuth((s) => s.user));
   // a Client's History is their own earlier work (GET /api/auth/history, scoped by their user id on the server)
   useEffect(() => { if (client && lead) void loadClientHistory(); }, [client, lead?.id]);
+  // HISTORY AFTER REFRESH: a visitor's earlier work (phone + email) is asked for on every load of Start, also after a page
+  // reload (it was asked only when the details form was sent, so a reload showed "No earlier work yet")
+  useEffect(() => { if (!client && lead?.phone && lead.email) void loadEarlier(lead); }, [client, lead?.id, lead?.phone, lead?.email]);
+  const historyBusy = useHistoryStatus((s) => historyBusyFor(s, lead?.id));
   // a visitor reopened from the staff's My history opens straight into their earlier work
   const [showEarlier, setShowEarlier] = useState(() => useAuth.getState().reopenEarlier);
   useEffect(() => { if (useAuth.getState().reopenEarlier) useAuth.setState({ reopenEarlier: false }); }, []);
@@ -350,9 +361,14 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
           <button className="choice" onClick={() => setShowEarlier(true)} disabled={!earlier.length && !deviceSets} data-empty={earlier.length || deviceSets ? undefined : ''} data-testid="how-earlier">
             ... {earlier.length ? `${earlier.length} ${earlier.length === 1 ? 'room' : 'rooms'} and their AI pictures` : deviceSets ? ... : 'No earlier work yet'}
           </button> */}
+          {/* DISABLED: history-after-refresh (was; "No earlier work yet" showed while the answer was still on its way)
           <button className="choice" onClick={() => setShowEarlier(true)} disabled={!sum.rooms && !deviceSets} data-empty={sum.rooms || deviceSets ? undefined : ''} data-testid="how-earlier">
             <div className="upl"><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={30} /></div>
             <div className="tx"><b>History</b><p className="sub">{sum.rooms ? sum.text : deviceSets ? `${deviceSets} compared ${deviceSets === 1 ? 'set' : 'sets'} on this device` : 'No earlier work yet'}</p></div>
+          </button> */}
+          <button className="choice" onClick={() => setShowEarlier(true)} disabled={!sum.rooms && !deviceSets} data-empty={sum.rooms || deviceSets ? undefined : ''} aria-busy={!sum.rooms && !deviceSets && historyBusy ? true : undefined} data-loading={!sum.rooms && !deviceSets && historyBusy ? '' : undefined} data-testid="how-earlier">
+            <div className="upl"><Ic n="M12 7v5l3 2M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006 7.5M6 3.5v4h4" s={30} /></div>
+            <div className="tx"><b>History</b><p className="sub">{sum.rooms ? sum.text : deviceSets ? `${deviceSets} compared ${deviceSets === 1 ? 'set' : 'sets'} on this device` : historyBusy ? 'Looking for earlier work…' : 'No earlier work yet'}</p></div>
           </button>
         </div>
         {/* was (before History became the 2nd option): "Your earlier work", shown only when there was some

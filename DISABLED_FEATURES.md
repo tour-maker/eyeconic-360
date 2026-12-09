@@ -244,7 +244,69 @@ Tests: `tests/download-image.mjs` (the new image).
 - **To restore:** remove the `client` conditions next to each marker (the old line is quoted in the comment).
 - **Test:** `node tests/client-home.mjs <baseUrl>`.
 
-## 13. Finish & share at the top; compare keeps all (room screen, Dec 2026)
+## 13. Saved design image v1: one-line product list, one logo, only the version's own AI picture (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: design-image-v1" web/src`
+- **Where:** `web/src/designImage.ts` (old `designLines`, old `makeDesignImage`, `MAX_LINES`), `web/src/components/Studio.tsx` (old Finish `saveImage`), `web/src/showroom.ts` (no owner logo without a showroom link).
+- **What:** the first product bar: max 10 products cut to one line with an ellipsis, the showroom logo OR 360Eye in the corner, and only the version's own AI picture (not a kept Compare picture, a picture opened from the list or the version being edited). Now: every product as "Category: Product · Code" in max 2 rows, 360Eye small on the left + the owner's logo (master workspace 'agneya' without a showroom link) in the lower-right, and the picture on show (`shownPicture`).
+- **To restore:** uncomment the old blocks and remove the new `designLines` / `makeDesignImage` / `shownPicture` and the new `saveImage` line. Tests: `tests/download-check.mjs`, `tests/download-image.mjs`.
+
+## DISABLED: history-after-refresh
+
+History (Start screen) was empty / "No earlier work yet" after a page reload: a visitor's earlier work was asked for only
+when the details form was sent, never again when the page was reloaded (the lead is restored from the device, Start opens
+straight away, nothing called `loadEarlier`). A Client's card also said "No earlier work yet" until the server answered.
+The old lines are kept as comments with this marker:
+
+| File | What is replaced |
+|---|---|
+| `web/src/components/Flow.tsx` | `void loadEarlier(l)` after the details form (Start now asks on every load) and the History card without a loading line |
+| `web/src/aiClient.ts` | the old `loadEarlier` body (no request ids, a failure could empty the list) and the `offline` listener (an empty kept copy emptied a list on screen) |
+| `web/src/auth.ts` | `void refreshMe()` at start (now kept as `authReady`, which History waits for, at most 4 s) |
+| `web/src/clientHome.ts` | the old `loadClientHistory` (no kept copy first, no loading state) |
+
+- **Now:** the copy kept on this device for the same person (visitor: phone + email, `earlierCache.ts`; Client: their
+  email, `eye_staff_history`) shows at once; the card says "Looking for earlier work…" until the first answer
+  (`web/src/historyStatus.ts`); only the newest request may change the list and only for the person still on screen;
+  429 / 5xx / offline / an empty answer never replace a non-empty kept copy.
+- **To restore:** put the commented lines back and remove the `HISTORY AFTER REFRESH` blocks.
+- **Test:** `node tests/history-refresh.mjs <port>`.
+
+## 14. Saved design image v2: showroom-only owner logo, caption title, generic name on a reopened photo (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: design-image-v2" web/src`
+- **Where:** `web/src/designImage.ts` (owner logo only from `/api/showroom/<id>`, 404 on the live site with workspaces off), `web/src/components/Studio.tsx` (`caption()` title "Riya’s bedroom · 360Eye"), `web/src/components/Flow.tsx` (a photo reopened from History was always named "Your photo").
+- **Now:** the owner logo comes from the workspace branding when workspaces are on, else from the admin Staff tab > Showroom logo (`dataset.branding`, settings row `branding` / dataset.json, admin action `branding`; a catalogue save keeps it). Title = first name + the room name the visitor picked ("Riya’s Bedroom"); a reopened photo keeps that name.
+- **To restore:** uncomment the lines under each marker and remove the new lines under them. Tests: `tests/download-check.mjs`, `tests/admin-branding.mjs`.
+
+## 15. Prices on customer screens (Dec 2026)
+
+- **Marker:** `grep -rn "DISABLED: customer-prices" web/src tests`
+- **What:** no price (₹ amount) anywhere the customer sees. The price field, its value and the price display stay in the
+  admin (`web/src/admin/*`) for the team. Shared data and the server APIs are unchanged (the compare API still stores an
+  option's price; it is just not rendered). Section 3 (`internal-only prices`) still lets the admin's show switch through;
+  these call sites now ignore it for customers.
+
+| File | What is off |
+|---|---|
+| `web/src/components/Panel.tsx` (3) | the `₹` price tag on each product tile in the category editor (`data-testid=price`), the price in the chosen product's facts line (`chosen-price`), and the facts line no longer appears for a price alone |
+| `web/src/components/CompareShots.tsx` (2) | the price under each compare result (`compare-price`) and its read from `optionLabel` |
+| `web/src/components/Flow.tsx` (2) | the ` · ₹…` after each compared option in the start screen's earlier work (staff/client home) and its `rupee` helper |
+| `web/src/components/ShowroomDemo.tsx` (1) | the product price in the Showroom demo product list (that screen is itself off) |
+| `web/src/kit/kit.ts` (2) | the product price in the design kit PDF (items list / cards) and on the kit's "also compared" options (the kit is itself off) |
+
+Checked, no price there already: Your designs (Studio.tsx), the Finish sheet text, Copy link, the WhatsApp messages
+(Studio.tsx, Shared.tsx, kit/share.ts), the shared view-only page (Shared.tsx). The saved design image
+(`web/src/designImage.ts`) is owned separately. The budget words (Low / Mid / High) are tiers, not prices, and stay.
+
+Tests: `tests/no-prices.mjs` (new; gives every variant a shown ₹47,321 price and checks every customer screen).
+Updated under the marker: `tests/showroom-fields.mjs`, `tests/showroom-demo-start.mjs`, `tests/showroom-catalogue.mjs`
+(they asserted the price was shown; now they assert it is not).
+
+**Restore:** uncomment the lines under each marker (and the old test lines), and remove the replacement line next to each.
+
+
+## 16. Finish & share at the top; compare keeps all (room screen, Dec 2026)
 
 Finish & share is now ONE button (`data-testid=finish-share`, class `fs-top`) in the room screen's top bar: phones next
 to the room name, tablet on its side / computers at the top of the right column. Compare no longer asks "Keep this":
@@ -258,7 +320,6 @@ selected), through the same save path the old Keep used (`/api/compare?action=ke
 | `DISABLED: finish-share-desk` | `web/src/components/Studio.tsx` ("Your designs" header) | the Finish & share pill next to View all (`finish-share`, class `fs fs-desk`) |
 | `DISABLED: top-share-icon` / `DISABLED: client-home (main) + top-share-icon` | `web/src/components/Studio.tsx` (top bar) | the staff "Finish visit" exit icon (`top-share`) and the visitor's 38 px spacer; staff now get the new button wrapped in `data-testid=top-share` so older tests still reach it (Clients: no wrapper, as main) |
 | `DISABLED: compare-keep-one` | `Studio.tsx` (`keepShot`, `onKeep`, `keepCandidate` import), `CompareShots.tsx` (Keep this button, `onKeep`, the kept state) | "Keep this" per picture: one picture became the next version, the others were dropped |
-| `DISABLED: compare-price` | `web/src/components/CompareShots.tsx` | the price on each compare card |
 | `DISABLED: compare-dot-by-width` | `web/src/components/CompareShots.tsx` | the dot guessed from scrollLeft / 88 % (now: the card nearest the centre) |
 | `DISABLED: compare-keep-one` (tests) | `tests/multi-compare.mjs`, `tests/compare-copies.mjs`, `tests/layout-check.mjs` | the Keep #2 assertions; replaced by keep-all ones (V2-V4 / V1-V3 in order) |
 

@@ -85,6 +85,9 @@ try {
   const A = await device();
   await A.p.goto(BASE + '/'); await details(A.p, { name: 'Back Again', phone: PHONE, email: EMAIL });
   const lead1 = await A.p.evaluate(() => window.__agneya.store.getState().lead.id);
+  // the card says "Looking for earlier work…" until the server's first answer (history-after-refresh), then this
+  // was: check(/No earlier work yet/.test(await A.p.locator('[data-testid=how-earlier]').innerText()), 'visit 1: History is not empty for a first visit');
+  await A.p.waitForFunction(() => /No earlier work yet/.test(document.querySelector('[data-testid=how-earlier]')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
   check(/No earlier work yet/.test(await A.p.locator('[data-testid=how-earlier]').innerText()), 'visit 1: History is not empty for a first visit');
   await A.p.setInputFiles('[data-testid=file-photo]', FIX + 'phone-photo.jpg');
   await A.p.waitForSelector('[data-testid=names-continue]');
@@ -120,6 +123,12 @@ try {
   const text = await B.p.locator('[data-testid=how-earlier]').innerText();
   check(on, `visit 2: History is not enabled for a returning visitor ("${text.replace(/\s+/g, ' ')}")`);
   check(/2 versions/.test(text) || /[2-9] versions/.test(text), `visit 2: History card does not count the 2 versions ("${text.replace(/\s+/g, ' ')}")`);
+  // history-after-refresh: a page reload (real server, real staff session) still shows the work, 3 times
+  for (let i = 1; i <= 3; i++) {
+    await B.p.reload(); await B.p.waitForSelector('[data-testid=custom-card]');
+    const back = await B.p.waitForFunction(() => { const c = document.querySelector('[data-testid=how-earlier]'); return c && !c.hasAttribute('disabled') && /versions/.test(c.textContent || ''); }, null, { timeout: 8000 }).then(() => true, () => false);
+    check(back, `visit 2 reload ${i}: History lost the work ("${(await B.p.locator('[data-testid=how-earlier]').innerText()).replace(/\s+/g, ' ')}")`);
+  }
   if (on) {
     await B.p.click('[data-testid=how-earlier]');
     const row = await B.p.waitForSelector('[data-testid=earlier-sheet] [data-testid^=earlier-]', { timeout: 5000 }).catch(() => null);

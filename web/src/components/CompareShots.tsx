@@ -58,7 +58,9 @@ export function CompareShots({ data, ownType, ar, out, onClose, onRetry }: Props
       <p className="cs-sub" aria-live="polite">{/* was: … : `${shots.length} pictures ready · keep the one you like` (DISABLED: compare-keep-one) */}{done < shots.length ? `Making ${shots.length} pictures · ${done} ready · each becomes a version` : savedAll.length ? `Saved as ${shots.filter((x) => x.kept != null).map((x) => `V${x.kept}`).join(', ')}` : `${shots.length} pictures ready · saving them as versions…`}</p>
       <div className={`cs-row n${shots.length}`} ref={row} data-testid="compare-row">
         {shots.map((x, i) => {
-          const { line } = optionLabel(data, x.choice, ownType);   // was: { line, price } (DISABLED: compare-price)
+          // DISABLED: customer-prices (the compared option's price is not shown)
+          // const { line, price } = optionLabel(data, x.choice, ownType);
+          const { line } = optionLabel(data, x.choice, ownType);
           return (
             <figure className={`cs-card ${x.status}${x.kept != null && x.kept === last ? ' sel' : ''}${x.kept != null ? ' saved' : ''}`} key={i} data-testid={`compare-shot-${i + 1}`} data-status={x.status} data-selected={x.kept != null && x.kept === last ? 'true' : undefined} aria-current={x.kept != null && x.kept === last ? 'true' : undefined}>
               <div className="cs-pic">
@@ -71,7 +73,7 @@ export function CompareShots({ data, ownType, ar, out, onClose, onRetry }: Props
               </div>
               <figcaption>
                 <span className="cs-line" data-testid="compare-label">{line}</span>
-                {/* DISABLED: compare-price — no prices on the compare cards. Was: {price && <b className="cs-price" data-testid="compare-price">{price}</b>} */}
+                {/* DISABLED: customer-prices  {price && <b className="cs-price" data-testid="compare-price">{price}</b>} */}
               </figcaption>
               {/* DISABLED: compare-keep-one — "Keep this" per picture. Was: <button className="btn pri cs-keep" disabled={x.status !== 'done'} onClick={() => onKeep(i)} data-testid={`compare-keep-${i + 1}`}>Keep this</button>
                   (and, briefly, the same button with a "Keeping…" selected state) */}

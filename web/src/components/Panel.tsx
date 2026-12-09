@@ -484,12 +484,14 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         const cv = type && sel.variant ? type.variants.find((v) => v.id === sel.variant) : undefined;
         if (!cv || sel.uploads?.variant) return null;
         const f = productFacts(type!, cv);
-        if (!f.details && !f.price && !f.sample) return null;
+        // DISABLED: customer-prices (no price on the customer screen; the price stays in the admin)
+        // if (!f.details && !f.price && !f.sample) return null;
+        if (!f.details && !f.sample) return null;
         return (
           <p className="chosen-facts pad" data-testid="chosen-facts">
             <strong>{cv.name}</strong>{f.sample && <i className="sample-badge inline" data-testid="chosen-sample">Sample</i>}
             {f.details && <span data-testid="chosen-details">{f.details}</span>}
-            {f.price && <b className="pprice" data-testid="chosen-price">{f.price}</b>}
+            {/* DISABLED: customer-prices  {f.price && <b className="pprice" data-testid="chosen-price">{f.price}</b>} */}
           </p>
         );
       })()}
@@ -523,7 +525,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
           return (
             <button key={o.id} className={`tile${on ? ' on' : ''}${o.ph ? ' ph' : ''}${cmpOn && canCompare ? ' cmp' : ''}`} aria-pressed={on} onClick={() => (cmpOn && canCompare ? toggleCmp(o.id) : pick(o.id))} data-testid={tid} data-cmp={cmpAt >= 0 ? cmpAt + 1 : undefined}>
               {o.img}<span className="nm">{o.name}<em data-testid={o.specs ? 'specs' : undefined}>{o.spec}</em></span>
-              {o.price && <b className="tile-price" data-testid="price">{o.price}</b>}
+              {/* DISABLED: customer-prices  {o.price && <b className="tile-price" data-testid="price">{o.price}</b>} */}
               {o.sample && <i className="sample-badge" data-testid="sample-badge">Sample</i>}
               {cmpAt >= 0 && <i className="cmp-n" aria-label={`Option ${cmpAt + 1}`}>{cmpAt + 1}</i>}
             </button>
