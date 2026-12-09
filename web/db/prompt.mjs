@@ -12,6 +12,10 @@ export const REF_RULE = "match the reference exactly (material, colour, pattern,
 /** Surfaces are recoloured or re-covered in place; everything else is a product that replaces an object. */
 export const SURFACE_CATEGORIES = ['floor', 'wall', 'ceiling'];
 
+/** Sheet finishes (veneer, laminate, PVC...) are laid over the EXISTING wardrobe/panel/door: re-skin in place, never replace the object. */
+export const FINISH_CATEGORIES = ['veneer', 'laminate', 'pvc', 'acrylic', 'membrane', 'finish'];
+export const FINISH_RULE = "re-skin the EXISTING object only: its outline, size, position, door/drawer divisions, gaps, handles, hinges, edges and perspective stay exactly as in the first image; only the surface material, grain, colour and sheen change. Do not add, remove, move, widen, heighten or re-proportion anything; do not extend the material onto the ceiling, walls, floor, curtains or neighbouring furniture";
+
 // Typical real-world sizes (W x D x H, cm), used when the catalogue row has no size of its own.
 export const SIZE_FALLBACK = {
   sofa: 'sofa: a 2-seater is about 160-190 cm wide, a 3-seater 210-250 cm, 90-100 cm deep, 75-85 cm high; back height similar to the sofa it replaces',
@@ -47,12 +51,18 @@ export function editLine(e, ref, mark) {
     const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
     const fin = e.finishName ? `, ${e.finishName} finish` : '';
     const sz = sizeText(e);
+    if (e.mode === 'finish') return `cover ONLY ${where} with ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the exact grain/pattern/colour` : ''}. ${FINISH_RULE}`;
     if (e.mode === 'product') return `replace ${where} with the exact ${e.typeName} shown in the ${ref} image${colour ? ` (colour: ${colour})` : ''}${fin}. The new item must take the SAME place, footprint and size as the red area (same position, about the same width and height, same viewing angle and perspective), standing on the same floor spot; do not make it bigger or smaller. The WHOLE new item must be visible, from its highest point (backrest, headrest, wings) down to its feet: never crop, slice or flatten any part of it. If its design is taller or wider than the red area, draw it a little smaller so that all of it fits inside the red area. Do not add a rug, shadow patch or any other object around it${sz ? `; real size ${sz}` : ''}`;
     if (e.mode === 'surface' && e.category === 'wall') return `change ONLY ${where} (bare wall surface) to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material/colour` : ''}. Do NOT change curtains, blinds or drapes (they stay exactly as they are: same fabric, folds and colour), wood or laminate panelling, the TV unit, the AC, doors, windows, plants, frames or any furniture. Keep every shadow, light gradient, switch, socket and edge`;
+    if (e.mode === 'surface' && e.category === 'ceiling') return `change ONLY ${where} to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material` : ''}. Keep the ceiling at the same height and outline, flat finish with no added depth or relief; keep the fan, lights, AC and shadows exactly`;
     if (e.mode === 'surface') return `change ONLY ${where} to ${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective, joints, shadows, reflections and light of the original`;
     return `change ONLY the colour of ${where} to ${colour || e.variantName}${fin}. Keep its exact shape, texture, shading and highlights`;
   }
   if (e.template) return fill(e.template, e, ref);
+  if (e.mode === 'finish') {
+    const c = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
+    return `cover ONLY the ${e.label} (its existing visible surfaces) with ${e.typeName} (${e.variantName})${c ? `, ${c}` : ''}${e.finishName ? `, ${e.finishName} finish` : ''}${ref ? `; the ${ref} image shows the exact grain/pattern/colour to apply` : ''}. ${FINISH_RULE}. Apply the grain at real-world scale (a 2440 x 1220 mm sheet; grain lines run the way the existing panels run) and bend it with the surface's perspective, with the original shadows and light on top`;
+  }
   const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
   const fin = e.finishName ? `, ${e.finishName} finish` : '';
   const sz = sizeText(e);
@@ -60,6 +70,7 @@ export function editLine(e, ref, mark) {
     const what = `${e.typeName} (${e.variantName})${colour ? `, ${colour}` : ''}${fin}`;
     if (e.category === 'wall') return `repaint/re-cover ONLY the bare wall surfaces (the ${e.label}) as ${what}${ref ? `; the ${ref} image shows the material/colour` : ''}. Do NOT change curtains, blinds or drapes (they stay exactly as they are: same fabric, folds and colour), wood or laminate panelling, the TV unit, the AC, doors, windows, plants, frames or any furniture. Keep every shadow, light gradient, switch, socket and edge`;
     if (e.category === 'floor') return `replace ONLY the floor material with ${what}${sz ? `, ${sz} planks/tiles` : ''}${ref ? `; the ${ref} image shows the material` : ''}. Keep the perspective of the pattern, the joints' direction, reflections and the furniture shadows on it`;
+    if (e.category === 'ceiling') return `change ONLY the ceiling surface to ${what}${ref ? `; the ${ref} image shows the material` : ''}. The ceiling stays at the SAME height with the SAME outline, false-ceiling steps, cove lines and edges; the new material is a FLAT surface finish (no added depth, relief, beams or lowered panels). Keep the ceiling fan, lights, AC, curtain rail and every shadow exactly as they are`;
     return `change ONLY the ${e.label} to ${what}${ref ? `; the ${ref} image shows the material` : ''}`;
   }
   if (e.mode === 'area') return `change ONLY the area tinted red in the ${ref} image (${e.label}) to ${colour}${fin}. Keep its exact shape, texture, shading, shadows and highlights; change nothing outside the red area`;
@@ -143,9 +154,11 @@ ${editBlock}${customBlock}
 
 PRESERVE THE ORIGINAL (strict):
 - The output must be the SAME photograph as the first image: same aspect ratio, framing, crop, camera position, lens and perspective.
+- GEOMETRY LOCK: every object keeps its exact pixel position, width, height and proportions; the room must not look wider, narrower, taller, lower, zoomed or re-framed. Wardrobes, cabinets, beds, the fan, windows and the ceiling edges must land on the same pixels as in the first image. Imagine the new material as a sticker printed on the existing surfaces.
 - The ARCHITECTURE is fixed. Never move, add, remove, resize or reshape walls, corners, beams, columns, windows, window frames, doors, openings, niches, cut-outs, stairs or the ceiling height and outline. A new wall or ceiling material follows the existing surfaces exactly.
 - Everything except the object(s) named above must stay pixel-identical: walls, floor, ceiling, windows, doors, decor, other furniture, existing shadows and reflections, colours, white balance, exposure, grain and sharpness.
 - Do NOT re-render, restyle, relight, beautify, upscale, denoise, zoom, re-crop or "improve" the photo. Do NOT add, remove or move any other object. No text or watermark.
+- A material applied to one part (wall, ceiling, wardrobe) must stay on that part: no spill onto neighbouring surfaces, and no pattern scaled up to giant tiles or down to tiny ones; a visible pattern keeps a real-world repeat (10-60 cm).
 - Every object that is NOT named in the edit stays exactly as in the first image, in the same place with the same shape, size and colour: in particular coffee tables, side tables, dining tables, armchairs, TV unit, plants, lamps, rugs, curtains and decor. Never remove one of them, and never swap one for another.
 - For colour/material changes: keep the object's exact shape, folds, seams, texture, shading and highlights - change only its colour/material.
 ${productRules}

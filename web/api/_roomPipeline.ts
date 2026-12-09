@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { THEMES, BUDGETS, BUDGET_NAMES, restyleOf } from '../db/restyle.mjs';
-import { buildPrompt, cleanCustom, MAX_REFS, MAX_EDITS, CUSTOM_MAX, SURFACE_CATEGORIES } from '../db/prompt.mjs';
+import { buildPrompt, cleanCustom, MAX_REFS, MAX_EDITS, CUSTOM_MAX, SURFACE_CATEGORIES, FINISH_CATEGORIES } from '../db/prompt.mjs';
 import * as promptMod from '../db/prompt.mjs';
 import { layerKey, MAX_QUICK } from '../db/generate.mjs';
 import * as genMod from '../db/generate.mjs';
@@ -107,7 +107,7 @@ async function editsFromDataset(items: Sel[]) {
     const refKey = (col?.preview || v.preview || '').split('?')[0] || null;
     const surface = SURFACE_CATEGORIES.includes(cat.id);
     out.push({ label: s.area?.label ?? type.name, category: cat.id, typeSlug: type.id, typeName: type.name, variantName: v.name, colourName: col?.name ?? s.colourName, hex: col?.hex ?? s.hex,
-      finishName: s.surfaceName, mode: surface ? 'surface' : refKey ? 'product' : 'recolour', refKey: refKey ? `catalogue/${refKey}` : null, template: null });
+      finishName: s.surfaceName, mode: surface ? 'surface' : FINISH_CATEGORIES.includes(cat.id) && (refKey || col?.name || s.colourName) ? 'finish' : refKey ? 'product' : 'recolour', refKey: refKey ? `catalogue/${refKey}` : null, template: null });
   }
   return out;
 }
