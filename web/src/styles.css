@@ -906,6 +906,7 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
  .cmpfull .cmpwin .cmpbox .ln{width:3px;margin-left:-1.5px;box-shadow:0 0 6px rgba(0,0,0,.35)}
  .cmpfull .cmpwin .cmpbox .hd{width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:24px;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.4)}
  .cmpfull .cmpwin .cmpnote{flex:none;margin:0;padding:12px 8px 16px;font-size:13px;line-height:18px}
+}
 
 /* ===== Photo fit + full-size category popup ===== */
 /* 1. the room photo is always whole at its own shape. The AI picture (button .ai-view) fills the photo area at its own
