@@ -61,7 +61,8 @@ try {
   assert.equal(sup.j.user.id, Number(srow.id));
   const SUP = sup.cookie;
   const unk = await signIn({ email: 'nobody@test.local' });
-  assert.equal(unk.status, 403); assert.equal(unk.j.code, 'not_allowed');
+  // was (before GUEST ACCESS): assert.equal(unk.status, 403); assert.equal(unk.j.code, 'not_allowed');
+  assert.equal(unk.status, 200, 'an unknown Google account becomes a guest'); assert.equal(unk.j.user.role, 'guest');
   assert.equal((await signIn({ email: 'boss@test.local', aud: 'other' })).status, 401, 'wrong aud');
   assert.equal((await signIn({ email: 'boss@test.local', exp: Math.floor(Date.now() / 1000) - 120 })).j.code, 'bad_token', 'expired');
   assert.equal((await signIn({ email: 'boss@test.local' }, { key: other })).status, 401, 'bad signature');

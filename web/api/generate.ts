@@ -12,7 +12,7 @@ import { getRoom, hashToken } from '../db/rooms.mjs';
 import { startGeneration, getGeneration, listGenerations } from '../db/generate.mjs';
 import { available, aiSettings } from '../db/providers/index.mjs';
 import { readStaff } from '../db/staffSession.mjs';
-import { checkImageQuota, tagGeneratedBy } from '../db/staffUsers.mjs';   // staff session required (showroom)
+import { checkImageQuota, tagGeneratedBy, withPicture } from '../db/staffUsers.mjs';   // staff session required (showroom)
 // DISABLED: Interior Design Style — theme picture list (GET /api/generate/themes) is off
 // import { listThemes } from '../db/themeCache.mjs';
 
@@ -75,11 +75,15 @@ export async function POST(req: Request): Promise<Response> {
   if (Array.isArray(body?.selections) && body.selections[0]?.restyle) return json({ error: 'That theme is not available.' }, 400);
   try {
     const sql = db(), store = storage();
-    await checkImageQuota(sql, staff);
+    // GUEST ACCESS: the limit is checked and the picture reserved one at a time per person (withPicture), so parallel requests
+    // can't pass it together; the start itself still runs in parallel
+    // was: await checkImageQuota(sql, staff);
     const room = await getRoom(sql, store, String(body?.roomId ?? ''), tokenOf(req));
     if (!room) return json({ error: 'Room not found.' }, 404);
-    const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick, base: body?.base });
-    await tagGeneratedBy(sql, gen.id, staff.uid);
-    return json({ generation: gen }, 202);
+    return await withPicture(sql, staff, async () => {
+      const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick, base: body?.base });
+      await tagGeneratedBy(sql, gen.id, staff.uid);
+      return json({ generation: gen }, 202);
+    });
   } catch (e) { return fail(e); }
 }

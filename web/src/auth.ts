@@ -5,7 +5,8 @@
 // (POST /api/auth/score, queued on the device and sent again when back online; it never blocks the visit ending).
 import { create } from 'zustand';
 
-export type Role = 'client' | 'staff' | 'admin' | 'super';
+// GUEST ACCESS: 'guest' = anyone who signed in with Google and had no role (live-demo QR, 3 free AI designs)
+export type Role = 'guest' | 'client' | 'staff' | 'admin' | 'super';
 export interface StaffUser { id: number | null; email: string; name: string; role: Role; picture: string | null; /** CLIENT PHONE: their own phone (admin > Staff) */ phone?: string | null }
 export type Score = 'hot' | 'warm' | 'cold';
 export interface HistLead { id: string | number; name: string; phone: string; email: string; createdAt: string; updatedAt: string; score?: Score | null; scoreNote?: string | null; scoredAt?: string | null }
@@ -31,7 +32,7 @@ try {
 
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const writeJson = (k: string, v: unknown) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['client', 'staff', 'admin', 'super'].includes(u.role)
+const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['guest', 'client', 'staff', 'admin', 'super'].includes(u.role)
   ? { id: typeof u.id === 'number' ? u.id : null, email: u.email, name: u.name, role: u.role, picture: typeof u.picture === 'string' ? u.picture : null, phone: typeof u.phone === 'string' && /^\d{10}$/.test(u.phone) ? u.phone : null } : null);
 
 interface AuthState {
@@ -44,7 +45,10 @@ interface AuthState {
   reopenEarlier: boolean;
   history: HistVisitor[];
   historyLoaded: boolean;
+  /** GUEST ACCESS: this person's free AI pictures (GET /api/auth/quota); null = not known yet / no limit */
+  quota: Quota | null;
 }
+export interface Quota { limited: boolean; limit: number | null; used: number; left: number | null }
 export const useAuth = create<AuthState>(() => ({
   user: validUser(readJson(USER_KEY, null)),
   home: true,
@@ -52,16 +56,42 @@ export const useAuth = create<AuthState>(() => ({
   reopenEarlier: false,
   history: readJson<{ email: string; visitors: HistVisitor[] } | null>(HIST_KEY, null)?.visitors ?? [],
   historyLoaded: false,
+  quota: null,
 }));
 export const signedIn = () => !!useAuth.getState().user;
 export const canAdmin = (u: StaffUser | null) => u?.role === 'admin' || u?.role === 'super';
 /** A Client (role 'client'): no staff home, no visitor details form, no staff menu items; their own work only (clientHome.ts). */
-export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client';
+// was: export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client';
+// GUEST ACCESS: a guest is their own visitor too (no staff home / menu / score sheet, their own History)
+export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client' || u?.role === 'guest';
+/** A guest (live-demo QR): their details form first (name + mobile), the 2-choice home, 3 free AI designs. */
+export const isGuest = (u: StaffUser | null | undefined) => u?.role === 'guest';
+export const PHONE_360EYE = '+91 70963 60360';
+export const PHONE_360EYE_DIGITS = '917096360360';
+
+/** GUEST ACCESS: the free AI pictures left (server count). Never throws; offline keeps the last answer. */
+export async function loadQuota(): Promise<Quota | null> {
+  const u = useAuth.getState().user;
+  if (!u || !navigator.onLine) return useAuth.getState().quota;
+  try {
+    const r = await authFetch('quota', { credentials: 'same-origin', cache: 'no-store' });
+    if (!r.ok) return useAuth.getState().quota;
+    const j = await r.json();
+    const q: Quota = { limited: !!j.limited, limit: typeof j.limit === 'number' ? j.limit : null, used: Number(j.used) || 0, left: typeof j.left === 'number' ? j.left : null };
+    if (useAuth.getState().user?.email === u.email) useAuth.setState({ quota: q });
+    return q;
+  } catch { return useAuth.getState().quota; }
+}
+
+// GUEST ACCESS: the QR link (?src=qr) is remembered on this device and sent with the guest's lead (admin: where leads came from)
+const SRC_KEY = 'eye_src';
+try { const src = new URLSearchParams(location.search).get('src'); if (src && /^[a-z0-9_-]{1,20}$/i.test(src)) localStorage.setItem(SRC_KEY, src.toLowerCase()); } catch { /* blocked */ }
+export const leadRef = (): string | null => { try { return localStorage.getItem(SRC_KEY); } catch { return null; } };
 
 function setUser(user: StaffUser | null) {
   writeJson(USER_KEY, user);
   if (!user) writeJson(HIST_KEY, null);
-  useAuth.setState({ user, home: true, ...(user ? {} : { history: [], historyLoaded: false }) });
+  useAuth.setState({ user, home: true, quota: null, ...(user ? {} : { history: [], historyLoaded: false }) });
 }
 
 /** Google's credential -> the server. Returns an error line for the sign-in screen, or null when signed in. */

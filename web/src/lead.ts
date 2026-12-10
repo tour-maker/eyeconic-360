@@ -11,6 +11,8 @@ export interface Lead {
   room: string; choices: string[];
   /** Value / Premium / Luxury (src/tier.ts), when the visitor picked one */
   budget?: string;
+  /** GUEST ACCESS: the link's ?src= (e.g. 'qr' for the live-demo QR), sent with a guest's own lead */
+  ref?: string;
   /** "Living room: Medium · 12' x 16' (3.7 x 4.9 m)" per room */
   sizes?: string[];
 }

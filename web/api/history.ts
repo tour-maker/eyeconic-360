@@ -20,6 +20,8 @@ export async function POST(req: Request): Promise<Response> {
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Send JSON.' }, 415);
   const origin = req.headers.get('origin');
   if (origin && new URL(origin).host !== req.headers.get('host')) return json({ error: 'Not allowed.' }, 403);
+  // GUEST ACCESS: a guest sees only their own work (GET /api/auth/history, by their user id), never a phone + email lookup
+  if (readStaff(req)?.role === 'guest') return json({ error: 'Your History is in your account.' }, 403);
   const body: any = await req.json().catch(() => null);
   const phone = cleanPhone(body?.phone), email = String(body?.email ?? '').trim();
   if (!phoneOk(phone) || !emailOk(email)) return json({ error: 'Enter a valid mobile number and email.' }, 400);

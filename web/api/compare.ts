@@ -21,7 +21,7 @@ import { getRoom } from '../db/rooms.mjs';
 import { saveCompare, keepCompare, makeCopy, onCopy } from '../db/compare.mjs';
 import { startGeneration } from '../db/generate.mjs';
 import { readStaff } from '../db/staffSession.mjs';
-import { checkImageQuota, tagGeneratedBy } from '../db/staffUsers.mjs';
+import { checkImageQuota, tagGeneratedBy, withPicture } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 let pool: any;
@@ -64,14 +64,17 @@ export async function POST(req: Request): Promise<Response> {
     const room = await getRoom(sql, storage(), String(body.roomId ?? ''), token);
     if (!room) return json({ error: 'Room not found.' }, 404);
     if (what === 'run') {
-      await checkImageQuota(sql, staff);
-      const base = Number.isInteger(body.base) ? body.base : undefined;
-      const copy = await makeCopy(sql, storage(), room, token, getRoom, base);
-      if (!copy.room) return json({ error: 'Something went wrong. Please try again.' }, 500);
-      const { _job, ...gen } = await startGeneration(sql, storage(), copy.room, { selections: onCopy(body.selections, copy.zoneMap), customText: body.customText,
-        provider: typeof body.provider === 'string' ? body.provider : undefined, quick: body.quick, base });
-      await tagGeneratedBy(sql, gen.id, staff.uid);
-      return json({ generation: gen }, 202);
+      // GUEST ACCESS: every picture of a compare counts; check + start + tag one at a time per person (see api/generate.ts)
+      // was: await checkImageQuota(sql, staff);
+      return await withPicture(sql, staff, async () => {
+        const base = Number.isInteger(body.base) ? body.base : undefined;
+        const copy = await makeCopy(sql, storage(), room, token, getRoom, base);
+        if (!copy.room) return json({ error: 'Something went wrong. Please try again.' }, 500);
+        const { _job, ...gen } = await startGeneration(sql, storage(), copy.room, { selections: onCopy(body.selections, copy.zoneMap), customText: body.customText,
+          provider: typeof body.provider === 'string' ? body.provider : undefined, quick: body.quick, base });
+        await tagGeneratedBy(sql, gen.id, staff.uid);
+        return json({ generation: gen }, 202);
+      });
     }
     if (what === 'keep') {
       // was: const ok = await keepCompare(...); return ok ? json({ ok: true }) : json({ error: 'Not found.' }, 404);

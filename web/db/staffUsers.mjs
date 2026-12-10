@@ -36,7 +36,10 @@ const cleanPhoneNo = (v) => {
 };
 const phoneOf = async (sql, id) => { try { const [r] = await sql`select phone from admin_users where id = ${id}`; return r?.phone ?? null; } catch (e) { if (!missing(e)) throw e; return null; } };
 const setPhone = (sql, id, phone) => sql`update admin_users set phone = ${phone} where id = ${id}`.catch((e) => { if (!missing(e)) throw e; else fail(503, 'Phone numbers need the latest database update (migration 019).'); });
-const USED = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed')`;
+// was: const USED = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed')`;
+// GUEST ACCESS (migration 020): pictures made before admin > Staff "Reset count" (quota_reset_at) no longer count
+const USED_ALL = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed')`;
+const USED = (sql) => sql`(select count(*) from generations g where g.generated_by = admin_users.id and g.status <> 'failed' and g.created_at > coalesce(admin_users.quota_reset_at, '-infinity'::timestamptz))`;
 
 /** last_seen_at / google_sub, quietly (before migration 017 the columns are not there) */
 async function seen(sql, id, sub) {
@@ -44,7 +47,7 @@ async function seen(sql, id, sub) {
 }
 
 /** Google said who this is: the session user {uid, email, name, role}, or null (not allowed). */
-export async function signInPerson(sql, g) {
+export async function signInPerson(sql, g, opts = {}) {
   const email = normEmail(g.email);
   if (isSuper(email)) {
     if (!sql) return { uid: null, email, name: g.name || email, role: 'super' };
@@ -55,8 +58,18 @@ export async function signInPerson(sql, g) {
     return { uid: Number(u.id), email, name: u.name || g.name || email, role: 'super' };
   }
   if (!sql) return null;
-  const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
-  if (!u || !ROLES.includes(u.role)) return null;
+  // was: const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
+  //      if (!u || !ROLES.includes(u.role)) return null;
+  // GUEST ACCESS: anyone with no row yet becomes a guest (3 free AI designs, live-demo QR). A disabled person stays out.
+  let [u] = await sql`select id, email, name, role, disabled_at from admin_users where lower(email) = ${email} order by disabled_at nulls first, id limit 1`;
+  if (!u) {
+    if (!EMAIL.test(email) || g.emailVerified === false) return null;
+    if (opts.canCreate && !opts.canCreate()) fail(429, 'Too many new sign-ins from this network. Please try again in a while.', 'busy');
+    [u] = await sql`insert into admin_users (email, pass_hash, role, showroom_id, name, email_hash) values (${email}, '!', 'guest', ${MASTER}, ${String(g.name || '').slice(0, 80) || null}, ${idHash('e', email)})
+      on conflict (email) do nothing returning id, email, name, role, disabled_at`;
+    if (!u) [u] = await sql`select id, email, name, role, disabled_at from admin_users where lower(email) = ${email} order by id limit 1`;
+  }
+  if (!u || u.disabled_at || !ROLES.includes(u.role)) return null;
   await seen(sql, u.id, g.sub);
   return { uid: Number(u.id), email, name: u.name || g.name || email, role: u.role, phone: await phoneOf(sql, u.id) };
 }
@@ -79,18 +92,121 @@ export async function listStaff(sql) {
   return rows.map((u) => person({ ...u, phone: phones.get(Number(u.id)) ?? null }));
 }
 
-/** Before an AI picture: has this signed-in person used up their limit? Throws 429 (code 'quota'). Only Clients are limited (staff, admins
- *  and super admins never are). Clients without a limit (or a server without migration 018) are never stopped. */
-export async function checkImageQuota(sql, me) {
-  if (!me?.uid || isSuper(me.email)) return;
-  let row;
-  try { [row] = await sql`select role, image_limit, ${USED(sql)} as image_used from admin_users where id = ${me.uid}`; }
-  catch (e) { if (missing(e)) return; throw e; }
-  if (!row || row.role !== 'client' || row.image_limit == null) return;   // only Clients are limited: Staff, Admin and Super admin generate freely
-  if (Number(row.image_used) >= Number(row.image_limit)) fail(429, `You have used all ${row.image_limit} of your AI pictures. Ask a super admin for more.`, 'quota');
+/* was (a Client only, one picture):
+ * /** Before an AI picture: has this signed-in person used up their limit? Throws 429 (code 'quota'). Only Clients are limited (staff, admins
+ *  *  and super admins never are). Clients without a limit (or a server without migration 018) are never stopped. * /
+ * export async function checkImageQuota(sql, me) {
+ *   if (!me?.uid || isSuper(me.email)) return;
+ *   let row;
+ *   try { [row] = await sql`select role, image_limit, ${USED(sql)} as image_used from admin_users where id = ${me.uid}`; }
+ *   catch (e) { if (missing(e)) return; throw e; }
+ *   if (!row || row.role !== 'client' || row.image_limit == null) return;   // only Clients are limited: Staff, Admin and Super admin generate freely
+ *   if (Number(row.image_used) >= Number(row.image_limit)) fail(429, `You have used all ${row.image_limit} of your AI pictures. Ask a super admin for more.`, 'quota');
+ * }
+ */
+// GUEST ACCESS: guests are limited too (admin setting, default 3, for life), and every picture counts (a compare = one per
+// option). n = pictures about to be made. A guest who reaches the limit has their lead marked Hot. Guests together have a
+// daily cost cap (env GUEST_DAILY_USD, default 3).
+export const GUEST_LIMIT_DEFAULT = 3;
+export const PHONE_360EYE = '+91 70963 60360';
+const guestDailyUsd = () => { const n = Number(process.env.GUEST_DAILY_USD); return Number.isFinite(n) && n >= 0 && process.env.GUEST_DAILY_USD !== '' ? n : 3; };
+const guestPictureUsd = () => { const n = Number(process.env.GUEST_PICTURE_USD); return Number.isFinite(n) && n > 0 ? n : 0.05; };
+
+/** The guest settings (admin > Staff): {limit}. Default 3 free AI designs per guest. */
+export async function guestSettings(sql) {
+  let v = null;
+  try { v = (await sql`select value from settings where key = 'guest'`)[0]?.value; } catch { /* defaults */ }
+  const n = Number(v?.limit);
+  return { limit: Number.isInteger(n) && n >= 0 && n <= 1000 ? n : GUEST_LIMIT_DEFAULT };
+}
+export async function saveGuestSettings(sql, { limit }) {
+  const n = Number(limit);
+  if (!Number.isInteger(n) || n < 0 || n > 1000) fail(400, 'Free designs must be a whole number from 0 to 1000.');
+  await sql`insert into settings (key, value) values ('guest', ${sql.json({ limit: n })}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  return { limit: n };
 }
 
-const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: client, staff, admin or super.'); return r; };
+/** This person's picture allowance: {limited, limit, used, left} (limited false = no limit: staff, admins, unlimited clients). */
+export async function quotaOf(sql, me) {
+  const none = { limited: false, limit: null, used: 0, left: null, role: me?.role ?? null };
+  if (!sql || !me?.uid || isSuper(me.email)) return none;
+  let row;
+  try { [row] = await sql`select role, image_limit, ${USED(sql)} as image_used from admin_users where id = ${me.uid}`; }
+  catch (e) {
+    if (!missing(e)) throw e;
+    // before migration 020 (no quota_reset_at) / 018 (no image_limit): guests are still counted, never left unlimited
+    try { [row] = await sql`select role, null::int as image_limit, ${USED_ALL(sql)} as image_used from admin_users where id = ${me.uid}`; }
+    catch (e2) { if (missing(e2)) return none; throw e2; }
+  }
+  if (!row) return none;
+  const used = Number(row.image_used);
+  if (row.role === 'guest') {
+    const limit = row.image_limit != null ? Number(row.image_limit) : (await guestSettings(sql)).limit;
+    return { limited: true, limit, used, left: Math.max(0, limit - used), role: 'guest' };
+  }
+  if (row.role === 'client' && row.image_limit != null) { const limit = Number(row.image_limit); return { limited: true, limit, used, left: Math.max(0, limit - used), role: 'client' }; }
+  return { ...none, role: row.role };
+}
+
+/** What all guests together spent on AI pictures today (US$): finished pictures by their real cost, running ones estimated. */
+async function guestSpentToday(sql) {
+  const est = guestPictureUsd();
+  const [r] = await sql`select coalesce(sum(coalesce(g.cost, case when g.status in ('queued', 'running') then ${est}::numeric else 0 end)), 0) as usd
+    from generations g join admin_users u on u.id = g.generated_by where u.role = 'guest' and g.created_at >= date_trunc('day', now())`;
+  return Number(r?.usd ?? 0);
+}
+
+/** A guest's own lead(s) become Hot when they use up their free designs (never lowers a score set by staff). */
+export async function markGuestHot(sql, uid) {
+  await sql`update leads set lead_score = 'hot', score_note = coalesce(score_note, 'Used all free AI designs'), scored_at = now()
+    where staff_user_id = ${uid} and deleted_at is null and lead_score is distinct from 'hot'`.catch((e) => { if (!missing(e)) throw e; });
+}
+
+/** Before n AI pictures: throws 429 'quota' (limit used up) or 429 'guest_busy' (guests' daily cap). */
+export async function checkImageQuota(sql, me, n = 1, reserved = 0) {
+  if (!me?.uid || isSuper(me.email)) return;
+  // reserved: pictures of this person already past this check and still starting (withPicture): they count as used
+  const q0 = await quotaOf(sql, me);
+  const q = q0.limited ? { ...q0, used: q0.used + reserved, left: Math.max(0, (q0.left ?? 0) - reserved) } : q0;
+  if (!q.limited) return;
+  if (q.role === 'guest') {
+    if (q.used >= q.limit) { await markGuestHot(sql, me.uid); fail(429, `You've used your ${q.limit} free designs. Let 360Eye design your whole home.`, 'quota'); }
+    if (q.used + n > q.limit) fail(429, `You have ${q.left} free ${q.left === 1 ? 'design' : 'designs'} left.`, 'quota');
+    if ((await guestSpentToday(sql)) + n * guestPictureUsd() > guestDailyUsd()) fail(429, `Free designs are busy right now, please call us on ${PHONE_360EYE}.`, 'guest_busy');
+    if (q.used + n >= q.limit) await markGuestHot(sql, me.uid);   // this is their last free one
+    return;
+  }
+  if (q.used >= q.limit) fail(429, `You have used all ${q.limit} of your AI pictures. Ask a super admin for more.`, 'quota');
+}
+
+/** One at a time per person (in-process: one studio server). Used by withPicture for the quick check only. */
+const lanes = new Map();
+export function onePerPerson(uid, fn) {
+  const key = String(uid ?? 'none');
+  const prev = lanes.get(key) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.catch(() => {});
+  lanes.set(key, tail);
+  tail.then(() => { if (lanes.get(key) === tail) lanes.delete(key); });
+  return run;
+}
+
+/** Check the limit and start ONE picture (fn: start + tag it). The check runs one at a time per person and reserves the
+ *  picture until fn has tagged it, so parallel requests (a compare of 3 options) can never pass the limit together, while the
+ *  slow part (copy + start) still runs in parallel. A picture that fails to start gives its place back. */
+const reservedPics = new Map();
+export async function withPicture(sql, me, fn) {
+  const key = String(me?.uid ?? 'none');
+  await onePerPerson(me?.uid, async () => {
+    await checkImageQuota(sql, me, 1, reservedPics.get(key) ?? 0);
+    reservedPics.set(key, (reservedPics.get(key) ?? 0) + 1);
+  });
+  try { return await fn(); }
+  finally { const n = (reservedPics.get(key) ?? 1) - 1; if (n > 0) reservedPics.set(key, n); else reservedPics.delete(key); }
+}
+
+// was: const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: client, staff, admin or super.'); return r; };
+const cleanRole = (r) => { if (!ROLES.includes(r)) fail(400, 'Choose a role: guest, client, staff, admin or super.'); return r; };
 const cleanName = (n) => { const v = String(n ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80); if (v.length < 2) fail(400, 'Enter a name.'); return v; };
 
 export async function addStaff(sql, { name, email, role, imageLimit, phone }) {
@@ -111,7 +227,7 @@ export async function addStaff(sql, { name, email, role, imageLimit, phone }) {
   return person({ ...u, image_limit: lim, phone: ph });
 }
 
-export async function updateStaff(sql, me, { id, name, role, disabled, imageLimit, phone }) {
+export async function updateStaff(sql, me, { id, name, role, disabled, imageLimit, phone, resetCount }) {
   const n = Number(id);
   if (!Number.isSafeInteger(n) || n <= 0) fail(400, 'Unknown person.');
   const [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where id = ${n}`;
@@ -130,6 +246,8 @@ export async function updateStaff(sql, me, { id, name, role, disabled, imageLimi
     await sql`update admin_users set image_limit = ${cleanLimit(imageLimit)} where id = ${n}`.catch((er) => { if (!missing(er)) throw er; else fail(503, 'Picture limits need the latest database update (migration 018).'); });
   }
   if (phone !== undefined) await setPhone(sql, n, cleanPhoneNo(phone));   // CLIENT PHONE (migration 019)
+  // GUEST ACCESS: "Reset count" (admin > Staff): their earlier AI pictures stop counting against the limit
+  if (resetCount === true) await sql`update admin_users set quota_reset_at = now() where id = ${n}`.catch((er) => { if (!missing(er)) throw er; else fail(503, 'Reset count needs the latest database update (migration 020).'); });
   const [full] = await sql`select image_limit, ${USED(sql)} as image_used from admin_users where id = ${n}`.catch((er) => { if (!missing(er)) throw er; return []; });
   return person({ ...o, ...(full ?? {}), phone: await phoneOf(sql, n) });
 }

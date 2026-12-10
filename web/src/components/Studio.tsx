@@ -29,7 +29,8 @@ import { BudgetPick, SizePick } from './Budget';
 import { roomSizeLine, sizeKindOf } from '../roomSize';
 import { tierName } from '../tier';
 import { StaffLogo, StaffMenu } from './Staff';
-import { isClient, useAuth } from '../auth';
+import { isClient, isGuest, loadQuota, useAuth } from '../auth';
+import { GuestOut, guestLeftLine } from './GuestOut';
 import { useStaff } from '../staff';
 import logoSvg from '../../public/brand/360eye-logo.svg?raw';
 import { designLines, designTitle, makeDesignImage, shownPicture } from '../designImage';
@@ -129,7 +130,18 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // Compare: one category holds 2-3 options -> Generate makes one AI picture per option (each with every other choice)
   const cmpSet = s.compareSet && s.compareSet.roomId === roomId && s.compareSet.options.length > 1 ? s.compareSet : null;
   const cmpRun = s.cmpRun && s.cmpRun.roomId === roomId ? s.cmpRun : null;
+  // GUEST ACCESS: free AI designs left (server count, refreshed whenever a picture starts or ends); none left = the Call /
+  // WhatsApp card instead of Generate; a compare may not ask for more pictures than are left
+  const guest = isGuest(useAuth((st) => st.user));
+  const quota = useAuth((st) => st.quota);
+  const runKey = `${s.aiRun[roomId]?.vid ?? ''}|${cmpRun?.shots.map((x) => x.status).join(',') ?? ''}`;
+  useEffect(() => { if (guest) void loadQuota(); }, [guest, runKey]);
+  const guestLeft = guest && quota?.limited && quota.left != null ? quota.left : null;
+  const guestOut = guestLeft === 0;
+  const guestTooMany = guestLeft != null && !!cmpSet && cmpSet.options.length > guestLeft;
   const generate = async () => {
+    if (guestOut) return;
+    if (guestTooMany) { s.notify(`You have ${guestLeftLine(guestLeft!).replace(' left', '')} left: compare up to ${guestLeft} ${guestLeft === 1 ? 'option' : 'options'}.`); return; }
     if (cmpSet) { if (!busy) await generateCompare(); return; }
     if (!pending || busy) return;
     const version = versions[cur];
@@ -502,8 +514,12 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
             <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>
           </div>
         )} */}
-        {(pending > 0 || cmpSet) && !s.compare && !s.drawMode && (
+        {/* GUEST ACCESS: out of free designs -> the Call / WhatsApp card in Generate's place */}
+        {guestOut && (pending > 0 || cmpSet) && !s.compare && !s.drawMode && <GuestOut limit={quota?.limit ?? 3} />}
+        {/* was: {(pending > 0 || cmpSet) && !s.compare && !s.drawMode && ( */}
+        {!guestOut && (pending > 0 || cmpSet) && !s.compare && !s.drawMode && (
           <div className="gen" data-testid="pending">
+            {guestLeft != null && <span className={`guest-left${guestTooMany ? ' warn' : ''}`} role="status" data-testid="guest-left">{guestTooMany ? `${guestLeftLine(guestLeft)}: pick up to ${guestLeft} to compare` : guestLeftLine(guestLeft)}</span>}
             <button className="go" onClick={generate} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}{cmpSet
               ? <small data-testid="generate-pictures">· {cmpSet.options.length}<span> pictures</span></small>
               : <small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small>}</button>

@@ -1027,3 +1027,17 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .cs-ver.on{border:0;background:rgba(255,255,255,.12);color:#fff}
 .cs-card.sel .cs-ver{background:var(--red);color:#fff}
 .cs-ver svg{flex:none}
+/* GUEST ACCESS: the guest home's wide demo room (shown whole, 16:9), "2 free designs left" by Generate, the out-of-designs card */
+.choice.guest-demo img{height:auto!important;aspect-ratio:16/9;object-fit:cover}
+.photo .gen .guest-left{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;padding:4px 10px;border-radius:12px;background:rgba(14,14,16,.78);color:#F3EFE8;pointer-events:none}
+.photo .gen .guest-left.warn{background:rgba(232,73,51,.9)}
+.guest-out{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;width:min(360px,calc(100% - 20px));padding:14px 14px 12px;border-radius:18px;background:rgba(14,14,16,.9);color:#F3EFE8;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);text-align:center}
+.guest-out b{display:block;font-size:15px}
+.guest-out p{margin:4px 0 10px;font-size:13px;color:#D8D2C8}
+.guest-out .go-row{display:flex;gap:8px}
+.guest-out .btn{flex:1;width:auto;text-decoration:none;min-height:44px}
+.guest-out .btn.pri{background:#F3EFE8;color:#0E0E10}
+.guest-out .btn.wa{background:#1FA855;color:#fff}
+.signin-card .sub[data-testid=signin-pitch]{font-size:14px;color:var(--ink)}
+@media (max-width:420px){.guest-out{bottom:60px}}
+.photo:has(.ov [data-testid=tool-draw]) .guest-out{bottom:60px}

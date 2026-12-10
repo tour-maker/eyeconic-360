@@ -33,6 +33,9 @@ export const toCsv = (rows: (Lead & LeadScore)[]) => '\ufeff' + [['Name', 'Mobil
 type Visit = Lead & LeadScore & { only?: boolean };
 /** the client's score = the newest visit with a score; staff = the newest visit with a staff member */
 export const scoreOf = (c: Client) => c.visits.find((v) => v.score) ?? null;
+// GUEST ACCESS: a guest's own lead (live-demo QR): the owner's role is 'guest' or the source says so; qr = came through ?src=qr
+export const guestOf = (c: Client) => { const v = c.visits.find((x) => x.staffRole === 'guest' || x.source === 'Live demo QR'); return v ? { qr: c.visits.some((x) => x.ref === 'qr') } : null; };
+export function GuestTag({ c }: { c: Client }) { const g = guestOf(c); return g ? <span className="tag guest-tag" data-testid="lead-guest">{g.qr ? 'Guest · QR' : 'Guest'}</span> : null; }
 export const staffOf = (c: Client) => { const v = c.visits.find((x) => x.staffName || x.staffEmail); return v ? v.staffName || v.staffEmail || null : null; };
 export function ScoreTag({ score }: { score?: Score | null }) {
   return <span className={`score-tag ${score ?? 'none'}`} data-testid="lead-score" data-score={score ?? 'none'}>{score ? SCORE_NAME[score] ?? score : 'Not scored'}</span>;
@@ -76,6 +79,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   const [tick, setTick] = useState(0);            // device leads changed
   const [fScore, setFScore] = useState<ScoreFilter>('all');
   const [fStaff, setFStaff] = useState('all');
+  const [fFrom, setFFrom] = useState<'all' | 'guest' | 'staff'>('all');   // GUEST ACCESS
   const [sort, setSort] = useState<Sort>('newest');
   /** phones: staff / sort sit in a Filters sheet, rows are cards */
   const narrow = useNarrow(700);
@@ -104,7 +108,9 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
   const clients = useMemo(() => {
     const out = allClients.filter((c) => {
       const sc = scoreOf(c)?.score ?? null, st = staffOf(c);
-      return (fScore === 'all' || (fScore === 'none' ? !sc : sc === fScore)) && (fStaff === 'all' || st === fStaff);
+      // was: return (fScore === 'all' || (fScore === 'none' ? !sc : sc === fScore)) && (fStaff === 'all' || st === fStaff);
+      return (fScore === 'all' || (fScore === 'none' ? !sc : sc === fScore)) && (fStaff === 'all' || st === fStaff)
+        && (fFrom === 'all' || (fFrom === 'guest') === !!guestOf(c));
     });
     const byLast = (a: Client, b: Client) => b.last.localeCompare(a.last);
     if (sort === 'oldest') out.sort((a, b) => a.last.localeCompare(b.last));
@@ -112,7 +118,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
     else if (sort === 'staff') out.sort((a, b) => { const x = staffOf(a), y = staffOf(b); return x && y ? x.localeCompare(y) || byLast(a, b) : x ? -1 : y ? 1 : byLast(a, b); });
     else out.sort(byLast);
     return out;
-  }, [allClients, fScore, fStaff, sort]);
+  }, [allClients, fScore, fStaff, fFrom, sort]);
   // the CSV follows the filters (one line per visit of the clients shown)
   const csvVisits = useMemo(() => clients.flatMap((c) => c.visits), [clients]);
   const binClients = useMemo(() => groupClients(deletedVisits).map((c) => ({ ...c, deletedAt: c.visits.map((v) => (v as Visit & { deletedAt: string }).deletedAt).sort().pop()! })).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)), [deletedVisits]);
@@ -190,6 +196,14 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
             </button>
           ))}
         </div>
+        <div className="chips" role="group" aria-label="Filter by where the lead came from" data-testid="from-filter">
+          <span className="hint">From</span>
+          {(['all', 'guest', 'staff'] as const).map((k) => (
+            <button key={k} type="button" className={`chip${fFrom === k ? ' on' : ''}`} aria-pressed={fFrom === k} data-testid={`from-filter-${k}`} onClick={() => setFFrom(k)}>
+              {k === 'all' ? 'All' : k === 'guest' ? 'Guests' : 'Showroom'}
+            </button>
+          ))}
+        </div>
         <div className="lf-more" id="leads-more-filters" hidden={narrow && !sheet} data-testid="leads-more-filters">
         <label className="lf-sel">Staff
           <select value={fStaff} onChange={(e) => setFStaff(e.target.value)} data-testid="staff-filter">
@@ -226,7 +240,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
                 <li key={c.key} className="lead-card client-row" data-testid="lead-row" tabIndex={0} onClick={() => setOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(c.key); }}>
                   {pick}
                   <div className="lc-main">
-                    <div className="lc-top"><b>{c.name}</b><ScoreTag score={scoreOf(c)?.score} /></div>
+                    <div className="lc-top"><b>{c.name}</b><GuestTag c={c} /><ScoreTag score={scoreOf(c)?.score} /></div>
                     <div className="lc-line">{c.phone ? <a href={`tel:${String(c.phone).replace(/[^\d+]/g, '')}`} onClick={(e) => e.stopPropagation()} data-testid="lead-phone">{c.phone}</a> : <span className="hint">No mobile</span>}<span className="hint"> · {day(c.last)}</span></div>
                     <div className="lc-line hint">
                       <span data-testid="lead-staff">{staff ? <span className="lead-staff">Staff: {staff}</span> : 'No staff'}</span>
@@ -263,7 +277,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
                 <tr key={c.key} data-testid="lead-row" className="client-row" tabIndex={0} onClick={() => setOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(c.key); }}>
                   {pick}
                   <td><b>{c.name}</b>{c.only && <span className="hint"> · this device only</span>}</td>
-                  <td><ScoreTag score={scoreOf(c)?.score} /></td>
+                  <td><ScoreTag score={scoreOf(c)?.score} /> <GuestTag c={c} /></td>
                   <td data-testid="lead-staff">{staffOf(c) ? <span className="lead-staff">Staff: {staffOf(c)}</span> : <span className="hint">–</span>}</td>
                   <td className="nowrap">{c.phone}</td><td className="email">{c.email}</td>
                   <td>{c.visits.length}</td>

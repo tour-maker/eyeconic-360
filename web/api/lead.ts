@@ -90,10 +90,19 @@ export async function POST(req: Request): Promise<Response> {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return json({ error: 'Send JSON.' }, 400); }
   const who = readStaff(req);
-  const self = who?.role === 'client' ? who.email.trim().toLowerCase() : null;   // a signed-in Client saving their own visit
+  // was: const self = who?.role === 'client' ? who.email.trim().toLowerCase() : null;   // a signed-in Client saving their own visit
+  // GUEST ACCESS: a guest (live-demo QR) saves only their own lead: their Google email, a 10-digit mobile
+  const guest = who?.role === 'guest';
+  const self = who?.role === 'client' || guest ? who!.email.trim().toLowerCase() : null;   // a signed-in Client / guest saving their own visit
   // was: const l = clean(body);
-  const l = clean(body, self);
+  const l = clean(body, guest ? null : self);   // a guest always gives a mobile number
   if (typeof l === 'string') return json({ error: l }, 400);
+  if (guest && l.email !== self) return json({ error: 'Use the email you signed in with.' }, 400);
+  if (guest && dbOn()) {
+    // never someone else's lead (an id from elsewhere)
+    const [old] = await leadsDb()`select staff_user_id from leads where id = ${l.id}`.catch(() => [] as any[]);
+    if (old && old.staff_user_id != null && Number(old.staff_user_id) !== who!.uid) return json({ error: 'Not allowed.' }, 403);
+  }
   // a staff member's details are never a lead (FEATURE_SHOWROOMS=1; the device turns on staff mode instead)
   // (a Client's own lead is: they are in the team list only to sign in, and their uploads need the lead)
   // was: if (showroomsOn() && dbOn() && await staffMatch(...)) return ...
@@ -104,6 +113,11 @@ export async function POST(req: Request): Promise<Response> {
       // a signed-in showroom staff member (Google, api/auth.ts) owns the lead they saved; an existing owner is kept
       const staff = readStaff(req);
       if (staff?.uid) await tagLeadStaff(leadsDb(), l.id, staff.uid).catch((e: Error) => console.error('lead staff tag:', e.message));
+      // GUEST ACCESS: where the lead came from (migration 020; quiet before it): 'Live demo QR', and the link's ?src= (e.g. qr)
+      if (guest) {
+        const ref = typeof (body as { ref?: unknown })?.ref === 'string' && /^[a-z0-9_-]{1,20}$/i.test((body as { ref: string }).ref) ? (body as { ref: string }).ref.toLowerCase() : null;
+        await leadsDb()`update leads set source = 'Live demo QR', ref = coalesce(${ref}, ref) where id = ${l.id}`.catch((e: any) => { if (e?.code !== '42703') console.error('lead source:', e.message); });
+      }
       // the showroom link the visitor came through (FEATURE_SHOWROOMS=1 only)
       if (showroomsOn()) await tagLead(leadsDb(), l.id, (body as { showroom?: unknown })?.showroom).catch((e: Error) => console.error('lead showroom tag:', e.message));
     }

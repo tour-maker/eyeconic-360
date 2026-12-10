@@ -16,7 +16,7 @@ import { cleanPhone, emailOk, keepLead, nameOk, phoneOk } from '../lead';
 import { firstName, useStore, type DrawnArea, type Version } from '../store';
 import type { Choice } from '../types';
 import { historyNext } from '../historyFlag';
-import { CustomCard, openPhotoFile } from './CustomStart';
+import { CustomCard, DemoRoomCard, openPhotoFile } from './CustomStart';
 // DISABLED: Showroom demo — the Start card and its screen are off (ShowroomDemo.tsx and showroomDemo.ts are kept)
 // import { ShowroomDemo } from './ShowroomDemo';
 // import { SAMPLE_PHOTOS, samplePhotoUrl } from '../showroomDemo';
@@ -25,8 +25,8 @@ import { CustomCard, openPhotoFile } from './CustomStart';
 // import { roomSizeLine } from '../roomSize';
 import { StaffLogo } from './Staff';
 import { checkStaff } from '../staff';
-import { isClient, useAuth } from '../auth';
-import { ensureClientLead, loadClientHistory } from '../clientHome';
+import { isClient, isGuest, useAuth } from '../auth';
+import { ensureClientLead, loadClientHistory, ownLead, startGuestLead } from '../clientHome';
 import { historyBusyFor, useHistoryStatus } from '../historyStatus';
 import { SignIn, StaffHome } from './StaffHome';
 
@@ -75,6 +75,8 @@ export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const lead = useStore((s) => s.lead);
   useEffect(() => { if (client) ensureClientLead(); }, [client, lead]);
   if (!user) return <SignIn />;
+  // GUEST ACCESS: a guest gives their name + mobile first (email = their Google email), then the 2-choice home
+  if (isGuest(user) && !ownLead(lead, user)) return <GuestDetails />;
   if (client) return lead ? <How rooms={rooms} /> : <div className="scr app-loading" aria-busy="true" data-testid="client-starting" />;
   if (screen === 'details' && home) return <StaffHome />;
   if (screen === 'details') return <Details />;
@@ -85,9 +87,45 @@ export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   return <How rooms={rooms} />;
 }
 
+/** GUEST ACCESS: the guest's first screen: name + 10-digit mobile; the email is their Google email (read-only). */
+function GuestDetails() {
+  const user = useAuth((s) => s.user)!;
+  const [v, setV] = useState({ name: (user.name || '').trim(), phone: '', consent: false });
+  const [err, setErr] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const bad = !nameOk(v.name) ? ['name', 'Please enter your name.'] : !phoneOk(v.phone) ? ['phone', 'Please enter a 10-digit mobile number.']
+      : !v.consent ? ['consent', 'Please tick the box to continue.'] : null;
+    if (bad) { setErr(bad[1]); document.getElementById(`g-${bad[0]}`)?.focus(); return; }
+    setErr('');
+    startGuestLead(v.name, cleanPhone(v.phone));
+  };
+  return (
+    <div className="scr" data-testid="guest-details" data-screen="details">
+      <form className="pad" style={{ paddingTop: 28 }} onSubmit={submit} noValidate data-testid="details-form">
+        <StaffLogo h={64} className="logo-top" />
+        <h1>Your details</h1><p className="sub">So we can send you your designs</p>
+        <div style={{ height: 16 }} />
+        <label className="field"><input id="g-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete="name" onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
+        <label className="field"><input id="g-phone" placeholder="Mobile number (10 digits)" aria-label="Mobile number" inputMode="numeric" type="tel" value={v.phone} autoComplete="tel-national"
+          onChange={(e) => setV({ ...v, phone: e.target.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10) })} data-testid="lead-phone" /></label>
+        <label className="field"><input id="g-email" aria-label="Email (from Google)" type="email" value={user.email} readOnly aria-readonly="true" data-testid="lead-email" /></label>
+        <label className="check"><input id="g-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />360Eye may contact me about my design (<a href="/privacy" target="_blank" rel="noopener">privacy</a>)</label>
+        <p className="err" role={err ? 'alert' : undefined} data-testid="lead-error">{err}</p>
+        <button className="btn pri" type="submit" data-testid="lead-continue">Continue</button>
+      </form>
+    </div>
+  );
+}
+
 function Details() {
   const lead = useStore((s) => s.lead);
-  const [v, setV] = useState({ name: lead?.name ?? '', phone: lead?.phone ?? '', email: lead?.email ?? '', consent: !!lead });
+  // was: const [v, setV] = useState({ name: lead?.name ?? '', phone: lead?.phone ?? '', email: lead?.email ?? '', consent: !!lead });
+  // GUEST ACCESS (item 7): a signed-in staff member's new visitor starts EMPTY: never the staff member's own email
+  const me = useAuth((s) => s.user);
+  const mine = !!me && !!lead && lead.email === me.email.trim().toLowerCase();
+  const [v, setV] = useState(mine ? { name: '', phone: '', email: '', consent: false } : { name: lead?.name ?? '', phone: lead?.phone ?? '', email: lead?.email ?? '', consent: !!lead });
+  const af = (k: string) => (me ? 'off' : k);   // staff device: the browser must not fill in the staff member's own details
   const [err, setErr] = useState('');
   const [staffNote, setStaffNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -120,10 +158,10 @@ function Details() {
         <StaffLogo h={64} className="logo-top" />
         <h1>Your details</h1><p className="sub">So we can send you your design</p>
         <div style={{ height: 16 }} />
-        <label className="field"><input id="f-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete="name" onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
-        <label className="field"><input id="f-phone" placeholder="Mobile number" aria-label="Mobile number" inputMode="numeric" type="tel" value={v.phone} autoComplete="tel"
+        <label className="field"><input id="f-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete={af('name')} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
+        <label className="field"><input id="f-phone" placeholder="Mobile number" aria-label="Mobile number" inputMode="numeric" type="tel" value={v.phone} autoComplete={af('tel')}
           onChange={(e) => setV({ ...v, phone: e.target.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10) })} data-testid="lead-phone" /></label>
-        <label className="field"><input id="f-email" placeholder="Email" aria-label="Email" type="email" value={v.email} autoComplete="email" onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
+        <label className="field"><input id="f-email" placeholder="Email" aria-label="Email" type="email" value={v.email} autoComplete={af('email')} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
         <label className="check"><input id="f-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />360Eye may contact me about my design</label>
         <p className="err" role={err ? 'alert' : undefined} data-testid="lead-error">{err}</p>
         {staffNote && <p className="sub" role="status" data-testid="staff-note">{staffNote}</p>}
@@ -315,6 +353,7 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
   const lead = useStore((s) => s.lead);
   const earlier = useStore((s) => s.earlier);
   const client = isClient(useAuth((s) => s.user));
+  const guest = isGuest(useAuth((s) => s.user));
   // a Client's History is their own earlier work (GET /api/auth/history, scoped by their user id on the server)
   useEffect(() => { if (client && lead) void loadClientHistory(); }, [client, lead?.id]);
   // HISTORY AFTER REFRESH: a visitor's earlier work (phone + email) is asked for on every load of Start, also after a page
@@ -347,8 +386,14 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
           <div className="tx"><b>Try a demo area</b><p className="sub">Pick a room, size and theme</p></div>
         </button>
         */}
-        <div className="start-two">
-          <CustomCard />
+        {/* GUEST ACCESS: the guest home: 2 big choices (the demo room, their own room); History below once they have some */}
+        {guest ? <div className="start-two guest-home" data-testid="guest-home">
+          <DemoRoomCard />
+          <CustomCard title="Upload your room" sub="A photo of your own room" />
+        </div> : null}
+        {/* was: <div className="start-two"> (always) */}
+        <div className="start-two" hidden={guest && !sum.rooms && !deviceSets}>
+          {!guest && <CustomCard />}
           {/* DISABLED: Showroom demo — the 2nd Start card is now History (below)
           <button className="choice" onClick={() => setDemo(true)} data-testid="showroom-demo-card">
             <img src={samplePhotoUrl(SAMPLE_PHOTOS.veneer)} alt="" />

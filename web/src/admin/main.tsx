@@ -80,6 +80,8 @@ function GoogleLogin() {
         if (res.status === 403) return setMsg({ text: 'Not allowed, ask your admin.' });
         if (!res.ok) return setMsg({ text: out.error || 'Sign-in failed. Please try again.' });
         if (out.user?.role === 'admin' || out.user?.role === 'super') { location.reload(); return; }
+        // GUEST ACCESS: an account with no role is a guest now (no longer a 403): still never the admin panel
+        if (out.user?.role === 'guest') return setMsg({ text: 'Not allowed, ask your admin.', staff: true });
         setMsg({ text: "Staff can't open the admin panel.", staff: true });
       } });
       g.accounts.id.renderButton(box.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });

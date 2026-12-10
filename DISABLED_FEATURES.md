@@ -348,3 +348,12 @@ selected), through the same save path the old Keep used (`/api/compare?action=ke
 - **budget-labels** (`web/src/components/Studio.tsx`): the "· Low / Mid / High budget" part of the Your designs size line, and the budget sheet (Low / Mid / High), are no longer shown to customers. The budget chip that opened the sheet was already off (Budget step, section above). The budget value itself is still stored and still filters options. ShowroomDemo and the design kit PDF, both switched off, keep their budget text.
 - **client-phone** (`web/src/clientHome.ts`): a Client's own lead used to have no phone. It now takes the phone set in admin > Staff (migration 019 `admin_users.phone`), so the lead has a phone and the WhatsApp share opens on it.
 - **To restore:** put the commented lines back.
+
+## 19. Guest access replaces "unknown Google account refused" (10 Dec 2026)
+
+- **Markers:** `grep -rn "GUEST ACCESS" web/src web/api web/db tests` (each changed line keeps the old code as a `was:` comment)
+- **Switched off:** a Google account with no row in `admin_users` used to be refused ("Not allowed, ask your admin.", 403). It now becomes role `guest` on first sign-in (3 free AI designs, live-demo QR). A **disabled** person is still refused. In `/admin` a guest still sees "Not allowed, ask your admin."
+- **Deny-lists made allow-lists** (a guest would have passed them): `api/auth.ts` team list, `api/admin/[action].ts` staffAdmin, `db/showrooms.mjs` password login (`'guest'` added).
+- **Staff "Start a new visitor"** now always clears the previous visitor (it used to pre-fill the details form with the last lead, which could be the staff member's own email), and the form has browser autofill off on a staff device.
+- **Per-person lane:** `checkImageQuota` is now called through `withPicture` (api/generate.ts, api/compare.ts): the check + a reservation run one at a time per person; the picture start still runs in parallel.
+- **To restore the old refusal:** in `web/db/staffUsers.mjs` `signInPerson`, put back the two `was:` lines (select + `if (!u || !ROLES.includes(u.role)) return null;`). Last known good before guest access: tag `expo-safe-6`.

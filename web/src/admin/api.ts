@@ -14,7 +14,8 @@ export interface ClientCompareItem { generationId: string | null; aiVersion: num
 export interface ClientCompare { id: string; category: string; createdAt: string | null; keptGenerationId: string | null; keptVersion: number | null; keptLabel?: string | null; items: ClientCompareItem[] }
 
 export type Storage = 'local' | 'github' | 'readonly';
-export type Role = 'super' | 'admin' | 'staff' | 'client';
+// GUEST ACCESS: 'guest' = signed in with Google with no role (live-demo QR, free AI designs)
+export type Role = 'super' | 'admin' | 'staff' | 'client' | 'guest';
 export interface AdminUser { id?: number; email: string | null; role: Role; showroomId: string | null; name?: string | null; phone?: string | null }
 export interface Person { name: string; phone?: string; email?: string }
 export interface Branding { logoUrl?: string; colours?: { primary?: string; accent?: string } }
@@ -110,9 +111,9 @@ export interface StaffUser { id: number | string; email: string; name: string | 
 export interface StaffPerson { id: number | string; name: string | null; email: string; role: Role; disabled: boolean; createdAt: string | null; lastSeenAt: string | null; imageLimit?: number | null; imageUsed?: number; /** CLIENT PHONE (10 digits) */ phone?: string | null }
 export type Score = 'hot' | 'warm' | 'cold';
 /** lead scoring + the staff member who took the lead (added by the server to each lead of the admin list) */
-export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null }
+export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null; /** GUEST ACCESS: 'Live demo QR', the link's ?src=, the owner's role */ source?: string | null; ref?: string | null; staffRole?: Role | null }
 import { authFetch } from '../authFetch';
-export const ROLE_NAME: Record<Role, string> = { client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
+export const ROLE_NAME: Record<Role, string> = { guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
 async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await authFetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -125,5 +126,8 @@ export const staffApi = {
   me: () => auth<{ user?: StaffUser }>('me').then((r) => r.user ?? null).catch(() => null),
   list: () => auth<{ staff: StaffPerson[] }>('staff'),
   add: (p: { name: string; email: string; role: Role; imageLimit?: number | null; phone?: string | null }) => auth<{ person: StaffPerson }>('staff', 'POST', p),
-  update: (p: { id: StaffPerson['id']; name?: string; role?: Role; disabled?: boolean; imageLimit?: number | null; phone?: string | null }) => auth<{ person: StaffPerson }>('staff?action=update', 'POST', p),
+  update: (p: { id: StaffPerson['id']; name?: string; role?: Role; disabled?: boolean; imageLimit?: number | null; phone?: string | null; resetCount?: boolean }) => auth<{ person: StaffPerson }>('staff?action=update', 'POST', p),
+  // GUEST ACCESS: free AI designs per guest (default 3)
+  guestSettings: () => auth<{ limit: number }>('guest-settings'),
+  saveGuestSettings: (limit: number) => auth<{ limit: number }>('guest-settings', 'POST', { limit }),
 };

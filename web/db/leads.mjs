@@ -45,10 +45,12 @@ const shape = (r) => ({
 // Plus the lead score and the staff member who saved it (migration 017); before 017 the plain list (fields null).
 const scored = (r) => ({ ...shape(r), score: r.lead_score ?? null, scoreNote: r.score_note ?? null, scoreSuggested: r.score_suggested ?? null,
   scoredAt: r.scored_at ? new Date(r.scored_at).toISOString() : null, staffUserId: r.staff_user_id == null ? null : Number(r.staff_user_id),
-  staffName: r.staff_name ?? null, staffEmail: r.staff_email ?? null });
+  staffName: r.staff_name ?? null, staffEmail: r.staff_email ?? null,
+  // GUEST ACCESS (migration 020): the lead's source ('Live demo QR'), the link's ?src=, and the owner's role ('guest' = their own lead)
+  source: r.source ?? null, ref: r.ref ?? null, staffRole: r.staff_role ?? null });
 export async function listLeads(sql) {
   try {
-    const rows = await sql`select l.*, u.name as staff_name, u.email as staff_email from leads l left join admin_users u on u.id = l.staff_user_id
+    const rows = await sql`select l.*, u.name as staff_name, u.email as staff_email, u.role as staff_role from leads l left join admin_users u on u.id = l.staff_user_id
       where l.deleted_at is null order by l.created_at desc`;
     return rows.map(scored);
   } catch (e) { if (e?.code !== '42703' && e?.code !== '42P01') throw e; }

@@ -8,7 +8,7 @@ import { useDialog } from './Dialog';
 
 const card: CSSProperties = { border: '1px solid var(--a-line)', borderRadius: 10, padding: 16, margin: '0 0 16px', background: 'var(--a-node)', color: 'var(--a-text)' };
 const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' };
-const ROLE: Record<Role, string> = { client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
+const ROLE: Record<Role, string> = { guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
 export function UsersView({ user, notify }: { user: AdminUser; notify(text: string, ok?: boolean): void }) {
   const [dlg, dialogNode] = useDialog();

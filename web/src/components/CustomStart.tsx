@@ -38,7 +38,34 @@ export async function openPhotoFile(file: File, name: string) {
   return openRooms([await photoToCanvas(file)], [name]);
 }
 
-export function CustomCard() {
+// GUEST ACCESS: the guest home's "Try the demo room": one wide (16:9) modern Indian living room (public/demo/living-wide.jpg,
+// made once with Meta Muse from Floor master 1), opened exactly like an upload (a copy on the server, so the AI can use it).
+export const DEMO_ROOM_SRC = '/demo/living-wide.jpg';
+export function DemoRoomCard() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = async () => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const blob = await (await fetch(DEMO_ROOM_SRC)).blob();
+      await openPhotoFile(new File([blob], 'demo-living-room.jpg', { type: 'image/jpeg' }), 'Living room');
+    } catch { setError('Could not open the demo room. Check the connection and try again.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      <button className="choice guest-demo" onClick={() => void open()} disabled={busy} aria-busy={busy} data-testid="guest-demo">
+        <img src={DEMO_ROOM_SRC} alt="A modern living room" width={1600} height={900} />
+        <div className="tx"><b>Try the demo room</b><p className="sub">{busy ? 'Opening the room…' : 'Redesign this living room with AI'}</p></div>
+      </button>
+      {error && <p className="err" role="alert" data-testid="guest-demo-error">{error}</p>}
+    </>
+  );
+}
+
+// was: export function CustomCard() {
+export function CustomCard({ title = 'Upload image', sub }: { title?: string; sub?: string } = {}) {
   const openCustom = useStore((s) => s.openCustom);
   const photoRef = useRef<HTMLInputElement>(null);
   const pdfRef = useRef<HTMLInputElement>(null);
@@ -103,7 +130,8 @@ export function CustomCard() {
       <button className="choice" onClick={() => photoRef.current?.click()} disabled={!!busy} data-testid="custom-card">
         <div className="upl" data-testid="upload-photo"><Ic n="up" s={30} /></div>
         {/* was: <b>Upload your photo</b> (renamed for the staff flow) */}
-        <div className="tx"><b>Upload image</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div>
+        {/* was: <div className="tx"><b>Upload image</b><p className="sub">{busy ?? 'A copy is saved to your history'}</p></div> */}
+        <div className="tx"><b>{title}</b><p className="sub">{busy ?? sub ?? 'A copy is saved to your history'}</p></div>
       </button>
       {error && <p className="err" role="alert" data-testid="custom-error">{error}</p>}
       <input ref={photoRef} type="file" hidden accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" multiple onChange={(e) => onPhotos([...(e.target.files ?? [])])} data-testid="file-photo" />

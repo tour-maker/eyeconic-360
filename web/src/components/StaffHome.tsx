@@ -42,8 +42,9 @@ export function SignIn() {
     <div className="scr pad signin" data-testid="signin-screen" data-screen="signin">
       <div className="signin-card">
         <Logo h={72} />
-        <h1>Showroom studio</h1>
-        <p className="sub">Sign in with your work Google account</p>
+        {/* was: <h1>Showroom studio</h1><p className="sub">Sign in with your work Google account</p> */}
+        <h1>360Eye AI Studio</h1>
+        <p className="sub" data-testid="signin-pitch">Sign in with Google to try 3 free AI designs</p>
         {online
           ? <div ref={btn} className="gsi-btn" data-testid="google-button" aria-busy={busy} />
           : <p className="sub signin-off" role="status" data-testid="signin-offline">Connect to the internet to sign in the first time.</p>}
@@ -86,7 +87,9 @@ export function StaffHome() {
   const history = useAuth((s) => s.history);
   const loaded = useAuth((s) => s.historyLoaded);
   useEffect(() => { void loadHistory(); }, []);
-  const start = () => { useAuth.setState({ home: false }); useStore.getState().go('details'); };
+  // was: const start = () => { useAuth.setState({ home: false }); useStore.getState().go('details'); };
+  // GUEST ACCESS (item 7): a new visitor always starts empty (name, phone and email; never the staff member's own email)
+  const start = () => { const st = useStore.getState(); if (st.lead) { st.newVisitor(); setCustomAssets(null); } useAuth.setState({ home: false }); useStore.getState().go('details'); };
   return (
     <div className="scr pad staff-home" data-testid="staff-home" data-screen="home">
       <div className="sh-top"><StaffLogo h={40} /></div>

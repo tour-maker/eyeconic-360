@@ -731,3 +731,10 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 
 /* ===== Client phone (Staff tab) ===== */
 .staff-phone { width: 140px; max-width: 100%; min-height: 44px; box-sizing: border-box; }
+/* GUEST ACCESS: the guest setting and the All / Team / Guests filter */
+.guest-settings label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.guest-settings input { width: 90px; }
+.staff-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.staff-filter .abtn { min-height: 44px; }
+/* GUEST ACCESS */
+.guest-tag { background: rgba(176,141,87,.18); color: #B08D57; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }

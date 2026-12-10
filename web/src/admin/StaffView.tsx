@@ -7,7 +7,8 @@ import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from
 import { useDialog } from './Dialog';
 import { BrandingCard } from './BrandingCard';
 
-const ROLES: Role[] = ['client', 'staff', 'admin', 'super'];
+// was: const ROLES: Role[] = ['client', 'staff', 'admin', 'super'];
+const ROLES: Role[] = ['guest', 'client', 'staff', 'admin', 'super'];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
 
 export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: string, ok?: boolean): void }) {
@@ -20,6 +21,22 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
   const isSuper = me?.role === 'super';
   const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(e.message); }), []);
   useEffect(() => { void load(); }, [load]);
+  // GUEST ACCESS: the free AI designs per guest (admin setting, default 3), a Guests / Team filter, Reset count
+  const [guestLimit, setGuestLimit] = useState<number | null>(null);
+  const [show, setShow] = useState<'all' | 'team' | 'guest'>('all');
+  useEffect(() => { staffApi.guestSettings().then((r) => setGuestLimit(r.limit)).catch(() => setGuestLimit(null)); }, []);
+  const saveGuestLimit = (raw: string) => {
+    const v = Number(raw);
+    if (!Number.isInteger(v) || v < 0 || v > 1000) { notify('Free designs must be a whole number from 0 to 1000.'); return; }
+    if (v === guestLimit) return;
+    void run(() => staffApi.saveGuestSettings(v).then((r) => setGuestLimit(r.limit)), `Guests now get ${v} free AI ${v === 1 ? 'design' : 'designs'}.`);
+  };
+  const resetCount = async (s: StaffPerson) => {
+    if (!(await dlg.confirm({ title: `Reset ${s.name ?? s.email}'s count?`, text: 'Their earlier AI pictures stop counting, so they get their free designs again. Their pictures are kept.', ok: 'Reset count' }))) return;
+    void run(() => staffApi.update({ id: s.id, resetCount: true }), `${s.name ?? s.email}: count reset.`);
+  };
+  const guests = staff?.filter((s) => s.role === 'guest').length ?? 0;
+  const shown = staff?.filter((s) => show === 'all' || (show === 'guest' ? s.role === 'guest' : s.role !== 'guest')) ?? null;
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -57,6 +74,14 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
         <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>
         {!isSuper && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
       </div>
+      <div className="staff-card guest-settings" data-testid="guest-settings">
+        <h3>Guests (live-demo QR)</h3>
+        <p className="hint">Anyone who signs in with Google and is not on the team becomes a Guest. Each AI picture counts, also each picture of a compare.</p>
+        <label>Free AI designs per guest{isSuper
+          ? <input type="number" min={0} max={1000} step={1} defaultValue={guestLimit ?? 3} key={`gl-${guestLimit}`} disabled={busy || guestLimit === null} data-testid="guest-limit"
+              onBlur={(e) => saveGuestLimit(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          : <b data-testid="guest-limit-text"> {guestLimit ?? '–'}</b>}</label>
+      </div>
       {/* the showroom logo on the saved design image (BrandingCard; works with workspaces off) */}
       <BrandingCard notify={notify} />
       {isSuper && (
@@ -77,10 +102,17 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
         {err && <p className="hint err" role="alert">{err}</p>}
         {staff && !staff.length && !err && <p className="hint">Nobody yet.</p>}
         {staff && staff.length > 0 && (
+          <div className="staff-filter" role="group" aria-label="Show" data-testid="staff-filter">
+            {(['all', 'team', 'guest'] as const).map((k) => <button key={k} type="button" className={`abtn${show === k ? ' primary' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)} data-testid={`staff-filter-${k}`}>
+              {k === 'all' ? 'All' : k === 'team' ? 'Team' : `Guests · ${guests}`}</button>)}
+          </div>
+        )}
+        {staff && staff.length > 0 && (
           <table className="staff-table">
             <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Phone</th><th>AI pictures</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
             <tbody>
-              {staff.map((s) => (
+              {/* was: {staff.map((s) => ( */}
+              {shown!.map((s) => (
                 <tr key={s.id} data-testid="staff-row" data-role={s.role} className={s.disabled ? 'off' : ''}>
                   <td data-label="Name"><b>{s.name ?? '–'}</b>{me && String(me.id) === String(s.id) && <span className="hint"> · you</span>}</td>
                   <td data-label="Google email" className="staff-email">{s.email}</td>
@@ -95,7 +127,10 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
                     ? <input type="tel" inputMode="tel" className="staff-phone" defaultValue={s.phone ?? ''} key={`${s.id}-${s.phone ?? ''}`} placeholder="No phone" disabled={busy} aria-label={`Phone of ${s.name ?? s.email}`} data-testid="staff-phone"
                         onBlur={(e) => setPhone(s, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                     : <span className="hint">{s.phone ?? '–'}</span>}</td>
-                  <td data-label="AI pictures" data-testid="staff-images">{s.role !== 'client'
+                  <td data-label="AI pictures" data-testid="staff-images">{s.role === 'guest'
+                    ? <span className="staff-limit"><span className="hint" data-testid="guest-used">{s.imageUsed ?? 0} of {s.imageLimit ?? guestLimit ?? 3} free</span>
+                        {isSuper && <button className="abtn" disabled={busy || !s.imageUsed} onClick={() => void resetCount(s)} data-testid="staff-reset-count">Reset count</button>}</span>
+                    : s.role !== 'client'
                     ? <span className="hint">Unlimited</span>
                     : isSuper
                     ? <span className="staff-limit"><span className="hint">{s.imageUsed ?? 0} of</span>

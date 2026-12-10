@@ -60,7 +60,8 @@ function sessionOk(req: Request) {
 /** A Google-signed-in admin or super admin (eye_staff cookie, api/auth.ts) counts as a logged-in admin; staff role: nothing. */
 async function staffAdmin(req: Request): Promise<StaffSession | null> {
   const s = readStaff(req);
-  if (!s || s.role === 'staff' || s.role === 'client') return null;
+  // was (a deny-list; a guest would have passed): if (!s || s.role === 'staff' || s.role === 'client') return null;
+  if (!s || (s.role !== 'admin' && s.role !== 'super')) return null;
   const u = await stillAllowed(dbOn() ? db() : null, s).catch((e: Error) => { console.error('admin staff session:', e.message); return null; });
   return u && (u.role === 'admin' || u.role === 'super') ? u : null;
 }
