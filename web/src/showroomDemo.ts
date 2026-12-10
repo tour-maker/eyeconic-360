@@ -11,7 +11,7 @@ const BATHROOM: SamplePhoto = { room: 'bathroom-01', name: 'Bathroom' };
 
 /** showroom category id -> its sample photo (in the showroom order) */
 export const SAMPLE_PHOTOS: Record<string, SamplePhoto> = {
-  veneer: LIVING, laminate: BEDROOM, wall: LIVING, floor: OFFICE, door: BEDROOM, lighting: LIVING, bed: BEDROOM, chairs: OFFICE, bathroom: BATHROOM,
+  veneer: LIVING, laminate: BEDROOM, wall: LIVING, floor: OFFICE, door: BEDROOM, lighting: LIVING, bed: BEDROOM, sofas: LIVING, chairs: OFFICE, bathroom: BATHROOM,
 };
 export const SHOWROOM_ORDER = Object.keys(SAMPLE_PHOTOS);
 

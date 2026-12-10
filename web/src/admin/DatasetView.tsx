@@ -34,7 +34,7 @@ function startMode(): DatasetMode {
 
 export const MAX_TYPES = 4;
 /** Veneer has one type per wood family, so it may hold more (the same limit as api/admin checkDataset). */
-export const maxTypes = (categoryId: string) => (['veneer', 'laminate', 'wall', 'ceiling', 'lighting', 'bathroom', 'floor'].includes(categoryId) ? 20 : MAX_TYPES);
+export const maxTypes = (categoryId: string) => (['veneer', 'laminate', 'wall', 'ceiling', 'lighting', 'bathroom', 'floor', 'sofas'].includes(categoryId) ? 20 : MAX_TYPES);
 const STRIP = { category: '#E84933', brand: '#2BB3A3', type: '#4C8DF6', variant: '#A06CF0', finish: '#F2A541', colours: '#86BA3A' };
 const H = { cat: 176, brand: 96, type: 236, var: 236, fin: 88, col: 88 } as const;
 /** The top of an area this wide, shaped like the canvas, with room above it for the chips and pinned names. */
@@ -692,7 +692,7 @@ export function PreviewEdit({ src, item, tg, busy, onPreview, onApprove }: { src
 }
 
 /** Showroom catalogue: the 8 categories whose products carry material, size, finish, brand, code and price. */
-export const SHOWROOM_CATS = ['veneer', 'laminate', 'wall', 'floor', 'door', 'lighting', 'bed', 'chairs', 'bathroom'];
+export const SHOWROOM_CATS = ['veneer', 'laminate', 'wall', 'floor', 'door', 'lighting', 'bed', 'sofas', 'chairs', 'bathroom'];
 /** The showroom product fields (agreed with the catalogue data): every one shown to visitors. */
 export const SHOWROOM_FIELDS: Field[] = [
   { id: 'material', label: 'Material', kind: 'text', show: true },

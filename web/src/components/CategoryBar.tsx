@@ -39,6 +39,8 @@ export const CATEGORY_ID_ICONS: Record<string, string> = {
   lighting: CATEGORY_ICONS.electric,
   // bed: headboard, mattress and pillow
   bed: 'M3 6v14M3 15h18v5M21 15v-3a2 2 0 00-2-2h-8v5M5.5 12.5a2 1.5 0 104 0 2 1.5 0 10-4 0',
+  // sofa: back, two arms, seat and feet
+  sofas: 'M5 12V8a2 2 0 012-2h10a2 2 0 012 2v4M3 12a2 2 0 014 0v2h10v-2a2 2 0 014 0v6H3zM6 18v2M18 18v2',
   // chair: back, seat and legs
   chairs: 'M7 3h10v7H7zM7 10v3M17 10v3M5.5 13h13M7 13v8M17 13v8M7 17h10',
   // bathtub with its tap
