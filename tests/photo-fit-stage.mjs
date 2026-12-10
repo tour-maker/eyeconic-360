@@ -21,7 +21,7 @@ const BASE = /^\d+$/.test(arg) ? `http://127.0.0.1:${arg}` : arg;
 const SHOTS = process.env.SHOTS ?? 'after';
 const OUT = '/Users/harshdave/Downloads/test-photos/photo-cut';
 mkdirSync(OUT, { recursive: true });
-const DPR = 2;
+const DPR = Number(process.env.DPR) || 2;   // DPR=3: iPhone / Pixel
 const fails = [];
 let checks = 0;
 
