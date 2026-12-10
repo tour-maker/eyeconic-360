@@ -102,11 +102,41 @@ export async function checkOffline(): Promise<{ app: boolean; missing: number; t
   } catch { return { app, missing: 1, total: 1 }; }
 }
 
+/** The app version a service worker serves (sw.template.js answers 'eye-version'); null if it does not answer (an older
+ *  worker) or there is none. */
+function swVersion(w: ServiceWorker | null): Promise<string | null> {
+  if (!w) return Promise.resolve(null);
+  return new Promise((ok) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => ok(null), 2000);
+    ch.port1.onmessage = (e) => { clearTimeout(t); ok(typeof e.data?.version === 'string' ? e.data.version : null); };
+    try { w.postMessage({ type: 'eye-version' }, [ch.port2]); } catch { clearTimeout(t); ok(null); }
+  });
+}
+
 /** Visitor page: after it has loaded and settled, store everything quietly (not on data-saver connections). */
 export function startOffline() {
   if (!canOffline()) return;
   let had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) (window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate = true; had = true; });
+  // DISABLED: sw-update-flag-only — any new worker only set a flag, read at the next "New visitor" (a page left open on a
+  // phone kept the old app for the whole visit, or for days):
+  // navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) (window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate = true; had = true; });
+  // the version this page runs: the worker that served it (asked at once), or, for a page from the network, the first
+  // worker that takes it over. A later worker with ANOTHER version = a new app: "Updated, tap to reload" (UpdateBar.tsx).
+  let mine: Promise<string | null> = had ? swVersion(navigator.serviceWorker.controller).then((v) => v ?? 'unknown') : Promise.resolve(null);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const ctl = navigator.serviceWorker.controller;
+    if (!had) { had = true; mine = swVersion(ctl); return; }
+    void Promise.all([mine, swVersion(ctl)]).then(([a, b]) => {
+      if (!b || a === b) return;   // the same version registered again: nothing new
+      (window as unknown as { __eyeUpdate?: boolean }).__eyeUpdate = true;
+      window.dispatchEvent(new Event('eye:app-updated'));
+    });
+  });
+  // a phone resumes the open page from the background: look for a newer app then too (not only once at page load)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void navigator.serviceWorker.getRegistration('/').then((r) => r?.update()).catch(() => {});
+  });
   const go = () => setTimeout(async () => {
     try {
       await registerWorker();

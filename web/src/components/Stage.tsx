@@ -80,6 +80,8 @@ export function Stage({ assets, data }: Props) {
   const shownAr = showLook && lookAr && lookAr.src === lookShot && Math.abs(lookAr.ar - W / H) > 0.005 ? lookAr.ar : W / H;
   const Hd = shownAr === W / H ? H : W / shownAr;
   const ky = Hd / H;
+  // "Making your design…" on the photo (own photo, AI on): the overlay inside the frame (rendered below)
+  const making = !!(plain && aiRun && !aiRun.queued && aiRun.vid === curVid && !aiShot && !drawMode && !compare);
 
   // fit the photo inside the stage. Phones held upright: the photo fills the stage's height (at least 64 % of its
   // width shows) and can be swiped sideways; everywhere else the whole photo shows.
@@ -114,12 +116,20 @@ export function Stage({ assets, data }: Props) {
     const ro = new ResizeObserver(update);
     ro.observe(el);
     // rotation and the visible viewport (phone toolbars, pinch): measure again once the new layout is in place
-    const later = () => requestAnimationFrame(update);
+    // DISABLED: stage-fit-once-later — const later = () => requestAnimationFrame(update);
+    // phones (iOS) can report the rotated size a moment after orientationchange: measure on the next frame AND once more
+    // after the rotation has settled
+    let t = 0;
+    const later = () => { requestAnimationFrame(update); window.clearTimeout(t); t = window.setTimeout(update, 350); };
     addEventListener('orientationchange', later);
     addEventListener('resize', later);
     visualViewport?.addEventListener('resize', later);
-    return () => { ro.disconnect(); removeEventListener('orientationchange', later); removeEventListener('resize', later); visualViewport?.removeEventListener('resize', later); };
-  }, [W, Hd]);
+    // DISABLED: stage-fit-once-later — return () => { ro.disconnect(); removeEventListener('orientationchange', later); removeEventListener('resize', later); visualViewport?.removeEventListener('resize', later); };
+    return () => { ro.disconnect(); window.clearTimeout(t); removeEventListener('orientationchange', later); removeEventListener('resize', later); visualViewport?.removeEventListener('resize', later); };
+  // DISABLED: stage-fit-deps — }, [W, Hd]);
+  // also measured again whenever what is on the photo changes: another version (V1..V4), the picture on top shown / hidden
+  // or loaded, the AI picture, "Making your design…" shown / hidden (not only when the stage's own box changes size)
+  }, [W, Hd, curVid, showLook, lookShot, aiShot, making]);
   /** the whole photo at zoom 1, centred (a filled photo shows its middle) */
   const home = () => ({ zoom: 1, px: Math.min(0, (fit.w - W * fit.scale) / 2), py: Math.min(0, (fit.h - Hd * fit.scale) / 2) });
   // a new size keeps the zoom and keeps the photo inside the frame
@@ -130,6 +140,9 @@ export function Stage({ assets, data }: Props) {
     setPoints([]);
     setStrokes([]);
   }, [assets]); // eslint-disable-line react-hooks/exhaustive-deps
+  // another version (V1..V4) opens on its whole picture: a zoom (double tap, pinch) used to stay on through every version
+  // switch, so the next picture showed only a cut-off part of itself
+  useEffect(() => { setView((v) => (v.zoom > 1 || v.px || v.py ? home() : v)); }, [curVid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (!drawMode) { setPoints([]); setStrokes([]); setCur(null); } }, [drawMode]);
 

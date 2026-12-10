@@ -5,7 +5,9 @@
 //  - /admin and /api are never touched: leads are sent by the page itself
 const VERSION = '__VERSION__';
 const SHELL = __SHELL__;
-const APP = 'eye-app-' + VERSION;
+// DISABLED: sw-keep-older-app — const APP = 'eye-app-' + VERSION;
+// cache scheme 2: every app cache of an earlier scheme or version is deleted when this worker takes over (below)
+const APP = 'eye-app-2-' + VERSION;
 const DATA = 'eye-data';
 
 self.addEventListener('install', (e) => {
@@ -21,17 +23,36 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    // keep one older app: a page still open may ask for its files
+    // DISABLED: sw-keep-older-app — kept one older app for a page still open (it kept old builds on phones):
+    // // keep one older app: a page still open may ask for its files
+    // const apps = (await caches.keys()).filter((k) => k.startsWith('eye-app-') && k !== APP);
+    // await Promise.all(apps.slice(0, -1).map((k) => caches.delete(k)));
+    // every older app is deleted; an open page is told about the new version (offline.ts shows "Updated, tap to reload",
+    // or reloads at once on the sign-in / staff home / Start screen)
     const apps = (await caches.keys()).filter((k) => k.startsWith('eye-app-') && k !== APP);
-    await Promise.all(apps.slice(0, -1).map((k) => caches.delete(k)));
+    await Promise.all(apps.map((k) => caches.delete(k)));
     await self.clients.claim();
     // first version with the staff sign-in gate: a device that had an older app open shows the cached old app first,
     // which skips sign-in. Reload its open pages once into this version (later updates do not force a reload).
-    if (!(await caches.has('eye-gate-v1'))) {
-      await caches.open('eye-gate-v1');
-      if (apps.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
-    }
+    // DISABLED: sw-gate-only-reload — only the gate reloaded open pages:
+    // if (!(await caches.has('eye-gate-v1'))) {
+    //   await caches.open('eye-gate-v1');
+    //   if (apps.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+    // }
+    const gate = !(await caches.has('eye-gate-v1'));
+    if (gate) await caches.open('eye-gate-v1');
+    // also once when this worker replaces an app of the earlier cache scheme ('eye-app-<version>'): that page runs old code
+    // with no "Updated, tap to reload" bar and would stay on the old build until the next New visitor. The visitor's
+    // versions and photos come back after the reload (session.ts). Later updates show the bar instead.
+    const oldScheme = apps.some((k) => !k.startsWith('eye-app-2-'));
+    if ((gate && apps.length) || oldScheme) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
   })());
+});
+
+// the page asks which version this worker serves (offline.ts): a new version only when it differs from the one the page
+// started with (registering the same worker again is no update)
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'eye-version' && e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION });
 });
 
 // /privacy and /terms are plain pages from the server, never the app shell

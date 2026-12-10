@@ -357,3 +357,27 @@ selected), through the same save path the old Keep used (`/api/compare?action=ke
 - **Staff "Start a new visitor"** now always clears the previous visitor (it used to pre-fill the details form with the last lead, which could be the staff member's own email), and the form has browser autofill off on a staff device.
 - **Per-person lane:** `checkImageQuota` is now called through `withPicture` (api/generate.ts, api/compare.ts): the check + a reservation run one at a time per person; the picture start still runs in parallel.
 - **To restore the old refusal:** in `web/db/staffUsers.mjs` `signInPerson`, put back the two `was:` lines (select + `if (!u || !ROLES.includes(u.role)) return null;`). Last known good before guest access: tag `expo-safe-6`.
+## 20. Room photo fit on version switch / overlays, and the app update on phones (Dec 2026)
+
+The room photo (Stage) is measured again whenever what is on it changes (version V1..V4, the picture on top shown /
+hidden / loaded, the AI picture, "Making your design…"), not only when the stage's box changes size, and once more 350 ms
+after a rotation. A zoom (double tap / pinch) no longer stays on through a version switch: the next version opens on its
+whole picture (the zoom used to carry over, so every later version showed a cut-off part of itself). The service worker
+deletes every older app cache when a new version takes over, and the open page is told: "Updated, tap to reload"
+mid-design, an automatic reload on the sign-in, staff home and Start screens (`web/src/components/UpdateBar.tsx`). A page
+that comes back from the background asks for a newer app at once.
+
+| Marker (`grep -rn "DISABLED: <name>" web`) | Where | What is off |
+|---|---|---|
+| `DISABLED: stage-fit-deps` | `web/src/components/Stage.tsx` | the fit effect ran only when W / Hd changed (now also on curVid, showLook, lookShot, aiShot, making) |
+| `DISABLED: stage-fit-once-later` (2) | `web/src/components/Stage.tsx` | one measurement on the next frame after rotate / resize (now also once more after 350 ms; the timer is cleared on cleanup) |
+| `DISABLED: sw-keep-older-app` (2) | `web/sw.template.js` | app caches named `eye-app-<version>` and one older app kept (now `eye-app-2-<version>`, every other `eye-app-*` deleted; the one-time `eye-gate-v1` reload is unchanged) |
+| `DISABLED: sw-gate-only-reload` | `web/sw.template.js` | only the one-time `eye-gate-v1` step reloaded open pages (now also once when a worker replaces an app of the earlier `eye-app-<version>` scheme: that old page has no update bar and would stay on the old build) |
+| `DISABLED: sw-update-flag-only` | `web/src/offline.ts` | a new worker only set `__eyeUpdate`, read at the next New visitor / end of visit (now: only a worker with ANOTHER version counts, asked over a MessageChannel; it also shows the bar / reloads) |
+
+New, not replacing anything: the zoom reset on a version switch (`Stage.tsx`, effect on `curVid`), the `eye-version`
+message handler in `sw.template.js`, the `visibilitychange` update check in `offline.ts`, `UpdateBar` in `main.tsx`, the
+`.update-bar` CSS block at the end of `web/src/styles.css`.
+
+**Restore:** uncomment the lines under each marker and remove the new lines below them; remove `<UpdateBar />` from
+`main.tsx`. Tests: `tests/photo-fit-stage.mjs` (new), `tests/photo-fit.mjs`, `tests/signin-gate.mjs` (part E).
