@@ -21,6 +21,14 @@
       "destination": "/admin.html"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
       "source": "/((?!assets/|studio/|brand/|api/|admin|og\\.jpg|favicon\\.svg|robots\\.txt|sw\\.js|manifest\\.webmanifest|icon-).*)",
       "destination": "/index.html"
     }

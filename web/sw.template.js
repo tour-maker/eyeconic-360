@@ -34,7 +34,8 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-const page = (p) => !p.startsWith('/admin') && !p.startsWith('/api/') && !p.startsWith('/studio/') && !/\.[a-z0-9]+$/i.test(p);
+// /privacy and /terms are plain pages from the server, never the app shell
+const page = (p) => !/^\/(privacy|terms)\/?$/.test(p) && !p.startsWith('/admin') && !p.startsWith('/api/') && !p.startsWith('/studio/') && !/\.[a-z0-9]+$/i.test(p);
 const good = (r) => r && r.ok && !(r.headers.get('content-type') || '').includes('text/html');
 
 async function data(req, ev) {

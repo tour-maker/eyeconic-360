@@ -145,6 +145,8 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (path === '/admin' || path === '/admin/') return void (await sendFile(res, req, join(DIST, 'admin.html'), headersFor('/admin')));
+  // public legal pages (Google sign-in consent screen links here): plain HTML, no sign-in
+  if (/^\/(privacy|terms)\/?$/.test(path)) return void (await sendFile(res, req, join(DIST, path.replace(/\/$/, '').slice(1) + '.html'), headersFor('/x.html')));
 
   const f = path !== '/' && inside(DIST, path);
   if (f && (await sendFile(res, req, f, headersFor(path)))) return;

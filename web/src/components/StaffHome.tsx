@@ -49,6 +49,7 @@ export function SignIn() {
           : <p className="sub signin-off" role="status" data-testid="signin-offline">Connect to the internet to sign in the first time.</p>}
         {busy && <p className="sub" role="status">Signing in…</p>}
         <p className="err" role={err ? 'alert' : undefined} data-testid="signin-error">{err}</p>
+        <p className="signin-legal" data-testid="signin-legal"><a href="/privacy">Privacy</a><span aria-hidden="true">·</span><a href="/terms">Terms</a></p>
       </div>
     </div>
   );
