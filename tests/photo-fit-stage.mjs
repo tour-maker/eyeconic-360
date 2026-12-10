@@ -103,6 +103,7 @@ const b = await (process.env.ENGINE === 'webkit' ? webkit : chromium).launch();
 for (const [vw, vh] of [[390, 844], [412, 915]]) for (const [kind, shapes] of [['portrait', ['land', 'sq']], ['landscape', ['port', 'sq']]]) {
   const tag = `${vw}x${vh}-${kind}`;
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: vw, height: vh }, hasTouch: true, isMobile: true, deviceScaleFactor: DPR });
+  if (process.env.LIVE) await ctx.route(/\/api\//, (r) => r.fulfill({ status: 200, json: {} }));   // live site: no request reaches the real API (registered first = used last)
   await stubLeads(ctx); await fakeAi(ctx, shapes);
   const p = await ctx.newPage(); p.on('pageerror', (e) => fails.push(`${tag}: ${e.message}`));
   await p.goto(BASE + '/'); await details(p);

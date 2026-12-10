@@ -38,6 +38,7 @@ for (const [W, H] of SIZES) {
   // ---- A. sign-in ----
   {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch });
+  if (process.env.LIVE) await ctx.route(/\/api\//, (r) => r.fulfill({ status: 200, json: {} }));   // live site: no request reaches the real API (registered first = used last)
     await ctx.route('https://accounts.google.com/gsi/client**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(el){el.innerHTML="<button>Sign in with Google</button>"},disableAutoSelect(){}}}}' }));
     const p = await ctx.newPage();
     await p.goto(BASE + '/?src=qr');
@@ -50,6 +51,7 @@ for (const [W, H] of SIZES) {
   // ---- B-D. a guest ----
   {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch });
+  if (process.env.LIVE) await ctx.route(/\/api\//, (r) => r.fulfill({ status: 200, json: {} }));   // live site: no request reaches the real API (registered first = used last)
     await signedIn(ctx, GUEST);
     let left = 3, posts = 0;
     const leads = [];
@@ -137,6 +139,7 @@ for (const [W, H] of SIZES) {
   // ---- E. staff: a new visitor starts empty ----
   {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch });
+  if (process.env.LIVE) await ctx.route(/\/api\//, (r) => r.fulfill({ status: 200, json: {} }));   // live site: no request reaches the real API (registered first = used last)
     await signedIn(ctx, TEST_STAFF);
     await ctx.route(/\/api\/staff(\?|$)/, (r) => r.fulfill({ json: { salt: null, hashes: [] } }));
     await ctx.route('**/api/lead', (r) => r.fulfill({ json: { ok: true, stored: true } }));
