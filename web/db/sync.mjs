@@ -32,7 +32,11 @@ const same = (table, want, have) => Object.keys(want).every((k) => {
   return isDeepStrictEqual(a ?? null, b ?? null);
 });
 
-export async function saveDataset(sql, dataset, rev) {
+// A save that removes this many products at once is refused: it nearly always means the dataset it was given is old or
+// partial (that is how most of the catalogue was lost once). A script that really means it passes allowBulkDelete.
+export const MAX_REMOVED_PRODUCTS = 100;
+
+export async function saveDataset(sql, dataset, rev, { allowBulkDelete = false } = {}) {
   return sql.begin(async (tx) => {
     await tx`insert into settings (key, value) values ('_rev', '0'::jsonb) on conflict (key) do nothing`;
     await tx`select 1 from settings where key = '_rev' for update`;
@@ -72,6 +76,8 @@ export async function saveDataset(sql, dataset, rev) {
       let gone = have[t].filter((r) => !keep.has(r[pk])).map((r) => r[pk]);
       if (t === 'images') gone = gone.filter((id) => ownedBefore.has(id) && !imagesNow.has(id));
       if (t === 'settings') gone = gone.filter((k) => !k.startsWith('_'));
+      if (t === 'variants' && gone.length > MAX_REMOVED_PRODUCTS && !allowBulkDelete)   // throwing undoes the whole save
+        throw Object.assign(new Error(`This save would remove ${gone.length} products, so nothing was saved. Reload the page and try again. To really remove that many, do it in smaller steps (up to ${MAX_REMOVED_PRODUCTS} at a time).`), { status: 422 });
       if (gone.length) { await tx`delete from ${tx(t)} where ${tx(pk)} in ${tx(gone)}`; stats.deleted += gone.length; }
     }
     const changed = stats.inserted + stats.updated + stats.deleted > 0;

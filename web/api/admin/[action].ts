@@ -220,7 +220,7 @@ function checkDataset(d: any) {
   for (const c of d.categories) {
     if (!c.id || !c.name) fail('Every category needs a name.');
     const types = [...(c.types ?? []), ...(c.groups ?? []).flatMap((g: any) => g.types ?? [])];
-    const limit = ['veneer', 'laminate', 'wall', 'ceiling', 'lighting'].includes(c.id) ? 20 : 4; // categories with several brands, each with its own types
+    const limit = ['veneer', 'laminate', 'wall', 'ceiling', 'lighting', 'bathroom'].includes(c.id) ? 20 : 4; // categories with several brands, each with its own types
     if (types.length > limit) fail(`${c.name} has ${types.length} types. The limit is ${limit}: archive one first.`);
     for (const t of [...types, ...(c.archived ?? [])]) {
       if (!t.id || !t.name) fail(`A type in ${c.name} has no name.`);
@@ -374,7 +374,7 @@ async function handle(req: Request): Promise<Response> {
           const out = await saveCatalogue(dataset, rev);
           return json({ ok: true, storage: mode(), rev: out.rev, saved: { added: out.inserted, changed: out.updated, removed: out.deleted } });
         } catch (e: any) {
-          if (e?.status === 409) return json({ error: e.message }, 409);
+          if (e?.status === 409 || e?.status === 422) return json({ error: e.message }, e.status);
           throw e;
         }
       }
