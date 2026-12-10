@@ -738,3 +738,4 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 .staff-filter .abtn { min-height: 44px; }
 /* GUEST ACCESS */
 .guest-tag { background: rgba(176,141,87,.18); color: #B08D57; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+[data-testid=from-filter] .chip { min-width: 44px; justify-content: center; }
