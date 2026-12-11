@@ -125,10 +125,11 @@ for (const [W, H] of SIZES) {
     await p.waitForSelector('[data-testid=guest-out]', { timeout: 12000 }).catch(() => {});
     check(await p.locator('[data-testid=guest-out]').isVisible(), `${tag} D: out-of-designs card not shown`);
     check(await p.locator('[data-testid=generate]').count() === 0, `${tag} D: Generate still shown with 0 left`);
-    check(/You've used your 3 free designs/.test(await p.locator('[data-testid=guest-out]').innerText().catch(() => '')), `${tag} D: card text`);
-    check(await p.locator('[data-testid=guest-call]').getAttribute('href', { timeout: 2000 }).catch(() => '') === 'tel:+917096360360', `${tag} D: Call link`);
+    check(/You've used your 3 free designs\.[\s\S]*Contact us for more plans\./.test(await p.locator('[data-testid=guest-out]').innerText().catch(() => '')), `${tag} D: card text`);
+    check(/Call \+91 95378 08176/.test(await p.locator('[data-testid=guest-call]').innerText().catch(() => '')), `${tag} D: Call button number`);
+    check(await p.locator('[data-testid=guest-call]').getAttribute('href', { timeout: 2000 }).catch(() => '') === 'tel:+919537808176', `${tag} D: Call link`);
     const wa = await p.locator('[data-testid=guest-whatsapp]').getAttribute('href', { timeout: 2000 }).catch(() => '') ?? '';
-    check(wa.startsWith('https://wa.me/917096360360?text=') && decodeURIComponent(wa.split('text=')[1]) === 'Hi 360Eye, I tried the AI studio at the expo. My name is Riya Sharma.', `${tag} D: WhatsApp link ${wa}`);
+    check(wa.startsWith('https://wa.me/919537808176?text=') && decodeURIComponent(wa.split('text=')[1]) === "Hi 360Eye, I tried the AI studio. My name is Riya Sharma. I'd like to know more plans.", `${tag} D: WhatsApp link ${wa}`);
     const box = await p.locator('[data-testid=guest-out]').boundingBox({ timeout: 2000 }).catch(() => null);
     check(box && box.x >= 0 && box.x + box.width <= W + 1, `${tag} D: card off screen`);
     check(await p.locator('[data-testid=history-open]').isVisible(), `${tag} D: History not available`);

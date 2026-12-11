@@ -3,6 +3,7 @@
 // query tolerates a database without migration 017 yet (pg 42703 missing column / 42P01 missing table): it falls back or
 // does nothing, so the code may deploy before the migration.
 import { MASTER, idHash } from './showrooms.mjs';
+import { PHONE_360EYE } from './contact.mjs';
 import { isSuper, ROLES } from './staffSession.mjs';
 import { roomsForLeads } from './rooms.mjs';
 import { view } from './generate.mjs';
@@ -108,7 +109,8 @@ export async function listStaff(sql) {
 // option). n = pictures about to be made. A guest who reaches the limit has their lead marked Hot. Guests together have a
 // daily cost cap (env GUEST_DAILY_USD, default 3).
 export const GUEST_LIMIT_DEFAULT = 3;
-export const PHONE_360EYE = '+91 70963 60360';
+// was: export const PHONE_360EYE = '+91 70963 60360';
+export { PHONE_360EYE } from './contact.mjs';   // the one place: db/contact.mjs
 const guestDailyUsd = () => { const n = Number(process.env.GUEST_DAILY_USD); return Number.isFinite(n) && n >= 0 && process.env.GUEST_DAILY_USD !== '' ? n : 3; };
 const guestPictureUsd = () => { const n = Number(process.env.GUEST_PICTURE_USD); return Number.isFinite(n) && n > 0 ? n : 0.05; };
 
@@ -170,7 +172,7 @@ export async function checkImageQuota(sql, me, n = 1, reserved = 0) {
   const q = q0.limited ? { ...q0, used: q0.used + reserved, left: Math.max(0, (q0.left ?? 0) - reserved) } : q0;
   if (!q.limited) return;
   if (q.role === 'guest') {
-    if (q.used >= q.limit) { await markGuestHot(sql, me.uid); fail(429, `You've used your ${q.limit} free designs. Let 360Eye design your whole home.`, 'quota'); }
+    if (q.used >= q.limit) { await markGuestHot(sql, me.uid); fail(429, `You've used your ${q.limit} free designs. Contact us for more plans.`, 'quota'); }
     if (q.used + n > q.limit) fail(429, `You have ${q.left} free ${q.left === 1 ? 'design' : 'designs'} left.`, 'quota');
     if ((await guestSpentToday(sql)) + n * guestPictureUsd() > guestDailyUsd()) fail(429, `Free designs are busy right now, please call us on ${PHONE_360EYE}.`, 'guest_busy');
     if (q.used + n >= q.limit) await markGuestHot(sql, me.uid);   // this is their last free one

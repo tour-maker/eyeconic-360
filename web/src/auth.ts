@@ -66,8 +66,8 @@ export const canAdmin = (u: StaffUser | null) => u?.role === 'admin' || u?.role 
 export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client' || u?.role === 'guest';
 /** A guest (live-demo QR): their details form first (name + mobile), the 2-choice home, 3 free AI designs. */
 export const isGuest = (u: StaffUser | null | undefined) => u?.role === 'guest';
-export const PHONE_360EYE = '+91 70963 60360';
-export const PHONE_360EYE_DIGITS = '917096360360';
+// was: export const PHONE_360EYE = '+91 70963 60360'; export const PHONE_360EYE_DIGITS = '917096360360';
+export { PHONE_360EYE, PHONE_360EYE_DIGITS } from '../db/contact.mjs';   // the one place: db/contact.mjs
 
 /** GUEST ACCESS: the free AI pictures left (server count). Never throws; offline keeps the last answer. */
 export async function loadQuota(): Promise<Quota | null> {

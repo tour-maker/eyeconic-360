@@ -23,7 +23,8 @@ const BASE = /^\d+$/.test(arg) ? `http://127.0.0.1:${arg}` : arg;
 const PW = process.env.ADMIN_PASSWORD ?? 'super-test-pass-1';
 const FIX = new URL('./fixtures/', import.meta.url).pathname;
 const OUT = `${homedir()}/Downloads/test-photos/ui-check`;
-const SIZES = [[390, 844], [412, 915], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]
+// SIZES=390x844,1440x900 runs only those
+const SIZES = process.env.SIZES ? process.env.SIZES.split(',').map((x) => x.split('x').map(Number)) : [[390, 844], [412, 915], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]
   .filter(([w, h]) => !process.env.ONLY || process.env.ONLY.split(',').includes(`${w}x${h}`));
 const ONLY_SCREENS = process.env.SCREENS?.split(',');
 const TOUCH_W = new Set([390, 844, 768, 1024]);

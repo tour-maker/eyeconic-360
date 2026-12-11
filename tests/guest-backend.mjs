@@ -156,7 +156,7 @@ try {
 
   // ---- 6b. guests' daily cap ----
   process.env.GUEST_DAILY_USD = '0.12';   // 1 picture still queued today = 0.05 estimated; 2 more = 0.15 (over), 1 more = 0.10 (fits)
-  await assert.rejects(U.checkImageQuota(sql, me, 2), (e) => e.code === 'guest_busy' && /\+91 70963 60360/.test(e.message));
+  await assert.rejects(U.checkImageQuota(sql, me, 2), (e) => e.code === 'guest_busy' && /\+91 95378 08176/.test(e.message));
   await U.checkImageQuota(sql, me, 1);   // 0.10 fits
   delete process.env.GUEST_DAILY_USD;
   await U.checkImageQuota(sql, { uid: (await sql`select id from admin_users where email = 'asha@test.local'`)[0].id, email: 'asha@test.local', role: 'staff' }, 50);   // staff: never limited
