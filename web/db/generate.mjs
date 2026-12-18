@@ -34,7 +34,7 @@ const defaultFetch = async (url) => {
   return Buffer.from(await res.arrayBuffer());
 };
 
-const line = (e) => (e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
+const line = (e) => (e.mode === 'custom' ? [e.request || 'Your own product', e.colourName] : e.mode === 'area' ? [e.colourName, e.finishName] : [e.typeName, e.variantName, e.finishName, e.colourName]).filter(Boolean).join(' · ').slice(0, 120);
 export const restyleBuild = (room, restyle, edits) => ({ prompt: restylePrompt({ roomType: room.roomType, ...restyle, products: edits }), refs: edits.map((e) => e.refKey).filter(Boolean) });
 const restylePicks = (restyle, edits) => [{ label: 'Whole room', line: `${restyle.theme.name} · ${BUDGET_NAMES[restyle.budget]} budget`, hex: null },
   ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))];
@@ -108,8 +108,15 @@ export async function startGeneration(sql, store, room, { selections, customText
       delete e.areaMask;
     }
   }
+  // the visitor's own product picture: kept with the room, sent to the model like a catalogue picture
+  for (const e of edits.filter((x) => x.image)) {
+    e.imageHash = createHash('sha256').update(e.image).digest('hex').slice(0, 32);
+    e.refKey = `clients/${room.clientId}/rooms/${room.id}/refs/${e.imageHash}.jpg`;
+    await store.put(e.refKey, e.image);
+    delete e.image;
+  }
   const built = restyle ? restyleBuild(room, restyle, edits) : buildPrompt({ roomType: room.roomType, edits, customText });
-  built.grow = edits.some((e) => e.mode === 'product' && e.markKey);   // an item swapped inside a drawn outline: the new item may be a little wider, so let it blend past the outline
+  built.grow = edits.some((e) => (e.mode === 'product' || e.mode === 'custom') && e.markKey);   // an item swapped inside a drawn outline: the new item may be a little wider, so let it blend past the outline
 
   // what the visitor sees later on the right of the picture: which part, and what it became (kept next to the ids)
   const picks = restyle ? restylePicks(restyle, edits) : edits.map((e) => ({ zoneId: e.zoneId, variantId: e.variantId, colourId: e.colourId, label: String(e.shown || e.label || '').slice(0, 60), line: line(e), hex: e.hex ?? null }));
@@ -219,7 +226,7 @@ const roomRef = (room) => (room.demoRoom ? `demo:${room.demoRoom}` : `img:${room
 /** The cache key of one layer: same photo + same part + same pick + same prompt = same patch, no model call. */
 export function layerKey(room, e, prompt) {
   const part = e.maskHash ? `mask:${e.maskHash}` : e.objectKey ? `obj:${e.objectKey}` : e.zoneId ? `zone:${e.zoneId}` : `whole:${e.label}`;
-  return createHash('sha256').update(JSON.stringify([roomRef(room), part, e.variantId ?? null, e.colourId ?? null, e.colourName ?? null, e.hex ?? null, e.finishName ?? null, e.mode, prompt])).digest('hex').slice(0, 40);
+  return createHash('sha256').update(JSON.stringify([roomRef(room), part, e.variantId ?? null, e.colourId ?? null, e.colourName ?? null, e.hex ?? null, e.finishName ?? null, e.mode, prompt, ...(e.imageHash ? [e.imageHash] : [])])).digest('hex').slice(0, 40);
 }
 
 /** Try the chosen model, then the others; each call is booked against today's budget first (spent.cost adds up).
@@ -301,7 +308,7 @@ async function runLayers(sql, store, { id, version, room, edits, chosen, quick, 
         if (z?.object_key) e.objectKey = z.object_key;
         if (e.zoneId && !z && !e.maskPng && !room.demoRoom) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }     // no outline saved for it: never edit outside an area
         let maskBuf = e.maskPng ?? (z ? await get(store.url(z.storage_key)) : null);   // no mask: a "change all" (the whole picture)
-        if (!maskBuf && !room.demoRoom) {                // "change all" on an uploaded photo: the area the AI found, never the whole picture
+        if (!maskBuf && !room.demoRoom && e.mode !== 'custom') {                // "change all" on an uploaded photo: the area the AI found, never the whole picture
           maskBuf = await wholeArea(sql, store, room, e, ctx);
           if (!maskBuf) { notes.push(`The ${partName(e)} kept the quick preview`); continue; }
         }

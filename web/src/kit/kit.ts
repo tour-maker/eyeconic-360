@@ -54,7 +54,7 @@ export interface KitRoomInput {
   versions?: KitVersionInput[];
 }
 /** One product sent with an AI picture (aiClient's AiPick / AiAreaPick), or the whole-room theme (AiRestylePick). */
-export interface KitSent { objectKey?: string; area?: { label?: string }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string; restyle?: { theme?: string; budget?: string | null } }
+export interface KitSent { request?: string; image?: string; objectKey?: string; area?: { label?: string }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string; restyle?: { theme?: string; budget?: string | null } }
 /** A line of a generation's saved request, as the server gives it ("Sofa" · "Sofa · L-shape · Linen · Beige" · hex). */
 export interface KitRequestLine { label: string; line: string; hex?: string | null }
 export interface KitVersionInput {
@@ -655,6 +655,12 @@ export function versionList(data: StudioData, r: KitRoomInput, prefix: string, f
   if (v.sent?.length) {
     v.sent.forEach((p, k) => {
       if (p.restyle) { theme = [p.restyle.theme ? cap(p.restyle.theme) : '', p.restyle.budget ? `${cap(p.restyle.budget)} budget` : ''].filter(Boolean).join(' · ') || undefined; return; }
+      if (p.request || p.image) {   // custom build on a drawn area
+        const own = r.drawn?.find((d) => d.label === p.area?.label && now[d.id])?.id;
+        const it = own ? itemOf(own, now[own], p.area?.label || 'Item', k) : undefined;
+        if (it) out.push(withCode(it));
+        return;
+      }
       if (!p.type || !p.variant) return;
       const same = (oid: string, c?: Choice) => !!c && !isEmpty(c) && typeOfChoice(oid, c) === p.type && c.variant === p.variant && (!p.colour || c.colour === p.colour);
       const oid = p.objectKey && same(p.objectKey, now[p.objectKey]) ? p.objectKey : Object.keys(now).find((o) => same(o, now[o]));

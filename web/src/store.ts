@@ -133,6 +133,10 @@ interface State {
   undoStep(): void;
   redoStep(): void;
   addDrawn(area: DrawnArea): void;
+  /** The drawn area being moved / reshaped (draw mode opened on it), else null. */
+  editArea: string | null;
+  editDrawn(id: string): void;
+  updateDrawn(id: string, shape: Pick<DrawnArea, 'polygon' | 'strokes'>): void;
   /** Give an outlined part its category (asked after drawing without one); its editor then opens for that category. */
   setDrawnCat(id: string, cat: string, label: string): void;
   setCompare(on: boolean): void;
@@ -332,6 +336,22 @@ export const useStore = create<State>((set, get) => ({
     set({ drawn: { ...drawn, [roomId]: (drawn[roomId] ?? []).map((d) => (d.id === id ? { ...d, cat, label } : d)) }, selectedId: id, drawMode: false });
   },
   setDrawTool: (drawTool) => set({ drawTool }),
+  editArea: null,
+  editDrawn: (id) => {
+    get().adoptViewed();
+    const area = (get().drawn[get().roomId] ?? []).find((d) => d.id === id);
+    if (!area || area.whole) return;
+    set({ drawMode: true, editArea: id, drawTool: area.polygon ? 'outline' : 'brush', drawCat: null, compare: false, selectedId: null, chooser: null, category: null });
+  },
+  updateDrawn: (id, shape) => {
+    const { roomId, drawn, choices } = get();
+    const list = drawn[roomId] ?? [], old = list.find((d) => d.id === id);
+    set({ drawMode: false, editArea: null, selectedId: id });
+    if (!old || JSON.stringify([old.polygon, old.strokes]) === JSON.stringify([shape.polygon, shape.strokes])) return;
+    set({ drawn: { ...drawn, [roomId]: list.map((d) => (d.id === id ? { id: d.id, label: d.label, cat: d.cat, ...shape } : d)) } });
+    const c = choices[roomId]?.[id];
+    if (c) get().setChoice(id, { ...c, shape: Date.now() }, `${id}:shape`);
+  },
   openCustom: (name) => get().openCustoms([{ id: 'custom', name }]),
   openCustoms: (list) =>
     set((s) => {
@@ -362,7 +382,7 @@ export const useStore = create<State>((set, get) => ({
       };
     }),
   setCompare: (on) => set({ compare: on, drawMode: false }),
-  setDrawMode: (on) => { if (on) get().adoptViewed(); set({ drawMode: on, compare: false, selectedId: on ? null : get().selectedId }); },
+  setDrawMode: (on) => { if (on) get().adoptViewed(); set({ drawMode: on, editArea: null, compare: false, selectedId: on ? null : get().selectedId }); },
   notify: (msg, undo = false) => {
     window.clearTimeout(toastTimer);
     set({ toast: msg, toastUndo: undo });

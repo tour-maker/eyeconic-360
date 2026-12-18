@@ -32,6 +32,49 @@ export function Panel({ assets, data }: Props) {
   return null;
 }
 
+/** A drawn part's tools: move / resize it, or build something of the visitor's own there. */
+function AreaTools({ areaId, whole, custom, onCustom }: { areaId: string; whole?: boolean; custom: boolean; onCustom(): void }) {
+  return (
+    <div className="area-tools">
+      {!whole && <button className="btn sec" onClick={() => useStore.getState().editDrawn(areaId)} data-testid="area-adjust">Move / resize</button>}
+      <button className={`btn sec${custom ? ' active' : ''}`} aria-pressed={custom} onClick={onCustom} data-testid="area-custom">Custom build</button>
+    </div>
+  );
+}
+
+/** Custom build: the visitor's own words and / or a picture of their own product, for the AI to put in the drawn part. */
+function CustomBuild({ start, onSave }: { start?: Choice; onSave(c: Choice): void }) {
+  const [note, setNote] = useState(start?.note ?? '');
+  const [pic, setPic] = useState(start?.uploads?.type);
+  const [err, setErr] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div className="custom-build" data-testid="custom-build">
+      <label className="lbl" htmlFor="custom-note">Describe what you want here</label>
+      <textarea id="custom-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. A walnut TV unit with open shelves and warm strip lights" data-testid="custom-note" />
+      <input ref={file} type="file" accept="image/*" hidden data-testid="custom-file" onChange={async (e) => {
+        const f = e.target.files?.[0]; e.target.value = '';
+        if (!f) return;
+        if (f.size > 20 * 1024 * 1024) { setErr('That picture is over 20 MB. Please pick a smaller one.'); return; }
+        try { setErr(''); setPic({ name: f.name.slice(0, 60), src: await shrinkPhoto(f, 768) }); }
+        catch { setErr('We could not open that picture. Please try a JPG or PNG.'); }
+      }} />
+      {pic ? (
+        <div className="own-pic" data-testid="custom-pic">
+          <img src={pic.src} alt="Your product" /><span>{pic.name}</span>
+          <button className="ib" onClick={() => setPic(undefined)} aria-label="Remove your product picture"><Ic n="x" s={16} /></button>
+        </div>
+      ) : (
+        <button className="btn sec" onClick={() => file.current?.click()} data-testid="custom-add-product">+ Add your own product photo</button>
+      )}
+      {err && <p className="err" role="alert">{err}</p>}
+      <p className="note">The AI uses this when you generate the preview.</p>
+      <button className="btn pri" disabled={!note.trim() && !pic} data-testid="custom-save"
+        onClick={() => onSave({ ...(note.trim() ? { note: note.trim() } : {}), ...(pic ? { uploads: { type: pic } } : {}) })}>Save</button>
+    </div>
+  );
+}
+
 /** The outlined part's question: which category (Floor, Electric for "add an AC here", …). */
 function WhatPicker({ assets, data, areaId }: Props & { areaId: string }) {
   const s = useStore.getState;
@@ -39,14 +82,20 @@ function WhatPicker({ assets, data, areaId }: Props & { areaId: string }) {
   const kind = data.kindOf(assets.room.id);
   const cats = data.dataset.categories.filter((c) => typesOf(c).length > 0).filter((c) => !kind || kind.categories.includes(c.id));
   const [out, setOut] = useState(false);
-  const close = () => { setOut(true); window.setTimeout(() => { if (s().selectedId === areaId) s().select(null); }, 230); };
+  const area = drawn.find((d) => d.id === areaId);
+  const start = useStore((st) => st.choices[assets.room.id]?.[areaId]);
+  const [custom, setCustom] = useState(!!(start?.note || start?.uploads));
+  const close = (then?: () => void) => { setOut(true); window.setTimeout(() => { if (s().selectedId === areaId) s().select(null); then?.(); }, 230); };
+  const saveCustom = (c: Choice) => close(() => { s().setChoice(areaId, c, `${areaId}:custom`); s().notify(`${area?.label ?? 'Drawn area'}: saved`, true); });
   return (
     <div className={`editor${out ? ' out' : ''}`} role="dialog" aria-label="What do you want here?" data-testid="panel" data-state="what">
       <div className="top">
-        <button className="ib" onClick={close} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
+        <button className="ib" onClick={() => close()} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
         <span className="title"><span>What do you want here?</span></span>
         <span style={{ width: 38 }} />
       </div>
+      <AreaTools areaId={areaId} whole={area?.whole} custom={custom} onCustom={() => setCustom((v) => !v)} />
+      {custom ? <CustomBuild start={start} onSave={saveCustom} /> : <>
       <p className="lbl pad" style={{ padding: '0 12px' }}>Pick what to change or add in the part you marked</p>
       <div className="what-grid" style={{ padding: '0 12px 12px' }} data-testid="what-sheet">
         {cats.map((c) => (
@@ -56,6 +105,7 @@ function WhatPicker({ assets, data, areaId }: Props & { areaId: string }) {
           }}>{c.name}</button>
         ))}
       </div>
+      </>}
     </div>
   );
 }
@@ -143,11 +193,11 @@ const uploadsBefore = (c: Choice, st: Step4, order: Step4[] = ORDER): Uploads | 
   return Object.keys(kept).length ? kept : undefined;
 };
 /** the visitor's picture, made small (longest side 360 px, JPEG) so it fits in the saved session */
-function shrinkPhoto(file: File): Promise<string> {
+function shrinkPhoto(file: File, max = 360): Promise<string> {
   return new Promise((ok, no) => {
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 360 / Math.max(im.naturalWidth, im.naturalHeight));
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
       c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       ok(c.toDataURL('image/jpeg', 0.82));
@@ -236,6 +286,9 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
     steps.sort((a, b) => order.indexOf(a as Step4) - order.indexOf(b as Step4));
   }
   if (brands.length && !sel.product) steps.unshift('brand');
+  const areaWhole = useStore((st) => !!st.drawn[room.id]?.find((d) => d.id === areaId)?.whole);
+  // a drawn part: opens on Custom build when that is what it holds
+  const [custom, setCustom] = useState(() => !!areaId && !start?.variant && !start?.type && !start?.colour && !start?.surface && !!(start?.note || start?.uploads?.type));
   const has = (st: Step) => st === 'brand' ? !!brand : !!sel.uploads?.[st] || (st === 'type' ? !!(sel.type || sel.product) : !!sel[KEY[st]]);
   const complete = sel.product ? true : steps.every(has);
   // a multi-object category (Furniture, Curtains & rugs, Electric, Decor ...): a reopened object starts at Type, its
@@ -463,6 +516,8 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         <span className="title">{headSrc && <SmallImg src={headSrc} size={0} alt="" />}<span>{label}</span></span>
         <button className="ib" onClick={() => close()} aria-label="Close" data-testid="panel-close"><Ic n="x" /></button>
       </div>
+      {areaId && <AreaTools areaId={areaId} whole={areaWhole} custom={custom} onCustom={() => setCustom((v) => !v)} />}
+      {custom ? <CustomBuild start={start} onSave={(c) => close(() => { s().setChoice(id, c, `${id}:custom`); s().notify(`${label}: saved`, true); })} /> : <>
       <div className="hs-wrap">
       <div className={`crumbs${complete ? ' ok' : ''}`} ref={crumbs} data-testid="current-choice" data-complete={complete}>
         {steps.map((st, i) => {
@@ -547,6 +602,7 @@ function Editor({ assets, data, obj, areaId, areaLabel, areaCat }: Props & { obj
         )}
       </div>
       )}
+      </>}
       {obj && complete && <GoesWith assets={assets} data={data} objectId={obj.id} current={draftForGoes} roomChoices={roomChoices} />}
       <div className="foot">
         <button className="ib" onClick={() => setStepAt(at - 1)} aria-label="Previous step" disabled={at === 0} data-testid="step-back"><Ic n="prev" /></button>

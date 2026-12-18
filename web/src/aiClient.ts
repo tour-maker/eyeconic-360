@@ -25,7 +25,7 @@ export interface EarlierDesign { clientId: string; roomKey: string; roomName: st
 export interface Provider { id: string; name: string; default: boolean }
 export interface AiPick { objectKey: string; type: string; variant: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** A part the visitor drew on their own photo: white-on-black PNG at the photo's size, plus the colour (and finish) chosen for it. */
-export interface AiAreaPick { area: { mask?: string; label: string; whole?: boolean }; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
+export interface AiAreaPick { area: { mask?: string; label: string; whole?: boolean }; /** custom build: the visitor's words and / or their own product picture (data URL) */ request?: string; image?: string; type?: string; variant?: string; colour?: string; colourName?: string; hex?: string; surfaceName?: string }
 /** The whole room redesigned in a theme at a budget (db/restyle.mjs). Sent first; the catalogue products to use follow it. */
 export interface AiRestylePick { restyle: { theme: string; budget: string | null; size?: string } }
 
@@ -275,14 +275,22 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
     if (!c) continue;
     const col = c.colour ? data.colours.get(c.colour) : undefined;
     const item = !!(c.type && c.variant);               // a catalogue item picked for this area; without one a colour is needed
+    // no catalogue item, but the visitor said or showed what they want: that is what the AI builds
+    const up = c.uploads && (c.uploads.colour ?? c.uploads.finish ?? c.uploads.variant ?? c.uploads.type);
+    const custom = !item && (c.note || up) ? { ...(c.note ? { request: c.note } : {}), ...(up ? { image: up.src } : {}) } : null;
     if (area.whole) {                                   // no outline: everything of this kind in the photo
+      if (custom) {
+        picks.push({ area: { label: area.label, whole: true }, ...custom, colourName: col?.name, hex: col?.hex });
+        keys.push(area.id);
+        continue;
+      }
       if (!item) { skipped.push(area.label); continue; }
       picks.push({ area: { label: area.label, whole: true }, type: c.type, variant: c.variant, colour: c.colour, colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
       keys.push(area.id);
       continue;
     }
     const mask = maskForDrawn(assets, area);
-    if ((!item && !col) || !mask) { skipped.push(area.label); continue; }
+    if ((!item && !col && !custom) || !mask) { skipped.push(area.label); continue; }
     // white where the visitor drew, black elsewhere, at the photo's size
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
@@ -298,7 +306,7 @@ export function toAreaPicks(assets: RoomAssets, choices: Record<string, Choice>,
       const r = Math.round(Math.max(w, h) / 100);
       for (let a = 0; a < 16; a++) for (const d of [r / 2, r]) ctx.drawImage(tmp, mask.x + Math.cos((a * Math.PI) / 8) * d, mask.y + Math.sin((a * Math.PI) / 8) * d);
     }
-    picks.push({ area: { mask: PNG(cv), label: area.label }, ...(item ? { type: c.type, variant: c.variant, colour: c.colour } : {}), colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
+    picks.push({ area: { mask: PNG(cv), label: area.label }, ...custom, ...(item ? { type: c.type, variant: c.variant, colour: c.colour } : {}), colourName: col?.name, hex: col?.hex, surfaceName: c.surface ? data.surfaces.get(c.surface)?.name : undefined });
     keys.push(area.id);
   }
   return { picks, skipped, keys };

@@ -5,13 +5,14 @@ import { changesPixels } from './data';
 import type { DrawnArea } from './store';
 import type { Choice } from './types';
 
-const drawnMasks = new WeakMap<RoomAssets, Map<string, MaskData>>();
+// keyed by the area object: a moved or resized area is a new object and gets a new mask
+const drawnMasks = new WeakMap<RoomAssets, WeakMap<DrawnArea, MaskData>>();
 
 /** 8-bit mask for a drawn area (outline and/or brush strokes), hard edge, cached per image. */
 export function maskForDrawn(assets: RoomAssets, area: DrawnArea): MaskData | null {
   let cache = drawnMasks.get(assets);
-  if (!cache) drawnMasks.set(assets, (cache = new Map()));
-  let m = cache.get(area.id);
+  if (!cache) drawnMasks.set(assets, (cache = new WeakMap()));
+  let m = cache.get(area);
   if (!m) {
     const [w, h] = assets.room.size;
     const c = document.createElement('canvas');
@@ -37,7 +38,7 @@ export function maskForDrawn(assets: RoomAssets, area: DrawnArea): MaskData | nu
     const full = new Uint8Array(w * h);
     for (let i = 0; i < full.length; i++) full[i] = px[i * 4 + 3] >= 128 ? 1 : 0; // hard edge: no dithering
     m = maskFromBits(full, w, h) ?? undefined;
-    if (m) cache.set(area.id, m);
+    if (m) cache.set(area, m);
   }
   return m ?? null;
 }

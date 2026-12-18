@@ -85,3 +85,24 @@ await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type
 await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type: "sofa'; drop", variant: 'x' }]), /not valid/);
 await assert.rejects(resolveSelections(sqlK, roomK, [{ objectKey: 'sofa-1', type: 'sofa', variant: '3-seater' }, { objectKey: 'sofa-1', type: 'sofa', variant: '3-seater' }]), /only one choice/);
 console.log('prompt: all checks passed');
+
+// custom build on a drawn area: the visitor's words and / or their own product picture, no catalogue item
+const sharp = (await import(new URL('node_modules/sharp/dist/index.mjs', web)).catch(() => import(new URL('node_modules/sharp/lib/index.js', web)))).default;
+const tiny = (fmt) => sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } })[fmt]().toBuffer();
+const mask = 'data:image/png;base64,' + (await tiny('png')).toString('base64');
+const own = 'data:image/jpeg;base64,' + (await tiny('jpeg')).toString('base64');
+const [words, pictured, everywhere] = await resolveSelections(null, {}, [
+  { area: { mask, label: 'Drawn area 1' }, request: 'a "walnut" TV unit' },
+  { area: { mask, label: 'Sofa 1' }, image: own },
+  { area: { whole: true, label: 'Your request' }, request: 'add a brass floor lamp' },
+]);
+assert.deepEqual([words.mode, pictured.mode, everywhere.mode], ['custom', 'custom', 'custom']);
+assert.ok(pictured.image && !words.image && everywhere.whole && !everywhere.areaMask);
+assert.match(buildPrompt({ edits: [{ ...words, markKey: 'm.jpg' }] }).prompt, /part tinted red in the second image \(Drawn area 1\).*'walnut' TV unit/);
+const withPic = buildPrompt({ edits: [{ ...pictured, markKey: 'm.jpg', refKey: 'p.jpg' }] });
+assert.deepEqual(withPic.refs, ['m.jpg', 'p.jpg']);
+assert.match(withPic.prompt, /exact product shown in the third image/);
+assert.match(buildPrompt({ edits: [everywhere] }).prompt, /change the photo \(Your request\)\. The client describes it as: "add a brass floor lamp"/);
+await assert.rejects(resolveSelections(null, {}, [{ area: { mask, label: 'x' }, image: 'data:image/jpeg;base64,aGVsbG8=' }]), /picture could not be read/);
+await assert.rejects(resolveSelections(null, {}, [{ area: { mask, label: 'x' } }]), /Pick a colour/);
+console.log('prompt: custom build checks passed');

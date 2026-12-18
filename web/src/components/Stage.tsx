@@ -69,6 +69,9 @@ export function Stage({ assets, data }: Props) {
   const [slider, setSlider] = useState(0.5);
   const [big, setBig] = useState<string | null>(null);
   const [points, setPoints] = useState<[number, number][]>([]);
+  const editArea = useStore((s) => s.editArea);                 // a saved area opened again to move / reshape it
+  const [moving, setMoving] = useState(false);                  // "Move" on: a drag moves the whole marked part
+  const reshape = useRef<{ kind: 'all' | 'point'; i: number; from: [number, number]; at: { x: number; y: number }; points: [number, number][]; strokes: Stroke[]; moved: boolean; insert: boolean } | null>(null);
   const fadeRef = useRef<HTMLCanvasElement>(null);
   const drawnFor = useRef<RoomAssets | null>(null);
   // The picture on top (a ready look / the AI picture of the version being edited) can have another shape than the room
@@ -93,7 +96,8 @@ export function Stage({ assets, data }: Props) {
     const el = wrapRef.current!;
     const update = () => {
       // DISABLED: stage-measure-rect — const r = el.getBoundingClientRect();
-      const r = { width: el.clientWidth, height: el.clientHeight };
+      // drawing keeps a strip free under the photo for the Move / Smaller / Bigger bar, so it never covers what is painted
+      const r = { width: el.clientWidth, height: el.clientHeight - (drawMode ? 64 : 0) };
       if (!r.width || !r.height) return;   // hidden for a moment: keep the last size, measured again when it shows
       // DISABLED: stage-fit-room-shape — const contain = Math.min(r.width / W, r.height / H);
       const contain = Math.min(r.width / W, r.height / Hd);
@@ -129,7 +133,7 @@ export function Stage({ assets, data }: Props) {
   // DISABLED: stage-fit-deps — }, [W, Hd]);
   // also measured again whenever what is on the photo changes: another version (V1..V4), the picture on top shown / hidden
   // or loaded, the AI picture, "Making your design…" shown / hidden (not only when the stage's own box changes size)
-  }, [W, Hd, curVid, showLook, lookShot, aiShot, making]);
+  }, [W, Hd, curVid, showLook, lookShot, aiShot, making, drawMode]);
   /** the whole photo at zoom 1, centred (a filled photo shows its middle) */
   const home = () => ({ zoom: 1, px: Math.min(0, (fit.w - W * fit.scale) / 2), py: Math.min(0, (fit.h - Hd * fit.scale) / 2) });
   // a new size keeps the zoom and keeps the photo inside the frame
@@ -144,7 +148,13 @@ export function Stage({ assets, data }: Props) {
   // switch, so the next picture showed only a cut-off part of itself
   useEffect(() => { setView((v) => (v.zoom > 1 || v.px || v.py ? home() : v)); }, [curVid]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (!drawMode) { setPoints([]); setStrokes([]); setCur(null); } }, [drawMode]);
+  useEffect(() => { if (!drawMode) { setPoints([]); setStrokes([]); setCur(null); setMoving(false); reshape.current = null; } }, [drawMode]);
+  useEffect(() => {
+    if (!drawMode || !editArea) return;
+    const a = useStore.getState().drawn[room.id]?.find((d) => d.id === editArea);
+    setPoints(a?.polygon ?? []);
+    setStrokes(a?.strokes ?? []);
+  }, [drawMode, editArea, room.id]);
 
   // redraw whenever choices change: only changed layers are rebuilt (layer cache), the rest are reused
   useEffect(() => {
@@ -219,6 +229,61 @@ export function Stage({ assets, data }: Props) {
     setView({ zoom: z, ...clampPan(cx - (cx - from.px) * k, cy - (cy - from.py) * k, z) });
   };
   const local = (e: { clientX: number; clientY: number }) => { const r = frameRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // ---- move, resize and reshape what is marked ----
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
+  const marked = drawTool === 'brush' ? strokes.flatMap((st) => st.points) : points;
+  const hasShape = drawTool === 'brush' ? strokes.length > 0 : points.length >= 3;
+  const boxOf = (pts: [number, number][]) => {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  };
+  /** Bigger / smaller around the middle of the marked part (never outside the photo). */
+  const resize = (k: number) => {
+    if (!marked.length) return;
+    const b = boxOf(marked), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    const f = ([x, y]: [number, number]): [number, number] => [Math.round(clamp(cx + (x - cx) * k, W - 1)), Math.round(clamp(cy + (y - cy) * k, H - 1))];
+    if (drawTool === 'brush') setStrokes((st) => st.map((s) => ({ r: s.r * k, points: s.points.map(f) })));
+    else setPoints((p) => p.map(f));
+  };
+  /** Middle of each side: dragging one adds a corner there (offered when a saved area is opened again). */
+  const middles: [number, number][] = drawTool === 'outline' && editArea && points.length >= 3
+    ? points.map(([x, y], i) => { const [nx, ny] = points[(i + 1) % points.length]; return [(x + nx) / 2, (y + ny) / 2]; }) : [];
+  const nearest = (list: [number, number][], x: number, y: number, reach: (i: number) => number) => {
+    let best = -1, bd = Infinity;
+    list.forEach(([px, py], i) => { const d = Math.hypot(px - x, (py - y) * ky) * scale; if (d < reach(i) && d < bd) { best = i; bd = d; } });
+    return best;
+  };
+  const startReshape = (e: React.PointerEvent): boolean => {
+    const [x, y] = toPhoto(e);
+    const base = { from: [x, y] as [number, number], at: { x: e.clientX, y: e.clientY }, points, strokes, moved: false, insert: false };
+    if (moving && marked.length) reshape.current = { ...base, kind: 'all', i: -1 };
+    else if (drawTool === 'outline') {
+      const i = nearest(points, x, y, (n) => (n === 0 ? 22 : 16));
+      const m = i < 0 ? nearest(middles, x, y, () => 16) : -1;
+      if (i >= 0) reshape.current = { ...base, kind: 'point', i };
+      else if (m >= 0) reshape.current = { ...base, kind: 'point', i: m + 1, insert: true };
+      else return false;
+    } else return false;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    return true;
+  };
+  const moveReshape = (e: React.PointerEvent) => {
+    const r = reshape.current!;
+    if (!r.moved && Math.hypot(e.clientX - r.at.x, e.clientY - r.at.y) <= 6) return;
+    r.moved = true;
+    const [x, y] = toPhoto(e);
+    if (r.kind === 'point') {
+      const next: [number, number] = [Math.round(clamp(x, W - 1)), Math.round(clamp(y, H - 1))];
+      setPoints(r.insert ? [...r.points.slice(0, r.i), next, ...r.points.slice(r.i)] : r.points.map((p, i) => (i === r.i ? next : p)));
+      return;
+    }
+    const all = drawTool === 'brush' ? r.strokes.flatMap((st) => st.points) : r.points;
+    const b = boxOf(all);
+    const dx = Math.round(Math.max(-b.x0, Math.min(W - 1 - b.x1, x - r.from[0]))), dy = Math.round(Math.max(-b.y0, Math.min(H - 1 - b.y1, y - r.from[1])));
+    const f = ([px, py]: [number, number]): [number, number] => [px + dx, py + dy];
+    if (drawTool === 'brush') setStrokes(r.strokes.map((s) => ({ r: s.r, points: s.points.map(f) })));
+    else setPoints(r.points.map(f));
+  };
   const onPointerDown = (e: React.PointerEvent) => {
     if (compare) return;
     fingers.current.set(e.pointerId, local(e));
@@ -226,9 +291,11 @@ export function Stage({ assets, data }: Props) {
       const [a, b] = [...fingers.current.values()];
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, zoom: view.zoom, px: view.px, py: view.py };
       drag.current = null;
+      reshape.current = null;
       return;
     }
-    if (drawMode && drawTool === 'brush') {
+    if (drawMode && startReshape(e)) return;
+    if (drawMode && drawTool === 'brush' && !moving) {
       const [x, y] = toPhoto(e);
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
       setCur({ r: brush / 2 / scale, points: [[Math.round(x), Math.round(y)]] });
@@ -248,6 +315,7 @@ export function Stage({ assets, data }: Props) {
       setView({ zoom: z, ...clampPan(cx - (pz.cx - pz.px) * k, cy - (pz.cy - pz.py) * k, z) });
       return;
     }
+    if (reshape.current) return moveReshape(e);
     if (cur) {
       const [x, y] = toPhoto(e);
       const [lx, ly] = cur.points[cur.points.length - 1];
@@ -260,19 +328,26 @@ export function Stage({ assets, data }: Props) {
     if (!d.moved && Math.hypot(dx, dy) > 8) d.moved = true;
     if (d.moved && canPan) setView((v) => ({ ...v, ...clampPan(d.px + dx, d.py + dy, v.zoom) }));
   };
-  const canFinish = drawTool === 'brush' ? strokes.length > 0 : points.length >= 3;
+  const canFinish = hasShape;
   // what the visitor is drawing around, in their words: "Draw around the floor"
   const drawWhat = useStore((s) => s.drawCat?.name.toLowerCase()) ?? 'the part you want to change';
-  const drawTip = drawTool === 'brush' ? `Paint over ${drawWhat.startsWith('the ') ? drawWhat : `the ${drawWhat}`}, then Done`
+  const drawTip = moving ? 'Drag to move the marked part, then Done'
+    : editArea && drawTool === 'outline' && points.length >= 3 ? 'Drag a corner or a side to change the shape, then Done'
+    : drawTool === 'brush' ? `Paint over ${drawWhat.startsWith('the ') ? drawWhat : `the ${drawWhat}`}, then Done`
     : points.length < 3 ? `Draw around ${drawWhat.startsWith('the ') ? drawWhat : `the ${drawWhat}`}: tap its corners` : 'Tap the first point, or Done';
   const finishPolygon = () => {
     if (!canFinish) return;
+    const rounded = points.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]);
+    if (editArea) {
+      useStore.getState().updateDrawn(editArea, drawTool === 'brush' ? { strokes } : { polygon: rounded });
+      return;
+    }
     const n = drawn.length + 1;
     const dc = useStore.getState().drawCat;
     const meta = { id: `area-${n}`, label: dc ? `${dc.name} ${drawn.filter((d) => d.cat === dc.id).length + 1}` : `Drawn area ${n}`, cat: dc?.id };
     useStore.getState().setDrawCat(null);
     if (drawTool === 'brush') addDrawn({ ...meta, strokes });
-    else addDrawn({ ...meta, polygon: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
+    else addDrawn({ ...meta, polygon: rounded });
     setPoints([]);
     setStrokes([]);
   };
@@ -281,6 +356,12 @@ export function Stage({ assets, data }: Props) {
     if (pinch.current) {
       if (fingers.current.size < 2) pinch.current = null;
       drag.current = null;
+      return;
+    }
+    const r = reshape.current;
+    if (r) {
+      reshape.current = null;
+      if (!r.moved && r.kind === 'point' && !r.insert && r.i === 0) finishPolygon();   // a tap on the first corner closes the outline
       return;
     }
     if (cur) {
@@ -302,6 +383,7 @@ export function Stage({ assets, data }: Props) {
     }
     lastTap.current = { t, x: here.x, y: here.y };
     if (drawMode) {
+      if (moving) return;
       if (points.length >= 3) {
         const [fx, fy] = points[0];
         if (Math.hypot(fx - x, (fy - y) * ky) * scale < 22) return finishPolygon();
@@ -315,7 +397,7 @@ export function Stage({ assets, data }: Props) {
     const { x, y } = local(e);
     zoomAt(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
   };
-  const onCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) pinch.current = null; drag.current = null; };
+  const onCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) pinch.current = null; drag.current = null; reshape.current = null; };
   const showCompare = compare;
   const cut = Math.min(1, Math.max(0, (slider * fw - view.px) / (W * scale)));
   // the room's own pictures (canvas, original, drawings) are W x H; in a world of another shape they stretch to it like the
@@ -357,8 +439,9 @@ export function Stage({ assets, data }: Props) {
           {drawMode && drawTool === 'outline' && points.length > 0 && (
             <svg className="draw-svg" width={W} height={Hd} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
               <polygon points={points.map((p) => p.join(',')).join(' ')} style={{ strokeWidth: 2 / scale }} />
+              {middles.map(([x, y], i) => <circle key={`m${i}`} cx={x} cy={y} r={4 / scale} className="mid" style={{ strokeWidth: 1.5 / scale }} />)}
               {points.map(([x, y], i) => (
-                <circle key={i} cx={x} cy={y} r={(i === 0 ? 8 : 5) / scale} className={i === 0 ? 'first' : ''} style={{ strokeWidth: 2 / scale }} />
+                <circle key={i} cx={x} cy={y} r={(i === 0 ? 8 : 6) / scale} className={i === 0 ? 'first' : ''} style={{ strokeWidth: 2 / scale }} />
               ))}
             </svg>
           )}
@@ -397,8 +480,9 @@ export function Stage({ assets, data }: Props) {
       {drawMode && (
         <div className="draw-help" data-testid="draw-help">
           <div className="seg" role="group" aria-label="Drawing tool">
-            <button className={drawTool === 'outline' ? 'active' : ''} aria-pressed={drawTool === 'outline'} onClick={() => setDrawTool('outline')} data-testid="tool-outline">Outline</button>
-            <button className={drawTool === 'brush' ? 'active' : ''} aria-pressed={drawTool === 'brush'} onClick={() => setDrawTool('brush')} data-testid="tool-brush">Brush</button>
+            {/* a saved area keeps the tool it was made with */}
+            <button className={drawTool === 'outline' ? 'active' : ''} aria-pressed={drawTool === 'outline'} disabled={!!editArea && drawTool !== 'outline'} onClick={() => setDrawTool('outline')} data-testid="tool-outline">Outline</button>
+            <button className={drawTool === 'brush' ? 'active' : ''} aria-pressed={drawTool === 'brush'} disabled={!!editArea && drawTool !== 'brush'} onClick={() => setDrawTool('brush')} data-testid="tool-brush">Brush</button>
           </div>
           {drawTool === 'brush' && (
             <label className="brush-size">
@@ -408,12 +492,19 @@ export function Stage({ assets, data }: Props) {
           )}
           <button className="pill" onClick={() => (drawTool === 'brush' ? setStrokes((st) => st.slice(0, -1)) : setPoints((p) => p.slice(0, -1)))} disabled={drawTool === 'brush' ? !strokes.length : !points.length}>Back</button>
           <button className="pill primary" onClick={finishPolygon} disabled={!canFinish} data-testid="draw-done">Done</button>
-          <button className="icon-btn draw-close" onClick={() => setDrawMode(false)} aria-label="Stop drawing" data-testid="draw-cancel">
+          <button className="icon-btn draw-close" onClick={() => { setDrawMode(false); if (editArea) select(editArea); }} aria-label="Stop drawing" data-testid="draw-cancel">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
           </button>
         </div>
       )}
       {drawMode && <div className="draw-tip" data-testid="draw-tip" role="status">{drawTip}</div>}
+      {drawMode && hasShape && (
+        <div className="draw-adjust" role="group" aria-label="Move and resize" data-testid="draw-adjust">
+          <button className={`pill${moving ? ' active' : ''}`} aria-pressed={moving} onClick={() => setMoving((m) => !m)} data-testid="draw-move">Move</button>
+          <button className="pill" onClick={() => resize(1 / 1.1)} data-testid="draw-smaller">− Smaller</button>
+          <button className="pill" onClick={() => resize(1.1)} data-testid="draw-bigger">+ Bigger</button>
+        </div>
+      )}
       {!drawMode && !compare && isCustom(room.id) && !drawn.length && (
         <div className="draw-hint" data-testid="draw-hint">
           <span>Tap a category below, then draw around it</span>

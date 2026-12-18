@@ -6,8 +6,10 @@
 //            colourName/hex/surfaceName are used when the colour is not in this variant's own list.
 //   by area  { area: { mask, label? }, colourName, hex?, surfaceName? }
 //            for the visitor's own photo: a PNG (white = the part to change) drawn in the studio, plus a colour and optional finish.
+//   custom   { area: { mask, label } | { whole: true, label }, request?, image? }
+//            the visitor's own words and / or a picture of their own product (data URL), instead of a catalogue item.
 import sharp from 'sharp';
-import { SURFACE_CATEGORIES, FINISH_CATEGORIES, MAX_EDITS, MAX_REFS } from './prompt.mjs';
+import { SURFACE_CATEGORIES, FINISH_CATEGORIES, MAX_EDITS, MAX_REFS, CUSTOM_MAX } from './prompt.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
@@ -16,6 +18,17 @@ const bad = (m) => Object.assign(new Error(m), { status: 400 });
 const name = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 export const MAX_MASK = 2 * 1024 * 1024;
+export const MAX_PICTURE = 2 * 1024 * 1024;
+
+/** The visitor's own product picture: a data URL, checked and saved again as a plain JPEG (nothing else of the file is kept). */
+async function readPicture(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const no = () => bad('Your product picture could not be read. Please try a JPG or PNG.');
+  const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(v));
+  if (!m || m[1].length > MAX_PICTURE * 1.4) throw no();
+  try { return await sharp(Buffer.from(m[1], 'base64')).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer(); }
+  catch { throw no(); }
+}
 
 /** A drawn area: decode the PNG (base64 or data URL), size-limit it, check it is a readable image. */
 async function readMask(s) {
@@ -28,17 +41,24 @@ async function readMask(s) {
   return mask;
 }
 
-/** A drawn area with only a colour (no catalogue item). */
+/** A drawn area without a catalogue item: a colour, or the visitor's own request / product picture. */
 async function areaEdit(s, index) {
   const colourName = name(s.colourName);
-  if (!colourName) throw bad('Pick a colour for the area you drew.');
+  const request = name(s.request, CUSTOM_MAX);
+  const image = await readPicture(s.image);
+  const custom = !!(request || image);
+  if (!colourName && !custom) throw bad('Pick a colour for the area you drew.');
   const mask = await readMask(s);
-  if (!mask) throw bad('Pick an item, or draw the part you want to change.');
+  if (!mask && !custom) throw bad('Pick an item, or draw the part you want to change.');
+  const label = name(s.area?.label, 40) || `Drawn area ${index}`;
   return {
-    mode: 'area', shown: name(s.area?.label, 40) || `Drawn area ${index}`, areaMask: mask, label: name(s.area?.label, 40) || `Drawn area ${index}`, category: 'area',
-    colourName, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
+    mode: custom ? 'custom' : 'area', shown: label, areaMask: mask ?? undefined, label, category: 'area',
+    colourName: colourName || undefined, hex: HEX.test(String(s.hex)) ? s.hex : undefined, finishName: name(s.surfaceName, 40) || undefined,
+    ...(custom ? { whole: !!s.area?.whole, request: request || undefined, image: image ?? undefined } : {}),
   };
 }
+/** Pictures an area edit sends to the model: its marked photo and, for an own product, that picture. */
+const areaRefs = (list) => list.reduce((n, e) => n + (e.areaMask ? 1 : 0) + (e.image ? 1 : 0), 0);
 
 const WHOLE = { floor: 'floor', wall: 'walls', ceiling: 'ceiling' };
 const wholeLabel = (v) => WHOLE[v.category] ?? `${v.type_name} (every one in the room)`;
@@ -73,6 +93,7 @@ export async function resolveSelections(sql, room, all, { catalogue = null } = {
   for (const s of all) (s?.area && !hasItem(s) ? areas : selections).push(s);
   const areaEdits = [];
   for (const s of areas) areaEdits.push(await areaEdit(s, areaEdits.length + 1));
+  if (areaRefs(areaEdits) > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
   if (!selections.length) return areaEdits;
   const zones = new Map((room.zones ?? []).map((z) => [z.id, z]));
   const byKey = new Map((room.zones ?? []).filter((z) => z.objectKey).map((z) => [z.objectKey, z]));
@@ -146,6 +167,6 @@ export async function resolveSelections(sql, room, all, { catalogue = null } = {
     if ((e.refKey ? 1 : 0) + (e.areaMask ? 1 : 0) && (refCount += (e.refKey ? 1 : 0) + (e.areaMask ? 1 : 0)) > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
     return e;
   });
-  if (refCount + areaEdits.length > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
+  if (refCount + areaRefs(areaEdits) > MAX_REFS) throw bad('Too many pictures in one go; choose fewer items.');
   return [...edits, ...areaEdits];
 }

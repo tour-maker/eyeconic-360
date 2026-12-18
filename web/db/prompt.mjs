@@ -46,6 +46,13 @@ function fill(tpl, e, ref) {
 
 /** One instruction line for one edit. `ref` is the ordinal of its reference image ("second"), or null. */
 export function editLine(e, ref, mark) {
+  if (e.mode === 'custom') {                        // the visitor's own words and / or their own product picture
+    const where = mark ? `the part tinted red in the ${mark} image (${e.label})` : `the photo (${e.label})`;
+    const colour = e.colourName ? `, colour ${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';
+    const ask = e.request ? ` The client describes it as: "${e.request.replace(/"/g, "'")}"` : '';
+    if (ref) return `put into ${where} the exact product shown in the ${ref} image (the client's own product), replacing what is there now, at a believable real-world size and in the room's perspective and lighting${colour}.${ask}`;
+    return `change ${where}${colour}.${ask}. Build, add, replace or remove things there only as this description says, at a believable real-world size and in the room's perspective and lighting`;
+  }
   if (mark) {                                       // the part to edit is the red area of the `mark` image
     const where = `the part tinted red in the ${mark} image (${e.label})`;
     const colour = e.colourName ? `${e.colourName}${e.hex ? ` (${e.hex})` : ''}` : '';

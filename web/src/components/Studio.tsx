@@ -139,17 +139,26 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const guestLeft = guest && quota?.limited && quota.left != null ? quota.left : null;
   const guestOut = guestLeft === 0;
   const guestTooMany = guestLeft != null && !!cmpSet && cmpSet.options.length > guestLeft;
-  const generate = async () => {
+  /** request = words typed in "Describe a change": enough on their own to make a picture */
+  const generate = async (request = '') => {
     if (guestOut) return;
     if (guestTooMany) { s.notify(`You have ${guestLeftLine(guestLeft!).replace(' left', '')} left: compare up to ${guestLeft} ${guestLeft === 1 ? 'option' : 'options'}.`); return; }
     if (cmpSet) { if (!busy) await generateCompare(); return; }
-    if (!pending || busy) return;
+    if ((!pending && !request) || busy) return;
     const version = versions[cur];
     if (version?.id && s.aiRun[roomId]?.vid === version.id) { s.notify('Please wait for this picture to finish first.'); return; }
-    const from = version?.ai ?? version?.from;
-    if (from) { await editPicture(from); return; }
+    // a moved or resized area is made again from the photo: the earlier picture still has it in the old place
+    const moved = Object.keys(choices).some((k) => base[k] && choices[k]?.shape !== base[k]?.shape);
+    const from = moved ? undefined : version?.ai ?? version?.from;
+    if (from) { await editPicture(from, request); return; }
     setBusy(true);
-    const { picks, note } = aiInput();          // the whole new version: base choices + pending changes
+    const input = aiInput();                    // the whole new version: base choices + pending changes
+    let picks: AiJob['picks'] = input.picks, note = input.note;
+    if (request) {
+      // words alone are a change of the whole picture; with other changes they go along as the note
+      if (!pending) picks = [...picks.slice(0, 7), requestPick(request)];
+      else note = [request, note].filter(Boolean).join('; ').slice(0, 300);
+    }
     let quick = '';
     try { quick = await shotOf(assets, data, choices, drawn); } catch { /* the version is saved anyway */ }
     useStore.getState().generateVersion('');
@@ -157,13 +166,19 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const list = useStore.getState().versions[roomId] ?? [];
     const vid = list[list.length - 1]?.id ?? '';
     s.notify(`Saved as V${list.length}`);
-    void sendToAi(vid, list.length, picks, note, quick);
+    void sendToAi(vid, list.length, picks, note, quick).then(() => {
+      if (request && useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this picture. Please try again.');
+    });
   };
+  const requestPick = (text: string) => ({ area: { label: 'Your request', whole: true }, request: text });
   /** Editing a version the AI made: the next picture is made from THAT picture, with only the new changes and their
    *  product pictures. Never from the original, so everything already in the picture stays. */
-  const editPicture = async (from: string) => {
-    const { picks, keys, note } = aiInput();
-    const changedNow = picks.filter((_, i) => JSON.stringify(choices[keys[i]!]) !== JSON.stringify(base[keys[i]!]));
+  const editPicture = async (from: string, request = '') => {
+    const input = aiInput(), { keys } = input;
+    let { picks, note } = input;
+    const changedNow: AiJob['picks'] = picks.filter((_, i) => JSON.stringify(choices[keys[i]!]) !== JSON.stringify(base[keys[i]!]));
+    // the earlier requests are already in that picture: only the new words are sent
+    if (request) { note = ''; changedNow.splice(7); changedNow.push(requestPick(request)); }
     if (!changedNow.length) { s.notify('Pick a new product to change this picture. To remove changes, go back to V1.'); return; }
     if (!navigator.onLine || !(await aiStatus()).on) { s.notify('AI previews are off, so this picture cannot be changed now.'); return; }
     useStore.getState().generateVersion('');
@@ -425,8 +440,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   function aiInput(ch: Record<string, Choice> = choices) {
     const { picks, skipped, keys } = custom ? toAreaPicks(assets, ch, drawn, data)
       : (({ picks, skipped }) => ({ picks, skipped, keys: picks.map((p) => p.objectKey) }))(toPicks(roomId, ch, (oid) => own(oid), data));
-    const note = [...requests, ...changed.filter((oid) => ch[oid]?.note).map((oid) => `${label(oid)}: ${ch[oid].note}`),
-      ...changed.filter((oid) => ch[oid] && hasUploads(ch[oid])).map((oid) => `${label(oid)}: own design (${Object.keys(ch[oid].uploads!).join(', ')} from the visitor's picture)`)].join('; ').slice(0, 300);
+    // a drawn part's custom build (no catalogue item) goes with its own area, not in the room-wide note
+    const inArea = (oid: string) => custom && drawn.some((d) => d.id === oid) && !(ch[oid]?.type && ch[oid]?.variant);
+    const note = [...requests, ...changed.filter((oid) => ch[oid]?.note && !inArea(oid)).map((oid) => `${label(oid)}: ${ch[oid].note}`),
+      ...changed.filter((oid) => ch[oid] && hasUploads(ch[oid]) && !inArea(oid)).map((oid) => `${label(oid)}: own design (${Object.keys(ch[oid].uploads!).join(', ')} from the visitor's picture)`)].join('; ').slice(0, 300);
     return { picks, skipped, keys, note };
   }
 
@@ -520,7 +537,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {!guestOut && (pending > 0 || cmpSet) && !s.compare && !s.drawMode && (
           <div className="gen" data-testid="pending">
             {guestLeft != null && <span className={`guest-left${guestTooMany ? ' warn' : ''}`} role="status" data-testid="guest-left">{guestTooMany ? `${guestLeftLine(guestLeft)}: pick up to ${guestLeft} to compare` : guestLeftLine(guestLeft)}</span>}
-            <button className="go" onClick={generate} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}{cmpSet
+            <button className="go" onClick={() => void generate()} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}{cmpSet
               ? <small data-testid="generate-pictures">· {cmpSet.options.length}<span> pictures</span></small>
               : <small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small>}</button>
             <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>
@@ -607,14 +624,21 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       </div>
     );
     const X = <button className="x" onClick={closeOv} aria-label="Close" data-testid="design-close"><Ic n="x" s={16} /></button>;
-    if (ov === 'prompt') return wrap(
+    if (ov === 'prompt') {
+      const text = draft.trim();
+      const canMake = (() => { try { return localStorage.getItem('eye_ai_on') === '1'; } catch { return false; } })() && navigator.onLine && !cmpSet && !guestOut;
+      const save = () => { s.addRequest(text); setOv(null); s.notify('Request saved with your design'); };
+      const make = () => { s.addRequest(text); setOv(null); void generate(text); };
+      return wrap(
       <div className="sheet" role="dialog" aria-label="Describe a change" data-testid="prompt">
         <div className="sh"><b>Describe a change</b>{X}</div>
         <textarea value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Make the wall behind the sofa sage green and add a brass floor lamp" data-testid="prompt-text" autoFocus />
-        <p className="note" style={{ margin: '6px 0 10px' }}>Saved with your design. Our team uses it, and it goes with your AI picture.</p>
-        <button className="btn pri" disabled={!draft.trim()} onClick={() => { s.addRequest(draft.trim()); setOv(null); s.notify('Request saved with your design'); }} data-testid="prompt-generate">Save request</button>
+        <p className="note" style={{ margin: '6px 0 10px' }}>{canMake ? 'Saved with your design. Create picture shows it on your photo now.' : 'Saved with your design. Our team uses it, and it goes with your AI picture.'}</p>
+        <button className="btn pri" disabled={!text} onClick={canMake ? make : save} data-testid="prompt-generate">{canMake ? 'Create picture' : 'Save request'}</button>
+        {canMake && <button className="btn sec" style={{ marginTop: 8 }} disabled={!text} onClick={save} data-testid="prompt-save">Save for later</button>}
       </div>,
-    );
+      );
+    }
     if (ov === 'leave') return wrap(
       <div className="sheet" role="dialog" aria-label="Unsaved changes" data-testid="leave">
         <div className="sh"><b>You have {pending} unsaved {pending === 1 ? 'change' : 'changes'}</b>{X}</div>
@@ -717,7 +741,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
 /** Composite a set of choices into an image (for compare). Cached per design. */
 const shots = new Map<string, Promise<string>>();
 export function shotOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
-  const k = `${assets.room.id}|${key(choices)}|${drawn?.length ?? 0}`;
+  const k = `${assets.room.id}|${key(choices)}|${JSON.stringify(drawn?.map((d) => [d.id, d.polygon, d.strokes]) ?? [])}`;
   if (!shots.has(k)) {
     if (!Object.keys(choices).length) { shots.set(k, Promise.resolve(assets.photo.src)); return shots.get(k)!; }
     const [W, H] = assets.room.size;
