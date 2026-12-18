@@ -1,5 +1,6 @@
 // AI generation from the studio: the server side is api/rooms.ts, api/generate.ts, api/history.ts.
 // The studio keeps its own choices (object id + catalogue slugs); the server maps them to the room it saved for this visitor.
+import { showroomSlug } from './showroom';
 import { photoToCanvas } from './custom';
 import { maskForDrawn } from './layers';
 import type { RoomAssets } from './loader';
@@ -117,7 +118,7 @@ const POLL_MS = 3000;
  *  quick = the studio's quick preview (JPEG data URL): the server uses its pixels for any part the AI could not do. */
 export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string, base?: number): Promise<AiGen> {
   const srv = await serverRoom(l, studioRoomId);
-  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
+  let g = (await call<{ generation: AiGen }>('/api/generate', post({ roomId: srv.id, showroom: showroomSlug() ?? undefined, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
   onWait?.(g);
   for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
     await new Promise((r) => setTimeout(r, POLL_MS));
@@ -132,7 +133,7 @@ export async function generate(l: Lead, studioRoomId: string, picks: AnyPick[], 
  *  room, so the 3 options of a compare are made at the same time. Polled with the room's own key. */
 export async function generateCompare(l: Lead, studioRoomId: string, picks: AnyPick[], customText: string, provider: string, onWait?: (g: AiGen) => void, quick?: string, base?: number): Promise<AiGen> {
   const srv = await serverRoom(l, studioRoomId);
-  let g = (await call<{ generation: AiGen }>('/api/compare?action=run', post({ roomId: srv.id, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
+  let g = (await call<{ generation: AiGen }>('/api/compare?action=run', post({ roomId: srv.id, showroom: showroomSlug() ?? undefined, selections: picks, customText, provider, ...(quick ? { quick } : {}), ...(base ? { base } : {}) }, srv.token))).generation;
   onWait?.(g);
   for (let i = 0; i < 120 && (g.status === 'queued' || g.status === 'running'); i++) {
     await new Promise((r) => setTimeout(r, POLL_MS));

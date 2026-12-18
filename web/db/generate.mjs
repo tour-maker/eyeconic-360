@@ -2,6 +2,7 @@
 // back onto the original inside the chosen zones, save it as version N of the room. Runs inside the server process:
 // a restart loses running jobs, so recoverStuck() marks them failed at startup (the visitor can press Generate again).
 import { resolveSelections } from './selections.mjs';
+import { showroomDataset, showroomsOn } from './showrooms.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
 import { restyleOf, restylePrompt, BUDGET_NAMES } from './restyle.mjs';
 import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom } from './composite.mjs';
@@ -39,7 +40,7 @@ const restylePicks = (restyle, edits) => [{ label: 'Whole room', line: `${restyl
   ...edits.map((e) => ({ variantId: e.variantId, colourId: e.colourId, label: e.typeName, line: line(e), hex: e.hex ?? null }))];
 
 /** Check everything, save a queued row, start the job, return at once. */
-export async function startGeneration(sql, store, room, { selections, customText, provider, quick, base }, deps = {}) {
+export async function startGeneration(sql, store, room, { selections, customText, provider, quick, base, showroom }, deps = {}) {
   const providers = deps.providers ?? PROVIDERS;
   const settings = await aiSettings(sql);
   // ABSOLUTE RULE: nothing AI runs unless the admin switched "AI previews" on (default off). deps.together = the earlier one-call path (tests).
@@ -64,7 +65,10 @@ export async function startGeneration(sql, store, room, { selections, customText
   const restyle = wanted ? restyleOf(wanted) : null;
   if (wanted && !restyle) throw fail(400, 'That theme is not available.');
   const items = restyle ? selections.slice(1) : selections;
-  const edits = restyle && !items.length ? [] : await resolveSelections(sql, room, items);
+  const edits = restyle && !items.length ? [] : await resolveSelections(sql, room, items, {
+    // a workspace link (/s/<slug>/): its own products too. Its catalogue is public (the link serves it), so the slug is enough.
+    catalogue: showroomsOn() && typeof showroom === 'string' && showroom ? () => showroomDataset(sql, showroom, async () => null) : null,
+  });
   // an earlier picture may hold several of a kind (two sofas): a new product replaces each one
   if (editing) for (const e of edits) if (e.mode === 'product' && !e.areaMask) e.label = `${e.label} (every ${String(e.typeName).toLowerCase()} in the picture)`;
 

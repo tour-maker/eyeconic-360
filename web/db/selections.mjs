@@ -43,7 +43,28 @@ async function areaEdit(s, index) {
 const WHOLE = { floor: 'floor', wall: 'walls', ceiling: 'ceiling' };
 const wholeLabel = (v) => WHOLE[v.category] ?? `${v.type_name} (every one in the room)`;
 
-export async function resolveSelections(sql, room, all) {
+/** A customer workspace's own products (added in its admin) are only in its catalogue copy, not in the product tables.
+ *  The same shape as the database rows. Its texts are the workspace's own, so they are cleaned; its picture must be a
+ *  catalogue picture (previews/…), never another stored file. */
+function fromCatalogue(dataset, typeId, variantId, colourId) {
+  for (const c of dataset?.categories ?? []) {
+    const t = [...(c.types ?? []), ...(c.groups ?? []).flatMap((g) => g.types ?? [])].find((x) => x.id === typeId);
+    const v = t?.variants?.find((x) => x.id === variantId);
+    if (!v) continue;
+    const col = v.palette?.find((x) => x.id === colourId);
+    const key = (p) => { const k = String(p ?? '').split('?')[0]; return /^previews\/[\w\-./]+\.(webp|png|jpe?g)$/.test(k) && !k.includes('..') ? k : null; };
+    const asShown = !col || /^as shown$/i.test(col.name ?? '');   // the picture's own colour: nothing to repaint
+    return {
+      row: { variant_id: null, variant_name: name(v.name, 80), type_slug: t.id, type_name: name(t.name, 80), type_status: t.status ?? 'active', type_info: null, category: c.id,
+        variant_img: key(v.preview), size_l: null, size_b: null, size_h: null },
+      col: col ? { id: null, variant_id: null, status: 'active', name: asShown ? undefined : name(col.name, 40), hex: asShown || !HEX.test(String(col.hex)) ? undefined : col.hex, img: key(col.preview) } : null,
+      asShown,
+    };
+  }
+  return null;
+}
+
+export async function resolveSelections(sql, room, all, { catalogue = null } = {}) {
   if (!Array.isArray(all) || !all.length) throw bad('Choose at least one item.');
   if (all.length > MAX_EDITS) throw bad(`Choose at most ${MAX_EDITS} changes at a time.`);
   const areas = [];
@@ -60,6 +81,7 @@ export async function resolveSelections(sql, room, all) {
   const picks = [];
   const seen = new Set();
   let drawn = 0;
+  let own;   // the workspace's catalogue, read once, only when a pick is not in the product tables
   for (const s of selections) {
     const zone = s?.area ? { id: `area:${++drawn}`, label: name(s.area.label, 40) || `Drawn area ${drawn}`, areaMask: await readMask(s), whole: !!s.area.whole } : s?.zoneId !== undefined ? (UUID.test(String(s.zoneId)) ? zones.get(s.zoneId) : undefined) : (SLUG.test(String(s?.objectKey)) ? byKey.get(s.objectKey) : undefined);
     const byId = UUID.test(String(s?.variantId));
@@ -70,6 +92,14 @@ export async function resolveSelections(sql, room, all) {
     seen.add(zone.id);
     let variantId = byId ? s.variantId : null;
     if (byName) variantId = (await sql`select v.id from variants v join types t on t.id = v.type_id where t.slug = ${s.type} and v.slug = ${s.variant}`)[0]?.id ?? null;
+    if (!variantId && byName && catalogue) {
+      const item = fromCatalogue(own ??= await catalogue(), s.type, s.variant, s.colour);
+      if (item) {
+        const plain = item.asShown && item.col;   // "As shown": send no colour name or code
+        picks.push({ zone, own: item, variantId: null, colourId: null, colourName: plain ? '' : name(s.colourName), hex: !plain && HEX.test(String(s.hex)) ? s.hex : null, finish: name(s.surfaceName, 40) });
+        continue;
+      }
+    }
     if (!variantId) throw bad('That product is not available.');
     let colourId = s.colourId ?? null;
     // a studio pick whose colour is hidden (or not listed) for this variant is still sent, by the colour's name and hex
@@ -78,14 +108,15 @@ export async function resolveSelections(sql, room, all) {
   }
 
   // 2. the catalogue rows
-  const rows = await sql`
+  const ids = picks.map((p) => p.variantId).filter(Boolean);
+  const rows = !ids.length ? [] : await sql`
     select v.id as variant_id, v.name as variant_name, v.size_l, v.size_b, v.size_h,
            t.slug as type_slug, t.name as type_name, t.status as type_status, t.additional_info as type_info,
            c.slug as category,
            vi.storage_key as variant_img, vi.status as variant_img_status
     from variants v join types t on t.id = v.type_id join categories c on c.id = t.category_id
     left join images vi on vi.id = v.image_id
-    where v.id in ${sql(picks.map((p) => p.variantId))}`;
+    where v.id in ${sql(ids)}`;
   const colourIds = picks.map((p) => p.colourId).filter(Boolean);
   const cols = colourIds.length ? await sql`
     select col.id, col.variant_id, col.name, col.hex, col.status, ci.storage_key as img, ci.status as img_status
@@ -95,9 +126,9 @@ export async function resolveSelections(sql, room, all) {
   // 3. one edit per pick
   let refCount = 0;
   const edits = picks.map((p) => {
-    const v = V.get(p.variantId);
+    const v = p.own ? p.own.row : V.get(p.variantId);
     if (!v || v.type_status !== 'active') throw bad('That product is not available.');
-    const col = p.colourId ? C.get(p.colourId) : null;
+    const col = p.own ? p.own.col : p.colourId ? C.get(p.colourId) : null;
     if (p.colourId && (!col || col.variant_id !== v.variant_id || col.status !== 'active')) throw bad('That colour does not belong to the product.');
     const surface = SURFACE_CATEGORIES.includes(v.category);
     const usable = (key, status) => (key && status !== 'rejected' ? key : null);

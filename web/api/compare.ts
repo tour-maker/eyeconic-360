@@ -71,7 +71,7 @@ export async function POST(req: Request): Promise<Response> {
         const copy = await makeCopy(sql, storage(), room, token, getRoom, base);
         if (!copy.room) return json({ error: 'Something went wrong. Please try again.' }, 500);
         const { _job, ...gen } = await startGeneration(sql, storage(), copy.room, { selections: onCopy(body.selections, copy.zoneMap), customText: body.customText,
-          provider: typeof body.provider === 'string' ? body.provider : undefined, quick: body.quick, base });
+          provider: typeof body.provider === 'string' ? body.provider : undefined, quick: body.quick, base, showroom: body.showroom });
         await tagGeneratedBy(sql, gen.id, staff.uid);
         return json({ generation: gen }, 202);
       });

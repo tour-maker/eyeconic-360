@@ -81,7 +81,7 @@ export async function POST(req: Request): Promise<Response> {
     const room = await getRoom(sql, store, String(body?.roomId ?? ''), tokenOf(req));
     if (!room) return json({ error: 'Room not found.' }, 404);
     return await withPicture(sql, staff, async () => {
-      const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick, base: body?.base });
+      const { _job, ...gen } = await startGeneration(sql, store, room, { selections: body?.selections, customText: body?.customText, provider: typeof body?.provider === 'string' ? body.provider : undefined, quick: body?.quick, base: body?.base, showroom: body?.showroom });
       await tagGeneratedBy(sql, gen.id, staff.uid);
       return json({ generation: gen }, 202);
     });
