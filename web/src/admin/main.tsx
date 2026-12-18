@@ -85,6 +85,8 @@ function GoogleLogin() {
         if (out.user?.role === 'admin' || out.user?.role === 'super') { location.reload(); return; }
         // GUEST ACCESS: an account with no role is a guest now (no longer a 403): still never the admin panel
         if (out.user?.role === 'guest') return setMsg({ text: 'Not allowed, ask your admin.', staff: true });
+        // a workspace owner or editor is 'staff' to the studio, but has their own workspace admin
+        if ((await api.session().catch(() => null))?.ok) { location.reload(); return; }
         setMsg({ text: "Staff can't open the admin panel.", staff: true });
       } });
       g.accounts.id.renderButton(box.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });
@@ -138,11 +140,12 @@ function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean):
       >
         <Logo h={58} mono />
         <h1>360Eye Studio admin</h1>
+        {withEmail && <><GoogleLogin /><p className="sub">or use email and password</p></>}
         {withEmail && <label>Email<input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="Leave empty for the 360Eye password" data-testid="email" /></label>}
         <label>Password<input type="password" autoFocus={!withEmail} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="abtn primary" disabled={!pw || busy} data-testid="login">{busy ? 'Checking' : 'Log in'}</button>
-        <button type="button" className="link-btn" onClick={() => setUsePw(false)} data-testid="use-google">Sign in with Google instead</button>
+        {!withEmail && <button type="button" className="link-btn" onClick={() => setUsePw(false)} data-testid="use-google">Sign in with Google instead</button>}
       </form>
     </div>
   );
@@ -183,7 +186,9 @@ function Admin() {
   useEffect(() => {
     Promise.all([api.session().catch(() => null), staffApi.me()]).then(([s, g]) => {
       const gAdmin = g && (g.role === 'admin' || g.role === 'super') ? g : null;
-      setGoogle(gAdmin);
+      // a workspace owner or editor on Google: show their Google name, with their workspace role
+      const w = s as { google?: boolean; user?: AdminUser } | null;
+      setGoogle(w?.google && g && w.user ? { ...g, role: w.user.role as StaffUser['role'] } : gAdmin);
       if (s?.ok && s.storage) { setStorage(s.storage); setAi(!!s.ai); }
       else if (gAdmin) setStorage('local');   // the server counts a Google admin session as an admin login
     }).finally(() => setChecked(true));
@@ -234,7 +239,7 @@ function Admin() {
       {/* DISABLED: Admin clean-up (Room pipeline tab: AI engine view, not used in the showroom flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>} */}
       {!editor && <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>}
-      {!editor && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
+      {!editor && !showroomAdmin && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
     </nav>
   );
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';

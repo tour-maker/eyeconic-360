@@ -1,7 +1,7 @@
 // Safety of a customer workspace (FEATURE_SHOWROOMS=1), against a throwaway PGlite; Google is mocked (test key). 
 //   cd web && npm run build:server
 //   node tests/workspace-safety.mjs          (ports 4381 + PGlite 5491 must be free)
-// The owner of workspace "Temple Co" (role admin) must never write the master catalogue or see another workspace, whether they
+// The owner of workspace "Temple Co" (role admin) and their editors must never write the master catalogue or see another workspace, whether they
 // sign in with email + password OR with Google. 360Eye's own admins keep their access.
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync, sign, randomBytes } from 'node:crypto';
@@ -72,16 +72,35 @@ try {
   await call('/api/admin/temple-add', { cookie: owner, body: { showroomId: 'other-co', name: 'Aimed Away' } });
   check(JSON.stringify((await call(`/api/admin/dataset?config=${otherCfg.id}`, { cookie: sup })).j) === otherBefore, '4.2 another workspace changed');
 
-  // ---- the same owner signing in with Google gets NO 360Eye admin rights ----
+  // ---- the same owner signing in with Google: their workspace admin, and NO 360Eye admin rights ----
   const g = await call('/api/auth/google', { body: { credential: jwt('owner.temple@test.local') } });
-  check(g.status === 200 && g.j.user?.role === 'staff', `Google sign-in of a workspace owner should be staff, got ${g.status} ${g.j.user?.role}`);
-  check((await call('/api/admin/session', { cookie: g.cookie })).j.ok !== true, 'Google: the owner is logged in to the admin');
-  check((await call('/api/admin/dataset', { cookie: g.cookie })).status === 401, 'Google: the owner can read the master catalogue through the admin');
-  check((await call('/api/admin/dataset', { cookie: g.cookie, method: 'PUT', body: { dataset: changed } })).status === 401, 'Google: the owner can WRITE the master catalogue');
+  check(g.status === 200 && g.j.user?.role === 'staff', `Google sign-in of a workspace owner should be staff in the studio, got ${g.status} ${g.j.user?.role}`);
+  const gs = (await call('/api/admin/session', { cookie: g.cookie })).j;
+  check(gs.ok === true && gs.google === true && gs.user?.role === 'admin' && gs.user?.showroomId === 'temple-co', 'Google: the owner gets their workspace admin: ' + JSON.stringify(gs));
+  check((await call('/api/admin/dataset', { cookie: g.cookie, method: 'PUT', body: { dataset: changed } })).status === 200, 'Google: the owner saves their own catalogue');
   check(JSON.stringify((await call('/api/admin/dataset', { cookie: sup })).j) === masterBefore, 'Google: the master catalogue changed');
-  check((await call('/api/admin/showrooms', { cookie: g.cookie })).status === 401, 'Google: the owner sees every workspace');
+  for (const [a, body] of [['config-save', { showroomId: 'agneya', name: 'x', dataset: changed }], ['config-activate', { showroomId: 'agneya', configId: null }],
+    ['showroom-update', { id: 'agneya', name: 'Hacked' }], ['site-logo', { logoUrl: '/x.png' }], ['preview', { path: 'previews/x.webp', image: '' }]]) {
+    const r = await call('/api/admin/' + a, { cookie: g.cookie, body });
+    check(r.status === 403, `Google: owner ${a} on the master: ${r.status}`);
+  }
+  const gl = (await call('/api/admin/showrooms', { cookie: g.cookie })).j;
+  check(gl.showrooms?.length === 1 && gl.configs.every((c) => c.showroomId === 'temple-co'), 'Google: the owner sees another workspace');
+  check((await call(`/api/admin/dataset?config=${otherCfg.id}`, { cookie: g.cookie })).status === 403, 'Google: the owner reads another catalogue');
   check((await call('/api/auth/staff', { cookie: g.cookie })).status === 403, 'Google: the owner sees the whole team list');
   check((await call('/api/auth/guest-settings', { cookie: g.cookie })).status === 403, 'Google: the owner reads guest settings');
+
+  // ---- an editor on Google; removed people and strangers get nothing ----
+  const made = await call('/api/admin/user-create', { cookie: owner, body: { name: 'Edi Editor', email: 'edi@test.local', role: 'editor', showroomId: 'temple-co', password: 'editor-pass-12345' } });
+  check(made.status === 200, 'create editor');
+  const e = await call('/api/auth/google', { body: { credential: jwt('edi@test.local') } });
+  check((await call('/api/admin/session', { cookie: e.cookie })).j.user?.role === 'editor', 'Google: the editor gets the editor admin');
+  check((await call('/api/admin/user-create', { cookie: e.cookie, body: { name: 'N', email: 'n@test.local', role: 'staff' } })).status === 403, 'Google: the editor adds people');
+  check((await call('/api/admin/user-delete', { cookie: owner, body: { userId: made.j.user?.id } })).status === 200, 'remove editor');
+  check((await call('/api/admin/session', { cookie: e.cookie })).j.ok !== true, 'Google: a removed editor is still logged in');
+  const x = await call('/api/auth/google', { body: { credential: jwt('stranger@test.local') } });
+  check((await call('/api/admin/session', { cookie: x.cookie })).j.ok !== true, 'Google: a stranger is logged in to the admin');
+  check((await call('/api/admin/showrooms', { cookie: x.cookie })).status === 401, 'Google: a stranger lists workspaces');
 
   // ---- 360Eye's own admin keeps their access ----
   const m = await call('/api/auth/google', { body: { credential: jwt('mina@test.local') } });

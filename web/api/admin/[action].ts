@@ -325,7 +325,7 @@ async function handle(req: Request): Promise<Response> {
   const legacyOk = (r: Request) => sessionOk(r) || !!person;
   if (showroomsOn()) {
     const r = await showroomsAdmin(req, action, {
-      db, dbOn, legacyOk, checkDataset, clearLegacyCookie: cookie('', 0),
+      db, dbOn, legacyOk, googleSession: readStaff, checkDataset, clearLegacyCookie: cookie('', 0),
       savePhoto: async (path, b64) => {
         if (!PREVIEW_PATH.test(path)) throw new HttpError(400, 'Bad photo path.');
         await writeFiles([{ path: `studio/catalogue/${path}`, base64: b64 }, { path: `web/public/studio/catalogue/${path}`, base64: b64 }], `Temple photo ${path}`);

@@ -31,6 +31,8 @@ export interface ShowroomsCtx {
   dbOn: () => boolean;
   /** the old ADMIN_PASSWORD cookie is valid (= super admin) */
   legacyOk: (req: Request) => boolean;
+  /** the verified Google session (eye_staff) of this request; what it may do is read from the database */
+  googleSession: (req: Request) => { uid: number | null; email: string } | null;
   checkDataset: (d: any) => void;
   masterDataset: (origin: string) => Promise<any>;
   /** store one WebP picture under studio/catalogue/<path> (same as the admin 'preview' action) */
@@ -38,7 +40,7 @@ export interface ShowroomsCtx {
   sessionInfo: () => Record<string, unknown>;
   clearLegacyCookie: string;
 }
-type Who = { role: 'super' | 'admin' | 'staff' | 'editor'; email: string | null; showroomId: string | null; userId: number | null };
+type Who = { role: 'super' | 'admin' | 'staff' | 'editor'; email: string | null; showroomId: string | null; userId: number | null; google?: boolean };
 
 const USER_COOKIE = 'eye_user';
 const json = (body: unknown, status = 200, headers: Record<string, string> | [string, string][] = {}) => {
@@ -57,9 +59,13 @@ const userCookie = (req: Request, value: string, maxAge: number) =>
 async function who(req: Request, ctx: ShowroomsCtx): Promise<Who | null> {
   if (ctx.legacyOk(req)) return { role: 'super', email: null, showroomId: null, userId: null };
   const token = readCookie(req, USER_COOKIE);
-  if (!token || !ctx.dbOn()) return null;
-  const u = await S.sessionUser(ctx.db(), token).catch(() => null);
-  return u ? { role: u.role, email: u.email, showroomId: u.showroomId, userId: u.id } : null;
+  if (!ctx.dbOn()) return null;
+  const u = token ? await S.sessionUser(ctx.db(), token).catch(() => null) : null;
+  if (u) return { role: u.role, email: u.email, showroomId: u.showroomId, userId: u.id };
+  // workspace owners and editors may also sign in with Google: same rights as their email login, their workspace only
+  const g = ctx.googleSession(req);
+  const m = g ? await S.googleMember(ctx.db(), g.uid, g.email).catch(() => null) : null;
+  return m ? { role: m.role, email: m.email, showroomId: m.showroomId, userId: m.id, google: true } : null;
 }
 
 /** ids (categories, types, variants, colours, ...) present in the old dataset's categories but missing from the new one. */
@@ -161,7 +167,7 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   const w = await who(req, ctx);
   if (action === 'session') {
     if (!w) return json({ ok: false, showrooms: true });
-    return json({ ok: true, ...ctx.sessionInfo(), showrooms: true, user: { id: w.userId, role: w.role, email: w.email, showroomId: w.showroomId } });
+    return json({ ok: true, ...ctx.sessionInfo(), showrooms: true, ...(w.google ? { google: true } : {}), user: { id: w.userId, role: w.role, email: w.email, showroomId: w.showroomId } });
   }
   if (!w) return null; // [action].ts answers "Please log in."
 

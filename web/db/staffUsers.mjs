@@ -47,10 +47,10 @@ async function seen(sql, id, sub) {
   await sql`update admin_users set last_seen_at = now(), google_sub = coalesce(${sub || null}, google_sub) where id = ${id}`.catch((e) => { if (!missing(e)) throw e; });
 }
 
-/** An 'admin' of a customer workspace (not 360Eye's own, MASTER) is that workspace's admin only: they manage it with their
- *  email + password login in /admin. A Google sign-in must never make them a 360Eye admin (master catalogue, whole team,
+/** An 'admin' or 'editor' of a customer workspace (not 360Eye's own, MASTER) acts for that workspace only: /admin reads it
+ *  from the database (googleMember). A Google session must never make them a 360Eye admin (master catalogue, whole team,
  *  every visitor), so for Google sessions they are plain showroom staff. */
-const googleRole = (u) => (u.role === 'admin' && u.showroom_id && u.showroom_id !== MASTER ? 'staff' : u.role);
+const googleRole = (u) => ((u.role === 'admin' || u.role === 'editor') && u.showroom_id && u.showroom_id !== MASTER ? 'staff' : u.role);
 
 /** Google said who this is: the session user {uid, email, name, role}, or null (not allowed). */
 export async function signInPerson(sql, g, opts = {}) {
@@ -75,7 +75,7 @@ export async function signInPerson(sql, g, opts = {}) {
       on conflict (email) do nothing returning id, email, name, role, disabled_at`;
     if (!u) [u] = await sql`select id, email, name, role, disabled_at from admin_users where lower(email) = ${email} order by id limit 1`;
   }
-  if (!u || u.disabled_at || !ROLES.includes(u.role)) return null;
+  if (!u || u.disabled_at || !ROLES.includes(googleRole(u))) return null;
   await seen(sql, u.id, g.sub);
   return { uid: Number(u.id), email, name: u.name || g.name || email, role: googleRole(u), phone: await phoneOf(sql, u.id) };
 }

@@ -122,6 +122,6 @@ For the switch off: `node tests/showrooms-off.mjs http://localhost:4303` against
 
 ## Who a Google sign-in makes you
 - A workspace `admin` (workspace other than the master, `agneya`) is plain **staff** when signing in with Google
-  (`googleRole` in `web/db/staffUsers.mjs`): no 360Eye admin rights. They manage their workspace with email + password.
+  (`googleRole` in `web/db/staffUsers.mjs`): no 360Eye admin rights. On `/admin`, Google or email + password both open their own workspace only (`googleMember` in `web/db/showrooms.mjs`).
 - Test: `node tests/workspace-safety.mjs` (owner can't write the master or reach another workspace, by either sign-in).
 - Launch steps for the temple customer: `docs/temple-launch-checklist.md`.

@@ -13,6 +13,7 @@ export function verifyPassword(pw: string, stored: string): Promise<boolean>;
 export function checkNewPassword(pw: unknown): void;
 export function login(sql: any, email: string, pw: string): Promise<{ token: string; user: AdminUser } | null>;
 export function sessionUser(sql: any, token: string | undefined): Promise<AdminUser | null>;
+export function googleMember(sql: any, uid: number | null | undefined, email: string): Promise<AdminUser | null>;
 export function logout(sql: any, token: string | undefined): Promise<unknown> | null;
 export function listUsers(sql: any, showroomId?: string | null): Promise<AdminUser[]>;
 export function createUser(sql: any, u: { email?: string; password?: string; role?: Role; showroomId?: string | null; name?: string; phone?: string }): Promise<AdminUser>;

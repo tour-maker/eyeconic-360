@@ -29,7 +29,10 @@ On the server, `FEATURE_SHOWROOMS=1` in the environment, then restart (skip if a
 ## 6. Create the temple workspace (super admin)
 - Workspaces > New workspace: name and owner email.
 - Branding: **upload** the logo (do not link to their website), primary #D86B19, accent #CF4E0E, Look: Soft neumorphism.
-- Catalogue tab of their config: add their categories (Mandir, Wall panel, Wall mount, Pooja room, Name plate).
+- Catalogue tab of their config: Tools > Add category for each (Mandir, Wall panel, Wall mount, Pooja room, Name plate), then **Save**.
+  A category is hidden until it has at least one temple.
+- After adding the temples: Tools > **Room categories**, tick the new categories for every room type, then **Save**. Without this,
+  a photo named "Living room", "Hall", "Kitchen" etc. does not show them (tests/new-category.mjs).
 - Give the owner the password; they add Temple editors on the Users tab.
 
 ## 7. Check on the live site

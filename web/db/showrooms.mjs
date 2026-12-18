@@ -67,6 +67,14 @@ export async function sessionUser(sql, token) {
                         where s.token_hash = ${tokenHash(token)} and s.expires_at > now() and u.disabled_at is null and u.role not in ('staff', 'client', 'guest')`;
   return u ? userShape(u) : null;
 }
+/** A workspace owner or editor signed in with Google (eye_staff session), read fresh on every call. Never the master
+ *  workspace: 360Eye's own admins come in through staffAdmin in api/admin/[action].ts. */
+export async function googleMember(sql, uid, email) {
+  if (!uid) return null;
+  const [u] = await sql`select id, email, role, showroom_id, name, phone from admin_users where id = ${uid} and lower(email) = ${String(email).trim().toLowerCase()}
+                        and disabled_at is null and role in ('admin', 'editor') and showroom_id is not null and showroom_id <> ${MASTER}`;
+  return u ? userShape(u) : null;
+}
 export const logout = (sql, token) => (token ? sql`delete from admin_sessions where token_hash = ${tokenHash(token)}` : null);
 
 export async function listUsers(sql, showroomId = null) {
