@@ -56,7 +56,7 @@ const route = (req: Request) => {
   return { what: action, action: '' };
 };
 // CLIENT PHONE (migration 019): the person's own phone (admin > Staff), used for a client's own lead + WhatsApp share
-const userOut = (u: StaffSession & { phone?: string | null }) => ({ id: u.uid ?? null, email: u.email, name: u.name, role: u.role, picture: pictures.get(u.email) ?? null, phone: u.phone ?? null });
+const userOut = (u: StaffSession & { phone?: string | null; workspace?: string; manages?: boolean }) => ({ ...(process.env.FEATURE_SHOWROOMS === '1' && u.workspace ? { workspace: u.workspace, manages: !!u.manages } : {}), id: u.uid ?? null, email: u.email, name: u.name, role: u.role, picture: pictures.get(u.email) ?? null, phone: u.phone ?? null });
 const signedOut = (req: Request) => json({ error: 'Please sign in.', code: 'signed_out' }, 401, { 'Set-Cookie': clearCookie(req) });
 const onlySuper = () => json({ error: 'Only a super admin can do that.' }, 403);
 

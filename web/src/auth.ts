@@ -4,10 +4,11 @@
 // Also here: the staff home's "My history" (GET /api/auth/history, cached for offline) and the end-of-visit lead score
 // (POST /api/auth/score, queued on the device and sent again when back online; it never blocks the visit ending).
 import { create } from 'zustand';
+import { showroomSlug } from './showroom';
 
 // GUEST ACCESS: 'guest' = anyone who signed in with Google and had no role (live-demo QR, 3 free AI designs)
 export type Role = 'guest' | 'client' | 'staff' | 'admin' | 'super';
-export interface StaffUser { id: number | null; email: string; name: string; role: Role; picture: string | null; /** CLIENT PHONE: their own phone (admin > Staff) */ phone?: string | null }
+export interface StaffUser { id: number | null; email: string; name: string; role: Role; picture: string | null; /** CLIENT PHONE: their own phone (admin > Staff) */ phone?: string | null; /** a customer workspace's own person: their workspace link, and whether they manage it */ workspace?: string; manages?: boolean }
 export type Score = 'hot' | 'warm' | 'cold';
 export interface HistLead { id: string | number; name: string; phone: string; email: string; createdAt: string; updatedAt: string; score?: Score | null; scoreNote?: string | null; scoredAt?: string | null }
 // rooms: same shape as AiRoom (aiClient.ts); kept loose here so this module stays light
@@ -33,7 +34,8 @@ try {
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const writeJson = (k: string, v: unknown) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const validUser = (u: any): StaffUser | null => (u && typeof u.email === 'string' && typeof u.name === 'string' && ['guest', 'client', 'staff', 'admin', 'super'].includes(u.role)
-  ? { id: typeof u.id === 'number' ? u.id : null, email: u.email, name: u.name, role: u.role, picture: typeof u.picture === 'string' ? u.picture : null, phone: typeof u.phone === 'string' && /^\d{10}$/.test(u.phone) ? u.phone : null } : null);
+  ? { id: typeof u.id === 'number' ? u.id : null, email: u.email, name: u.name, role: u.role, picture: typeof u.picture === 'string' ? u.picture : null, phone: typeof u.phone === 'string' && /^\d{10}$/.test(u.phone) ? u.phone : null,
+    ...(typeof u.workspace === 'string' && /^[a-z0-9][a-z0-9-]{1,39}$/.test(u.workspace) ? { workspace: u.workspace, manages: u.manages === true } : {}) } : null);
 
 interface AuthState {
   user: StaffUser | null;
@@ -88,10 +90,17 @@ const SRC_KEY = 'eye_src';
 try { const src = new URLSearchParams(location.search).get('src'); if (src && /^[a-z0-9_-]{1,20}$/i.test(src)) localStorage.setItem(SRC_KEY, src.toLowerCase()); } catch { /* blocked */ }
 export const leadRef = (): string | null => { try { return localStorage.getItem(SRC_KEY); } catch { return null; } };
 
+/** A workspace's own person on the plain studio address is taken to their workspace's link: its look, logo and
+ *  catalogue. Only from "/": other links (a shared design, another workspace's link) open as they are. */
+function openOwnWorkspace(u: StaffUser | null) {
+  if (u?.workspace && !showroomSlug() && location.pathname === '/' && !location.search) location.replace(`/s/${u.workspace}/`);
+}
+
 function setUser(user: StaffUser | null) {
   writeJson(USER_KEY, user);
   if (!user) writeJson(HIST_KEY, null);
   useAuth.setState({ user, home: true, quota: null, ...(user ? {} : { history: [], historyLoaded: false }) });
+  openOwnWorkspace(user);
 }
 
 /** Google's credential -> the server. Returns an error line for the sign-in screen, or null when signed in. */
@@ -117,7 +126,7 @@ export async function refreshMe(): Promise<void> {
     if (r.status === 401) { setUser(null); return; }
     if (!r.ok) return;
     const u = validUser((await r.json().catch(() => ({}))).user);
-    if (u) { writeJson(USER_KEY, u); useAuth.setState({ user: u }); }
+    if (u) { writeJson(USER_KEY, u); useAuth.setState({ user: u }); openOwnWorkspace(u); }
   } catch { /* offline: stay signed in */ }
 }
 

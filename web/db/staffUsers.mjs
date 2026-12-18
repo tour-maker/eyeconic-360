@@ -52,6 +52,11 @@ async function seen(sql, id, sub) {
  *  every visitor), so for Google sessions they are plain showroom staff. */
 const googleRole = (u) => ((u.role === 'admin' || u.role === 'editor') && u.showroom_id && u.showroom_id !== MASTER ? 'staff' : u.role);
 
+/** A customer workspace's own people (owner, editors, staff): which workspace is theirs, and whether they manage it.
+ *  Nothing for 360Eye's own team, clients and guests. The studio opens their workspace's link (and look) for them. */
+const workspaceOf = (u) => (u.showroom_id && u.showroom_id !== MASTER && ['admin', 'editor', 'staff'].includes(u.role)
+  ? { workspace: u.showroom_id, ...(u.role === 'staff' ? {} : { manages: true }) } : {});
+
 /** Google said who this is: the session user {uid, email, name, role}, or null (not allowed). */
 export async function signInPerson(sql, g, opts = {}) {
   const email = normEmail(g.email);
@@ -77,7 +82,7 @@ export async function signInPerson(sql, g, opts = {}) {
   }
   if (!u || u.disabled_at || !ROLES.includes(googleRole(u))) return null;
   await seen(sql, u.id, g.sub);
-  return { uid: Number(u.id), email, name: u.name || g.name || email, role: googleRole(u), phone: await phoneOf(sql, u.id) };
+  return { uid: Number(u.id), email, name: u.name || g.name || email, role: googleRole(u), phone: await phoneOf(sql, u.id), ...workspaceOf(u) };
 }
 
 /** /me: is this session's person still allowed? The fresh user (role may have changed), or null. */
@@ -87,7 +92,7 @@ export async function stillAllowed(sql, s) {
   const [u] = s.uid ? await sql`select id, email, name, role, showroom_id from admin_users where id = ${s.uid} and disabled_at is null` : [];
   if (!u || normEmail(u.email) !== normEmail(s.email)) return null;
   await seen(sql, u.id, null);
-  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: googleRole(u), phone: await phoneOf(sql, u.id) };
+  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: googleRole(u), phone: await phoneOf(sql, u.id), ...workspaceOf(u) };
 }
 
 export async function listStaff(sql) {
