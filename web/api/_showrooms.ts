@@ -33,10 +33,12 @@ export interface ShowroomsCtx {
   legacyOk: (req: Request) => boolean;
   checkDataset: (d: any) => void;
   masterDataset: (origin: string) => Promise<any>;
+  /** store one WebP picture under studio/catalogue/<path> (same as the admin 'preview' action) */
+  savePhoto: (path: string, base64: string) => Promise<void>;
   sessionInfo: () => Record<string, unknown>;
   clearLegacyCookie: string;
 }
-type Who = { role: 'super' | 'admin' | 'staff'; email: string | null; showroomId: string | null; userId: number | null };
+type Who = { role: 'super' | 'admin' | 'staff' | 'editor'; email: string | null; showroomId: string | null; userId: number | null };
 
 const USER_COOKIE = 'eye_user';
 const json = (body: unknown, status = 200, headers: Record<string, string> | [string, string][] = {}) => {
@@ -58,6 +60,67 @@ async function who(req: Request, ctx: ShowroomsCtx): Promise<Who | null> {
   if (!token || !ctx.dbOn()) return null;
   const u = await S.sessionUser(ctx.db(), token).catch(() => null);
   return u ? { role: u.role, email: u.email, showroomId: u.showroomId, userId: u.id } : null;
+}
+
+/** ids (categories, types, variants, colours, ...) present in the old dataset's categories but missing from the new one. */
+function collectIds(node: unknown, out: Set<string>) {
+  if (Array.isArray(node)) { for (const n of node) collectIds(n, out); return; }
+  if (node && typeof node === 'object') {
+    const o = node as Record<string, unknown>;
+    if (typeof o.id === 'string' || typeof o.id === 'number') out.add(String(o.id));
+    for (const v of Object.values(o)) collectIds(v, out);
+  }
+}
+export function removedIds(before: any, after: any): string[] {
+  const a = new Set<string>(), b = new Set<string>();
+  collectIds(before?.categories, a); collectIds(after?.categories, b);
+  return [...a].filter((id) => !b.has(id));
+}
+
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
+class TempleError extends Error { constructor(public status: number, m: string) { super(m); } }
+
+/** "Add temple": append ONE new type (with one variant) to a workspace's active catalogue copy. Add-only by construction:
+ *  it reads the copy, adds, saves; nothing existing is touched. Used by the workspace admin and by editors. */
+async function addTemple(ctx: ShowroomsCtx, sql: any, showroomId: string, b: any, saveCopy: (id: number, d: any) => Promise<unknown>) {
+  const name = clip(b.name, 80);
+  if (name.length < 2) throw new TempleError(400, 'Enter the temple name.');
+  const s = await S.getShowroom(sql, showroomId);
+  if (s.activeConfigId == null) throw new TempleError(404, 'This workspace has no catalogue yet. Ask 360Eye to copy one.');
+  const cfg = await S.getConfig(sql, s.activeConfigId);
+  const d = structuredClone(cfg.dataset);
+  const cats: any[] = Array.isArray(d.categories) ? d.categories : [];
+  const cat = cats.find((c) => c.id === b.categoryId && Array.isArray(c.types)) ?? cats.find((c) => Array.isArray(c.types));
+  if (!cat) throw new TempleError(409, 'This catalogue has no category to add to.');
+  const taken = new Set<string>(); collectIds(d.categories, taken);
+  const uniq = (base: string) => { let id = base || 'temple', n = 2; while (taken.has(id)) id = `${base || 'temple'}-${n++}`; taken.add(id); return id; };
+  const typeId = uniq(slugify(name)), varId = uniq(slugify(name) + '-1');
+
+  let preview = '';
+  if (b.photo != null && b.photo !== '') {
+    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.photo));
+    if (!m) throw new TempleError(400, 'Send the photo as a WebP image.');
+    if (m[1].length > 1_400_000) throw new TempleError(413, 'That photo is too large (max 1 MB).');
+    const path = `previews/temples/${showroomId}/${typeId}.webp`;
+    await ctx.savePhoto(path, m[1]);
+    preview = `${path}?v=${Date.now().toString(36)}`;
+  }
+  const colours = (Array.isArray(b.colours) ? b.colours : []).slice(0, 8).filter((c: any) => /^#[0-9a-fA-F]{6}$/.test(String(c?.hex ?? '')) && clip(c?.name, 40))
+    .map((c: any) => ({ id: uniq(`${typeId}-${slugify(clip(c.name, 40)) || 'colour'}`), name: clip(c.name, 40), hex: String(c.hex), preview: '' }));
+  const sample = cat.types[0];
+  const fields = Array.isArray(sample?.fields) && sample.fields.length ? structuredClone(sample.fields).map((f: any) => { delete f.sample; return f; })
+    : ['material', 'size', 'finish', 'brand', 'code', 'price'].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1), kind: id === 'price' ? 'price' : 'text', show: true }));
+  const price = b.price === '' || b.price == null ? undefined : Number(b.price);
+  if (price !== undefined && (!Number.isFinite(price) || price < 0 || price > 1e8)) throw new TempleError(400, 'The price must be a number.');
+  const vals: Record<string, unknown> = { material: clip(b.material, 80), size: clip(b.size, 80), finish: clip(b.finish, 80), brand: clip(b.brand, 80), code: clip(b.code, 40), ...(price === undefined ? {} : { price }) };
+  const variant: any = { id: varId, name, spec: clip(b.description, 300), preview, palette: colours, libraries: [], options: {}, fields: vals, previewApproved: false };
+  const type: any = { id: typeId, name, variants: [variant], preview, previewApproved: false, optionGroup: sample?.optionGroup ?? 'none', fields,
+    roomPrompt: typeof sample?.roomPrompt === 'string' && sample.roomPrompt ? sample.roomPrompt : 'a {variant}, {colour}, photorealistic, same camera angle, same lighting' };
+  cat.types.push(type);
+  ctx.checkDataset(d);
+  await saveCopy(cfg.id, d);
+  return { ok: true, type: { id: typeId, name, category: cat.id, categoryName: cat.name ?? cat.id }, configId: cfg.id };
 }
 
 const body = async (req: Request): Promise<any> => (req.method === 'GET' ? {} : req.json().catch(() => ({})));
@@ -105,6 +168,43 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   const isSuper = w.role === 'super';
   const mine = (id: unknown) => { if (!isSuper && id !== w.showroomId) throw new S.ScopeError(403, 'That belongs to another workspace.'); return String(id); };
   const needDb = () => { if (!ctx.dbOn()) throw new S.ScopeError(503, 'Showrooms need the database.'); return ctx.db(); };
+
+  // ----- Add temple: the workspace admin and editors (the super admin names the workspace with showroomId) -----
+  if (action === 'temple-add' && req.method === 'POST') {
+    const b = await body(req);
+    const own = isSuper ? b.showroomId : w.showroomId;
+    if (!own || own === S.MASTER) return json({ error: isSuper ? 'Name the workspace (showroomId).' : 'This login is not tied to a workspace.' }, isSuper ? 400 : 403);
+    if (w.role !== 'editor' && w.role !== 'admin' && !isSuper) return json({ error: 'Not allowed.' }, 403);
+    try { return json(await addTemple(ctx, needDb(), own, b, (id, d) => S.saveConfig(needDb(), id, d))); }
+    catch (e) { if (e instanceof TempleError) return json({ error: e.message }, e.status); throw e; }
+  }
+
+  // ----- Temple editor (role 'editor'): an employee of one workspace. May read its own workspace and ADD to its own
+  // catalogue copy. Everything else (delete, members, branding, configs, leads, master, AI) is refused here. -----
+  if (w.role === 'editor') {
+    const own = w.showroomId;
+    if (!own || own === S.MASTER) return json({ error: 'This login is not tied to a workspace.' }, 403);
+    if (action === 'showrooms' && req.method === 'GET') {
+      const sql = needDb();
+      return json({ showrooms: await S.listShowrooms(sql, own), configs: await S.listConfigs(sql, own), users: [], master: S.MASTER });
+    }
+    if (action === 'branding' && req.method === 'GET') return json(await S.getBranding(needDb(), own));
+    if (action === 'dataset' && (req.method === 'GET' || req.method === 'PUT')) {
+      const sql = needDb();
+      const asked = url.searchParams.get('config');
+      let cfgId: number | null = asked ? Number(asked) : null;
+      if (cfgId == null) { const s = await S.getShowroom(sql, own); if (s.activeConfigId == null) return json({ error: 'This workspace has no catalogue yet.' }, 404); cfgId = s.activeConfigId; }
+      const c = await S.getConfig(sql, cfgId);
+      if (c.showroomId !== own) return json({ error: 'That belongs to another workspace.' }, 403);
+      if (req.method === 'GET') return json(c.dataset, 200, { 'X-Config': String(c.id) });
+      const { dataset } = await body(req);
+      ctx.checkDataset(dataset);
+      const lost = removedIds(c.dataset, dataset);
+      if (lost.length) return json({ error: `Editors can add, not remove: this save would remove ${lost.length} item${lost.length === 1 ? '' : 's'}.` }, 403);
+      return json({ ok: true, storage: 'local', config: await S.saveConfig(sql, c.id, dataset) });
+    }
+    return json({ error: 'Not allowed for an editor.' }, 403);
+  }
 
   // ----- catalogue: one config, or the master (super admin, no ?config) -----
   if (action === 'dataset') {
@@ -165,7 +265,7 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   if (action === 'user-create' && req.method === 'POST') {
     const b = await body(req);
     const role = b.role ?? (isSuper ? 'admin' : 'staff');
-    if (!isSuper && role !== 'staff') return json({ error: 'A workspace admin can only add staff.' }, 403);
+    if (!isSuper && role !== 'staff' && role !== 'editor') return json({ error: 'A workspace admin can only add staff or editors.' }, 403);
     const showroomId = role === 'super' ? null : isSuper ? b.showroomId : (b.showroomId == null ? w.showroomId : mine(b.showroomId));
     if (role === 'admin' && showroomId === S.MASTER) return json({ error: '360Eye staff log in as super admin.' }, 400);
     let tempPassword: string | undefined;
@@ -176,7 +276,7 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   if ((action === 'user-update' || action === 'user-delete') && req.method === 'POST') {
     const sql = needDb(), b = await body(req);
     const u = await S.getUser(sql, b.userId);
-    if (!isSuper && (u.role !== 'staff' || u.showroomId !== w.showroomId)) return json({ error: 'A workspace admin can only change the staff of their own workspace.' }, 403);
+    if (!isSuper && ((u.role !== 'staff' && u.role !== 'editor') || u.showroomId !== w.showroomId)) return json({ error: 'A workspace admin can only change the staff and editors of their own workspace.' }, 403);
     if (action === 'user-update') return json({ ok: true, user: await S.updateUser(sql, u.id, { name: b.name, phone: b.phone, email: b.email }) });
     if (u.id === w.userId) return json({ error: 'You can\'t remove yourself.' }, 400);
     return json({ ok: true, deleted: await S.deleteUser(sql, u.id) });

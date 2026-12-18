@@ -1,6 +1,7 @@
 // 360Eye Studio admin: login, then the Dataset canvas, Leads and Staff (Patches / Room pipeline are DISABLED: Admin clean-up).
 import '@xyflow/react/dist/style.css';
 import './admin.css';
+import '../skins/neu-admin.css';
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
@@ -9,12 +10,14 @@ import { StaffView } from './StaffView';
 import { authFetch } from '../authFetch';
 import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
 import { UsersView } from './UsersView';
+import { AddTemple } from './AddTemple';
 import { useDialog } from './Dialog';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
 import { Menu } from './Menu';
 import { OfflineButton } from './OfflineButton';
 import { Logo } from '../components/Logo';
+import { adminSkinFor, adminSkinFromCache, skinName } from '../skin';
 // DISABLED: Admin clean-up (Patches + Room pipeline tabs are off, see DISABLED_FEATURES.md)
 // import { PipelineView } from './PipelineView';
 // import { RoomPipelineView } from './RoomPipelineView';
@@ -103,6 +106,8 @@ function Login({ onDone, withEmail = false }: { onDone(s: Storage, ai: boolean):
   const [busy, setBusy] = useState(false);
   // the old password login, now a small fallback (workspace email logins, FEATURE_SHOWROOMS, keep the form first)
   const [usePw, setUsePw] = useState(withEmail);
+  // withEmail is learned from /api/admin/config, which can answer after this screen first shows: switch to the email form then
+  useEffect(() => { if (withEmail) setUsePw(true); }, [withEmail]);
   if (!usePw) return (
     <div className="login">
       <div className="login-card">
@@ -147,7 +152,7 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  type View = 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'showrooms' | 'users' | 'staff';
+  type View = 'temple' | 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'showrooms' | 'users' | 'staff';
   // deep links: /admin/#staff (the studio's "Staff list") and #leads
   const fromHash = (): View | null => (location.hash === '#staff' ? 'staff' : location.hash === '#leads' ? 'leads' : null);
   const [view, setViewRaw] = useState<View>(() => fromHash() ?? 'dataset');
@@ -160,6 +165,10 @@ function Admin() {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const showroomAdmin = showrooms && user?.role === 'admin';
+  const editor = showrooms && user?.role === 'editor'; // Temple editor: the Add temple screen only
+  // a workspace owner or editor lands on Add temple (once, when we learn who they are)
+  const landed = useRef(false);
+  useEffect(() => { if (user && (user.role === 'editor' || user.role === 'admin') && showrooms && !landed.current && !fromHash()) { landed.current = true; setViewRaw('temple'); } }, [user, showrooms]);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -181,8 +190,11 @@ function Admin() {
     api.config().then((c) => setShowrooms(!!c.showrooms));
   }, []);
   useEffect(() => {
-    if (storage && showrooms) api.me().then((s) => setUser(s.user ?? null)).catch(() => {});
+    if (storage && showrooms) api.me().then((s) => { setUser(s.user ?? null); if (!s.user) void adminSkinFor(null); }).catch(() => {}); // the password login has no workspace: no skin
   }, [storage, showrooms]);
+  // a workspace owner or editor sees the admin in their workspace's skin, name and logo; the super admin keeps the dark admin
+  const [, skinTick] = useState(0);
+  useEffect(() => { if (user) void adminSkinFor(user.showroomId).then(() => skinTick((n) => n + 1)); }, [user]);
   useEffect(() => {
     if (storage) api.dataset().then(setDataset).catch((e) => notify(e.message));
   }, [storage, notify, editing]);
@@ -213,31 +225,32 @@ function Admin() {
   // the tab row: inside the header on desktop, its own scrolling row under the header on <= 900px
   const tabs = (
     <nav className="admin-tabs" role="tablist" data-testid="admin-tabs">
-      {showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
-      {showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
-      <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>
+      {showrooms && user && (editor || showroomAdmin) && <button role="tab" aria-selected={view === 'temple'} className={view === 'temple' ? 'active' : ''} onClick={() => setView('temple')} data-testid="tab-temple">Add temple</button>}
+      {!editor && showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
+      {!editor && showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
+      {!editor && <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>}
       {/* DISABLED: Admin clean-up (Patches tab: ready-made patches per object, older demo-room flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>} */}
       {/* DISABLED: Admin clean-up (Room pipeline tab: AI engine view, not used in the showroom flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>} */}
-      <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>
-      <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>
+      {!editor && <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>}
+      {!editor && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
     </nav>
   );
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';
   return (
     <div className={`admin${narrow ? ' narrow' : ''}`}>
       <header className="admin-top" data-testid="admin-top">
-        <div className="admin-brand" title="360Eye Studio admin"><Logo h={26} mono /><span className="brand-long">360Eye Studio admin</span><span className="brand-short">Admin</span></div>
+        <div className="admin-brand" title="360Eye Studio admin"><Logo h={26} mono /><span className="brand-long">{skinName() ?? '360Eye Studio admin'}</span><span className="brand-short">{skinName() ?? 'Admin'}</span></div>
         {!narrow && tabs}
         <div className="admin-end">
-          {showrooms && user && dataset && (
+          {showrooms && user && dataset && !editor && (
             <span className="hint" data-testid="editing" title="The catalogue the Dataset tab edits">
               {editing ? `${editing.showroomName} · ${editing.configName}` : showroomAdmin ? 'Active config' : 'Master catalogue'}
               <button className="abtn" style={{ marginLeft: 6 }} onClick={saveAs} data-testid="save-as-config">Save config</button>
             </span>
           )}
-          {dataset && !showroomAdmin && (() => {
+          {dataset && !showroomAdmin && !editor && (() => {
             // AI for the visitor's Generate preview: the on/off switch (default OFF), today's use, the budget, the per-visitor limit and the model
             // (visitors never see a model choice). Saved with the dataset (settings key "ai", read by db/providers).
             // The bar shows one pill with the live state; the controls live in its dropdown.
@@ -299,7 +312,8 @@ function Admin() {
         </div>
       </header>
       {narrow && tabs}
-      {view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
+      {(view === 'temple' || editor) && user ? <AddTemple user={user} dataset={dataset} notify={notify} onAdded={() => api.dataset().then(setDataset).catch((e) => notify(e.message))} />
+        : view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : view === 'users' && user ? <UsersView user={user} notify={notify} />
         : view === 'staff' ? <StaffView me={google} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
@@ -313,6 +327,7 @@ function Admin() {
   );
 }
 
+adminSkinFromCache(); // a returning owner sees their skin (and logo) on the sign-in screen too
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Admin />

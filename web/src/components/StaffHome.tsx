@@ -7,6 +7,7 @@ import { cacheEarlier } from '../earlierCache';
 import type { Lead } from '../lead';
 import { setCustomAssets } from '../loader';
 import { firstName, useStore } from '../store';
+import { skinName } from '../skin';
 import { Logo } from './Logo';
 import { StaffLogo } from './Staff';
 
@@ -43,7 +44,7 @@ export function SignIn() {
       <div className="signin-card">
         <Logo h={72} />
         {/* was: <h1>Showroom studio</h1><p className="sub">Sign in with your work Google account</p> */}
-        <h1>360Eye AI Studio</h1>
+        <h1>{skinName() ?? '360Eye AI Studio'}</h1>
         <p className="sub" data-testid="signin-pitch">Sign in with Google to try 3 free AI designs</p>
         {online
           ? <div ref={btn} className="gsi-btn" data-testid="google-button" aria-busy={busy} />

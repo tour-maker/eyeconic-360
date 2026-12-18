@@ -7,11 +7,12 @@
 // messages of several connections, which mixes up the server's connection pool now and then.)
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
 import { PGlite } from '../web/node_modules/@electric-sql/pglite/dist/index.js';
 import { pgcrypto } from '../web/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js';
 
 const port = Number(process.argv[2] || 5439);
-const DB = new URL('../web/db/', import.meta.url).pathname;
+const DB = fileURLToPath(new URL('../web/db/', import.meta.url)); // was .pathname (breaks on Windows)
 const db = await PGlite.create({ extensions: { pgcrypto } });
 await db.exec(readFileSync(DB + 'schema.sql', 'utf8'));
 for (const f of readdirSync(DB + 'migrations').filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(DB + 'migrations/' + f, 'utf8'));

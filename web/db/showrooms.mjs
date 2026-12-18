@@ -93,7 +93,7 @@ function cleanPerson({ name, phone, email }, role) {
 }
 /** role 'staff' has no login (no password); 'admin' and 'staff' belong to one workspace. */
 export async function createUser(sql, { email, password, role = 'admin', showroomId = null, name, phone }) {
-  if (!['admin', 'super', 'staff'].includes(role)) fail(400, 'Unknown role.');
+  if (!['admin', 'super', 'staff', 'editor'].includes(role)) fail(400, 'Unknown role.');
   const { nm, e, ph } = cleanPerson({ name: name ?? String(email ?? '').split('@')[0], phone, email }, role);
   if (role !== 'super') await getShowroom(sql, showroomId);
   if (role !== 'staff') checkNewPassword(password);
@@ -153,7 +153,9 @@ const roomShape = (s) => ({ id: s.id, name: s.name, branding: s.branding ?? {}, 
   owner: { name: s.owner_name ?? null, phone: s.owner_phone ?? null, email: s.owner_email ?? null } });
 /** "Expo Mumbai 2026" -> "expo-mumbai-2026" */
 export const slugOf = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+export const SKINS = ['neu']; // look-and-feel skins a workspace can have (web/src/skins)
 function cleanBranding(b = {}) {
+  if (b.skin != null && b.skin !== '' && !SKINS.includes(b.skin)) fail(400, `Unknown skin. Choose: ${SKINS.join(', ')}.`);
   const logo = typeof b.logoUrl === 'string' ? b.logoUrl.trim().slice(0, 500) : '';
   if (logo && !/^(https:\/\/|\/)[^\s"'<>]*$/.test(logo)) fail(400, 'The logo must be an https:// address or a /path on this site.');
   const colours = {};
@@ -163,7 +165,7 @@ function cleanBranding(b = {}) {
     if (!COLOUR.test(v)) fail(400, `The ${k} colour needs a hex like #A3AD95.`);
     colours[k] = v;
   }
-  return { ...(logo ? { logoUrl: logo } : {}), colours };
+  return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours };
 }
 
 export async function listShowrooms(sql, only = null) {
@@ -193,7 +195,7 @@ export async function updateShowroom(sql, id, { name, branding }) {
   const nm = name == null ? null : String(name).trim().slice(0, 80);
   if (nm != null && nm.length < 2) fail(400, 'The showroom needs a name.');
   const [s] = await sql`update showrooms set name = coalesce(${nm}, name),
-      branding = coalesce(${branding == null ? null : sql.json(cleanBranding(branding))}::jsonb, branding), updated_at = now()
+      branding = coalesce(${branding == null ? null : sql.json(cleanBranding(branding.skin === undefined ? { ...branding, skin: (await getShowroom(sql, id)).branding?.skin } : branding))}::jsonb, branding), updated_at = now()
     where id = ${id} returning *`;
   return roomShape(s);
 }
@@ -203,7 +205,7 @@ export async function getBranding(sql, showroomId) {
   const id = typeof showroomId === 'string' && SLUG.test(showroomId) ? showroomId : MASTER;
   const [s] = (await sql`select id, name, branding from showrooms where id = ${id}`).concat(await sql`select id, name, branding from showrooms where id = ${MASTER}`);
   const b = s?.branding ?? {};
-  return { showroomId: s?.id ?? MASTER, name: s?.name ?? '360Eye', logoUrl: b.logoUrl ?? null, colours: { primary: b.colours?.primary ?? null, accent: b.colours?.accent ?? null } };
+  return { showroomId: s?.id ?? MASTER, name: s?.name ?? '360Eye', logoUrl: b.logoUrl ?? null, skin: b.skin ?? null, colours: { primary: b.colours?.primary ?? null, accent: b.colours?.accent ?? null } };
 }
 
 // ---------- catalogue configs ----------

@@ -1,0 +1,45 @@
+/* Skin "neu" for the ADMIN (a workspace owner's or editor's /admin). Same look as src/skins/neu.css, written against the admin's
+   own variables (--a-*). Loaded only by the admin page; scoped to html[data-skin="neu"], which src/skin.ts sets after the
+   login for a workspace whose branding has skin "neu". The 360Eye super admin and other workspaces keep the dark admin. */
+html[data-skin="neu"]{
+  --a-bg:#F1E6DB;--a-node:#F1E6DB;--a-line:rgba(74,52,38,.10);--a-line-2:rgba(74,52,38,.16);--a-text:#4A3426;--a-muted:#8A7466;
+  --a-red:var(--skin-accent,#D86B19);--a-red-strong:var(--skin-accent2,#CF4E0E);--a-green:#3B7A1E;
+  --neu-dark:#D3BFAE;--neu-light:#FFFBF6;
+  --neu-up:7px 7px 16px var(--neu-dark),-7px -7px 16px var(--neu-light);
+  --neu-up-s:4px 4px 9px var(--neu-dark),-4px -4px 9px var(--neu-light);
+  --neu-down:inset 4px 4px 8px var(--neu-dark),inset -4px -4px 8px var(--neu-light);
+  color-scheme:light;
+}
+html[data-skin="neu"],html[data-skin="neu"] body,html[data-skin="neu"] #root{background:var(--a-bg);color:var(--a-text);font-family:Poppins,var(--sans)}
+html[data-skin="neu"] .admin-top{background:var(--a-bg);border-bottom:0;box-shadow:0 8px 20px -14px var(--neu-dark)}
+/* buttons */
+html[data-skin="neu"] .abtn{background:var(--a-bg);border:0;color:var(--a-text);box-shadow:var(--neu-up-s);border-radius:12px}
+html[data-skin="neu"] .abtn:hover:not(:disabled){background:var(--a-bg);box-shadow:6px 6px 12px var(--neu-dark),-6px -6px 12px var(--neu-light)}
+html[data-skin="neu"] .abtn:active:not(:disabled),html[data-skin="neu"] .abtn.active{background:var(--a-bg);box-shadow:var(--neu-down);color:var(--a-red-strong)}
+html[data-skin="neu"] .abtn.primary{background:linear-gradient(135deg,var(--a-red),var(--a-red-strong));color:#fff;box-shadow:var(--neu-up)}
+html[data-skin="neu"] .abtn.danger{color:#B3331F}
+/* tabs: a pressed-in rail, the open tab raised */
+html[data-skin="neu"] .admin-tabs{background:var(--a-bg);border:0;box-shadow:var(--neu-down);border-radius:14px}
+html[data-skin="neu"] .admin-tabs button{color:var(--a-muted);border-radius:10px}
+html[data-skin="neu"] .admin-tabs button.active{background:var(--a-bg);color:var(--a-red-strong);box-shadow:var(--neu-up-s)}
+/* fields: pressed in */
+html[data-skin="neu"] input,html[data-skin="neu"] select,html[data-skin="neu"] textarea{background:var(--a-bg);border:0;box-shadow:var(--neu-down);color:var(--a-text);border-radius:12px}
+html[data-skin="neu"] input::placeholder,html[data-skin="neu"] textarea::placeholder{color:#B09C8D}
+html[data-skin="neu"] input[type=checkbox],html[data-skin="neu"] input[type=color]{box-shadow:none;accent-color:var(--a-red)}
+/* cards: the views draw them inline with a --a-line border, so match that: raised */
+html[data-skin="neu"] [style*="--a-line"]{border:0!important;box-shadow:var(--neu-up);border-radius:22px!important;background:var(--a-bg)!important}
+/* sign-in, menus, toasts, badges */
+html[data-skin="neu"] .login form,html[data-skin="neu"] .login-card{background:var(--a-bg);border:0;box-shadow:var(--neu-up);border-radius:28px}
+html[data-skin="neu"] .login h1{font-family:Poppins,var(--sans);color:#6A2B08}
+html[data-skin="neu"] .login .error,html[data-skin="neu"] .hint.err{color:#B3331F}
+html[data-skin="neu"] .menu-panel{background:var(--a-bg);border:0;box-shadow:var(--neu-up);border-radius:16px}
+html[data-skin="neu"] .menu-panel>.abtn{box-shadow:none}
+html[data-skin="neu"] .menu-panel>.abtn:hover:not(:disabled){background:var(--a-bg);box-shadow:var(--neu-down)}
+html[data-skin="neu"] .menu-trigger[aria-expanded='true']{background:var(--a-bg);box-shadow:var(--neu-down)}
+html[data-skin="neu"] .admin-toast{background:#FBEFE7;border:0;color:#7A2A12;box-shadow:var(--neu-up)}
+html[data-skin="neu"] .admin-toast.ok{background:#EAF3DF;color:#2F5A17}
+html[data-skin="neu"] .badge{background:var(--a-bg);color:var(--a-red-strong);box-shadow:var(--neu-up-s)}
+html[data-skin="neu"] .hint.warn{color:#A8630F}
+/* the workspace's own logo in place of the 360Eye mark (src/skin.ts sets --skin-logo) */
+html[data-skin-logo] .logo{width:auto!important;aspect-ratio:1;background:var(--skin-logo) center/contain no-repeat;border-radius:50%}
+html[data-skin-logo] .logo>svg{display:none}

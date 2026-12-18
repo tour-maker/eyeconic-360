@@ -1,7 +1,7 @@
-export type Role = 'super' | 'admin' | 'staff';
+export type Role = 'super' | 'admin' | 'staff' | 'editor';
 export interface AdminUser { id: number; email: string | null; role: Role; showroomId: string | null; name: string | null; phone: string | null }
 export interface Person { name?: string; phone?: string; email?: string }
-export interface Branding { logoUrl?: string; colours?: { primary?: string; accent?: string } }
+export interface Branding { logoUrl?: string; skin?: string; colours?: { primary?: string; accent?: string } }
 export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string; dataset?: any }
 export const MASTER: string;
@@ -32,7 +32,7 @@ export function listShowrooms(sql: any, only?: string | null): Promise<Showroom[
 export function getShowroom(sql: any, id: unknown): Promise<Showroom>;
 export function createShowroom(sql: any, s: { id?: string; name: string; branding?: Branding; owner?: Person }): Promise<Showroom>;
 export function updateShowroom(sql: any, id: string, s: { name?: string; branding?: Branding }): Promise<Showroom>;
-export function getBranding(sql: any, showroomId: string | null | undefined): Promise<{ showroomId: string; name: string; logoUrl: string | null; colours: { primary: string | null; accent: string | null } }>;
+export function getBranding(sql: any, showroomId: string | null | undefined): Promise<{ showroomId: string; name: string; logoUrl: string | null; skin: string | null; colours: { primary: string | null; accent: string | null } }>;
 export function listConfigs(sql: any, showroomId?: string | null): Promise<CatalogueConfig[]>;
 export function getConfig(sql: any, id: unknown): Promise<CatalogueConfig & { dataset: any }>;
 export function createConfig(sql: any, showroomId: string, name: string, dataset: any): Promise<CatalogueConfig>;

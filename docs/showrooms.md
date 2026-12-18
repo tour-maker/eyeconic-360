@@ -84,3 +84,44 @@ For the switch off: `node tests/showrooms-off.mjs http://localhost:4303` against
   the pepper), never the plain values. The staff PIN (logo hold, `STAFF_PIN`) is gone; an admin login on the device still
   turns on staff mode. Switch off: nobody is staff (only the admin-session check).
 - Test: `node tests/workspaces.mjs http://localhost:4341`. Demo seed: `tests/showroom-demo.mjs` (3 workspaces, owners, staff).
+
+## Workspace skin (look of a workspace's link)
+- `showrooms.branding.skin` = `neu` (soft neumorphism, `web/src/skins/neu.css`); empty = the standard look. Set it in admin >
+  Workspaces > Branding ("Look"). Saving branding without a skin keeps the one already set. Only skins listed in `SKINS`
+  (`web/db/showrooms.mjs`, `web/src/skin.ts`) are accepted.
+- On `/s/<slug>/` the app reads `GET /api/showroom/<slug>` and tags `<html data-skin="neu">`, forces the light theme, sets
+  `--skin-accent` / `--skin-accent2` from branding colours primary / accent, and replaces the 360Eye mark by the workspace
+  logo (`--skin-logo`) and the sign-in title by its name. The last answer is kept per link on the device (`eye_skin:<slug>`) so
+  it shows from the first paint, also offline. Every rule is scoped to `html[data-skin="neu"]`: other workspaces and the master
+  link are unchanged. Test: `node tests/skin-neu.mjs http://localhost:4361` (`SHOTDIR=<folder>` also saves studio screenshots).
+- A new skin = one CSS file scoped to its own `data-skin` value + its name in the two `SKINS` lists.
+
+## Temple editor role (migration 021)
+- Role `editor`: an employee of one workspace with an email + password login (the workspace admin adds them with
+  `user-create` role `editor`). Allowed: read their own workspace, read and ADD to its active catalogue copy. A save that removes
+  any id is refused (403). Refused: everything else (members, branding, configs, leads, other workspaces, master, AI).
+  Test: `node tests/editor-role.mjs http://localhost:4351`.
+
+## Add temple screen (admin > "Add temple")
+- For a workspace **owner (admin)** and its **Temple editors**: a name, photo, category, size, material, code, price, description
+  and colours. `POST /api/admin/temple-add` adds ONE new type (with one variant) to the workspace's active catalogue copy: it reads
+  the copy, adds, validates (`checkDataset`) and saves, so nothing existing changes and the master catalogue is never touched.
+  The photo (square WebP made in the browser) is stored as `previews/temples/<workspace>/<temple-id>.webp`. The same name again
+  gets its own id (`-2`). An editor can't aim at another workspace (the workspace always comes from their login).
+- An editor sees only this tab (no Catalogue / Leads / Staff / Users / Workspaces, no AI or "Save config"); the server also
+  refuses those actions. The owner lands on this tab and also keeps the others; on the Users tab the owner adds Staff or
+  **Temple editors** (email + password; a password is made when none is typed).
+- Test: `node tests/add-temple.mjs http://localhost:4371` (`SHOTDIR=<folder>` saves screenshots).
+
+## Admin in the workspace skin
+- A workspace owner or editor sees `/admin` in their workspace's skin too (`web/src/skins/neu-admin.css`, written against the
+  admin's `--a-*` variables): neumorphic buttons, tabs, fields and cards, the workspace logo and name in the header. After the
+  login `adminSkinFor(user.showroomId)` (`web/src/skin.ts`) reads `GET /api/showroom/<id>` and tags `<html data-skin>`; the last
+  look is kept on the device (`eye_skin:admin`) so the sign-in screen shows it too. The 360Eye super admin and the password
+  login keep the dark admin. Covered by `tests/add-temple.mjs`.
+
+## Who a Google sign-in makes you
+- A workspace `admin` (workspace other than the master, `agneya`) is plain **staff** when signing in with Google
+  (`googleRole` in `web/db/staffUsers.mjs`): no 360Eye admin rights. They manage their workspace with email + password.
+- Test: `node tests/workspace-safety.mjs` (owner can't write the master or reach another workspace, by either sign-in).
+- Launch steps for the temple customer: `docs/temple-launch-checklist.md`.

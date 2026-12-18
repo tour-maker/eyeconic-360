@@ -1,0 +1,57 @@
+/* Skin "neu": soft neumorphism (raised and pressed surfaces from two shadows on one base colour). Scoped to
+   html[data-skin="neu"], which src/skin.ts sets only for a workspace whose branding has skin "neu"; every other workspace is
+   untouched. Colours are variables, so a workspace's own brand colour (--skin-accent / --skin-accent2) recolours everything. */
+html:root[data-skin="neu"]{
+  --bg:#F1E6DB;--surface:#F1E6DB;--surface2:#EADBD0;--ink:#4A3426;--muted:#8A7466;--line:transparent;
+  --red:var(--skin-accent,#D86B19);--red2:var(--skin-accent2,#CF4E0E);--gold:var(--skin-accent,#D86B19);--dim:rgba(74,52,38,.45);
+  --neu-dark:#D3BFAE;--neu-light:#FFFBF6;
+  --neu-up:7px 7px 16px var(--neu-dark),-7px -7px 16px var(--neu-light);
+  --neu-up-s:4px 4px 9px var(--neu-dark),-4px -4px 9px var(--neu-light);
+  --neu-down:inset 4px 4px 8px var(--neu-dark),inset -4px -4px 8px var(--neu-light);
+  --shadow:var(--neu-up);
+  font-family:Poppins,var(--sans);color-scheme:light;
+}
+html[data-skin="neu"] body{background:var(--bg);color:var(--ink);font-family:Poppins,var(--sans)}
+/* round controls and pills: raised; pressed in while held */
+html[data-skin="neu"] .ib,html[data-skin="neu"] .pill,html[data-skin="neu"] .chip,html[data-skin="neu"] .btn.sec,
+html[data-skin="neu"] .seg button,html[data-skin="neu"] .names .chips button{background:var(--bg);border:0;color:var(--ink);box-shadow:var(--neu-up-s)}
+html[data-skin="neu"] .ib:active,html[data-skin="neu"] .btn.sec:active:not(:disabled),html[data-skin="neu"] .pill:active{box-shadow:var(--neu-down);transform:none}
+html[data-skin="neu"] .ib.dark{background:var(--red2);color:#fff;box-shadow:var(--neu-up-s)}
+/* chosen = pressed in, accent text */
+html[data-skin="neu"] .seg button.on,html[data-skin="neu"] .names .chips button.on,html[data-skin="neu"] .chipbtn.on{background:var(--bg);color:var(--red2);border:0;box-shadow:var(--neu-down);font-weight:600}
+/* main button: accent gradient, raised */
+html[data-skin="neu"] .pri,html[data-skin="neu"] .pill.primary{background:linear-gradient(135deg,var(--red),var(--red2));border:0;color:#fff;box-shadow:var(--neu-up)}
+/* panels, sheets, cards */
+html[data-skin="neu"] .sheet{background:var(--bg);box-shadow:0 -14px 34px -16px rgba(74,52,38,.4)}
+html[data-skin="neu"] .card,html[data-skin="neu"] .score-sheet{background:var(--bg);box-shadow:var(--neu-up)}
+html[data-skin="neu"] .signin-card{background:var(--bg);box-shadow:var(--neu-up);border-radius:28px;padding:32px 24px}
+html[data-skin="neu"] .signin-off{border:0;box-shadow:var(--neu-down)}
+html[data-skin="neu"] .editor{background:var(--bg)}
+html[data-skin="neu"] .catbar{background:var(--bg);border-top:0;box-shadow:0 -10px 24px -18px rgba(74,52,38,.45)}
+/* categories */
+html[data-skin="neu"] .cat .ic{background:var(--bg);box-shadow:var(--neu-up-s);color:var(--ink)}
+html[data-skin="neu"] .cat:active .ic,html[data-skin="neu"] .catbar .cat:active .ic{box-shadow:var(--neu-down)}
+html[data-skin="neu"] .cat.ch{color:var(--red2)}
+html[data-skin="neu"] .cat.ch .ic,html[data-skin="neu"] .catbar .cat.ch .ic{background:var(--bg);box-shadow:var(--neu-down);color:var(--red2)}
+html[data-skin="neu"] .cat b{background:var(--red2)}
+/* product tiles: raised; chosen = accent ring + tick */
+html[data-skin="neu"] .tile,html[data-skin="neu"] .rc{background:var(--bg);box-shadow:var(--neu-up-s)}
+html[data-skin="neu"] .tile.on,html[data-skin="neu"] .rc.on{outline-color:var(--red)}
+html[data-skin="neu"] .tile .nm,html[data-skin="neu"] .rc span{background:rgba(255,251,246,.92);color:var(--ink)}
+/* fields */
+html[data-skin="neu"] .field input,html[data-skin="neu"] .names input,html[data-skin="neu"] textarea{background:var(--bg);border:0;box-shadow:var(--neu-down);color:var(--ink)}
+html[data-skin="neu"] .field input:focus{box-shadow:var(--neu-down),0 0 0 2px var(--red)}
+html[data-skin="neu"] .upl{background:var(--bg);box-shadow:var(--neu-down)}
+/* the photo area stays as it is; its overlay buttons turn into soft raised pills */
+html[data-skin="neu"] .ov button{background:var(--bg);color:var(--ink);border:0;box-shadow:0 8px 22px rgba(60,30,10,.35),inset 2px 2px 3px var(--neu-light),inset -2px -2px 4px var(--neu-dark);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-skin="neu"] .vsel{background:var(--bg);color:var(--ink);box-shadow:var(--neu-up-s)}
+/* the workspace's own logo (src/skin.ts sets --skin-logo) in place of the 360Eye mark */
+html[data-skin-logo] .logo{width:auto!important;aspect-ratio:1;background:var(--skin-logo) center/contain no-repeat;border-radius:50%}
+html[data-skin-logo] .logo>svg{display:none}
+/* version chips (V1 V2) and the "designs" panel */
+html[data-skin="neu"] .vers button{border:0;background:var(--bg);color:var(--ink);box-shadow:var(--neu-up-s);border-radius:12px;height:30px}
+html[data-skin="neu"] .vers button.on{background:var(--bg);color:var(--red2);box-shadow:var(--neu-down)}
+html[data-skin="neu"] .vers button.save{color:var(--red2)}
+html[data-skin="neu"] .vers .ai-run{border:0;box-shadow:var(--neu-down);border-radius:12px}
+html[data-skin="neu"] .edits{border:0;background:var(--bg);box-shadow:var(--neu-up);border-radius:24px;padding:14px}
+html[data-skin="neu"] .edits .eh b{color:var(--ink)}

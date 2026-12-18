@@ -31,5 +31,5 @@ export async function GET(req: Request): Promise<Response> {
   const [s] = await sql`select id from showrooms where id = ${m[1]} and active`;
   if (!s) return json({ error: 'Not found.' }, 404);
   const b = await getBranding(sql, m[1]);
-  return json({ id: b.showroomId, name: b.name, branding: { logoUrl: b.logoUrl, colours: b.colours } }, 200, 'no-cache');
+  return json({ id: b.showroomId, name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: b.colours } }, 200, 'no-cache');
 }

@@ -76,7 +76,7 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
   s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
   reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
 }) {
-  const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '' });
+  const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '', skin: s.branding.skin ?? '' });
   const link = `${location.origin}/s/${s.id}/`;
   // the catalogue open in the Dataset tab belongs to this showroom (then "Save config" can save it here)
   const openHere = current != null && (editing ? editing.showroomId === s.id : isSuper ? master : true);
@@ -134,7 +134,7 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
       </div>
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
-      <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
+      <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
         <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
         <input value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="Logo URL (https://… or /brand/…)" aria-label="Logo URL" style={{ minWidth: 260 }} data-testid="brand-logo" />
         {/* Showroom logo upload: stored like the catalogue pictures (admin 'preview' action, studio/catalogue/previews/brand/)
@@ -145,11 +145,15 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => {
               const url = await uploadLogo(s.id, f);
               setB((x) => ({ ...x, logoUrl: url }));
-              await api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: url, colours: { primary: b.primary, accent: b.accent } } });
+              await api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: url, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } });
             }, 'Showroom logo saved.'); }} />
         </label>
         <input value={b.primary} onChange={(e) => setB({ ...b, primary: e.target.value })} placeholder="#Primary" aria-label="Primary colour" size={9} data-testid="brand-primary" />
         <input value={b.accent} onChange={(e) => setB({ ...b, accent: e.target.value })} placeholder="#Accent" aria-label="Accent colour" size={9} data-testid="brand-accent" />
+        <select value={b.skin} onChange={(e) => setB({ ...b, skin: e.target.value })} aria-label="App look (skin)" data-testid="brand-skin" title="The look of this workspace's link: Standard, or Soft neumorphism (uses the logo and colours above)">
+          <option value="">Look: Standard</option>
+          <option value="neu">Look: Soft neumorphism</option>
+        </select>
         <button className="abtn" data-testid="brand-save">Save branding</button>
       </form>
     </details>

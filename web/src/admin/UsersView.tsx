@@ -8,7 +8,7 @@ import { useDialog } from './Dialog';
 
 const card: CSSProperties = { border: '1px solid var(--a-line)', borderRadius: 10, padding: 16, margin: '0 0 16px', background: 'var(--a-node)', color: 'var(--a-text)' };
 const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' };
-const ROLE: Record<Role, string> = { guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
+const ROLE: Record<Role, string> = { editor: 'Temple editor', guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
 export function UsersView({ user, notify }: { user: AdminUser; notify(text: string, ok?: boolean): void }) {
   const [dlg, dialogNode] = useDialog();
@@ -20,7 +20,7 @@ export function UsersView({ user, notify }: { user: AdminUser; notify(text: stri
   const [nu, setNu] = useState(blank);
   if (!data) return <div className="view center">Loading</div>;
   const wsName = (id: string | null) => (id ? data.showrooms.find((s) => s.id === id)?.name ?? id : 'All workspaces');
-  const canEdit = (u: AdminUser) => isSuper || (u.role === 'staff' && u.showroomId === user.showroomId);
+  const canEdit = (u: AdminUser) => isSuper || ((u.role === 'staff' || u.role === 'editor') && u.showroomId === user.showroomId);
 
   const add = async () => {
     try {
@@ -47,13 +47,13 @@ export function UsersView({ user, notify }: { user: AdminUser; notify(text: stri
     if (!r) return;
     try { await api.userReset(u.id!, r.value); notify('Password changed. Their old sessions ended.', true); } catch (err) { notify((err as Error).message); }
   };
-  const roles: Role[] = isSuper ? ['staff', 'admin', 'super'] : ['staff'];
+  const roles: Role[] = isSuper ? ['staff', 'editor', 'admin', 'super'] : ['staff', 'editor'];
 
   return (
     <div style={{ height: '100%', overflow: 'auto' }} data-testid="users-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
       <div style={card}>
         <h2>Add a person</h2>
-        <p className="hint">Staff: their phone or email in the visitor details form turns on staff mode (New visitor, sign out) and is not saved as a lead. Admins log in with email + password.</p>
+        <p className="hint">Staff: their phone or email in the visitor details form turns on staff mode (New visitor, sign out) and is not saved as a lead. Temple editors log in with email + password and can only add temples. Admins log in with email + password.</p>
         <form style={row} onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <input placeholder="Name" value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} data-testid="new-user-name" />
           <input placeholder="Phone" inputMode="numeric" value={nu.phone} onChange={(e) => setNu({ ...nu, phone: e.target.value })} data-testid="new-user-phone" />
@@ -64,7 +64,7 @@ export function UsersView({ user, notify }: { user: AdminUser; notify(text: stri
           {isSuper && nu.role !== 'super' && (
             <select value={nu.showroomId} onChange={(e) => setNu({ ...nu, showroomId: e.target.value })} data-testid="new-user-showroom" aria-label="Workspace">
               <option value="">Workspace…</option>
-              {data.showrooms.filter((s) => nu.role === 'staff' || s.id !== data.master).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {data.showrooms.filter((s) => nu.role === 'staff' || nu.role === 'editor' || s.id !== data.master).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
           {nu.role !== 'staff' && <input type="password" placeholder="Password (empty = make one)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} data-testid="new-user-password" autoComplete="new-password" />}

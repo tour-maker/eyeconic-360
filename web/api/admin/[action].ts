@@ -326,6 +326,11 @@ async function handle(req: Request): Promise<Response> {
   if (showroomsOn()) {
     const r = await showroomsAdmin(req, action, {
       db, dbOn, legacyOk, checkDataset, clearLegacyCookie: cookie('', 0),
+      savePhoto: async (path, b64) => {
+        if (!PREVIEW_PATH.test(path)) throw new HttpError(400, 'Bad photo path.');
+        await writeFiles([{ path: `studio/catalogue/${path}`, base64: b64 }, { path: `web/public/studio/catalogue/${path}`, base64: b64 }], `Temple photo ${path}`);
+        await mirrorImage(path, b64);
+      },
       sessionInfo: () => ({ storage: mode(), repo: mode() === 'github' ? REPO : null, ai: aiOn() }),
       masterDataset: async (o) => {
         if (dbOn()) { const { dataset } = await readDataset(db()); if (dataset.categories.length) return dataset; }

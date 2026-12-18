@@ -15,10 +15,10 @@ export interface ClientCompare { id: string; category: string; createdAt: string
 
 export type Storage = 'local' | 'github' | 'readonly';
 // GUEST ACCESS: 'guest' = signed in with Google with no role (live-demo QR, free AI designs)
-export type Role = 'super' | 'admin' | 'staff' | 'client' | 'guest';
+export type Role = 'super' | 'admin' | 'staff' | 'client' | 'guest' | 'editor';
 export interface AdminUser { id?: number; email: string | null; role: Role; showroomId: string | null; name?: string | null; phone?: string | null }
 export interface Person { name: string; phone?: string; email?: string }
-export interface Branding { logoUrl?: string; colours?: { primary?: string; accent?: string } }
+export interface Branding { logoUrl?: string; /** look of the workspace link: '' = standard, 'neu' = soft neumorphism (src/skins) */ skin?: string; colours?: { primary?: string; accent?: string } }
 export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner?: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 
@@ -86,6 +86,8 @@ export const api = {
   /** a workspace; the owner gets an admin login (tempPassword when no password was given, shown once) */
   showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
   showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
+  templeAdd: (b: { name: string; categoryId?: string; description?: string; size?: string; material?: string; code?: string; price?: string | number; photo?: string; colours?: { name: string; hex: string }[] }) =>
+    call<{ ok: true; type: { id: string; name: string; category: string; categoryName: string }; configId: number }>('temple-add', 'POST', b),
   userCreate: (u: Person & { role: Role; showroomId?: string | null; password?: string }) => call<{ ok: true; user: AdminUser; tempPassword?: string }>('user-create', 'POST', u),
   userUpdate: (userId: number, p: Partial<Person>) => call<{ ok: true; user: AdminUser }>('user-update', 'POST', { userId, ...p }),
   userDelete: (userId: number) => call<{ ok: true }>('user-delete', 'POST', { userId }),
@@ -113,7 +115,7 @@ export type Score = 'hot' | 'warm' | 'cold';
 /** lead scoring + the staff member who took the lead (added by the server to each lead of the admin list) */
 export interface LeadScore { score?: Score | null; scoreNote?: string | null; scoreSuggested?: Score | null; scoredAt?: string | null; staffUserId?: number | string | null; staffName?: string | null; staffEmail?: string | null; /** GUEST ACCESS: 'Live demo QR', the link's ?src=, the owner's role */ source?: string | null; ref?: string | null; staffRole?: Role | null }
 import { authFetch } from '../authFetch';
-export const ROLE_NAME: Record<Role, string> = { guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
+export const ROLE_NAME: Record<Role, string> = { editor: 'Temple editor', guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
 async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await authFetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });

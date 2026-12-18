@@ -47,6 +47,11 @@ async function seen(sql, id, sub) {
   await sql`update admin_users set last_seen_at = now(), google_sub = coalesce(${sub || null}, google_sub) where id = ${id}`.catch((e) => { if (!missing(e)) throw e; });
 }
 
+/** An 'admin' of a customer workspace (not 360Eye's own, MASTER) is that workspace's admin only: they manage it with their
+ *  email + password login in /admin. A Google sign-in must never make them a 360Eye admin (master catalogue, whole team,
+ *  every visitor), so for Google sessions they are plain showroom staff. */
+const googleRole = (u) => (u.role === 'admin' && u.showroom_id && u.showroom_id !== MASTER ? 'staff' : u.role);
+
 /** Google said who this is: the session user {uid, email, name, role}, or null (not allowed). */
 export async function signInPerson(sql, g, opts = {}) {
   const email = normEmail(g.email);
@@ -62,7 +67,7 @@ export async function signInPerson(sql, g, opts = {}) {
   // was: const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
   //      if (!u || !ROLES.includes(u.role)) return null;
   // GUEST ACCESS: anyone with no row yet becomes a guest (3 free AI designs, live-demo QR). A disabled person stays out.
-  let [u] = await sql`select id, email, name, role, disabled_at from admin_users where lower(email) = ${email} order by disabled_at nulls first, id limit 1`;
+  let [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where lower(email) = ${email} order by disabled_at nulls first, id limit 1`;
   if (!u) {
     if (!EMAIL.test(email) || g.emailVerified === false) return null;
     if (opts.canCreate && !opts.canCreate()) fail(429, 'Too many new sign-ins from this network. Please try again in a while.', 'busy');
@@ -72,17 +77,17 @@ export async function signInPerson(sql, g, opts = {}) {
   }
   if (!u || u.disabled_at || !ROLES.includes(u.role)) return null;
   await seen(sql, u.id, g.sub);
-  return { uid: Number(u.id), email, name: u.name || g.name || email, role: u.role, phone: await phoneOf(sql, u.id) };
+  return { uid: Number(u.id), email, name: u.name || g.name || email, role: googleRole(u), phone: await phoneOf(sql, u.id) };
 }
 
 /** /me: is this session's person still allowed? The fresh user (role may have changed), or null. */
 export async function stillAllowed(sql, s) {
   if (isSuper(s.email)) return { ...s, role: 'super' };
   if (!sql) return null;                                   // no database: only super admins can be signed in
-  const [u] = s.uid ? await sql`select id, email, name, role from admin_users where id = ${s.uid} and disabled_at is null` : [];
+  const [u] = s.uid ? await sql`select id, email, name, role, showroom_id from admin_users where id = ${s.uid} and disabled_at is null` : [];
   if (!u || normEmail(u.email) !== normEmail(s.email)) return null;
   await seen(sql, u.id, null);
-  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: u.role, phone: await phoneOf(sql, u.id) };
+  return { uid: Number(u.id), email: s.email, name: u.name || s.name, role: googleRole(u), phone: await phoneOf(sql, u.id) };
 }
 
 export async function listStaff(sql) {

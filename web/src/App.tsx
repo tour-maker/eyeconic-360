@@ -18,6 +18,7 @@ import { onRetry } from './net';
 import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
 import { isClient, signedIn, useAuth } from './auth';
+import { skinActive } from './skin';
 import { SignIn } from './components/StaffHome';
 
 export const BRAND = '360Eye';
@@ -43,8 +44,8 @@ export function App() {
   const [isHome] = useState(() => location.pathname === '/' && !location.search);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E0E10');
+    document.documentElement.dataset.theme = skinActive() ? 'light' : theme; // a workspace skin is light (src/skin.ts)
+    if (!skinActive()) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E0E10');
   }, [theme]);
 
   useEffect(() => {
