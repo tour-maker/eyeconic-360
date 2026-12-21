@@ -20,7 +20,7 @@ export interface AdminUser { id?: number; email: string | null; role: Role; show
 export interface Person { name: string; phone?: string; email?: string }
 export interface Branding { logoUrl?: string; /** look of the workspace link: '' = standard, 'neu' = soft neumorphism (src/skins) */ skin?: string; colours?: { primary?: string; accent?: string };
   /** categories visitors see: Primary first, then Secondary (absent = every category) */ layout?: { primary: string[]; secondary: string[] } | null;
-  /** this workspace's own AI picture limits (super admin sets them); absent = the site's settings */ ai?: { perVisitorHour?: number; perDay?: number } | null }
+  /** this workspace's total of AI pictures (super admin sets it); absent = no extra limit */ ai?: { total?: number } | null }
 export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner?: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 
@@ -84,7 +84,7 @@ export const api = {
   config: () => call<{ showrooms: boolean }>('config').catch(() => ({ showrooms: false })),
   loginEmail: (email: string, password: string) => call<{ ok: true; storage: Storage; ai?: boolean }>('login', 'POST', { email, password }),
   me: () => call<{ ok: boolean; storage?: Storage; ai?: boolean; showrooms?: boolean; user?: AdminUser }>('session'),
-  showrooms: () => call<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string }>('showrooms'),
+  showrooms: () => call<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string; aiUsed?: Record<string, { today: number; total: number }> }>('showrooms'),
   /** a workspace; the owner gets an admin login (tempPassword when no password was given, shown once) */
   showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
   showroomOwner: (id: string, p: { name?: string; phone?: string; email?: string }) => call<{ ok: true; showroom: Showroom }>('showroom-owner', 'POST', { id, ...p }),

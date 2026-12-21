@@ -84,15 +84,16 @@ try {
   const limit = (ai) => S.updateShowroom(sql, 'temple-co', { branding: { ...s.branding, ai } });
   const room2 = await mk(); const view2 = await getRoom(sql, store, room2.id, room2.token);
   const tryGen = (extra = {}) => startGeneration(sql, store, view2, { selections: [pick], showroom: 'temple-co', ...extra }, deps).then(async (g) => { await g._job; return 'accepted'; }, (e) => e.message + '|' + e.code);
-  await limit({ perVisitorHour: 1 });
-  check(/visitor$/.test(await tryGen()), 'a per-visitor limit of 1 per hour did not stop the 2nd picture');
-  await limit({ perVisitorHour: 50, perDay: 1 });
-  check(/cap$/.test(await tryGen()), 'a workspace limit of 1 picture per day did not stop the 2nd picture');
-  await limit({ perVisitorHour: 50, perDay: 5 });
-  check((await tryGen()) === 'accepted', 'under the limits the picture was refused');
+  await limit({ total: 1 });
+  check(/cap$/.test(await tryGen()), 'a total of 1 picture for the workspace did not stop the 2nd picture');
+  await limit({ total: 0 });
+  check(/cap$/.test(await tryGen()), 'a total of 0 did not stop pictures');
+  check((await S.aiUsage(sql))['temple-co']?.total >= 1, 'usage count missing');
+  await limit({ total: 100 });
+  check((await tryGen()) === 'accepted', 'under the total the picture was refused');
   await limit(null);
   check((await S.getShowroom(sql, 'temple-co')).branding.ai === undefined, 'limits not cleared');
-  check(S.cleanAiLimits({ perVisitorHour: '7', perDay: '' })?.perVisitorHour === 7 && S.cleanAiLimits({ perVisitorHour: -3, perDay: 'x' }) === null, 'limits are not cleaned');
+  check(S.cleanAiLimits({ total: '7', perDay: 5 })?.total === 7 && S.cleanAiLimits({ total: -3 }) === null && S.cleanAiLimits({ perDay: 5 }) === null, 'limits are not cleaned');
 
   // ---- the server routes pass the workspace on ----
   const staff = (await call('/api/auth/google', { body: { credential: jwt('owner@test.local') } })).cookie;

@@ -14,7 +14,7 @@ const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flex
 
 export function ShowroomsView({ user, editing, onEdit, notify, current = null }: Props) {
   const [dlg, dialogNode] = useDialog();
-  const [data, setData] = useState<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string } | null>(null);
+  const [data, setData] = useState<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string; aiUsed?: Record<string, { today: number; total: number }> } | null>(null);
   const load = useCallback(() => api.showrooms().then(setData).catch((e) => notify(e.message)), [notify]);
   useEffect(() => { void load(); }, [load]);
   const isSuper = user.role === 'super';
@@ -49,7 +49,7 @@ export function ShowroomsView({ user, editing, onEdit, notify, current = null }:
         </div>
       )}
       {data.showrooms.map((s) => <ShowroomCard key={s.id} s={s} master={s.id === data.master} isSuper={isSuper} single={data.showrooms.length === 1}
-        configs={data.configs.filter((c) => c.showroomId === s.id)} owner={data.users.find((u) => u.showroomId === s.id && u.role === 'admin' && u.email === s.owner?.email) ?? data.users.find((u) => u.showroomId === s.id && u.role === 'admin')} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
+        used={data.aiUsed?.[s.id]} configs={data.configs.filter((c) => c.showroomId === s.id)} owner={data.users.find((u) => u.showroomId === s.id && u.role === 'admin' && u.email === s.owner?.email) ?? data.users.find((u) => u.showroomId === s.id && u.role === 'admin')} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
     </div>{dialogNode}</div>
   );
 }
@@ -72,8 +72,8 @@ export async function uploadLogo(id: string, f: File): Promise<string> {
   } finally { URL.revokeObjectURL(src); }
 }
 
-function ShowroomCard({ s, master, isSuper, single, configs, owner, editing, onEdit, run, reload, current, dlg, notify }: {
-  s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; owner?: AdminUser; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
+function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editing, onEdit, run, reload, current, dlg, notify }: {
+  s: Showroom; master: boolean; isSuper: boolean; single: boolean; used?: { today: number; total: number }; configs: CatalogueConfig[]; owner?: AdminUser; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
   reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
 }) {
   const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '', skin: s.branding.skin ?? '' });
@@ -134,7 +134,7 @@ function ShowroomCard({ s, master, isSuper, single, configs, owner, editing, onE
         <span className="hint">{openHere ? `Save config saves what is open in the Catalogue tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this workspace first (Edit).'}</span>
       </div>
       {!master && <LayoutBox s={s} run={run} notify={notify} />}
-      {!master && isSuper && <LimitsBox s={s} run={run} />}
+      {!master && isSuper && <LimitsBox s={s} run={run} used={used} />}
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
@@ -182,24 +182,19 @@ function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: Admin
   </>);
 }
 
-/** Super admin: this workspace's own limits on AI pictures (on top of the site's settings in the AI menu). */
-function LimitsBox({ s, run }: { s: Showroom; run(fn: () => Promise<unknown>, ok: string): Promise<void> }) {
-  const a = s.branding.ai;
-  const [hour, setHour] = useState(a?.perVisitorHour != null ? String(a.perVisitorHour) : '');
-  const [day, setDay] = useState(a?.perDay != null ? String(a.perDay) : '');
-  const save = (ai: { perVisitorHour?: number; perDay?: number } | null, ok: string) => run(() => api.showroomUpdate(s.id, { branding: { ...s.branding, ai } }), ok);
-  const apply = () => save({ ...(hour.trim() !== '' ? { perVisitorHour: Number(hour) } : {}), ...(day.trim() !== '' ? { perDay: Number(day) } : {}) }, 'AI limits saved.');
+/** Super admin: the total number of AI pictures this workspace's visitors may make (on top of the site's settings in the AI menu). */
+function LimitsBox({ s, run, used }: { s: Showroom; run(fn: () => Promise<unknown>, ok: string): Promise<void>; used?: { today: number; total: number } }) {
+  const [v, setV] = useState(s.branding.ai?.total != null ? String(s.branding.ai.total) : '');
+  const made = used?.total ?? 0, left = v.trim() !== '' ? Math.max(0, Number(v) - made) : null;
+  const save = (total: number | null, ok: string) => run(() => api.showroomUpdate(s.id, { branding: { ...s.branding, ai: total == null ? null : { total } } }), ok);
   return (<>
-    <h3>AI picture limits</h3>
-    <form style={row} onSubmit={(e) => { e.preventDefault(); void apply(); }} data-testid="limits-form">
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Pictures per visitor per hour
-        <input type="number" min={0} max={1000} value={hour} onChange={(e) => setHour(e.target.value)} placeholder="site setting" style={{ width: 110 }} data-testid="limit-hour" /></label>
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Pictures per day, whole workspace
-        <input type="number" min={0} max={100000} value={day} onChange={(e) => setDay(e.target.value)} placeholder="no limit" style={{ width: 110 }} data-testid="limit-day" /></label>
-      <button className="abtn primary" data-testid="limits-save">Save limits</button>
-      <button type="button" className="abtn" data-testid="limits-clear" onClick={() => { setHour(''); setDay(''); void save(null, 'Back to the site settings.'); }}>Use site settings</button>
+    <h3>AI picture limit</h3>
+    <form style={row} onSubmit={(e) => { e.preventDefault(); void save(v.trim() === '' ? null : Number(v), v.trim() === '' ? 'No limit for this workspace.' : 'AI picture limit saved.'); }} data-testid="limits-form">
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><strong>Total AI pictures</strong>
+        <input type="number" min={0} value={v} onChange={(e) => setV(e.target.value)} placeholder="no limit" style={{ width: 130 }} data-testid="limit-total" /></label>
+      <button className="abtn primary" data-testid="limits-save">Save</button>
     </form>
-    <p className="hint">Empty = the site's own setting from the AI menu (and its daily money budget still applies to everyone). Past a limit, visitors keep their quick preview and see no error.</p>
+    <p className="hint" data-testid="limits-used">Made so far: <b>{made}</b>{left != null ? <> · left: <b>{left}</b></> : null}. All visitors of this workspace together, ever. When it is used up they keep the quick preview and see no error. Empty = no limit.</p>
   </>);
 }
 

@@ -176,12 +176,13 @@ function cleanBranding(b = {}) {
   const layout = cleanLayout(b.layout), ai = cleanAiLimits(b.ai);
   return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours, ...(layout ? { layout } : {}), ...(ai ? { ai } : {}) };
 }
-/** A workspace's own AI picture limits: { perVisitorHour?, perDay? } (whole numbers). Null = the site's settings only. */
+/** A workspace's AI picture limit: { total } = how many AI pictures all its visitors may make in all (a whole number). Null = the site's settings only. */
 export function cleanAiLimits(a) {
   if (!a || typeof a !== 'object') return null;
   const n = (v, max) => { if (v == null || v === '') return null; const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 0 ? Math.min(x, max) : null; };
-  const perVisitorHour = n(a.perVisitorHour, 1000), perDay = n(a.perDay, 100000);
-  return perVisitorHour == null && perDay == null ? null : { ...(perVisitorHour != null ? { perVisitorHour } : {}), ...(perDay != null ? { perDay } : {}) };
+  const out = {};
+  const total = n(a.total, 10000000); if (total != null) out.total = total;
+  return Object.keys(out).length ? out : null;
 }
 /** The AI limits that apply to this visitor: their lead's workspace (else the link they used), with how many pictures that workspace made today. */
 export async function aiLimits(sql, clientId, slug) {
@@ -191,9 +192,16 @@ export async function aiLimits(sql, clientId, slug) {
   const [s] = await sql`select branding->'ai' as ai from showrooms where id = ${id}`;
   const a = cleanAiLimits(s?.ai);
   if (!a) return null;
-  const [{ n }] = a.perDay == null ? [{ n: 0 }] : await sql`select count(*)::int as n from generations g join leads l on l.id = g.client_id
-    where l.showroom_id = ${id} and g.created_at >= date_trunc('day', now()) and g.status <> 'failed' and (g.progress->>'cached') is distinct from 'true'`;
-  return { id, ...a, today: n };
+  const used = (await aiUsage(sql, id))[id];
+  return { id, ...a, today: used?.today ?? 0, totalUsed: used?.total ?? 0 };
+}
+/** Pictures made by each workspace's visitors (not failed, not re-used ones): today and in total. { slug: { today, total } } */
+export async function aiUsage(sql, only = null) {
+  const rows = await sql`select l.showroom_id as id, count(*)::int as total, count(*) filter (where g.created_at >= date_trunc('day', now()))::int as today
+    from generations g join leads l on l.id = g.client_id
+    where l.showroom_id is not null and g.status <> 'failed' and (g.progress->>'cached') is distinct from 'true' ${only ? sql`and l.showroom_id = ${only}` : sql``}
+    group by l.showroom_id`;
+  return Object.fromEntries(rows.map((r) => [r.id, { today: r.today, total: r.total }]));
 }
 const CAT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
 /** Which categories a workspace's visitors see and in which group: { primary: [ids], secondary: [ids] }. Null = everything, the old way. */

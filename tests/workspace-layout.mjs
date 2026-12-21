@@ -114,15 +114,15 @@ try {
   check(await ap.locator('[data-testid=users-view] [data-testid=staff-view]').count() === 1, 'the 360Eye team is not on the People screen');
   await ap.getByTestId('tab-showrooms').click(); await ap.waitForSelector('[data-testid=showroom-card][data-id=temple-co]');
   await card.locator('summary').click();
-  await card.getByTestId('limit-hour').fill('4'); await card.getByTestId('limit-day').fill('30'); await card.getByTestId('limits-save').click(); await ap.waitForTimeout(1200);
+  await card.getByTestId('limit-total').fill('500'); await card.getByTestId('limits-save').click(); await ap.waitForTimeout(1200);
   const lim = (await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding;
-  check(lim.ai?.perVisitorHour === 4 && lim.ai?.perDay === 30, 'limits from the form: ' + JSON.stringify(lim.ai));
+  check(lim.ai?.total === 500 && Object.keys(lim.ai).length === 1, 'limits from the form: ' + JSON.stringify(lim.ai));
   check(JSON.stringify(lim.layout?.primary) === JSON.stringify(['temples']), 'saving limits dropped the category layout');
   await actx.close();
   const third = (await call('/api/admin/login', { body: { email: 'third@test.local', password: 'owner-pass-12345' } })).cookie;
   const cur = (await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding;
-  await call('/api/admin/showroom-update', { cookie: third, body: { id: 'temple-co', branding: { ...cur, ai: { perVisitorHour: 999, perDay: 99999 } } } });
-  check((await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding.ai?.perVisitorHour === 4, 'a workspace admin changed the AI limits');
+  await call('/api/admin/showroom-update', { cookie: third, body: { id: 'temple-co', branding: { ...cur, ai: { total: 99999 } } } });
+  check((await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding.ai?.total === 500, 'a workspace admin changed the AI limit');
   // --- reset
   check((await upd({ ...row.branding, layout: null })).status === 200, 'reset layout');
   check((await served()).length === all.length, 'reset did not bring every category back');
