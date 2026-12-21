@@ -267,7 +267,9 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   }
   if (action === 'showroom-update' && req.method === 'POST') {
     const b = await body(req);
-    return json({ ok: true, showroom: await S.updateShowroom(needDb(), mine(b.id), { name: b.name, branding: b.branding }) });
+    const id = mine(b.id);
+    if (!isSuper && b.branding && typeof b.branding === 'object') delete b.branding.ai;   // the AI limits protect 360Eye's bill: super admin only
+    return json({ ok: true, showroom: await S.updateShowroom(needDb(), id, { name: b.name, branding: b.branding }) });
   }
   if (action === 'showroom-owner' && req.method === 'POST') {
     if (!isSuper) return json({ error: 'Only the super admin can change a workspace owner.' }, 403);

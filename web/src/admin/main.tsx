@@ -232,14 +232,14 @@ function Admin() {
     <nav className="admin-tabs" role="tablist" data-testid="admin-tabs">
       {showrooms && user && (editor || showroomAdmin) && <button role="tab" aria-selected={view === 'temple'} className={view === 'temple' ? 'active' : ''} onClick={() => setView('temple')} data-testid="tab-temple">Add temple</button>}
       {!editor && showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
-      {!editor && showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">Users</button>}
+      {!editor && showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">People</button>}
       {!editor && <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>}
       {/* DISABLED: Admin clean-up (Patches tab: ready-made patches per object, older demo-room flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>} */}
       {/* DISABLED: Admin clean-up (Room pipeline tab: AI engine view, not used in the showroom flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>} */}
       {!editor && <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>}
-      {!editor && !showroomAdmin && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
+      {!editor && !showroomAdmin && !showrooms && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
     </nav>
   );
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';
@@ -319,7 +319,7 @@ function Admin() {
       {narrow && tabs}
       {(view === 'temple' || editor) && user ? <AddTemple user={user} dataset={dataset} notify={notify} onAdded={() => api.dataset().then(setDataset).catch((e) => notify(e.message))} />
         : view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
-        : view === 'users' && user ? <UsersView user={user} notify={notify} />
+        : view === 'users' && user ? <UsersView user={user} notify={notify} embedded={!showroomAdmin} below={!showroomAdmin ? <StaffView me={google} notify={notify} embedded /> : undefined} />
         : view === 'staff' ? <StaffView me={google} notify={notify} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />

@@ -2,15 +2,17 @@
 // Workspace admin: the people of their workspace; can add, edit and remove Staff only (the server checks this too).
 // Staff have no login: their phone or email typed in the visitor details form turns on staff mode on that device.
 // Admins and super admins log in with email + password (a temporary password is made when none is typed, shown once).
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, type AdminUser, type Role, type Showroom } from './api';
 import { useDialog } from './Dialog';
 
 const card: CSSProperties = { border: '1px solid var(--a-line)', borderRadius: 10, padding: 16, margin: '0 0 16px', background: 'var(--a-node)', color: 'var(--a-text)' };
 const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' };
+/** the words in the "Add a person" list: who they are and what they can do */
+const PICK: Partial<Record<Role, string>> = { staff: 'Employee: shows the studio (no login)', editor: 'Temple editor: adds temples (login)', admin: 'Owner / admin: full control (login)', super: 'Super admin (360Eye)' };
 const ROLE: Record<Role, string> = { editor: 'Temple editor', guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
-export function UsersView({ user, notify }: { user: AdminUser; notify(text: string, ok?: boolean): void }) {
+export function UsersView({ user, notify, embedded = false, below }: { user: AdminUser; notify(text: string, ok?: boolean): void; embedded?: boolean; below?: ReactNode }) {
   const [dlg, dialogNode] = useDialog();
   const [data, setData] = useState<{ showrooms: Showroom[]; users: AdminUser[]; master: string } | null>(null);
   const load = useCallback(() => api.showrooms().then(setData).catch((e) => notify(e.message)), [notify]);
@@ -50,16 +52,16 @@ export function UsersView({ user, notify }: { user: AdminUser; notify(text: stri
   const roles: Role[] = isSuper ? ['staff', 'editor', 'admin', 'super'] : ['staff', 'editor'];
 
   return (
-    <div style={{ height: '100%', overflow: 'auto' }} data-testid="users-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
+    <div style={embedded ? undefined : { height: '100%', overflow: 'auto' }} data-testid="users-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
       <div style={card}>
         <h2>Add a person</h2>
-        <p className="hint">Staff: their phone or email in the visitor details form turns on staff mode (New visitor, sign out) and is not saved as a lead. Temple editors log in with email + password and can only add temples. Admins log in with email + password.</p>
+        <p className="hint">Employees need only a phone or an email (typed in the visitor details form they get the staff view). Everyone else signs in with email and password.</p>
         <form style={row} onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <input placeholder="Name" value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} data-testid="new-user-name" />
           <input placeholder="Phone" inputMode="numeric" value={nu.phone} onChange={(e) => setNu({ ...nu, phone: e.target.value })} data-testid="new-user-phone" />
           <input type="email" placeholder="Email" value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} data-testid="new-user-email" autoComplete="off" />
           <select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })} data-testid="new-user-role" aria-label="Role">
-            {roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
+            {roles.map((r) => <option key={r} value={r}>{PICK[r]}</option>)}
           </select>
           {isSuper && nu.role !== 'super' && (
             <select value={nu.showroomId} onChange={(e) => setNu({ ...nu, showroomId: e.target.value })} data-testid="new-user-showroom" aria-label="Workspace">
@@ -86,6 +88,6 @@ export function UsersView({ user, notify }: { user: AdminUser; notify(text: stri
           </div>
         ))}
       </div>
-    </div>{dialogNode}</div>
+    </div>{below}{dialogNode}</div>
   );
 }

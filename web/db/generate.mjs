@@ -2,7 +2,7 @@
 // back onto the original inside the chosen zones, save it as version N of the room. Runs inside the server process:
 // a restart loses running jobs, so recoverStuck() marks them failed at startup (the visitor can press Generate again).
 import { resolveSelections } from './selections.mjs';
-import { showroomDataset, showroomsOn } from './showrooms.mjs';
+import { showroomDataset, showroomsOn, aiLimits } from './showrooms.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
 import { restyleOf, restylePrompt, BUDGET_NAMES } from './restyle.mjs';
 import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom } from './composite.mjs';
@@ -89,7 +89,10 @@ export async function startGeneration(sql, store, room, { selections, customText
 
   // both limits are quiet for the visitor (BUG-REPORT #20): the studio keeps its quick preview and shows no error
   const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour' and (progress->>'cached') is distinct from 'true'`;
-  if (n >= PER_HOUR(settings)) throw fail(429, 'Limit reached for now. Your quick preview is saved.', 'visitor');
+  // a workspace may have its own limits (admin > Workspaces): pictures per visitor per hour and pictures per day for the whole workspace
+  const wl = showroomsOn() ? await aiLimits(sql, room.clientId, showroom).catch(() => null) : null;
+  if (n >= (wl?.perVisitorHour ?? PER_HOUR(settings))) throw fail(429, 'Limit reached for now. Your quick preview is saved.', 'visitor');
+  if (wl?.perDay != null && wl.today >= wl.perDay) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
   if (!deps.together && (await usageToday(sql)).cost + Math.min(...avail.map((a) => costOf(a.id))) > settings.dailyBudgetUsd) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
   const quickBuf = deps.together ? null : await readQuick(quick);
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');

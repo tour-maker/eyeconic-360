@@ -134,6 +134,7 @@ function ShowroomCard({ s, master, isSuper, single, configs, owner, editing, onE
         <span className="hint">{openHere ? `Save config saves what is open in the Catalogue tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this workspace first (Edit).'}</span>
       </div>
       {!master && <LayoutBox s={s} run={run} notify={notify} />}
+      {!master && isSuper && <LimitsBox s={s} run={run} />}
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
@@ -178,6 +179,27 @@ function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: Admin
       <button className="abtn primary" data-testid="owner-save">Save</button>
     </form>
     <p className="hint">A new email becomes their login (and their Google sign-in); they are signed out once. The password stays.</p>
+  </>);
+}
+
+/** Super admin: this workspace's own limits on AI pictures (on top of the site's settings in the AI menu). */
+function LimitsBox({ s, run }: { s: Showroom; run(fn: () => Promise<unknown>, ok: string): Promise<void> }) {
+  const a = s.branding.ai;
+  const [hour, setHour] = useState(a?.perVisitorHour != null ? String(a.perVisitorHour) : '');
+  const [day, setDay] = useState(a?.perDay != null ? String(a.perDay) : '');
+  const save = (ai: { perVisitorHour?: number; perDay?: number } | null, ok: string) => run(() => api.showroomUpdate(s.id, { branding: { ...s.branding, ai } }), ok);
+  const apply = () => save({ ...(hour.trim() !== '' ? { perVisitorHour: Number(hour) } : {}), ...(day.trim() !== '' ? { perDay: Number(day) } : {}) }, 'AI limits saved.');
+  return (<>
+    <h3>AI picture limits</h3>
+    <form style={row} onSubmit={(e) => { e.preventDefault(); void apply(); }} data-testid="limits-form">
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Pictures per visitor per hour
+        <input type="number" min={0} max={1000} value={hour} onChange={(e) => setHour(e.target.value)} placeholder="site setting" style={{ width: 110 }} data-testid="limit-hour" /></label>
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Pictures per day, whole workspace
+        <input type="number" min={0} max={100000} value={day} onChange={(e) => setDay(e.target.value)} placeholder="no limit" style={{ width: 110 }} data-testid="limit-day" /></label>
+      <button className="abtn primary" data-testid="limits-save">Save limits</button>
+      <button type="button" className="abtn" data-testid="limits-clear" onClick={() => { setHour(''); setDay(''); void save(null, 'Back to the site settings.'); }}>Use site settings</button>
+    </form>
+    <p className="hint">Empty = the site's own setting from the AI menu (and its daily money budget still applies to everyone). Past a limit, visitors keep their quick preview and see no error.</p>
   </>);
 }
 

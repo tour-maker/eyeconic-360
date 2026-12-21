@@ -19,7 +19,8 @@ export type Role = 'super' | 'admin' | 'staff' | 'client' | 'guest' | 'editor';
 export interface AdminUser { id?: number; email: string | null; role: Role; showroomId: string | null; name?: string | null; phone?: string | null }
 export interface Person { name: string; phone?: string; email?: string }
 export interface Branding { logoUrl?: string; /** look of the workspace link: '' = standard, 'neu' = soft neumorphism (src/skins) */ skin?: string; colours?: { primary?: string; accent?: string };
-  /** categories visitors see: Primary first, then Secondary (absent = every category) */ layout?: { primary: string[]; secondary: string[] } | null }
+  /** categories visitors see: Primary first, then Secondary (absent = every category) */ layout?: { primary: string[]; secondary: string[] } | null;
+  /** this workspace's own AI picture limits (super admin sets them); absent = the site's settings */ ai?: { perVisitorHour?: number; perDay?: number } | null }
 export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner?: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 

@@ -173,8 +173,27 @@ function cleanBranding(b = {}) {
     if (!COLOUR.test(v)) fail(400, `The ${k} colour needs a hex like #A3AD95.`);
     colours[k] = v;
   }
-  const layout = cleanLayout(b.layout);
-  return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours, ...(layout ? { layout } : {}) };
+  const layout = cleanLayout(b.layout), ai = cleanAiLimits(b.ai);
+  return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours, ...(layout ? { layout } : {}), ...(ai ? { ai } : {}) };
+}
+/** A workspace's own AI picture limits: { perVisitorHour?, perDay? } (whole numbers). Null = the site's settings only. */
+export function cleanAiLimits(a) {
+  if (!a || typeof a !== 'object') return null;
+  const n = (v, max) => { if (v == null || v === '') return null; const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 0 ? Math.min(x, max) : null; };
+  const perVisitorHour = n(a.perVisitorHour, 1000), perDay = n(a.perDay, 100000);
+  return perVisitorHour == null && perDay == null ? null : { ...(perVisitorHour != null ? { perVisitorHour } : {}), ...(perDay != null ? { perDay } : {}) };
+}
+/** The AI limits that apply to this visitor: their lead's workspace (else the link they used), with how many pictures that workspace made today. */
+export async function aiLimits(sql, clientId, slug) {
+  const [l] = await sql`select showroom_id from leads where id = ${clientId}`;
+  const id = l?.showroom_id && l.showroom_id !== MASTER ? l.showroom_id : typeof slug === 'string' && SLUG.test(slug) && slug !== MASTER ? slug : null;
+  if (!id) return null;
+  const [s] = await sql`select branding->'ai' as ai from showrooms where id = ${id}`;
+  const a = cleanAiLimits(s?.ai);
+  if (!a) return null;
+  const [{ n }] = a.perDay == null ? [{ n: 0 }] : await sql`select count(*)::int as n from generations g join leads l on l.id = g.client_id
+    where l.showroom_id = ${id} and g.created_at >= date_trunc('day', now()) and g.status <> 'failed' and (g.progress->>'cached') is distinct from 'true'`;
+  return { id, ...a, today: n };
 }
 const CAT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
 /** Which categories a workspace's visitors see and in which group: { primary: [ids], secondary: [ids] }. Null = everything, the old way. */
@@ -222,7 +241,7 @@ export async function updateShowroom(sql, id, { name, branding }) {
   const nm = name == null ? null : String(name).trim().slice(0, 80);
   if (nm != null && nm.length < 2) fail(400, 'The showroom needs a name.');
   // a save that does not mention the skin or the category layout keeps what is there
-  const nb = branding == null ? null : cleanBranding({ ...branding, skin: branding.skin === undefined ? cur.branding?.skin : branding.skin, layout: branding.layout === undefined ? cur.branding?.layout : branding.layout });
+  const nb = branding == null ? null : cleanBranding({ ...branding, skin: branding.skin === undefined ? cur.branding?.skin : branding.skin, layout: branding.layout === undefined ? cur.branding?.layout : branding.layout, ai: branding.ai === undefined ? cur.branding?.ai : branding.ai });
   const [s] = await sql`update showrooms set name = coalesce(${nm}, name),
       branding = coalesce(${nb == null ? null : sql.json(nb)}::jsonb, branding), updated_at = now()
     where id = ${id} returning *`;

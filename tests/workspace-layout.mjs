@@ -107,7 +107,22 @@ try {
   if (process.env.SHOTDIR) await ap.screenshot({ path: process.env.SHOTDIR + '/admin-layout.png' });
   await card.getByTestId('layout-save').click(); await ap.waitForTimeout(1200);
   check(JSON.stringify(await served()) === JSON.stringify(['temples:primary', 'floor:secondary']), 'layout from the form: ' + await served());
+  // one People screen: workspace people and the 360Eye (Google) team together, no separate Staff tab
+  check(!(await ap.getByTestId('tab-staff').count()), 'a separate Staff tab is still there');
+  check(/People/.test(await ap.getByTestId('tab-users').textContent()), 'the Users tab is not called People');
+  await ap.getByTestId('tab-users').click(); await ap.waitForSelector('[data-testid=user-row]');
+  check(await ap.locator('[data-testid=users-view] [data-testid=staff-view]').count() === 1, 'the 360Eye team is not on the People screen');
+  await ap.getByTestId('tab-showrooms').click(); await ap.waitForSelector('[data-testid=showroom-card][data-id=temple-co]');
+  await card.locator('summary').click();
+  await card.getByTestId('limit-hour').fill('4'); await card.getByTestId('limit-day').fill('30'); await card.getByTestId('limits-save').click(); await ap.waitForTimeout(1200);
+  const lim = (await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding;
+  check(lim.ai?.perVisitorHour === 4 && lim.ai?.perDay === 30, 'limits from the form: ' + JSON.stringify(lim.ai));
+  check(JSON.stringify(lim.layout?.primary) === JSON.stringify(['temples']), 'saving limits dropped the category layout');
   await actx.close();
+  const third = (await call('/api/admin/login', { body: { email: 'third@test.local', password: 'owner-pass-12345' } })).cookie;
+  const cur = (await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding;
+  await call('/api/admin/showroom-update', { cookie: third, body: { id: 'temple-co', branding: { ...cur, ai: { perVisitorHour: 999, perDay: 99999 } } } });
+  check((await call('/api/admin/showrooms', { cookie: sup })).j.showrooms.find((x) => x.id === 'temple-co').branding.ai?.perVisitorHour === 4, 'a workspace admin changed the AI limits');
   // --- reset
   check((await upd({ ...row.branding, layout: null })).status === 200, 'reset layout');
   check((await served()).length === all.length, 'reset did not bring every category back');

@@ -11,7 +11,7 @@ import { BrandingCard } from './BrandingCard';
 const ROLES: Role[] = ['guest', 'client', 'staff', 'admin', 'super'];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
 
-export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: string, ok?: boolean): void }) {
+export function StaffView({ me, notify, embedded = false }: { me: StaffUser | null; notify(text: string, ok?: boolean): void; embedded?: boolean }) {
   const [dlg, dialogNode] = useDialog();
   const [staff, setStaff] = useState<StaffPerson[] | null>(null);
   const [err, setErr] = useState('');
@@ -68,9 +68,9 @@ export function StaffView({ me, notify }: { me: StaffUser | null; notify(text: s
   };
 
   return (
-    <div className="view staff-view" data-testid="staff-view"><div className="staff-wrap">
+    <div className={`view staff-view${embedded ? ' embedded' : ''}`} data-testid="staff-view"><div className="staff-wrap">
       <div className="staff-head">
-        <h2>Staff{staff ? ` · ${staff.length}` : ''}</h2>
+        <h2>{embedded ? 'The 360Eye team' : 'Staff'}{staff ? ` · ${staff.length}` : ''}</h2>
         <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>
         {!isSuper && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
       </div>

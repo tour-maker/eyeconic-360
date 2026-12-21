@@ -33,6 +33,8 @@ export function listShowrooms(sql: any, only?: string | null): Promise<Showroom[
 export function getShowroom(sql: any, id: unknown): Promise<Showroom>;
 export function createShowroom(sql: any, s: { id?: string; name: string; branding?: Branding; owner?: Person }): Promise<Showroom>;
 export function updateOwner(sql: any, id: string, p: { name?: string; phone?: string; email?: string }): Promise<Showroom>;
+export function cleanAiLimits(a: unknown): { perVisitorHour?: number; perDay?: number } | null;
+export function aiLimits(sql: any, clientId: string, slug?: unknown): Promise<{ id: string; perVisitorHour?: number; perDay?: number; today: number } | null>;
 export function cleanLayout(l: unknown): { primary: string[]; secondary: string[] } | null;
 export function applyLayout<T>(dataset: T, layout: unknown): T;
 export function updateShowroom(sql: any, id: string, s: { name?: string; branding?: Branding }): Promise<Showroom>;

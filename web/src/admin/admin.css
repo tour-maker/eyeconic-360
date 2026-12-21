@@ -443,6 +443,7 @@ legend { padding: 0 6px; color: var(--a-text); font-weight: 600; }
 
 /* ----- Staff page ----- */
 .staff-view { overflow: auto; display: block; }
+.staff-view.embedded { height: auto; overflow: visible; }
 .staff-wrap { padding: 24px; max-width: 1040px; margin: 0 auto; }
 .staff-head h2 { margin: 0 0 4px; font: 600 22px/1.2 'Iowan Old Style', Palatino, Georgia, serif; }
 .staff-head p { margin: 2px 0; }
