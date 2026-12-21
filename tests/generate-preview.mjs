@@ -1,7 +1,7 @@
 // One button: "Generate preview" ALWAYS saves the quick (instant, on-device) preview first as ONE new version.
 // Only when the admin switched "AI previews" on does the AI then work in the background ("AI · 2 of 4 changes") and its picture is
 // swapped in for that version when ready. Switch off (the default): no AI request at all. Visitors never see a model choice.
-// Any AI error, timeout, refusal or limit: the quick preview stays and the visitor sees NO error (BUG-REPORT #20).
+// Any AI error, timeout or refusal: the quick preview stays and the visitor sees NO error (BUG-REPORT #20). A limit (429) says why in one plain sentence.
 // The AI server is answered here (no keys, no cost).   node tests/generate-preview.mjs [baseUrl]
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs';
 import { stubLeads, details, saved } from './flow-util.mjs';
@@ -25,8 +25,8 @@ async function fakeAi(ctx, mode, seen, bodies) {
     if (u.pathname.endsWith('/providers')) return mode === 'down' ? r.fulfill({ status: 503, json: { error: 'AI is off' } }) : r.fulfill({ json: { providers: [{ id: 'nano-banana-2', name: 'Nano Banana 2', default: true }, { id: 'muse', name: 'Meta Muse', default: false }], on: mode !== 'off' } });
     if (m === 'POST') {
       bodies.push(r.request().postDataJSON());
-      if (mode === 'cap') return r.fulfill({ status: 429, json: { error: 'AI previews are resting for today. Your quick preview is saved.', code: 'cap' } });
-      if (mode === 'visitor') return r.fulfill({ status: 429, json: { error: 'Limit reached for now. Your quick preview is saved.', code: 'visitor' } });
+      if (mode === 'cap') return r.fulfill({ status: 429, json: { error: 'AI pictures are resting for today. Please try again tomorrow. Your quick preview is saved.', code: 'cap' } });
+      if (mode === 'visitor') return r.fulfill({ status: 429, json: { error: 'You have made a lot of AI pictures just now. Please try again in an hour. Your quick preview is saved.', code: 'visitor' } });
       if (mode === 'error') return r.fulfill({ status: 500, json: { error: 'Something went wrong. Please try again.' } });
       return r.fulfill({ status: 202, json: { generation: gen('running', 0) } });
     }
@@ -110,7 +110,7 @@ for (const mode of ['cap', 'visitor', 'error', 'failed']) {
     await p.waitForTimeout(250);
   }
   check(seen.some((x) => x.startsWith('POST')), `${mode}: the AI was not asked`);
-  check(![...shown].some((t) => BAD.test(t)), `${mode}: an error was shown to the visitor: ${[...shown].join(' | ')}`);
+  check(mode === 'cap' || mode === 'visitor' || ![...shown].some((t) => BAD.test(t)), `${mode}: an error was shown to the visitor: ${[...shown].join(' | ')}`);
   check([...shown].every((t) => /^Saved as V2$/.test(t)), `${mode}: unexpected messages ${[...shown].join(' | ')}`);
   check(await vers() === 'V1 V2*', `${mode}: versions ${await vers()}`);
   check(!(await p.locator('[data-testid=ai-progress]').count()), `${mode}: progress left on screen`);

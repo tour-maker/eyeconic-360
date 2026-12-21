@@ -91,9 +91,9 @@ export async function startGeneration(sql, store, room, { selections, customText
   const [{ n }] = await sql`select count(*)::int as n from generations where client_id = ${room.clientId} and created_at > now() - interval '1 hour' and (progress->>'cached') is distinct from 'true'`;
   // a workspace may have its own total (admin > Workspaces > AI picture limit): how many AI pictures all its visitors may make in all
   const wl = showroomsOn() ? await aiLimits(sql, room.clientId, showroom).catch(() => null) : null;
-  if (n >= PER_HOUR(settings)) throw fail(429, 'Limit reached for now. Your quick preview is saved.', 'visitor');
-  if (wl?.total != null && wl.totalUsed >= wl.total) throw fail(429, 'The AI pictures of this workspace are used up. Your quick preview is saved.', 'cap');
-  if (!deps.together && (await usageToday(sql)).cost + Math.min(...avail.map((a) => costOf(a.id))) > settings.dailyBudgetUsd) throw fail(429, 'AI previews are resting for today. Your quick preview is saved.', 'cap');
+  if (n >= PER_HOUR(settings)) throw fail(429, 'You have made a lot of AI pictures just now. Please try again in an hour. Your quick preview is saved.', 'visitor');
+  if (wl?.total != null && wl.totalUsed >= wl.total) throw fail(429, 'All AI pictures for this studio are used up. Please ask the studio team for more.', 'cap');
+  if (!deps.together && (await usageToday(sql)).cost + Math.min(...avail.map((a) => costOf(a.id))) > settings.dailyBudgetUsd) throw fail(429, 'AI pictures are resting for today. Please try again tomorrow. Your quick preview is saved.', 'cap');
   const quickBuf = deps.together ? null : await readQuick(quick);
   if ((await sql`select 1 from generations where room_id = ${room.id} and status in ('queued','running')`).length) throw fail(409, 'A picture for this room is already being made.');
 

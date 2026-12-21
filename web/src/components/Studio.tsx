@@ -12,7 +12,7 @@ import { loadLooks, lookImage } from '../looks';
 import { restyleOf } from '../../db/restyle.mjs';
 import { themeAreas, themeItems } from '../themeItems';
 import { composite } from '../render/compositor';
-import { aiStatus, /* DISABLED: compare-on-room — was: generate as makeAiPicture, */ generateCompare as makeComparePicture, keepCompared, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, type AiJob } from '../aiClient';
+import { aiStatus, /* DISABLED: compare-on-room — was: generate as makeAiPicture, */ generateCompare as makeComparePicture, keepCompared, hasPhoto, quickJpeg, saveOriginal, refreshPictures, startAi, toAreaPicks, toPicks, limitHit, type AiJob } from '../aiClient';
 import { CompareShots, optionLabel } from './CompareShots';
 import { /* DISABLED: compare-keep-one — was: keepCandidate, */ saveCandidates, type Candidate } from '../compareClient';
 import { firstName, isCustom, useStore, type Compared, type Version } from '../store';
@@ -163,7 +163,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     if (version?.id && s.aiRun[roomId]?.vid === version.id) { s.notify('Please wait for this picture to finish first.'); return; }
     // a moved or resized area is made again from the photo: the earlier picture still has it in the old place
     const moved = Object.keys(choices).some((k) => base[k] && choices[k]?.shape !== base[k]?.shape);
-    const from = moved ? undefined : version?.ai ?? version?.from;
+    // edit the earlier AI picture only when THIS room really has it (a design reopened with its photo picked again lives in a new
+    // server room that has none: then the new picture is made from the photo with the version's choices, not refused with a 400)
+    const hasPic = (k?: string) => !!k && (useStore.getState().ai[roomId] ?? []).some((g) => `ai${g.version}` === k && g.resultUrl);
+    const from = moved ? undefined : [version?.ai, version?.from].find(hasPic);
     if (from) { await editPicture(from, request); return; }
     setBusy(true);
     const input = aiInput();                    // the whole new version: base choices + pending changes
@@ -181,7 +184,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const vid = list[list.length - 1]?.id ?? '';
     s.notify(`Saved as V${list.length}`);
     void sendToAi(vid, list.length, picks, note, quick).then(() => {
-      if (request && useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this picture. Please try again.');
+      if (request && useStore.getState().aiFailed[vid] && !limitHit.has(vid)) useStore.getState().notify('Could not make this picture. Please try again.');
     });
   };
   const requestPick = (text: string) => ({ area: { label: 'Your request', whole: true }, request: text });
@@ -201,7 +204,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     const vid = list[list.length - 1]?.id ?? '';
     s.notify(`Saved as V${list.length}`);
     await sendToAi(vid, list.length, changedNow, note, '', Number(from.slice(2)));
-    if (useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this change. Please try again.');
+    if (useStore.getState().aiFailed[vid] && !limitHit.has(vid)) useStore.getState().notify('Could not make this change. Please try again.');
   };
   /** Compare: one AI picture per option, made with the existing generate call ONCE PER OPTION, all started at once (the
    *  server's queue limits how many run together; each call counts against the limits and cost on its own). Each picture
@@ -365,7 +368,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
     if (navigator.onLine && !(await aiStatus()).on) { if (noQuick) useStore.getState().notify('AI previews are off, so the photo stays as it is.'); return; }    // switch off: nothing more (not even the picture conversion)
     try { q = await quickJpeg(quick, navigator.onLine ? 1600 : 1024); } catch { /* the AI works without it */ }
     await startAi({ leadId: lead.id, roomId, vid, label: `V${number}`, picks, note, quick: q, ...(from ? { base: from } : {}) });
-    if (noQuick && !from && useStore.getState().aiFailed[vid]) useStore.getState().notify('Could not make this picture. Please try again.');
+    if (noQuick && !from && useStore.getState().aiFailed[vid] && !limitHit.has(vid)) useStore.getState().notify('Could not make this picture. Please try again.');
   };
   const aiRun = s.aiRun[roomId] ?? null;
   const discard = () => { s.discardPending(); s.notify('Changes discarded'); };
@@ -501,7 +504,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       return { area: { label: data.types.get(i.type)?.name ?? i.slot, whole: true }, type: i.type, variant: i.variant, colour: i.colour, colourName: col?.name, hex: col?.hex, surfaceName: i.surface ? data.surfaces.get(i.surface)?.name : undefined };
     });
     await sendToAi(vid, list.length, [{ restyle: { theme: themeId, budget: picked.budget, size: st.roomSizes[roomId] ?? 'Medium' } }, ...products], '', '');
-    if (useStore.getState().aiFailed[vid]) useStore.getState().notify(`Could not make the ${picked.theme.name} picture. Please try again.`);
+    if (useStore.getState().aiFailed[vid] && !limitHit.has(vid)) useStore.getState().notify(`Could not make the ${picked.theme.name} picture. Please try again.`);
   }
 
   // compare needs two versions (V1 + a generated one) or an AI picture; pending changes are not a version

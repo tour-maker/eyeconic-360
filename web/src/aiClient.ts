@@ -365,6 +365,9 @@ export function startAi(job: AiJob): Promise<void> {
   return next;
 }
 
+/** versions refused by a limit: their plain sentence is already on screen, so no generic "could not make it" goes over it */
+export const limitHit = new Set<string>();
+
 async function runAi(job: AiJob): Promise<void> {
   const st = useStore.getState();
   const lead = st.lead;
@@ -393,8 +396,10 @@ async function runAi(job: AiJob): Promise<void> {
   } catch (e) {
     console.warn('[AI] picture failed, showing the quick preview:', (e as Error)?.message ?? e);   // visible in the browser console only
     useStore.setState((s) => ({ aiFailed: { ...s.aiFailed, [job.vid]: true } }));   // an own photo falls back to the quick preview
-    // any AI error, timeout, refusal or limit (daily budget, per visitor): the visitor keeps the quick preview, which was
-    // already announced as "Saved as Vn". Nothing about the failure is shown (BUG-REPORT #20).
+    // any AI error, timeout or refusal: the visitor keeps the quick preview, which was already announced as "Saved as Vn" and
+    // nothing about the failure is shown (BUG-REPORT #20). A LIMIT (429: this visitor's hour, today's budget, the studio's total)
+    // is the one exception: one plain sentence says why no AI picture came.
+    if ((e as { status?: number })?.status === 429) { limitHit.add(job.vid); useStore.getState().notify((e as Error).message); }
   } finally {
     useStore.getState().setAiRun(job.roomId, null);
   }

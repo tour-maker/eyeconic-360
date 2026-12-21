@@ -386,7 +386,7 @@ export const useStore = create<State>((set, get) => ({
   notify: (msg, undo = false) => {
     window.clearTimeout(toastTimer);
     set({ toast: msg, toastUndo: undo });
-    toastTimer = window.setTimeout(() => set({ toast: null, toastUndo: false }), undo ? 4000 : 3200);
+    toastTimer = window.setTimeout(() => set({ toast: null, toastUndo: false }), undo ? 4000 : Math.max(3200, Math.min(9000, msg.length * 70)));   // a longer sentence stays long enough to read
   },
   loadChoices: (target, label) => {
     const now = get().choices[get().roomId] ?? {};
