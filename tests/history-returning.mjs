@@ -143,6 +143,10 @@ try {
       check(vers, 'visit 2: the reopened photo does not have its 2 versions');
       const ai = await B.p.evaluate(() => { const s = window.__agneya.store.getState(); return (s.ai[s.roomId] ?? []).length; });
       check(ai === 1, `visit 2: the reopened photo has ${ai} AI pictures (1 expected)`);
+      // it opens with its newest picture on show, not with a sheet asking which version
+      await B.p.waitForTimeout(600);
+      check(await B.p.evaluate(() => { const s = window.__agneya.store.getState(); const v = s.verCur[s.roomId] ?? 0; return s.viewAi?.roomId === s.roomId || v > 0; }), 'visit 2: the newest picture is not on show');
+      check(!(await B.p.locator('[data-testid=history]').count()), 'visit 2: the room opens a History sheet asking which version');
     }
   }
   await B.ctx.close();
@@ -165,6 +169,9 @@ try {
       check(await C.p.waitForSelector('[data-testid=composite]', { timeout: 20000 }).catch(() => null), 'visit 3: picking the photo did not open the design');
       const v3 = await waitFor(() => C.p.evaluate(() => { const s = window.__agneya.store.getState(); return (s.versions[s.roomId] ?? []).length >= 3; }), 5000);
       check(v3, 'visit 3: the design opened without its 2 versions');
+      await C.p.waitForTimeout(600);
+      check(await C.p.evaluate(() => { const s = window.__agneya.store.getState(); return (s.verCur[s.roomId] ?? 0) === (s.versions[s.roomId] ?? []).length - 1; }), 'visit 3: the newest version is not on show');
+      check(!(await C.p.locator('[data-testid=history]').count()), 'visit 3: the room opens a History sheet asking which version');
     }
   }
   await C.ctx.close();

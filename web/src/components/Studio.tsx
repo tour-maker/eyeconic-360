@@ -101,7 +101,20 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const [group, setGroup] = useState<'primary' | 'secondary'>('primary');   // the category bar of a workspace with a Temple category
   const { out, close } = useCloser();
   useHistoryThumbs(assets, data);
-  useEffect(() => { if (takeHistoryNext()) setOv('history'); }, [roomId]);
+  // A saved design opened from "Your earlier work" shows its newest picture at once (no sheet asking which version): the newest
+  // version, else the newest AI picture. The visitor can still open History to look at the others. (The pictures may arrive a
+  // moment after the room, so this looks a moment later.)
+  useEffect(() => {
+    if (!takeHistoryNext()) return;
+    window.setTimeout(() => {
+      const st = useStore.getState();
+      if (st.roomId !== roomId) return;
+      const vs = st.versions[roomId] ?? [], last = vs.length - 1;
+      if (last > 0) { st.openVersion(last); st.setViewAi(roomId, vs[last].ai ? Number(vs[last].ai.slice(2)) : null); return; }
+      const g = (st.ai[roomId] ?? []).filter((x) => x.resultUrl).sort((a, b) => b.version - a.version)[0];
+      if (g) { st.setViewAi(roomId, g.version); useStore.getState().adoptViewed(); useStore.getState().setViewAi(roomId, g.version); }
+    }, 150);
+  }, [roomId]);
   const [draft, setDraft] = useState('');
   const custom = isCustom(roomId);
   const editing = !!(s.selectedId || s.chooser);

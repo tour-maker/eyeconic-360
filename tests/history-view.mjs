@@ -1,6 +1,6 @@
 // History view (room screen, "History" in the versions row): every version with its picture and what changed against the
 // version it was built on, newest first; tap one to view it, "Continue from this" puts it on show (new edits build on it).
-// Works offline (thumbs + changes kept on the device). "Your earlier work" opens a room straight into History.
+// Works offline (thumbs + changes kept on the device). "Your earlier work" opens a room with its newest picture on show (no sheet asking which version).
 // Phone 390x844 and desktop 1440x900.   node tests/history-view.mjs [baseUrl]
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
@@ -97,18 +97,16 @@ for (const [W, H] of [[390, 844], [1440, 900]]) {
   const p = await ctx.newPage(); p.on('pageerror', (e) => problems.push(`${tag}: ${e.message}`));
   await p.goto(BASE + '/'); await details(p);
   await p.click('[data-testid=how-earlier]'); await p.click('[data-testid=earlier-22222222-2222-4222-8222-222222222222]');
-  const sheet = await p.waitForSelector('[data-testid=history]', { timeout: 8000 }).catch(() => null);
-  check(sheet, `${tag}: the room did not open into History`);
-  if (sheet) {
-    await p.waitForTimeout(800);
-    const rows = await rowsOf(p);
-    const ai = rows.find((r) => r.id === 'ai1');
-    check(ai && /Floor → Wooden flooring · Natural oak/.test(ai.text), `${tag}: AI row ${JSON.stringify(ai)}`);
-    check(!(await layout(p)).length, `${tag}: layout ${await layout(p)}`);
-    await p.screenshot({ path: `${OUT}${tag.replace(' ', '-')}.png` });
-    await p.click('[data-testid=history-continue-ai1]'); await p.waitForTimeout(400);
-    check(await p.evaluate(() => window.__agneya.store.getState().viewAi?.version) === 1, `${tag}: Show did not put AI 1 on show`);
-  }
+  // opens with its newest picture on show: no History sheet asking which version
+  await p.waitForFunction(() => window.__agneya?.store.getState().viewAi?.version === 1, null, { timeout: 8000 }).catch(() => {});
+  check(await p.evaluate(() => window.__agneya.store.getState().viewAi?.version) === 1, `${tag}: the AI picture is not on show`);
+  check(!(await p.locator('[data-testid=history]').count()), `${tag}: the room still opens a History sheet`);
+  await p.click('[data-testid=history-open]'); await p.waitForSelector('[data-testid=history]'); await p.waitForTimeout(800);
+  const rows = await rowsOf(p);
+  const ai = rows.find((r) => r.id === 'ai1' || r.id === 'v1');
+  check(ai && /Floor → Wooden flooring · Natural oak/.test(ai.text), `${tag}: AI row ${JSON.stringify(rows)}`);
+  check(!(await layout(p)).length, `${tag}: layout ${await layout(p)}`);
+  await p.screenshot({ path: `${OUT}${tag.replace(' ', '-')}.png` });
   await ctx.close();
 }
 await b.close();
