@@ -55,3 +55,26 @@ html[data-skin="neu"] .vers button.save{color:var(--red2)}
 html[data-skin="neu"] .vers .ai-run{border:0;box-shadow:var(--neu-down);border-radius:12px}
 html[data-skin="neu"] .edits{border:0;background:var(--bg);box-shadow:var(--neu-up);border-radius:24px;padding:14px}
 html[data-skin="neu"] .edits .eh b{color:var(--ink)}
+/* the room screen on a tablet on its side and computers: the photo is on the left, the selection panel in the right column.
+   A clear partition between them: the panel is a raised sheet with a rounded edge, a soft shadow falling on the photo and a
+   thin accent line down its edge (same media query as the right column in styles.css). Phones keep the full-screen editor. */
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+  html[data-skin="neu"] #app.room>.editor{
+    border-left:0;border-radius:28px 0 0 28px;
+    box-shadow:-24px 0 42px -14px rgba(40,22,10,.5),-2px 0 0 rgba(255,255,255,.6);
+    background:linear-gradient(180deg,transparent 3%,var(--red) 28%,var(--red2) 72%,transparent 97%) left top/3px 100% no-repeat,var(--bg);
+  }
+}
+/* the partition itself: a pseudo-element placed in the room grid's right column (it is a grid item, so it follows every
+   column width), a thin accent line on the column's left edge with a soft shadow falling on the photo */
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+  html[data-skin="neu"] #app.room::after{
+    content:"";grid-column:2;grid-row:1/-1;justify-self:start;align-self:stretch;width:3px;z-index:6;pointer-events:none;
+    background:linear-gradient(180deg,transparent 2%,var(--red) 25%,var(--red2) 75%,transparent 98%);
+    box-shadow:-22px 0 38px -10px rgba(40,22,10,.5),-1px 0 0 rgba(255,255,255,.5);
+  }
+}
+/* Primary / Secondary tabs: a raised pill, the chosen one pressed in with accent text */
+html[data-skin="neu"] .catbar .catgroups{background:transparent}
+html[data-skin="neu"] .catbar .catgroups .cg{border:0;background:var(--bg);color:var(--ink);box-shadow:var(--neu-up-s)}
+html[data-skin="neu"] .catbar .catgroups .cg.on{background:var(--bg);color:var(--red2);box-shadow:var(--neu-down)}

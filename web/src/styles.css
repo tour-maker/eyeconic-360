@@ -1058,3 +1058,11 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .custom-build .own-pic{display:flex;align-items:center;gap:10px}
 .custom-build .own-pic img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .custom-build .own-pic span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Primary / Secondary: the two groups at the top of the category bar of a workspace with a Temple category (Studio.tsx) */
+.catbar .catgroups{flex:none;display:flex;gap:6px;align-items:center;align-self:center;grid-column:1/-1;position:sticky;left:0;z-index:2;padding:0 4px 6px;background:var(--surface)}
+.catbar .catgroups .cg{position:relative;flex:1 1 0;min-width:0;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--muted,inherit);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.catbar .catgroups .cg.on{border-color:rgba(232,73,51,.55);color:var(--red2);background:rgba(232,73,51,.1)}
+.catbar .catgroups .cg b{margin-left:6px;font-size:11px}
+#app.room>.catbar.grouped{grid-auto-rows:auto}
+#app.room>.catbar.grouped .catgroups{align-self:start}

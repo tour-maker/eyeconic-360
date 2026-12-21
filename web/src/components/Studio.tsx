@@ -98,6 +98,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const viewingName = viewingAt < 0 ? 'AI picture' : `V${viewingAt + 1}`;
   const [ov, setOv] = useState<Ov>(null);
   const [markCat, setMarkCat] = useState<DataCategory | null>(null);
+  const [group, setGroup] = useState<'primary' | 'secondary'>('primary');   // the category bar of a workspace with a Temple category
   const { out, close } = useCloser();
   useHistoryThumbs(assets, data);
   useEffect(() => { if (takeHistoryNext()) setOv('history'); }, [roomId]);
@@ -410,6 +411,13 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   // demo rooms: only what this photo has, so every button opens something (BUG-REPORT.md: "Floor does not open");
   // own photos: every category, the visitor draws the part
   const cats = custom ? all : all.filter((c) => mineOf(c).length);
+  // a workspace with a Temple category: two groups at the top of the category bar. Primary = the temples only, Secondary =
+  // every other category. Without both (no temples in this catalogue or for this room, or nothing else) the bar is as before.
+  const primary = cats.filter((c) => c.id === 'temples'), secondary = cats.filter((c) => c.id !== 'temples');
+  const grouped = primary.length > 0 && secondary.length > 0;
+  const shown = grouped ? (group === 'primary' ? primary : secondary) : cats;
+  // badge = changed objects of this category (a drawn part without a category counts under its chosen type's)
+  const kOf = (c: DataCategory) => (custom ? drawn.filter((d) => choices[d.id] && (d.cat ?? data.categoryOfType.get(choices[d.id].type ?? '')) === c.id).length : mineOf(c).filter((o) => choices[o.id]).length);
   const openCat = (c: DataCategory) => {
     if (custom) {
       // own photo with the AI on: the category's editor opens at once for the WHOLE of it (the AI finds the floor itself);
@@ -589,10 +597,21 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         </div>
       </div>
       {(
-        <nav className="catbar" aria-label="Categories" data-testid="dock">
-          {cats.map((c) => {
-            // badge = changed objects of this category (a drawn part without a category counts under its chosen type's)
-            const k = custom ? drawn.filter((d) => choices[d.id] && (d.cat ?? data.categoryOfType.get(choices[d.id].type ?? '')) === c.id).length : mineOf(c).filter((o) => choices[o.id]).length;
+        <nav className={`catbar${grouped ? ' grouped' : ''}`} aria-label="Categories" data-testid="dock">
+          {grouped && (
+            <div className="catgroups" role="tablist" aria-label="Category groups" data-testid="cat-groups">
+              {([['primary', 'Primary', primary], ['secondary', 'Secondary', secondary]] as const).map(([id, label, list]) => {
+                const n = list.reduce((t, c) => t + kOf(c), 0);   // changes already made in that group
+                return (
+                  <button key={id} role="tab" aria-selected={group === id} className={`cg${group === id ? ' on' : ''}`} onClick={() => setGroup(id)} data-testid={`group-${id}`}>
+                    {label}{n > 0 && <b>{n}</b>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {shown.map((c) => {
+            const k = kOf(c);
             return (
               <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`}>
                 {/* DISABLED: category-tile-tooltip — the hover tooltip covered the next tile; the label is on the tile. Was: title={custom ? `${c.name}: draw the part, then pick` : `${c.name}: ${mineOf(c).length} in this room`} */}
