@@ -49,7 +49,7 @@ export function ShowroomsView({ user, editing, onEdit, notify, current = null }:
         </div>
       )}
       {data.showrooms.map((s) => <ShowroomCard key={s.id} s={s} master={s.id === data.master} isSuper={isSuper} single={data.showrooms.length === 1}
-        configs={data.configs.filter((c) => c.showroomId === s.id)} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
+        configs={data.configs.filter((c) => c.showroomId === s.id)} owner={data.users.find((u) => u.showroomId === s.id && u.role === 'admin' && u.email === s.owner?.email) ?? data.users.find((u) => u.showroomId === s.id && u.role === 'admin')} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
     </div>{dialogNode}</div>
   );
 }
@@ -72,8 +72,8 @@ export async function uploadLogo(id: string, f: File): Promise<string> {
   } finally { URL.revokeObjectURL(src); }
 }
 
-function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, run, reload, current, dlg, notify }: {
-  s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
+function ShowroomCard({ s, master, isSuper, single, configs, owner, editing, onEdit, run, reload, current, dlg, notify }: {
+  s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; owner?: AdminUser; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
   reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
 }) {
   const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '', skin: s.branding.skin ?? '' });
@@ -106,6 +106,7 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
       <summary style={{ cursor: 'pointer', listStyle: 'revert' }}><h2 style={{ margin: '0 0 4px', display: 'inline' }}>{s.name}{master ? ' (main)' : ''}</h2>
         {s.owner?.name && <span className="hint" style={{ marginLeft: 10 }} data-testid="showroom-owner">Owner: {s.owner.name}{s.owner.email ? ` · ${s.owner.email}` : ''}{s.owner.phone ? ` · ${s.owner.phone}` : ''}</span>}</summary>
       <div style={row}><span className="hint">Visitor link:</span><a href={link} target="_blank" rel="noreferrer" data-testid="showroom-link">{link}</a></div>
+      {!master && isSuper && <OwnerBox s={s} owner={owner} name={b.name} setName={(name) => setB((x) => ({ ...x, name }))} run={run} />}
       <h3>Catalogue configs</h3>
       {master && (
         <div style={row} data-testid="config-row" data-name="Master catalogue">
@@ -132,10 +133,10 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
         <button className="abtn" data-testid="config-copy" onClick={() => void copyCfg()}>Copy config</button>
         <span className="hint">{openHere ? `Save config saves what is open in the Catalogue tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this workspace first (Edit).'}</span>
       </div>
+      {!master && <LayoutBox s={s} run={run} notify={notify} />}
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
-        <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
         <input value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="Logo URL (https://… or /brand/…)" aria-label="Logo URL" style={{ minWidth: 260 }} data-testid="brand-logo" />
         {/* Showroom logo upload: stored like the catalogue pictures (admin 'preview' action, studio/catalogue/previews/brand/)
             and saved as branding.logoUrl at once. Used by the design-kit PDF and the saved design image. */}
@@ -158,6 +159,79 @@ function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, ru
       </form>
     </details>
   );
+}
+
+/** Super admin: change the workspace's name and its owner's name, phone and email (the owner logs in with the email). */
+function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: AdminUser; name: string; setName(v: string): void; run(fn: () => Promise<unknown>, ok: string): Promise<void> }) {
+  const [o, setO] = useState({ name: owner?.name ?? s.owner?.name ?? '', phone: owner?.phone ?? s.owner?.phone ?? '', email: owner?.email ?? s.owner?.email ?? '' });
+  const save = () => run(async () => {
+    if (name.trim() !== s.name) await api.showroomUpdate(s.id, { name });
+    if (o.name !== (s.owner?.name ?? '') || o.phone !== (s.owner?.phone ?? '') || o.email !== (s.owner?.email ?? '')) await api.showroomOwner(s.id, o);
+  }, 'Workspace and owner saved.');
+  return (<>
+    <h3>Workspace and owner</h3>
+    <form style={row} onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="owner-form">
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
+      <input value={o.name} onChange={(e) => setO({ ...o, name: e.target.value })} placeholder="Owner name" aria-label="Owner name" data-testid="owner-name" />
+      <input value={o.phone} inputMode="numeric" onChange={(e) => setO({ ...o, phone: e.target.value })} placeholder="Owner phone" aria-label="Owner phone" data-testid="owner-phone" />
+      <input type="email" value={o.email} onChange={(e) => setO({ ...o, email: e.target.value })} placeholder="Owner email (their login)" aria-label="Owner email" style={{ minWidth: 240 }} data-testid="owner-email" autoComplete="off" />
+      <button className="abtn primary" data-testid="owner-save">Save</button>
+    </form>
+    <p className="hint">A new email becomes their login (and their Google sign-in); they are signed out once. The password stays.</p>
+  </>);
+}
+
+type Where = 'primary' | 'secondary' | 'off';
+/** Which categories this workspace's visitors see, and whether each is under Primary or Secondary in the category bar. */
+function LayoutBox({ s, run, notify }: { s: Showroom; run(fn: () => Promise<unknown>, ok: string): Promise<void>; notify(text: string, ok?: boolean): void }) {
+  const [cats, setCats] = useState<{ id: string; name: string; n: number }[] | null>(null);
+  const [rows, setRows] = useState<Record<string, Where>>({});
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/dataset${s.activeConfigId != null ? `?config=${s.activeConfigId}` : ''}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Could not read the catalogue (${res.status}).`);
+      const ds = (await res.json()) as Dataset;
+      const list = ds.categories.map((c) => ({ id: c.id, name: c.name, n: (c.types ?? []).length }));
+      const l = s.branding.layout;
+      setRows(Object.fromEntries(list.map((c) => [c.id, l ? (l.primary.includes(c.id) ? 'primary' : l.secondary.includes(c.id) ? 'secondary' : 'off') : c.id === 'temples' ? 'primary' : 'secondary'] as [string, Where])));
+      setCats(list);
+    } catch (e) { notify((e as Error).message); } finally { setBusy(false); }
+  };
+  const save = (layout: { primary: string[]; secondary: string[] } | null, ok: string) => run(() => api.showroomUpdate(s.id, { branding: { ...s.branding, layout } }), ok);
+  const apply = () => {
+    const primary = cats!.filter((c) => rows[c.id] === 'primary').map((c) => c.id), secondary = cats!.filter((c) => rows[c.id] === 'secondary').map((c) => c.id);
+    if (!primary.length && !secondary.length) { notify('Choose at least one category for visitors.'); return; }
+    void save({ primary, secondary }, 'Categories saved. Visitors see them on the next reload.');
+  };
+  return (<>
+    <h3>Categories visitors see</h3>
+    <div data-testid="layout-box">
+      {!cats ? (
+        <div style={row}>
+          <button className="abtn" disabled={busy} onClick={() => void open()} data-testid="layout-open">{busy ? 'Loading' : 'Choose categories'}</button>
+          <span className="hint">{s.branding.layout ? `Custom: ${s.branding.layout.primary.length} Primary, ${s.branding.layout.secondary.length} Secondary.` : 'Now: every category (Temple is Primary when there is one).'}</span>
+        </div>
+      ) : (<>
+        <p className="hint">Primary and Secondary are the two tabs at the top of the category bar. Hidden categories stay in the catalogue but visitors do not see them. With only one group there are no tabs.</p>
+        {cats.map((c) => (
+          <div key={c.id} style={row} data-testid="layout-row" data-id={c.id}>
+            <strong style={{ minWidth: 220 }}>{c.name}</strong>
+            <select value={rows[c.id]} onChange={(e) => setRows({ ...rows, [c.id]: e.target.value as Where })} aria-label={`${c.name}: where`} data-testid="layout-where" style={{ width: 160, flex: "none" }}>
+              <option value="primary">Primary</option><option value="secondary">Secondary</option><option value="off">Hidden</option>
+            </select>
+            <span className="hint">{c.n} {c.n === 1 ? 'type' : 'types'}</span>
+          </div>
+        ))}
+        <div style={row}>
+          <button className="abtn primary" onClick={apply} data-testid="layout-save">Save categories</button>
+          <button className="abtn" onClick={() => void save(null, 'Back to every category.').then(() => setCats(null))} data-testid="layout-reset">Show every category</button>
+          <button className="abtn" onClick={() => setCats(null)}>Close</button>
+        </div>
+      </>)}
+    </div>
+  </>);
 }
 
 /** Save a dataset under a name in a showroom; an existing name asks before it is overwritten. */

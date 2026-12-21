@@ -18,7 +18,8 @@ export type Storage = 'local' | 'github' | 'readonly';
 export type Role = 'super' | 'admin' | 'staff' | 'client' | 'guest' | 'editor';
 export interface AdminUser { id?: number; email: string | null; role: Role; showroomId: string | null; name?: string | null; phone?: string | null }
 export interface Person { name: string; phone?: string; email?: string }
-export interface Branding { logoUrl?: string; /** look of the workspace link: '' = standard, 'neu' = soft neumorphism (src/skins) */ skin?: string; colours?: { primary?: string; accent?: string } }
+export interface Branding { logoUrl?: string; /** look of the workspace link: '' = standard, 'neu' = soft neumorphism (src/skins) */ skin?: string; colours?: { primary?: string; accent?: string };
+  /** categories visitors see: Primary first, then Secondary (absent = every category) */ layout?: { primary: string[]; secondary: string[] } | null }
 export interface Showroom { id: string; name: string; branding: Branding; activeConfigId: number | null; active: boolean; owner?: { name: string | null; phone: string | null; email: string | null } }
 export interface CatalogueConfig { id: number; showroomId: string; name: string; createdAt: string; updatedAt: string }
 
@@ -85,6 +86,7 @@ export const api = {
   showrooms: () => call<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string }>('showrooms'),
   /** a workspace; the owner gets an admin login (tempPassword when no password was given, shown once) */
   showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
+  showroomOwner: (id: string, p: { name?: string; phone?: string; email?: string }) => call<{ ok: true; showroom: Showroom }>('showroom-owner', 'POST', { id, ...p }),
   showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
   templeAdd: (b: { name: string; categoryId?: string; description?: string; size?: string; material?: string; code?: string; price?: string | number; photo?: string; colours?: { name: string; hex: string }[] }) =>
     call<{ ok: true; type: { id: string; name: string; category: string; categoryName: string }; configId: number }>('temple-add', 'POST', b),

@@ -173,7 +173,26 @@ function cleanBranding(b = {}) {
     if (!COLOUR.test(v)) fail(400, `The ${k} colour needs a hex like #A3AD95.`);
     colours[k] = v;
   }
-  return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours };
+  const layout = cleanLayout(b.layout);
+  return { ...(logo ? { logoUrl: logo } : {}), ...(b.skin ? { skin: b.skin } : {}), colours, ...(layout ? { layout } : {}) };
+}
+const CAT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
+/** Which categories a workspace's visitors see and in which group: { primary: [ids], secondary: [ids] }. Null = everything, the old way. */
+export function cleanLayout(l) {
+  if (!l || typeof l !== 'object') return null;
+  const seen = new Set();
+  const pick = (a) => (Array.isArray(a) ? a : []).filter((x) => typeof x === 'string' && CAT_ID.test(x) && !seen.has(x) && seen.add(x)).slice(0, 60);
+  const primary = pick(l.primary), secondary = pick(l.secondary);
+  return primary.length || secondary.length ? { primary, secondary } : null;
+}
+/** A copy of the catalogue with only the categories in the layout (Primary ones first), each marked with its group. */
+export function applyLayout(dataset, layout) {
+  const l = cleanLayout(layout);
+  if (!l || !dataset || !Array.isArray(dataset.categories)) return dataset;
+  const by = new Map(dataset.categories.map((c) => [c.id, c]));
+  const out = [];
+  for (const g of ['primary', 'secondary']) for (const id of l[g]) { const c = by.get(id); if (c) out.push({ ...c, group: g }); }
+  return { ...dataset, categories: out };
 }
 
 export async function listShowrooms(sql, only = null) {
@@ -199,13 +218,26 @@ export async function createShowroom(sql, { id, name, branding, owner }) {
   return roomShape(s);
 }
 export async function updateShowroom(sql, id, { name, branding }) {
-  await getShowroom(sql, id);
+  const cur = await getShowroom(sql, id);
   const nm = name == null ? null : String(name).trim().slice(0, 80);
   if (nm != null && nm.length < 2) fail(400, 'The showroom needs a name.');
+  // a save that does not mention the skin or the category layout keeps what is there
+  const nb = branding == null ? null : cleanBranding({ ...branding, skin: branding.skin === undefined ? cur.branding?.skin : branding.skin, layout: branding.layout === undefined ? cur.branding?.layout : branding.layout });
   const [s] = await sql`update showrooms set name = coalesce(${nm}, name),
-      branding = coalesce(${branding == null ? null : sql.json(cleanBranding(branding.skin === undefined ? { ...branding, skin: (await getShowroom(sql, id)).branding?.skin } : branding))}::jsonb, branding), updated_at = now()
+      branding = coalesce(${nb == null ? null : sql.json(nb)}::jsonb, branding), updated_at = now()
     where id = ${id} returning *`;
   return roomShape(s);
+}
+/** Change the owner of a workspace (the admin who logs in with the email): name, phone, email. Super admin only (checked by the caller). */
+export async function updateOwner(sql, id, { name, phone, email }) {
+  const s = await getShowroom(sql, id);
+  const [u] = await sql`select id from admin_users where showroom_id = ${id} and role = 'admin'
+                        order by (lower(email) = lower(${s.owner.email ?? ''})) desc, id limit 1`;
+  if (!u) fail(404, 'This workspace has no owner login yet.');
+  const user = await updateUser(sql, u.id, { name, phone, email });
+  const [r] = await sql`update showrooms set owner_name = ${user.name}, owner_phone = ${user.phone}, owner_email = ${user.email}, updated_at = now() where id = ${id} returning *`;
+  if (user.email !== (s.owner.email ?? null)) await sql`delete from admin_sessions where user_id = ${user.id}`; // a new email signs the old login out
+  return roomShape(r);
 }
 
 /** Branding for the design-kit PDF (Phase 2). Unknown/blank showroom -> the master's. */
@@ -273,9 +305,9 @@ export async function setActiveConfig(sql, showroomId, configId) {
 /** What a showroom link serves: its active config; the master catalogue (loadMaster()) when it has none. Null = no such showroom. */
 export async function showroomDataset(sql, slug, loadMaster) {
   if (typeof slug !== 'string' || !SLUG.test(slug)) return null;
-  const [s] = await sql`select s.id, s.active, c.dataset from showrooms s left join catalogue_configs c on c.id = s.active_config_id where s.id = ${slug}`;
+  const [s] = await sql`select s.id, s.active, s.branding->'layout' as layout, c.dataset from showrooms s left join catalogue_configs c on c.id = s.active_config_id where s.id = ${slug}`;
   if (!s || !s.active) return null;
-  return s.dataset ?? (await loadMaster());
+  return applyLayout(s.dataset ?? (await loadMaster()), s.layout);
 }
 
 // ---------- leads ----------

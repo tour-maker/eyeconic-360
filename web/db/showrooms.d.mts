@@ -32,6 +32,9 @@ export function resetPassword(sql: any, userId: number, password: string): Promi
 export function listShowrooms(sql: any, only?: string | null): Promise<Showroom[]>;
 export function getShowroom(sql: any, id: unknown): Promise<Showroom>;
 export function createShowroom(sql: any, s: { id?: string; name: string; branding?: Branding; owner?: Person }): Promise<Showroom>;
+export function updateOwner(sql: any, id: string, p: { name?: string; phone?: string; email?: string }): Promise<Showroom>;
+export function cleanLayout(l: unknown): { primary: string[]; secondary: string[] } | null;
+export function applyLayout<T>(dataset: T, layout: unknown): T;
 export function updateShowroom(sql: any, id: string, s: { name?: string; branding?: Branding }): Promise<Showroom>;
 export function getBranding(sql: any, showroomId: string | null | undefined): Promise<{ showroomId: string; name: string; logoUrl: string | null; skin: string | null; colours: { primary: string | null; accent: string | null } }>;
 export function listConfigs(sql: any, showroomId?: string | null): Promise<CatalogueConfig[]>;

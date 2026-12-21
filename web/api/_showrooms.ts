@@ -8,7 +8,8 @@
 //   POST showroom-create {id?, name, branding?, owner: {name, phone?, email, password?}}  (super; copies the master
 //        catalogue as its active config "Catalogue"; the owner gets an admin login: their password, or a temporary one
 //        answered once as tempPassword)
-//   POST showroom-update {id, name?, branding?}
+//   POST showroom-update {id, name?, branding?}   (branding.layout = {primary:[category ids], secondary:[ids]} picks the categories visitors see)
+//   POST showroom-owner {id, name?, phone?, email?}  (super; edits the workspace owner's login details)
 //   POST user-create {name, phone?, email?, role: staff|admin|super, showroomId, password?}  super: any role; a workspace
 //        admin: only staff of their own workspace. admin/super without a password get a tempPassword (answered once).
 //   POST user-update {userId, name?, phone?, email?} · POST user-delete {userId}  (a workspace admin: their staff only)
@@ -267,6 +268,11 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   if (action === 'showroom-update' && req.method === 'POST') {
     const b = await body(req);
     return json({ ok: true, showroom: await S.updateShowroom(needDb(), mine(b.id), { name: b.name, branding: b.branding }) });
+  }
+  if (action === 'showroom-owner' && req.method === 'POST') {
+    if (!isSuper) return json({ error: 'Only the super admin can change a workspace owner.' }, 403);
+    const b = await body(req);
+    return json({ ok: true, showroom: await S.updateOwner(needDb(), String(b.id ?? ''), { name: b.name, phone: b.phone, email: b.email }) });
   }
   if (action === 'user-create' && req.method === 'POST') {
     const b = await body(req);

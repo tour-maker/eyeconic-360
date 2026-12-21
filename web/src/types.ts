@@ -99,6 +99,8 @@ export interface DataCategory {
   id: string; name: string; icon: string; types?: DataType[]; groups?: DataGroup[];
   /** hidden types (over the limit of 4), kept so they can be restored */
   archived?: DataType[];
+  /** set by a workspace's layout: which tab of the category bar it is in */
+  group?: 'primary' | 'secondary';
 }
 export interface SurfaceFinish { id: string; name: string; contrast: number; detail: number }
 export interface Palette { id: string; name: string; colours: Colour[] }

@@ -413,7 +413,10 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const cats = custom ? all : all.filter((c) => mineOf(c).length);
   // a workspace with a Temple category: two groups at the top of the category bar. Primary = the temples only, Secondary =
   // every other category. Without both (no temples in this catalogue or for this room, or nothing else) the bar is as before.
-  const primary = cats.filter((c) => c.id === 'temples'), secondary = cats.filter((c) => c.id !== 'temples');
+  // a workspace's own layout (category.group) wins; without one: Temple alone is Primary
+  const laidOut = cats.some((c) => c.group);
+  const isPrimary = (c: DataCategory) => (laidOut ? c.group === 'primary' : c.id === 'temples');
+  const primary = cats.filter(isPrimary), secondary = cats.filter((c) => !isPrimary(c));
   const grouped = primary.length > 0 && secondary.length > 0;
   const shown = grouped ? (group === 'primary' ? primary : secondary) : cats;
   // badge = changed objects of this category (a drawn part without a category counts under its chosen type's)
@@ -750,7 +753,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
       return wrap(<AiSheet roomId={roomId} custom={custom} hasPhoto={!!s.lead && hasPhoto(s.lead.id, roomId)} rows={rows} picks={picks} keys={keys} skipped={custom ? skipped : skipped.map(catName)} note={note} X={X}
         onDone={(k) => { showAsVersion(Number(k.slice(2))); setOv(null); }} />);
     }
-    if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); if (i !== cur) loadVersion(i); else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); showAsVersion(g); }} />;
+    if (ov === 'history') return <History assets={assets} data={data} out={out} onClose={closeOv} onContinue={(i) => { setOv(null); /* a tap on a version opens it at once: no "unsaved changes" question */ if (pending) s.discardPending(); if (i !== cur) { s.openVersion(i); s.setViewAi(roomId, aiOf(i)); } else s.setViewAi(roomId, aiOf(i)); }} onShowAi={(g) => { setOv(null); if (pending) s.discardPending(); showAsVersion(g); }} />;
     if (ov === 'cmpres') return <CompareShots data={data} ownType={cmpRun ? own(cmpRun.objectId) : undefined} ar={room.size[0] / room.size[1]} out={out} onClose={closeOv} onRetry={(i) => void makeShot(i).then(saveRun).then(keepAll)} />;   // DISABLED: compare-keep-one — was: onKeep={(i) => void keepShot(i)} onRetry={(i) => void makeShot(i).then(saveRun)}
     if (ov === 'compare') return <Compare assets={assets} data={data} versions={versions} cur={cur} dirty={dirty} choices={choices} out={out} onClose={closeOv} />;
     return wrap(<Finish assets={assets} data={data} onClose={closeOv} />);

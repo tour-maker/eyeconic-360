@@ -43,7 +43,7 @@ html[data-skin="neu"] .field input,html[data-skin="neu"] .names input,html[data-
 html[data-skin="neu"] .field input:focus{box-shadow:var(--neu-down),0 0 0 2px var(--red)}
 html[data-skin="neu"] .upl{background:var(--bg);box-shadow:var(--neu-down)}
 /* the photo area stays as it is; its overlay buttons turn into soft raised pills */
-html[data-skin="neu"] .ov button{background:var(--bg);color:var(--ink);border:0;box-shadow:0 8px 22px rgba(60,30,10,.35),inset 2px 2px 3px var(--neu-light),inset -2px -2px 4px var(--neu-dark);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-skin="neu"] .ov button,html[data-skin="neu"][data-glass] .ov button{background:var(--bg);color:var(--ink);border:0;box-shadow:0 6px 14px rgba(60,30,10,.28),inset 2px 2px 3px var(--neu-light),inset -2px -2px 4px var(--neu-dark);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-skin="neu"] .vsel{background:var(--bg);color:var(--ink);box-shadow:var(--neu-up-s)}
 /* the workspace's own logo (src/skin.ts sets --skin-logo) in place of the 360Eye mark */
 html[data-skin-logo] .logo{width:auto!important;aspect-ratio:1;background:var(--skin-logo) center/contain no-repeat;border-radius:50%}
@@ -78,3 +78,7 @@ html[data-skin="neu"] .edits .eh b{color:var(--ink)}
 html[data-skin="neu"] .catbar .catgroups{background:transparent}
 html[data-skin="neu"] .catbar .catgroups .cg{border:0;background:var(--bg);color:var(--ink);box-shadow:var(--neu-up-s)}
 html[data-skin="neu"] .catbar .catgroups .cg.on{background:var(--bg);color:var(--red2);box-shadow:var(--neu-down)}
+
+/* Draw / custom prompt over the photo: the pen icon in the accent colour, the word in the ink colour, always readable */
+html[data-skin="neu"] .ov button svg{color:var(--red)}
+html[data-skin="neu"] .ov [data-testid=tool-draw]{font-weight:600;letter-spacing:.2px}
