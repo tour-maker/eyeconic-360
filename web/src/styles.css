@@ -1068,3 +1068,19 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 .catbar .catgroups .cg b{margin-left:6px;font-size:11px}
 #app.room>.catbar.grouped{grid-auto-rows:auto}
 #app.room>.catbar.grouped .catgroups{align-self:start}
+
+/* Primary / Secondary on a phone or a tablet standing up: the two tabs are a full-width row of their own, the categories scroll
+   along a row below them (before, the tabs shared the one scrolling row with the first tile). On the wide screens the bar is a
+   grid: the wrapper then steps aside (display:contents) and the tabs span every column. */
+.catbar.grouped{flex-direction:column;gap:6px;overflow:visible;padding-top:12px}
+.catbar.grouped .catgroups{position:static;width:100%;box-sizing:border-box;padding:0 4px 4px;gap:8px;background:transparent}
+.catbar.grouped .catgroups .cg{flex:1 1 0;height:38px;border-radius:19px;font-size:14px}
+.catbar.grouped .catrow{display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px 0 2px}
+.catbar.grouped .catrow::-webkit-scrollbar{display:none}
+@media (min-width:760px) and (min-height:561px) and (orientation:landscape),(min-width:1180px) and (min-height:561px){
+ .catbar.grouped .catrow{display:contents}
+ .catbar.grouped .catgroups{grid-column:1/-1;padding:0 4px 6px}
+}
+/* the hint in the "designs" card: plain text that wraps, not a one-line pill */
+#app.room .edits .chip.empty{height:auto;min-height:0;white-space:normal;line-height:1.4;padding:2px 0;border:0;background:none;box-shadow:none;border-radius:0;color:var(--muted);font-size:12.5px}
+html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:none}

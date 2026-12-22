@@ -629,7 +629,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               })}
             </div>
           )}
-          {shown.map((c) => {
+          {(grouped ? (t: ReactNode) => <div className="catrow">{t}</div> : (t: ReactNode) => t)(shown.map((c) => {
             const k = kOf(c);
             return (
               <button key={c.id} className={`cat${k ? ' ch' : ''}`} onClick={() => openCat(c)} data-testid={`cat-${c.id}`}>
@@ -638,7 +638,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
                 <span className="ic"><CategoryIcon cat={c} size={20} /></span><span className="nm">{c.name}</span>{k > 0 && <b>{k}</b>}
               </button>
             );
-          })}
+          }))}
           {/* DISABLED: finish-share-bar — the bottom bar shows only categories; Finish & share is in the top bar (fs-top). Was:
           <button className="cat fs-bar" onClick={() => setOv('exit')} data-testid="finish-share-bar">
             <span className="ic"><Ic n="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M8 7l4-4 4 4" s={20} /></span>Finish &amp; share
