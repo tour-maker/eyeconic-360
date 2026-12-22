@@ -72,8 +72,10 @@ try {
   await _job;
   const [row] = await sql`select status, error, prompt from generations where id = ${gen.id}`;
   check(row.status === 'done', `generation: ${row.status} ${row.error}`);
+  const [pb] = await sql`select pasted_back from generations where id = ${gen.id}`;
+  check(pb.pasted_back === false, 'a temple must keep the model\'s whole picture (not pasted back into a box)');
   check(got.includes('https://img.test/' + photo), 'the temple photo was not sent: ' + got.join(' '));
-  check(/Corian temple shown in the third image/.test(row.prompt) && !/As shown|8E7249|8e7249/.test(row.prompt), 'prompt wording: ' + row.prompt.split('EDIT TO MAKE')[1]?.slice(0, 900));
+  check(/Corian temple \(a home temple, mandir\) shown in the third image/.test(row.prompt) && !/As shown|8E7249|8e7249/.test(row.prompt), 'prompt wording: ' + row.prompt.split('EDIT TO MAKE')[1]?.slice(0, 900));
   const refused = async (p, extra) => startGeneration(sql, store, view, { selections: [p], ...extra }, deps).then(() => 'accepted', (e) => e.message);
   check(/not available/.test(await refused(pick, {})), 'without a workspace link the temple must stay unknown');
   check(/not available/.test(await refused(pick, { showroom: 'agneya' })), 'the master link must not know the temple');

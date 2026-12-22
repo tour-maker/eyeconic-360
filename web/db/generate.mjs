@@ -5,7 +5,7 @@ import { resolveSelections } from './selections.mjs';
 import { showroomDataset, showroomsOn, aiLimits } from './showrooms.mjs';
 import { buildPrompt, cleanCustom } from './prompt.mjs';
 import { restyleOf, restylePrompt, BUDGET_NAMES } from './restyle.mjs';
-import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom } from './composite.mjs';
+import { composite, markArea, cleanMask, composeLayers, rgbOf, maskOf, changeInside, headroom, scaleBox } from './composite.mjs';
 import { addImage, addClientZone, saveAutoZones } from './rooms.mjs';
 import { PROVIDERS, available, aiSettings, costOf } from './providers/index.mjs';
 import { detect } from './zones.mjs';
@@ -14,6 +14,7 @@ import { themeSlot, findTheme, saveTheme, sizeOf } from './themeCache.mjs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
+export const TEMPLE_GROW = 2;   // a temple's red area = the drawn outline x this (see scaleBox)
 export const MAX_PARALLEL = () => Number(process.env.GEN_PARALLEL || 3);   // calls to models at the same time
 const PER_HOUR = (s) => Number(process.env.GEN_PER_HOUR || s.perVisitorHour);   // AI previews per visitor per hour (admin: perVisitorHour, default 10): protects the model bill
 export const MIN_CHANGE = () => Number(process.env.AI_MIN_CHANGE || 6);    // an AI edit must change its area by at least this much (mean RGB difference, 0-255)
@@ -101,7 +102,10 @@ export async function startGeneration(sql, store, room, { selections, customText
   if (!restyle && edits.some((e) => e.areaMask)) {
     const base = await (deps.fetchBuf ?? defaultFetch)(room.workUrl);
     for (const e of edits.filter((x) => x.areaMask)) {
-      const m = await cleanMask(e.areaMask, room.width, room.height);
+      let m = await cleanMask(e.areaMask, room.width, room.height);
+      // a temple (mandir) is shown at its real size, usually bigger than the outline round the old one: the red area the model sees
+      // (and the area pasted back) is a box twice the size of the drawn outline
+      if (m.bbox && m.share >= 0.002 && e.category === 'temples' && e.mode === 'product') m = await scaleBox(m.png, room.width, room.height, TEMPLE_GROW);
       if (!m.bbox || m.share < 0.002) throw fail(400, 'The area you drew is too small. Draw a bigger area.');
       e.zoneId = await addClientZone(sql, store, room, { label: e.label, png: m.png, bbox: m.bbox });
       const markKey = `clients/${room.clientId}/rooms/${room.id}/masks/${e.zoneId}-marked.jpg`;
@@ -130,7 +134,10 @@ export async function startGeneration(sql, store, room, { selections, customText
   // the engine (BUG-REPORT #22): ONE model call with every change, as in the teammate's working version (c4c064d): drawn parts are
   // red-marked and pasted back inside their outline only; "change all" keeps the model's picture. AI_ENGINE=layers = one call per change.
   // the room outlines belong to the original photo: on an earlier picture they would cut the new item off
-  const noPaste = editing && !edits.some((e) => e.maskPng);
+  // a temple (mandir) at its real size: the model's whole picture is the result (pasting only a box of it back left a soft haze
+  // round the temple and could cut it); the red box in the helper picture is still what tells it where and how big
+  const templeFull = edits.some((e) => e.mode === 'product' && e.category === 'temples' && e.markKey);
+  const noPaste = (editing && !edits.some((e) => e.maskPng)) || templeFull;
   const job = (editing || restyle || deps.together || process.env.AI_ENGINE !== 'layers' ? runJob(sql, store, { id: g.id, version: g.version, room, built, chosen, check: !restyle, noPaste, shared, total: picks.length, budget: deps.together ? null : settings.dailyBudgetUsd }, deps)
     : runLayers(sql, store, { id: g.id, version: g.version, room, edits, chosen, quick: quickBuf, budget: settings.dailyBudgetUsd }, deps)).catch((e) => console.error('generation', g.id, e?.message));
   return { id: g.id, version: g.version, status: 'queued', _job: job };

@@ -9,7 +9,7 @@ const raw = (img, w, h, channels) => {
   return s.raw().toBuffer();
 };
 
-export async function composite({ base, out, masks, grow = false }) {
+export async function composite({ base, out, masks, grow = false, expand = 0 }) {
   const { width: w, height: h } = await sharp(base).metadata();
   const b = await sharp(base).removeAlpha().raw().toBuffer();
   const o = await sharp(out).resize(w, h, { fit: 'fill' }).removeAlpha().raw().toBuffer();
@@ -26,8 +26,16 @@ export async function composite({ base, out, masks, grow = false }) {
     const wide = await sharp(Buffer.from(union), { raw: { width: w, height: h, channels: 1 } }).blur(g).extractChannel(0).raw().toBuffer();
     for (let i = 0; i < union.length; i++) if (wide[i] > 12) union[i] = 255;
   }
+  if (expand > 0) {                                          // a new item bigger than the drawn outline (a temple at its real size): paste back inside a box around the outline, wider than it by `expand` x its size, mostly upwards
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let i = 0; i < union.length; i++) if (union[i]) { const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    const ax0 = Math.max(0, Math.round(x0 - bw * expand)), ax1 = Math.min(w - 1, Math.round(x1 + bw * expand));
+    const ay0 = Math.max(0, Math.round(y0 - bh * expand * 1.2)), ay1 = Math.min(h - 1, Math.round(y1 + bh * expand * 0.3));
+    for (let y = ay0; y <= ay1; y++) union.fill(255, y * w + ax0, y * w + ax1 + 1);
+  }
   const blur = (sigma) => sharp(Buffer.from(union), { raw: { width: w, height: h, channels: 1 } }).blur(sigma).extractChannel(0).raw().toBuffer();
-  const soft = await blur(3), near = await blur(8);
+  const soft = await blur(expand > 0 ? 9 : 3), near = await blur(8);
 
   const fin = Buffer.alloc(b.length);
   let driftSum = 0, driftN = 0;
@@ -53,6 +61,18 @@ export async function markArea(base, mask) {
     out[p] = Math.round(255 * a + b[p] * (1 - a)); out[p + 1] = Math.round(b[p + 1] * (1 - a)); out[p + 2] = Math.round(b[p + 2] * (1 - a));
   }
   return sharp(out, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
+}
+
+/** A box `k` times the size of the mask's bounding box, around the same centre (a little lower than centre is kept: it grows up
+ *  more than down), inside the picture; as a clean mask PNG. For a temple shown at its real size, bigger than the outline drawn
+ *  round the old one: this box is the red area the model is shown AND the area pasted back. */
+export async function scaleBox(mask, w, h, k = 1.8) {
+  const m = await cleanMask(mask, w, h);
+  if (!m.bbox) return m;
+  const [x, y, bw, bh] = m.bbox, nw = Math.min(w, Math.round(bw * k)), nh = Math.min(h, Math.round(bh * k));
+  const nx = Math.max(0, Math.min(w - nw, Math.round(x + bw / 2 - nw / 2))), ny = Math.max(0, Math.min(h - nh, Math.round(y + bh * 0.6 - nh * 0.6)));
+  const png = await sharp({ create: { width: w, height: h, channels: 3, background: '#000' } }).composite([{ input: await sharp({ create: { width: nw, height: nh, channels: 3, background: '#fff' } }).png().toBuffer(), left: nx, top: ny }]).png().toBuffer();
+  return cleanMask(png, w, h);
 }
 
 /** Mask as saved: black/white PNG at the room's size (anything transparent counts as black), and its bounding box [x, y, w, h] (null when empty). */
