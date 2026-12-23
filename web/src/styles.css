@@ -1085,19 +1085,20 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 #app.room .edits .chip.empty{height:auto;min-height:0;white-space:normal;line-height:1.4;padding:2px 0;border:0;background:none;box-shadow:none;border-radius:0;color:var(--muted);font-size:12.5px}
 html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:none}
 
-/* guest how-it-works sheet (components/Guide.tsx) */
-.guide{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:var(--dim);animation:guide-fade .25s ease both}
-.guide-card{width:100%;max-width:440px;max-height:92%;overflow:auto;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--shadow);animation:guide-up .38s cubic-bezier(.2,.8,.2,1) both}
-@media (min-width:700px){.guide{align-items:center}.guide-card{border-radius:24px}}
-.guide-card h2{margin:0 0 18px;font-size:21px;line-height:1.25}
-.guide-card ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:14px}
-.guide-card li{display:flex;gap:14px;align-items:flex-start;animation:guide-step .4s ease both}
-.guide-card li b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-size:14px}
-.guide-card li div{display:grid;gap:2px}
-.guide-card li strong{font-size:15px}
-.guide-card li span{font-size:13.5px;color:var(--muted);line-height:1.4}
-.guide-card .btn{width:100%}
-@keyframes guide-fade{from{opacity:0}}
-@keyframes guide-up{from{transform:translateY(32px);opacity:0}}
-@keyframes guide-step{from{transform:translateY(10px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.guide,.guide-card,.guide-card li{animation:none}}
+/* first-time tour: a spotlight on one button and a popup with an arrow (components/Guide.tsx) */
+.tour{position:fixed;inset:0;z-index:200}
+.tour-spot{position:fixed;box-sizing:border-box;border-radius:16px;border:2px solid var(--red);box-shadow:0 0 0 200vmax rgba(0,0,0,.62);transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;pointer-events:none;animation:tour-pulse 1.6s ease-in-out infinite}
+.tour-tip{position:fixed;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);animation:tour-in .28s cubic-bezier(.2,.8,.2,1) both}
+.tour-tip strong{font-size:15.5px}
+.tour-tip p{margin:4px 0 12px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.tour-arrow{position:absolute;width:14px;height:14px;margin-left:-7px;background:var(--surface);transform:rotate(45deg)}
+.tour-tip.below .tour-arrow{top:-8px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.tour-tip.above .tour-arrow{bottom:-8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tour-row{display:flex;align-items:center;gap:10px}
+.tour-row span{margin-right:auto;font-size:12px;color:var(--muted)}
+.tour-row button{min-height:40px;border:0;border-radius:999px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}
+.tour-skip{background:transparent;color:var(--muted)}
+.tour-next{background:var(--red);color:#fff}
+@keyframes tour-in{from{opacity:0;transform:scale(.94)}}
+@keyframes tour-pulse{50%{border-color:transparent}}
+@media (prefers-reduced-motion:reduce){.tour-spot,.tour-tip{animation:none;transition:none}}

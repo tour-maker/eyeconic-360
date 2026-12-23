@@ -1,70 +1,99 @@
-// How-it-works sheet for guests (expo): opens by itself once per guest on the Start screen and once in the room,
-// and again from the "?" button on the photo (event 'eye:guide'). It only explains; it changes nothing in the design.
+// First-time tour for guests and clients (expo): one popup at a time, with an arrow on the real button.
+// Three tours, each shown once per person: the Start screen, the room, and the Generate button when it first appears.
+// The "?" button on the photo (event 'eye:guide') replays the room tour. It only explains; it changes nothing.
 import { useEffect, useState } from 'react';
-import { isGuest, useAuth } from '../auth';
-import { ownLead } from '../clientHome';
+import { can } from '../../db/roles.mjs';
+import { useAuth } from '../auth';
 import { useStore } from '../store';
 
-const STEPS = {
-  start: {
-    title: 'Design your room in 3 steps',
-    cta: 'Let’s start',
-    steps: [
-      ['Choose a photo', 'Try the demo room, or take a photo of your own room.'],
-      ['Change what you like', 'Wall, floor, bed, lights: pick a style and colour.'],
-      ['See it and share it', 'AI makes your picture. Send it to yourself on WhatsApp.'],
-    ],
-  },
-  room: {
-    title: 'How to change your room',
-    cta: 'Got it',
-    steps: [
-      ['Pick what to change', 'Tap Wall, Floor, Door and others at the bottom.'],
-      ['Draw around it', 'Trace that part on the photo with your finger.'],
-      ['Choose a style', 'Pick the type and colour you like.'],
-      ['Tap Generate preview', 'Your AI picture appears. Then tap Finish & share.'],
-    ],
-  },
-} as const;
-type Kind = keyof typeof STEPS;
+type Step = { sel: string; title: string; text: string; bar?: boolean };   // bar: light up the whole row the button sits in
+const TOURS: Record<'start' | 'room' | 'generate', Step[]> = {
+  start: [
+    { sel: '[data-testid=guest-demo]', title: 'Try the demo room', text: 'No photo? Start here with our room.' },
+    { sel: '[data-testid=custom-card]', title: 'Or use your own room', text: 'Take or choose a photo of your room.' },
+  ],
+  room: [
+    { sel: '[data-testid^=cat-]:not([data-testid=cat-groups])', title: 'Pick what to change', text: 'Tap Wall, Floor, Door and others here.', bar: true },
+    { sel: '[data-testid=tool-draw]', title: 'Draw around it', text: 'Trace that part on the photo with your finger.' },
+    { sel: '[data-testid=finish-share]', title: 'Finish and share', text: 'Happy with it? Send your design from here.' },
+  ],
+  generate: [{ sel: '[data-testid=generate]', title: 'See it for real', text: 'Tap to make your AI picture.' }],
+};
+type Tour = keyof typeof TOURS;
+type Box = { x: number; y: number; w: number; h: number };
 
-const seenKey = (kind: Kind, email: string) => `eye_guide_${kind}_${email}`;
+const seenKey = (tour: Tour, email: string) => `eye_guide_${tour}_${email}`;
 const seen = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 const markSeen = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* private mode: shows again */ } };
 
+/** Where the target is now; null when it is not on screen or something (a sheet, a dialog) covers it. */
+function find({ sel, bar }: Step): Box | null {
+  const one = document.querySelector(sel);
+  const el = bar ? one?.parentElement : one;
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const top = document.elementsFromPoint(cx, cy).find((e) => !e.closest('.tour'));
+  return top && (el === top || el.contains(top)) ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+}
+
 export function Guide() {
   const user = useAuth((s) => s.user);
-  const lead = useStore((s) => s.lead);
   const screen = useStore((s) => s.screen);
-  const [open, setOpen] = useState<Kind | null>(null);
-  const here: Kind | null = screen === 'shared' || !user ? null : screen === 'room' ? 'room' : isGuest(user) && ownLead(lead, user) ? 'start' : null;
+  const [now, setNow] = useState<{ tour: Tour; i: number; box: Box } | null>(null);
+  const [step, setStep] = useState<{ tour: Tour; i: number } | null>(null);
+  const [replay, setReplay] = useState(false);
+  const email = user?.email;
+  const first = !!user && can(user.role, 'ownVisitor') && screen !== 'shared';
 
   useEffect(() => {
-    setOpen(null);
-    if (!here || !user || !isGuest(user) || seen(seenKey(here, user.email))) return;
-    const t = window.setTimeout(() => setOpen(here), 600);   // after the screen's own slide
-    return () => window.clearTimeout(t);
-  }, [here, user?.email]);
-
-  useEffect(() => {
-    const show = () => setOpen(here);
+    const show = () => { setReplay(true); setStep({ tour: 'room', i: 0 }); };
     window.addEventListener('eye:guide', show);
     return () => window.removeEventListener('eye:guide', show);
-  }, [here]);
+  }, []);
+  useEffect(() => { setStep(null); setReplay(false); }, [email]);
 
-  if (!open || open !== here || !user) return null;
-  const g = STEPS[open];
-  const close = () => { markSeen(seenKey(open, user.email)); setOpen(null); };
+  // follow the screen: start the next unseen tour when its button appears, and keep the arrow on it
+  useEffect(() => {
+    if (!email || (!first && !replay)) { setNow(null); return; }
+    const tick = () => {
+      const tour = step?.tour ?? (Object.keys(TOURS) as Tour[]).find((t) => !seen(seenKey(t, email)) && find(TOURS[t][0]));
+      if (!tour) return setNow(null);
+      const i = step?.tour === tour ? step.i : 0;
+      const box = find(TOURS[tour][i]);
+      setNow((old) => (box && old?.tour === tour && old.i === i && JSON.stringify(old.box) === JSON.stringify(box) ? old : box ? { tour, i, box } : null));
+      // the screen was left in the middle of a tour: let the next screen's tour start
+      if (!box && step && !find(TOURS[tour][0])) setStep(null);
+    };
+    const t = window.setInterval(tick, 300);
+    return () => window.clearInterval(t);
+  }, [email, first, replay, step]);
+
+  if (!now || !email) return null;
+  const steps = TOURS[now.tour], s = steps[now.i], last = now.i === steps.length - 1;
+  const end = () => { markSeen(seenKey(now.tour, email)); setStep(null); setReplay(false); setNow(null); };
+  const next = () => {
+    if (last) return end();
+    setNow(null); setStep({ tour: now.tour, i: now.i + 1 });
+  };
+  const { box } = now;
+  const width = Math.min(280, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(box.x + box.w / 2 - width / 2, window.innerWidth - width - 12));
+  const below = box.y + box.h / 2 < window.innerHeight / 2;
+  const arrow = Math.max(18, Math.min(box.x + box.w / 2 - left, width - 18));
   return (
-    <div className="guide" role="dialog" aria-modal="true" aria-label={g.title} data-testid="guide" onClick={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="guide-card" onClick={(e) => e.stopPropagation()}>
-        <h2>{g.title}</h2>
-        <ol>
-          {g.steps.map(([head, text], i) => (
-            <li key={head} style={{ animationDelay: `${150 + i * 110}ms` }}><b aria-hidden="true">{i + 1}</b><div><strong>{head}</strong><span>{text}</span></div></li>
-          ))}
-        </ol>
-        <button className="btn pri" autoFocus onClick={close} data-testid="guide-close">{g.cta}</button>
+    <div className="tour" data-testid="guide" onKeyDown={(e) => e.key === 'Escape' && end()}>
+      <div className="tour-spot" style={{ left: box.x - 6, top: box.y - 6, width: box.w + 12, height: box.h + 12 }} />
+      <div key={`${now.tour}${now.i}`} className={`tour-tip ${below ? 'below' : 'above'}`} role="dialog" aria-modal="true" aria-label={s.title}
+        style={{ left, width, ...(below ? { top: box.y + box.h + 18 } : { bottom: window.innerHeight - box.y + 18 }) }}>
+        <i className="tour-arrow" style={{ left: arrow }} />
+        <strong>{s.title}</strong><p>{s.text}</p>
+        <div className="tour-row">
+          <span>{steps.length > 1 ? `${now.i + 1} of ${steps.length}` : ''}</span>
+          {!last && <button className="tour-skip" onClick={end} data-testid="guide-skip">Skip</button>}
+          <button className="tour-next" autoFocus onClick={next} data-testid="guide-close">{last ? 'Got it' : 'Next'}</button>
+        </div>
       </div>
     </div>
   );
