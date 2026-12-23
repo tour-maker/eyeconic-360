@@ -1136,3 +1136,8 @@ html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:no
 #app.room .catbar .cat .ic{width:48px;height:48px;border-radius:16px}
 #app.room .catbar .cat{font-size:11.5px;gap:6px}
 #app.room .ov{gap:10px}
+/* a clear partition between the sections of the room screen */
+html[data-skin="neu"] #app.room>.top,html[data-skin="neu"] #app.room>.vers{border-bottom:1px solid rgba(110,78,56,.2)}
+html[data-skin="neu"] #app.room>.vers{margin-top:0;padding-top:10px;padding-bottom:10px}
+html[data-skin="neu"] #app.room>.edits,html[data-skin="neu"] #app.room>.catbar{border:1px solid rgba(110,78,56,.2)}
+@media (max-width:759px){html[data-skin="neu"] #app.room>.catbar{border-width:1px 0 0}}
