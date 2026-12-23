@@ -140,7 +140,7 @@ function Details() {
     }
     setStaffNote('');
     const bad = !nameOk(v.name) ? ['name', 'Please enter your name.'] : !phoneOk(v.phone) ? ['phone', 'Please enter a 10-digit mobile number.']
-      : !emailOk(v.email) ? ['email', 'Please enter a valid email.'] : !v.consent ? ['consent', 'Please tick the box to continue.'] : null;
+      : v.email.trim() && !emailOk(v.email) ? ['email', 'Please check the email, or leave it empty.'] : !v.consent ? ['consent', 'Please tick the box to continue.'] : null;
     if (bad) { setErr(bad[1]); document.getElementById(`f-${bad[0]}`)?.focus(); return; }
     setErr('');
     const s = useStore.getState();
@@ -161,7 +161,7 @@ function Details() {
         <label className="field"><input id="f-name" placeholder="Full name" aria-label="Full name" value={v.name} autoComplete={af('name')} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="lead-name" /></label>
         <label className="field"><input id="f-phone" placeholder="Mobile number" aria-label="Mobile number" inputMode="numeric" type="tel" value={v.phone} autoComplete={af('tel')}
           onChange={(e) => setV({ ...v, phone: e.target.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10) })} data-testid="lead-phone" /></label>
-        <label className="field"><input id="f-email" placeholder="Email" aria-label="Email" type="email" value={v.email} autoComplete={af('email')} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
+        <label className="field"><input id="f-email" placeholder="Email (optional)" aria-label="Email (optional)" type="email" value={v.email} autoComplete={af('email')} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="lead-email" /></label>
         <label className="check"><input id="f-consent" type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} data-testid="lead-consent" />360Eye may contact me about my design</label>
         <p className="err" role={err ? 'alert' : undefined} data-testid="lead-error">{err}</p>
         {staffNote && <p className="sub" role="status" data-testid="staff-note">{staffNote}</p>}

@@ -2,7 +2,7 @@
 // the AI pictures (image, changes, the exact prompt, model, time, cost, auto-check notes) and the versions that only exist
 // on the visitor's device (designs table, no AI picture: "quick preview"). Read only. Deleted leads are left out
 // (roomsForVisitor and listDesigns both skip them).
-import { roomsForVisitor } from './rooms.mjs';
+import { roomsForVisitor, roomsForLeads } from './rooms.mjs';
 import { listDesigns } from './designs.mjs';
 import { cleanPhone, phoneOk, emailOk } from './history.mjs';
 import { comparesForRooms } from './compare.mjs';
@@ -65,7 +65,9 @@ const withLabels = (sets, versions) => sets.map((s) => {
 export async function adminTimeline(sql, store, phoneIn, emailIn, leadIds = []) {
   const phone = cleanPhone(phoneIn), email = String(emailIn ?? '').trim();
   const designs = await listDesigns(sql, leadIds);
-  const rooms = phoneOk(phone) && emailOk(email) ? (await roomsForVisitor(sql, store, phone, email)).slice().reverse() : [];   // oldest first
+  // a visitor who gave no email: their rooms are found by their own visit ids (the caller has already scoped those ids)
+  const rooms = phoneOk(phone) && emailOk(email) ? (await roomsForVisitor(sql, store, phone, email)).slice().reverse()
+    : phoneOk(phone) && !email ? (await roomsForLeads(sql, store, leadIds)).slice().reverse() : [];   // oldest first
   const gens = rooms.length ? await sql`
     select g.id, g.room_id, g.version, g.status, g.selections, g.custom_text, g.prompt, g.provider, g.provider_used, g.model,
       g.secs, g.cost, g.notes, g.error, g.created_at, i.storage_key as result_key

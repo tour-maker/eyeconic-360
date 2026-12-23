@@ -36,7 +36,7 @@ function clean(b: any, selfEmail: string | null = null): LeadRow | string {
   if (l.name.length < 2) return 'Name is missing.';
   // was: if (!/^[6-9]\d{9}$/.test(l.phone)) return 'Phone must be a 10-digit Indian mobile number.';
   if (!/^[6-9]\d{9}$/.test(l.phone) && !(selfEmail && l.phone === '' && l.email === selfEmail)) return 'Phone must be a 10-digit Indian mobile number.';
-  if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(l.email)) return 'Email is not valid.';
+  if (l.email && !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(l.email)) return 'Email is not valid.';   // email is optional
   if (b?.consent !== true) return 'Consent is required.';
   return l;
 }
