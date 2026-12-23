@@ -1,6 +1,6 @@
 /* Skin "neu" for the ADMIN (a workspace owner's or editor's /admin). Same look as src/skins/neu.css, written against the admin's
    own variables (--a-*). Loaded only by the admin page; scoped to html[data-skin="neu"], which src/skin.ts sets after the
-   login for a workspace whose branding has skin "neu". The 360Eye super admin and other workspaces keep the dark admin. */
+   login for a workspace whose branding has skin "neu". It is now the default for every admin (src/skin.ts DEFAULT). */
 html[data-skin="neu"]{
   --a-bg:#F1E6DB;--a-node:#F1E6DB;--a-line:rgba(74,52,38,.10);--a-line-2:rgba(74,52,38,.16);--a-text:#4A3426;--a-muted:#8A7466;
   --a-red:var(--skin-accent,#D86B19);--a-red-strong:var(--skin-accent2,#CF4E0E);--a-green:#3B7A1E;
@@ -43,3 +43,12 @@ html[data-skin="neu"] .hint.warn{color:#A8630F}
 /* the workspace's own logo in place of the 360Eye mark (src/skin.ts sets --skin-logo) */
 html[data-skin-logo] .logo{width:auto!important;aspect-ratio:1;background:var(--skin-logo) center/contain no-repeat;border-radius:50%}
 html[data-skin-logo] .logo>svg{display:none}
+/* table headers, row hover and small panels that admin.css paints dark */
+html[data-skin="neu"] .leads th,html[data-skin="neu"] .pt-table th,html[data-skin="neu"] .drawer,html[data-skin="neu"] .modal,
+html[data-skin="neu"] .bulk,html[data-skin="neu"] .menu-panel,html[data-skin="neu"] .act-panel,html[data-skin="neu"] .rp-bar,
+html[data-skin="neu"] .rp-side,html[data-skin="neu"] .leads.narrow .lf-more,html[data-skin="neu"] .admin.narrow > .admin-tabs,
+html[data-skin="neu"] .react-flow__minimap,html[data-skin="neu"] .cr-ver pre{background:var(--a-bg);color:var(--a-text)}
+html[data-skin="neu"] .pt-row:hover,html[data-skin="neu"] .leads .client-row:hover,html[data-skin="neu"] .leads .client-row:focus-visible,
+html[data-skin="neu"] .act-item:hover:not(:disabled),html[data-skin="neu"] .menu-panel > .abtn:hover:not(:disabled),
+html[data-skin="neu"] .cr-note,html[data-skin="neu"] .cr-none{background:#EADBD0}
+html[data-skin="neu"] .admin-brand svg,html[data-skin="neu"] .admin-brand svg path{fill:var(--a-text)}

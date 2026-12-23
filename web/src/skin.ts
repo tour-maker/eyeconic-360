@@ -4,6 +4,8 @@
 import { showroomBranding, showroomSlug } from './showroom';
 
 export const SKINS = ['neu'] as const;
+// The temple look is the default everywhere; a workspace's own colours and logo still replace 360Eye's.
+const DEFAULT: Look = { skin: 'neu', logoUrl: null, primary: '#E84933', accent: '#D63A24' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const key = () => `eye_skin:${showroomSlug() ?? ''}`;
 export interface Look { name?: string; skin: string | null; logoUrl: string | null; primary: string | null; accent: string | null }
@@ -12,12 +14,12 @@ export const skinActive = () => !!document.documentElement.dataset.skin;
 /** The workspace's own name while a skin is on (sign-in title), else null. */
 export const skinName = () => (skinActive() ? document.documentElement.dataset.skinName || null : null);
 
-export function applySkin(l: Look | null) {
+export function applySkin(look: Look | null) {
   const el = document.documentElement;
-  const skin = l && (SKINS as readonly string[]).includes(l.skin ?? '') ? l.skin! : null;
+  const l = look && (SKINS as readonly string[]).includes(look.skin ?? '') ? look : DEFAULT;
+  const skin = l.skin!;
   for (const a of ['skin', 'skinLogo', 'skinName']) delete el.dataset[a];
   for (const v of ['--skin-accent', '--skin-accent2', '--skin-logo']) el.style.removeProperty(v);
-  if (!skin || !l) return;
   el.dataset.skin = skin;
   if (l.name) el.dataset.skinName = l.name.slice(0, 60);
   el.dataset.theme = 'light'; // the skins are light; this also switches the dark-mode rules off
@@ -27,10 +29,11 @@ export function applySkin(l: Look | null) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F1E6DB');
 }
 
-/** The admin: a workspace owner's or editor's own skin (their workspace id), the 360Eye super admin gets none.
+/** The admin: a workspace owner's or editor's own skin (their workspace id), the 360Eye super admin gets the default.
  *  The last look is kept on the device (also for the sign-in screen); returns the workspace name while a skin is on. */
 const ADMIN_KEY = 'eye_skin:admin';
 export function adminSkinFromCache() {
+  applySkin(null);
   try { const c = JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null'); if (c) applySkin(c); } catch { /* private mode / bad value */ }
 }
 export async function adminSkinFor(workspaceId: string | null): Promise<void> {
@@ -47,7 +50,8 @@ export async function adminSkinFor(workspaceId: string | null): Promise<void> {
 }
 
 export function startSkin() {
-  if (!showroomSlug()) return; // the master workspace (360Eye) never has a skin
+  applySkin(null);
+  if (!showroomSlug()) return; // the master workspace (360Eye): the default look
   try { const c = JSON.parse(localStorage.getItem(key()) || 'null'); if (c) applySkin(c); } catch { /* private mode / bad value */ }
   showroomBranding().then((b) => {
     if (!b) return; // offline or unknown link: keep what was applied
