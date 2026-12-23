@@ -98,7 +98,9 @@ export function CustomCard({ title = 'Upload image', sub }: { title?: string; su
     try {
       const list: HTMLCanvasElement[] = [];
       for (const f of files.slice(0, 8)) list.push(await photoToCanvas(f));
-      setNamed(list);
+      // one photo opens at once; the naming sheet is only for several photos, where names tell them apart
+      if (list.length === 1) { useStore.setState({ budget: null }); await openAll(list, ['My room'], ''); }
+      else setNamed(list);
     } catch (e) {
       setError((e as Error).message);
     } finally {

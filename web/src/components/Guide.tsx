@@ -66,6 +66,7 @@ export function Guide() {
       // the screen was left in the middle of a tour: let the next screen's tour start
       if (!box && step && !find(TOURS[tour][0])) setStep(null);
     };
+    tick();
     const t = window.setInterval(tick, 300);
     return () => window.clearInterval(t);
   }, [email, first, replay, step]);
@@ -75,7 +76,7 @@ export function Guide() {
   const end = () => { markSeen(seenKey(now.tour, email)); setStep(null); setReplay(false); setNow(null); };
   const next = () => {
     if (last) return end();
-    setNow(null); setStep({ tour: now.tour, i: now.i + 1 });
+    setStep({ tour: now.tour, i: now.i + 1 });
   };
   const { box } = now;
   const width = Math.min(280, window.innerWidth - 24);
@@ -85,12 +86,12 @@ export function Guide() {
   return (
     <div className="tour" data-testid="guide" onKeyDown={(e) => e.key === 'Escape' && end()}>
       <div className="tour-spot" style={{ left: box.x - 6, top: box.y - 6, width: box.w + 12, height: box.h + 12 }} />
-      <div key={`${now.tour}${now.i}`} className={`tour-tip ${below ? 'below' : 'above'}`} role="dialog" aria-modal="true" aria-label={s.title}
+      <div className={`tour-tip ${below ? 'below' : 'above'}`} role="dialog" aria-modal="true" aria-label={s.title}
         style={{ left, width, ...(below ? { top: box.y + box.h + 18 } : { bottom: window.innerHeight - box.y + 18 }) }}>
         <i className="tour-arrow" style={{ left: arrow }} />
-        <strong>{s.title}</strong><p>{s.text}</p>
+        <div key={`${now.tour}${now.i}`} className="tour-body"><strong>{s.title}</strong><p>{s.text}</p></div>
         <div className="tour-row">
-          <span>{steps.length > 1 ? `${now.i + 1} of ${steps.length}` : ''}</span>
+          <span className="tour-dots" aria-label={`Step ${now.i + 1} of ${steps.length}`}>{steps.length > 1 && steps.map((x, k) => <i key={x.sel} className={k === now.i ? 'on' : ''} />)}</span>
           {!last && <button className="tour-skip" onClick={end} data-testid="guide-skip">Skip</button>}
           <button className="tour-next" autoFocus onClick={next} data-testid="guide-close">{last ? 'Got it' : 'Next'}</button>
         </div>

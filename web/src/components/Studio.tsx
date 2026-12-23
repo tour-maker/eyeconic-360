@@ -387,6 +387,28 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const aiOf = (i: number) => { const k = versions[i]?.ai; return k ? Number(k.slice(2)) : null; };
   const showAsVersion = (g: number) => { s.setViewAi(roomId, g); useStore.getState().adoptViewed(); s.setViewAi(roomId, g); };
   const loadVersion = (i: number) => guard(() => { s.openVersion(i); s.setViewAi(roomId, aiOf(i)); });
+  // swipe the photo to move between versions (V1, V2 …): left = next, right = previous
+  const swipe = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
+  const swiped = useRef(false);
+  const [slide, setSlide] = useState('');
+  const swipeStart = (e: React.PointerEvent) => {
+    swiped.current = false;
+    const t = e.target as HTMLElement;
+    const busy = !e.isPrimary || s.drawMode || ov === 'compare' || !!t.closest('.ov,.gen,.compare-ui,.layer,[data-pan="1"] .frame');
+    swipe.current = busy ? null : { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+  };
+  const swipeEnd = (e: React.PointerEvent) => {
+    const a = swipe.current;
+    swipe.current = null;
+    if (!a || a.id !== e.pointerId) return;
+    const dx = e.clientX - a.x, dy = e.clientY - a.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - a.t > 700) return;
+    swiped.current = true;
+    const at = viewing != null && viewingAt >= 0 ? viewingAt : cur;
+    const to = at + (dx < 0 ? 1 : -1);
+    if (to < 0 || to >= versions.length) return;
+    guard(() => { setSlide(dx < 0 ? ' slide-next' : ' slide-prev'); s.openVersion(to); s.setViewAi(roomId, aiOf(to)); });
+  };
   const leaveTo = () => guard(() => s.go(custom ? 'how' : 'setup'));
   const own = (oid: string) => data.typeOf(roomId, oid)?.id;
   const label = (oid: string) => nameOf(data, assets, oid, drawn.find((d) => d.id === oid)?.label);
@@ -544,12 +566,15 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {aiRun && <span className="ai-run" role="status" aria-live="polite" title={aiRun.current ? `AI working on: ${aiRun.current}` : 'AI preview on its way'} data-testid="ai-progress"><span className="spinner" aria-hidden="true" />{aiRun.queued ? 'AI when online' : `AI · ${Math.min(aiRun.done + 1, aiRun.total)} of ${aiRun.total} ${aiRun.total === 1 ? 'change' : 'changes'}`}</span>}
         <button className="hist" onClick={() => setOv('history')} data-testid="history-open"><Ic n="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" s={13} />History</button>
       </div>
-      <div className="photo" style={{ ['--ar' as string]: room.size[0] / room.size[1] }}>
+      <div className={`photo${slide}`} style={{ ['--ar' as string]: room.size[0] / room.size[1] }} data-testid="photo-swipe"
+        onPointerDownCapture={swipeStart} onPointerUpCapture={swipeEnd} onPointerCancelCapture={() => { swipe.current = null; }}
+        onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.stopPropagation(); e.preventDefault(); } }}
+        onAnimationEnd={(e) => { if (e.animationName.startsWith('slide-')) setSlide(''); }}>
         {stage}
         {!s.drawMode && <div className="ov">{/* hidden while drawing: a tap near the corner must not open another screen */}
           {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
-          <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
+          <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="M4 5h16v11H9l-5 4z" s={17} /></button>
           <button onClick={() => window.dispatchEvent(new Event('eye:guide'))} aria-label="How it works" title="How it works" data-testid="guide-open"><b aria-hidden="true">?</b></button>
         </div>}
         {/* DISABLED: generate-button (single) — replaced: the same button, plus "· 3 pictures" while a category compares

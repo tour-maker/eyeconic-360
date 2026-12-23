@@ -1102,3 +1102,37 @@ html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:no
 @keyframes tour-in{from{opacity:0;transform:scale(.94)}}
 @keyframes tour-pulse{50%{border-color:transparent}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-tip{animation:none;transition:none}}
+
+/* swipe between versions + reveal of a newly generated picture */
+.photo,.photo .ai-view{touch-action:pan-y}
+.photo.slide-next .stage{animation:slide-next .34s cubic-bezier(.22,1,.36,1)}
+.photo.slide-prev .stage{animation:slide-prev .34s cubic-bezier(.22,1,.36,1)}
+@keyframes slide-next{from{transform:translateX(56px);opacity:.25}}
+@keyframes slide-prev{from{transform:translateX(-56px);opacity:.25}}
+.ai-view.reveal{overflow:hidden}
+.ai-view.reveal .ai-shot{animation:ai-reveal 1.1s cubic-bezier(.22,1,.36,1) both}
+.ai-view.reveal::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-100%);animation:ai-sweep 1.3s .15s ease both}
+@keyframes ai-reveal{from{clip-path:inset(0 100% 0 0);filter:blur(10px);transform:scale(1.04)}to{clip-path:inset(0 0 0 0);filter:blur(0);transform:none}}
+@keyframes ai-sweep{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.photo .stage,.ai-view.reveal .ai-shot,.ai-view.reveal::after{animation:none!important}.ai-view.reveal::after{display:none}}
+
+/* popup polish: the spotlight glides from step to step */
+.tour-spot,.tour-tip,.tour-arrow{transition:left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1),bottom .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1)}
+.tour .tour-spot{animation:guide-in .3s ease}
+.tour .tour-tip{border-radius:22px;box-shadow:0 18px 48px rgba(40,20,10,.22);animation:guide-in .3s ease}
+.tour .tour-arrow{animation:none}
+.tour-body{animation:guide-in .34s ease}
+.tour-dots{display:flex;gap:5px;align-items:center}
+.tour-dots i{width:6px;height:6px;border-radius:3px;background:rgba(120,100,90,.3);transition:width .3s,background .3s}
+.tour-dots i.on{width:18px;background:#E84933}
+.tour .tour-row button{min-height:44px;transition:transform .12s}
+.tour .tour-row button:active{transform:scale(.95)}
+@keyframes guide-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tour *{animation:none!important;transition:none!important}}
+/* calmer room screen */
+#app.room .edits{margin:12px 12px 0;padding:12px}
+#app.room .edits.empty .row{display:none}
+#app.room .edits.empty .eh{margin-bottom:0}
+#app.room .catbar .cat .ic{width:48px;height:48px;border-radius:16px}
+#app.room .catbar .cat{font-size:11.5px;gap:6px}
+#app.room .ov{gap:10px}

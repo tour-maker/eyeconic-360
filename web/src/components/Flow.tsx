@@ -389,7 +389,7 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
         {/* GUEST ACCESS: the guest home: 2 big choices (the demo room, their own room); History below once they have some */}
         {guest ? <div className="start-two guest-home" data-testid="guest-home">
           <DemoRoomCard />
-          <CustomCard title="Upload your room" sub="A photo of your own room" />
+          <CustomCard title="Upload your room" sub="A photo of your own room. A copy is saved to your history." />
         </div> : null}
         {/* was: <div className="start-two"> (always) */}
         <div className="start-two" hidden={guest && !sum.rooms && !deviceSets}>
