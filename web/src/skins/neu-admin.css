@@ -73,3 +73,5 @@ html[data-skin="neu"] .node-thumb{background:#E6D5C8}
 html[data-skin="neu"] .react-flow__minimap svg{background:var(--a-bg)}
 html[data-skin="neu"] .react-flow__minimap-mask{fill:rgba(74,52,38,.12)}
 html[data-skin="neu"] .react-flow__controls-button svg{fill:var(--a-text)}
+/* a hovered main button keeps its colour (the plain hover made its white text unreadable) */
+html[data-skin="neu"] .abtn.primary:hover:not(:disabled){background:linear-gradient(135deg,var(--a-red),var(--a-red-strong));color:#fff}

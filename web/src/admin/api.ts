@@ -61,6 +61,8 @@ export const api = {
     return out;
   },
   clientHistory: (phone: string, email: string, ids: string[] = []) => call<{ rooms: ClientRoom[]; designs?: ClientDesign[]; error?: string }>('client-history', 'POST', { phone, email, ids }),
+  /** one workspace's visitors (the server limits a workspace owner to their own) */
+  workspaceLeads: (id: string) => call<{ leads: Lead[] }>(`leads?showroom=${encodeURIComponent(id)}`),
   aiUsage: () => call<{ calls: number; cost: number }>('ai-usage'),
   leads: () => call<{ store: 'database' | 'sheet' | 'file' | 'none'; leads: Lead[]; deleted?: (Lead & { deletedAt: string })[]; restoreDays?: number }>('leads'),
   /** soft delete (restorable), restore, or delete for good (only already deleted leads) */
