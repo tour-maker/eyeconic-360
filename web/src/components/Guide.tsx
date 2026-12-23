@@ -15,6 +15,7 @@ const TOURS: Record<'start' | 'room' | 'generate', Step[]> = {
   room: [
     { sel: '[data-testid^=cat-]:not([data-testid=cat-groups])', title: 'Choose what to change', text: 'Wall, floor, door, lights and more. Tap the one you want.', bar: true },
     { sel: '[data-testid=tool-draw]', title: 'Mark that part', text: 'Draw around it on the photo with your finger.' },
+    { sel: '[data-testid=prompt-open]', title: 'Or just type it', text: 'Write what you want, like "make the wall light blue".' },
     { sel: '[data-testid=history-open]', title: 'Your history', text: 'Every design you make is kept here. Open it any time.' },
     { sel: '[data-testid=finish-share]', title: 'Finish and share', text: 'Happy with it? Send your design from here.' },
   ],
