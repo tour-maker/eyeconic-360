@@ -550,6 +550,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
           {custom && <button onClick={() => { s.setDrawCat(null); s.setDrawMode(true); }} data-testid="tool-draw"><Ic n="pen" s={15} />Draw</button>}
           {canCompare && <button onClick={compare} aria-label="Compare" title="Compare" data-testid="tool-compare"><Ic n="cmp" s={17} /></button>}
           <button onClick={() => { setDraft(''); setOv('prompt'); }} aria-label="Describe a change" title="Describe a change" data-testid="prompt-open"><Ic n="pen" s={17} /></button>
+          <button onClick={() => window.dispatchEvent(new Event('eye:guide'))} aria-label="How it works" title="How it works" data-testid="guide-open"><b aria-hidden="true">?</b></button>
         </div>}
         {/* DISABLED: generate-button (single) — replaced: the same button, plus "· 3 pictures" while a category compares
         {pending > 0 && !s.compare && !s.drawMode && (

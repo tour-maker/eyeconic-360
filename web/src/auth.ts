@@ -3,6 +3,7 @@
 // it is refreshed with GET /api/auth/me and signed out only on an explicit 401 from the server (never on network errors).
 // Also here: the staff home's "My history" (GET /api/auth/history, cached for offline) and the end-of-visit lead score
 // (POST /api/auth/score, queued on the device and sent again when back online; it never blocks the visit ending).
+import { can } from '../db/roles.mjs';
 import { create } from 'zustand';
 import { showroomSlug } from './showroom';
 
@@ -61,11 +62,11 @@ export const useAuth = create<AuthState>(() => ({
   quota: null,
 }));
 export const signedIn = () => !!useAuth.getState().user;
-export const canAdmin = (u: StaffUser | null) => u?.role === 'admin' || u?.role === 'super';
+export const canAdmin = (u: StaffUser | null) => can(u?.role, 'openAdmin');
 /** A Client (role 'client'): no staff home, no visitor details form, no staff menu items; their own work only (clientHome.ts). */
 // was: export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client';
 // GUEST ACCESS: a guest is their own visitor too (no staff home / menu / score sheet, their own History)
-export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client' || u?.role === 'guest';
+export const isClient = (u: StaffUser | null | undefined) => can(u?.role, 'ownVisitor');
 /** A guest (live-demo QR): their details form first (name + mobile), the 2-choice home, 3 free AI designs. */
 export const isGuest = (u: StaffUser | null | undefined) => u?.role === 'guest';
 // was: export const PHONE_360EYE = '+91 70963 60360'; export const PHONE_360EYE_DIGITS = '917096360360';

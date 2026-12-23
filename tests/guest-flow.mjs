@@ -53,6 +53,8 @@ for (const [W, H] of SIZES) {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch });
   if (process.env.LIVE) await ctx.route(/\/api\//, (r) => r.fulfill({ status: 200, json: {} }));   // live site: no request reaches the real API (registered first = used last)
     await signedIn(ctx, GUEST);
+    // the how-it-works sheet opens once per guest and covers the screen: mark it as already seen
+    await ctx.addInitScript((e) => ['start', 'room'].forEach((k) => localStorage.setItem(`eye_guide_${k}_${e}`, '1')), GUEST.email);
     let left = 3, posts = 0;
     const leads = [];
     await ctx.route(/\/api\/auth\/quota/, (r) => r.fulfill({ json: { limited: true, limit: 3, used: 3 - left, left } }));

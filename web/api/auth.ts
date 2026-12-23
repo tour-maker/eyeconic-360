@@ -16,7 +16,8 @@
 import { connect } from '../db/client.mjs';
 import { storage } from '../db/storage.mjs';
 import { verifyGoogleToken } from '../db/google.mjs';
-import { readStaff, sessionCookie, clearCookie, ADMIN_ROLES, type StaffSession } from '../db/staffSession.mjs';
+import { readStaff, sessionCookie, clearCookie, type StaffSession } from '../db/staffSession.mjs';
+import { can } from '../db/roles.mjs';
 import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -104,10 +105,10 @@ async function handle(req: Request): Promise<Response> {
     const u = await me(req);
     if (!u) return signedOut(req);
     // was (a deny-list; a guest would have passed): u.role !== 'staff' && u.role !== 'client' / u.role === 'staff' || u.role === 'client'
-    if (!dbOn()) return req.method === 'GET' && ADMIN_ROLES.includes(u.role) ? json({ staff: [] }) : json({ error: 'The team list needs the database.' }, 503);
-    if (req.method === 'GET') return !ADMIN_ROLES.includes(u.role) ? json({ error: 'Only an admin can see the team.' }, 403) : json({ staff: await listStaff(db()) });
+    if (!dbOn()) return req.method === 'GET' && can(u.role, 'openAdmin') ? json({ staff: [] }) : json({ error: 'The team list needs the database.' }, 503);
+    if (req.method === 'GET') return !can(u.role, 'openAdmin') ? json({ error: 'Only an admin can see the team.' }, 403) : json({ staff: await listStaff(db()) });
     if (!post) return json({ error: 'Not found.' }, 404);
-    if (u.role !== 'super') return onlySuper();
+    if (!can(u.role, 'manageTeam')) return onlySuper();
     const b = await body(req);
     if (!b) return json({ error: 'Send JSON.' }, 400);
     if (action === 'update') return json({ person: await updateStaff(db(), u, { id: b.id, name: b.name, role: b.role, disabled: typeof b.disabled === 'boolean' ? b.disabled : undefined, imageLimit: 'imageLimit' in b ? b.imageLimit : undefined, phone: 'phone' in b ? b.phone : undefined, resetCount: b.resetCount === true }) });
@@ -124,11 +125,11 @@ async function handle(req: Request): Promise<Response> {
   if (what === 'guest-settings') {
     const u = await me(req);
     if (!u) return signedOut(req);
-    if (!ADMIN_ROLES.includes(u.role)) return json({ error: 'Only an admin can see this.' }, 403);
+    if (!can(u.role, 'openAdmin')) return json({ error: 'Only an admin can see this.' }, 403);
     if (!dbOn()) return json({ error: 'Guest settings need the database.' }, 503);
     if (req.method === 'GET') return json(await guestSettings(db()));
     if (!post) return json({ error: 'Not found.' }, 404);
-    if (u.role !== 'super') return onlySuper();
+    if (!can(u.role, 'manageTeam')) return onlySuper();
     const b = await body(req);
     return json(await saveGuestSettings(db(), { limit: b?.limit }));
   }
@@ -137,7 +138,7 @@ async function handle(req: Request): Promise<Response> {
     const u = await me(req);
     if (!u) return signedOut(req);
     if (!dbOn()) return json({ visitors: [] });
-    const all = new URL(req.url).searchParams.get('all') === '1' && (u.role === 'admin' || u.role === 'super');
+    const all = new URL(req.url).searchParams.get('all') === '1' && can(u.role, 'seeAllHistory');
     return json({ visitors: await staffHistory(db(), storage(), u.uid, all) });
   }
 
@@ -145,7 +146,7 @@ async function handle(req: Request): Promise<Response> {
     const u = await me(req);
     if (!u) return signedOut(req);
     // was: if (u.role === 'client') return ...
-    if (u.role === 'client' || u.role === 'guest') return json({ error: 'Only staff can score a visit.' }, 403);   // the score sheet is staff-only
+    if (!can(u.role, 'scoreVisit')) return json({ error: 'Only staff can score a visit.' }, 403);   // the score sheet is staff-only
     if (!dbOn()) return json({ error: 'Scores need the database.' }, 503);
     const b = await body(req);
     if (!b) return json({ error: 'Send JSON.' }, 400);
