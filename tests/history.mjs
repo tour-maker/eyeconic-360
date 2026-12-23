@@ -38,7 +38,7 @@ const sql = new Proxy(Object.assign(async (s, ...v) => {
     { id: 'g2', room_id: 'r1', version: 2, status: 'done', provider: 'muse', provider_used: 'nano-banana-2', result_key: 'gen/v2.jpg', pasted_back: true },
     { id: 'g1', room_id: 'r1', version: 1, status: 'failed', provider: 'muse', provider_used: null, result_key: null, error: 'secret model error' }];
   return [];
-}, {}), { apply: (t, _, a) => (a[0]?.raw ? (a[0][0].trim().startsWith('r.client_id') ? { frag: a.slice(1) } : t(...a)) : { list: a[0] }) }); // a nested fragment is plain data: the real driver merges its values into the parent
+}, {}), { apply: (t, _, a) => (a[0]?.raw ? (a[0][0].trim().startsWith('r.client_id') || a[0][0] === '' ? { frag: a.slice(1) } : t(...a)) : { list: a[0] }) }); // a nested fragment is plain data: the real driver merges its values into the parent
 const store = { url: (k) => 'https://img.test/' + k };
 
 const h = await findHistory(sql, store, '+91 9173676680', ' Meet360eye@gmail.com ');

@@ -136,8 +136,9 @@ function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editin
       </div>
       {!master && <LayoutBox s={s} run={run} notify={notify} />}
       {!master && isSuper && <LimitsBox s={s} run={run} used={used} />}
+      {!master && !isSuper && s.branding.ai?.total != null && <p className="hint" data-testid="limits-left"><b>AI pictures left: {Math.max(0, s.branding.ai.total - (used?.total ?? 0))}</b> of {s.branding.ai.total}</p>}
       <AiHistoryBox s={s} notify={notify} />
-      <HistoryBox id={s.id} />
+      <HistoryBox id={s.id} auto={single} />
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
@@ -166,7 +167,7 @@ function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editin
 }
 
 /** Everyone who used this workspace's link, newest first; a click opens their pictures and choices. Loaded on demand. */
-function HistoryBox({ id }: { id: string }) {
+function HistoryBox({ id, auto }: { id: string; auto?: boolean }) {
   const [list, setList] = useState<Client[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -176,6 +177,7 @@ function HistoryBox({ id }: { id: string }) {
     try { setList(groupClients((await api.workspaceLeads(id)).leads ?? [])); } catch (e: any) { setErr(e?.message || 'Could not load the history.'); }
     setBusy(false);
   };
+  useEffect(() => { if (auto) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (<>
     <h3>History</h3>
     <div style={row}>

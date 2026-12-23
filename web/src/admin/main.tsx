@@ -1,6 +1,7 @@
 // 360Eye Studio admin: login, then the Dataset canvas, Leads and Staff (Patches / Room pipeline are DISABLED: Admin clean-up).
 import '@xyflow/react/dist/style.css';
 import './admin.css';
+import { AdminGuide } from './AdminGuide';
 import '../skins/neu-admin.css';
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -229,6 +230,8 @@ function Admin() {
   if (!storage) return <Login withEmail={showrooms} onDone={(s, a) => { setStorage(s); setAi(a); }} />;
   // the tab row: inside the header on desktop, its own scrolling row under the header on <= 900px
   const tabs = (
+    <>
+    <AdminGuide email={user?.email ?? undefined} />
     <nav className="admin-tabs" role="tablist" data-testid="admin-tabs">
       {showrooms && user && (editor || showroomAdmin) && <button role="tab" aria-selected={view === 'temple'} className={view === 'temple' ? 'active' : ''} onClick={() => setView('temple')} data-testid="tab-temple">Add temple</button>}
       {!editor && showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
@@ -241,6 +244,7 @@ function Admin() {
       {!editor && <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>}
       {!editor && !showroomAdmin && !showrooms && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
     </nav>
+    </>
   );
   const saveState = saving ? 'saving' : dirty ? 'dirty' : storage === 'readonly' ? 'readonly' : 'saved';
   return (

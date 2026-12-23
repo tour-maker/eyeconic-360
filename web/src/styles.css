@@ -1086,22 +1086,6 @@ textarea{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);
 html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:none}
 
 /* first-time tour: a spotlight on one button and a popup with an arrow (components/Guide.tsx) */
-.tour{position:fixed;inset:0;z-index:200}
-.tour-spot{position:fixed;box-sizing:border-box;border-radius:16px;border:2px solid var(--red);box-shadow:0 0 0 200vmax rgba(0,0,0,.62);transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;pointer-events:none;animation:tour-pulse 1.6s ease-in-out infinite}
-.tour-tip{position:fixed;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);animation:tour-in .28s cubic-bezier(.2,.8,.2,1) both}
-.tour-tip strong{font-size:15.5px}
-.tour-tip p{margin:4px 0 12px;font-size:13.5px;line-height:1.4;color:var(--muted)}
-.tour-arrow{position:absolute;width:14px;height:14px;margin-left:-7px;background:var(--surface);transform:rotate(45deg)}
-.tour-tip.below .tour-arrow{top:-8px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
-.tour-tip.above .tour-arrow{bottom:-8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.tour-row{display:flex;align-items:center;gap:10px}
-.tour-row span{margin-right:auto;font-size:12px;color:var(--muted)}
-.tour-row button{min-height:40px;border:0;border-radius:999px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}
-.tour-skip{background:transparent;color:var(--muted)}
-.tour-next{background:var(--red);color:#fff}
-@keyframes tour-in{from{opacity:0;transform:scale(.94)}}
-@keyframes tour-pulse{50%{border-color:transparent}}
-@media (prefers-reduced-motion:reduce){.tour-spot,.tour-tip{animation:none;transition:none}}
 
 /* swipe between versions + reveal of a newly generated picture */
 .photo,.photo .ai-view{touch-action:pan-y}
@@ -1117,18 +1101,6 @@ html[data-skin="neu"] #app.room .edits .chip.empty{background:none;box-shadow:no
 @media (prefers-reduced-motion:reduce){.photo .stage,.ai-view.reveal .ai-shot,.ai-view.reveal::after{animation:none!important}.ai-view.reveal::after{display:none}}
 
 /* popup polish: the spotlight glides from step to step */
-.tour-spot,.tour-tip,.tour-arrow{transition:left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1),bottom .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1)}
-.tour .tour-spot{animation:guide-in .3s ease}
-.tour .tour-tip{border-radius:22px;box-shadow:0 18px 48px rgba(40,20,10,.22);animation:guide-in .3s ease}
-.tour .tour-arrow{animation:none}
-.tour-body{animation:guide-in .34s ease}
-.tour-dots{display:flex;gap:5px;align-items:center}
-.tour-dots i{width:6px;height:6px;border-radius:3px;background:rgba(120,100,90,.3);transition:width .3s,background .3s}
-.tour-dots i.on{width:18px;background:#E84933}
-.tour .tour-row button{min-height:44px;transition:transform .12s}
-.tour .tour-row button:active{transform:scale(.95)}
-@keyframes guide-in{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.tour *{animation:none!important;transition:none!important}}
 /* calmer room screen */
 #app.room .edits{margin:12px 12px 0;padding:12px}
 #app.room .edits.empty .row{display:none}
@@ -1141,3 +1113,13 @@ html[data-skin="neu"] #app.room>.top,html[data-skin="neu"] #app.room>.vers{borde
 html[data-skin="neu"] #app.room>.vers{margin-top:0;padding-top:10px;padding-bottom:10px}
 html[data-skin="neu"] #app.room>.edits,html[data-skin="neu"] #app.room>.catbar{border:1px solid rgba(110,78,56,.2)}
 @media (max-width:759px){html[data-skin="neu"] #app.room>.catbar{border-width:1px 0 0}}
+
+/* one main button, always in the same place: Make my picture */
+#app.room .photo .gen .go{height:48px;border-radius:24px;padding:0 22px;font-size:15px;background:#E84933;color:#fff}
+#app.room .photo .gen .go svg,#app.room .photo .gen .go small{color:#fff}
+@media (max-width:759px){
+  #app.room .photo .gen{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-width:none;animation:none;z-index:20}
+  #app.room .photo .gen .go{flex:1;justify-content:center;height:54px;border-radius:27px}
+  #app.room .photo .gen .no{height:54px;border-radius:27px;background:#4A3426}
+  #app.room:has(.photo .gen){padding-bottom:108px}
+}

@@ -238,7 +238,9 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
   if (action === 'showrooms' && req.method === 'GET') {
     const sql = needDb();
     const only = isSuper ? null : w.showroomId;
-    return json({ aiUsed: isSuper ? await S.aiUsage(sql) : undefined, showrooms: await S.listShowrooms(sql, only), configs: await S.listConfigs(sql, only), users: await S.listUsers(sql, only), master: S.MASTER });
+    // a workspace owner sees how many AI pictures their own workspace has used
+    const usage = await S.aiUsage(sql);
+    return json({ aiUsed: isSuper ? usage : only && usage[only] ? { [only]: usage[only] } : {}, showrooms: await S.listShowrooms(sql, only), configs: await S.listConfigs(sql, only), users: await S.listUsers(sql, only), master: S.MASTER });
   }
   if (action === 'ai-history' && req.method === 'GET') {
     const id = mine(isSuper ? url.searchParams.get('showroom') ?? w.showroomId : w.showroomId);

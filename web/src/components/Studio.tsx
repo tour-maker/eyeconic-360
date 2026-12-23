@@ -590,7 +590,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
         {!guestOut && (pending > 0 || cmpSet) && !s.compare && !s.drawMode && (
           <div className="gen" data-testid="pending">
             {guestLeft != null && <span className={`guest-left${guestTooMany ? ' warn' : ''}`} role="status" data-testid="guest-left">{guestTooMany ? `${guestLeftLine(guestLeft)}: pick up to ${guestLeft} to compare` : guestLeftLine(guestLeft)}</span>}
-            <button className="go" onClick={() => void generate()} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Generate preview'}{cmpSet
+            <button className="go" onClick={() => void generate()} disabled={busy} data-testid="generate" data-pictures={cmpSet ? cmpSet.options.length : 1}><Ic n="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" s={14} />{busy ? 'Generating…' : 'Make my picture'}{cmpSet
               ? <small data-testid="generate-pictures">· {cmpSet.options.length}<span> pictures</span></small>
               : <small>· {pending}<span> {pending === 1 ? 'change' : 'changes'}</span></small>}</button>
             <button className="no" onClick={discard} disabled={busy} data-testid="discard">Discard</button>

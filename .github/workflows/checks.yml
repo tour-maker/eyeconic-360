@@ -20,4 +20,4 @@ jobs:
         working-directory: web
       - run: npm run build && npm run build:server
         working-directory: web
-      - run: for t in roles prompt zones rooms staff-auth; do node tests/$t.mjs || exit 1; done
+      - run: for t in history roles prompt zones rooms staff-auth; do node tests/$t.mjs || exit 1; done
