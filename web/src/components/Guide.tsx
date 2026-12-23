@@ -9,15 +9,16 @@ import { useStore } from '../store';
 type Step = { sel: string; title: string; text: string; bar?: boolean };   // bar: light up the whole row the button sits in
 const TOURS: Record<'start' | 'room' | 'generate', Step[]> = {
   start: [
-    { sel: '[data-testid=guest-demo]', title: 'Try the demo room', text: 'No photo? Start here with our room.' },
-    { sel: '[data-testid=custom-card]', title: 'Or use your own room', text: 'Take or choose a photo of your room.' },
+    { sel: '[data-testid=guest-demo]', title: 'Step 1: try our demo room', text: 'No photo with you? Tap here and start with our room.' },
+    { sel: '[data-testid=custom-card]', title: 'Or upload your own room', text: 'Take a photo now, or pick one from your phone.' },
   ],
   room: [
-    { sel: '[data-testid^=cat-]:not([data-testid=cat-groups])', title: 'Pick what to change', text: 'Tap Wall, Floor, Door and others here.', bar: true },
-    { sel: '[data-testid=tool-draw]', title: 'Draw around it', text: 'Trace that part on the photo with your finger.' },
+    { sel: '[data-testid^=cat-]:not([data-testid=cat-groups])', title: 'Choose what to change', text: 'Wall, floor, door, lights and more. Tap the one you want.', bar: true },
+    { sel: '[data-testid=tool-draw]', title: 'Mark that part', text: 'Draw around it on the photo with your finger.' },
+    { sel: '[data-testid=history-open]', title: 'Your history', text: 'Every design you make is kept here. Open it any time.' },
     { sel: '[data-testid=finish-share]', title: 'Finish and share', text: 'Happy with it? Send your design from here.' },
   ],
-  generate: [{ sel: '[data-testid=generate]', title: 'See it for real', text: 'Tap to make your AI picture.' }],
+  generate: [{ sel: '[data-testid=generate]', title: 'Make your picture', text: 'Tap here and your new room appears. Swipe the photo to compare versions.' }],
 };
 type Tour = keyof typeof TOURS;
 type Box = { x: number; y: number; w: number; h: number };
@@ -76,7 +77,9 @@ export function Guide() {
   const end = () => { markSeen(seenKey(now.tour, email)); setStep(null); setReplay(false); setNow(null); };
   const next = () => {
     if (last) return end();
-    setStep({ tour: now.tour, i: now.i + 1 });
+    let i = now.i + 1;
+    while (i < steps.length - 1 && !find(steps[i])) i++;   // a button this room does not have is skipped
+    setStep({ tour: now.tour, i });
   };
   const { box } = now;
   const width = Math.min(280, window.innerWidth - 24);
