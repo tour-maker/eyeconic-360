@@ -93,6 +93,8 @@ try {
   check((await S.aiUsage(sql))['temple-co']?.total >= 1, 'usage count missing');
   await limit({ total: 100 });
   check((await tryGen()) === 'accepted', 'under the total the picture was refused');
+  { const hh = await S.aiHistory(sql, { url: (k) => 'x/' + k }, 'temple-co');
+    check(hh.total === 100 && hh.used >= 1 && hh.left === hh.total - hh.used && hh.items.length >= 1 && Array.isArray(hh.items[0].changes), 'AI history (used / left / items) is wrong: ' + JSON.stringify({ ...hh, items: hh.items.length })); }
   await limit(null);
   check((await S.getShowroom(sql, 'temple-co')).branding.ai === undefined, 'limits not cleared');
   check(S.cleanAiLimits({ total: '7', perDay: 5 })?.total === 7 && S.cleanAiLimits({ total: -3 }) === null && S.cleanAiLimits({ perDay: 5 }) === null, 'limits are not cleaned');

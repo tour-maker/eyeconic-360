@@ -35,6 +35,7 @@ export function createShowroom(sql: any, s: { id?: string; name: string; brandin
 export function updateOwner(sql: any, id: string, p: { name?: string; phone?: string; email?: string }): Promise<Showroom>;
 export function cleanAiLimits(a: unknown): { total?: number } | null;
 export function aiLimits(sql: any, clientId: string, slug?: unknown): Promise<{ id: string; total?: number; today: number; totalUsed: number } | null>;
+export function aiHistory(sql: any, store: any, id: string, limit?: number): Promise<{ total: number | null; used: number; left: number | null; items: any[] }>;
 export function aiUsage(sql: any, only?: string | null): Promise<Record<string, { today: number; total: number }>>;
 export function cleanLayout(l: unknown): { primary: string[]; secondary: string[] } | null;
 export function applyLayout<T>(dataset: T, layout: unknown): T;

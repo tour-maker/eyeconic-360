@@ -240,6 +240,10 @@ async function route(req: Request, action: string | undefined, ctx: ShowroomsCtx
     const only = isSuper ? null : w.showroomId;
     return json({ aiUsed: isSuper ? await S.aiUsage(sql) : undefined, showrooms: await S.listShowrooms(sql, only), configs: await S.listConfigs(sql, only), users: await S.listUsers(sql, only), master: S.MASTER });
   }
+  if (action === 'ai-history' && req.method === 'GET') {
+    const id = mine(isSuper ? url.searchParams.get('showroom') ?? w.showroomId : w.showroomId);
+    return json(await S.aiHistory(needDb(), storage(), id));
+  }
   if (action === 'branding' && req.method === 'GET') {
     const id = url.searchParams.get('showroom') ?? w.showroomId ?? S.MASTER;
     return json(await S.getBranding(needDb(), mine(isSuper ? id : w.showroomId)));

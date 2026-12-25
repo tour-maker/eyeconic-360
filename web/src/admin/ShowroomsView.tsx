@@ -2,7 +2,7 @@
 // (name + owner; the owner gets an admin login). Workspace admin: only theirs (configs, export, branding). People: UsersView.
 // A config is edited in the Catalogue tab (onEdit).
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { api, type AdminUser, type CatalogueConfig, type Showroom } from './api';
+import { api, type AdminUser, type AiHistory, type CatalogueConfig, type Showroom } from './api';
 import { useDialog, type Dialogs } from './Dialog';
 import type { Dataset } from '../types';
 
@@ -135,6 +135,7 @@ function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editin
       </div>
       {!master && <LayoutBox s={s} run={run} notify={notify} />}
       {!master && isSuper && <LimitsBox s={s} run={run} used={used} />}
+      <HistoryBox s={s} notify={notify} />
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
@@ -179,6 +180,41 @@ function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: Admin
       <button className="abtn primary" data-testid="owner-save">Save</button>
     </form>
     <p className="hint">A new email becomes their login (and their Google sign-in); they are signed out once. The password stays.</p>
+  </>);
+}
+
+/** History: how many AI pictures are left and every picture made here: who, the original photo, what they picked, the result. */
+function HistoryBox({ s, notify }: { s: Showroom; notify(text: string, ok?: boolean): void }) {
+  const [h, setH] = useState<AiHistory | null>(null), [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const load = async () => { setBusy(true); try { setH(await api.aiHistory(s.id)); } catch (e) { notify((e as Error).message); } finally { setBusy(false); } };
+  const toggle = () => { const o = !open; setOpen(o); if (o) void load(); };
+  const img: CSSProperties = { width: 150, height: 110, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--a-line)', background: '#0001', display: 'block' };
+  return (<>
+    <h3>AI picture history</h3>
+    <div style={row}>
+      <button className="abtn" onClick={toggle} data-testid="history-toggle">{open ? 'Hide history' : 'History'}</button>
+      {open && <button className="abtn" onClick={() => void load()} disabled={busy} data-testid="history-refresh">{busy ? 'Loading…' : 'Refresh'}</button>}
+      {h && open && <span className="hint" data-testid="history-left">Made so far: <b>{h.used}</b>{h.total != null ? <> of <b>{h.total}</b> · left: <b>{h.left}</b></> : ' · no limit set'}</span>}
+    </div>
+    {open && h && (h.items.length === 0 ? <p className="hint" data-testid="history-empty">No AI pictures made in this workspace yet.</p> : (
+      <div style={{ display: 'grid', gap: 10, margin: '8px 0' }} data-testid="history-list">
+        {h.items.map((g) => (
+          <div key={g.id} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', border: '1px solid var(--a-line)', borderRadius: 8, padding: 10 }} data-testid="history-item" data-status={g.status}>
+            <figure style={{ margin: 0 }}>{g.originalUrl ? <a href={g.originalUrl} target="_blank" rel="noreferrer"><img src={g.originalUrl} alt="Original" style={img} loading="lazy" /></a> : <div style={img} />}<figcaption className="hint">Original</figcaption></figure>
+            <figure style={{ margin: 0 }}>{g.resultUrl ? <a href={g.resultUrl} target="_blank" rel="noreferrer"><img src={g.resultUrl} alt="AI picture" style={img} loading="lazy" /></a> : <div style={{ ...img, display: 'grid', placeItems: 'center' }} className="hint">{g.status === 'failed' ? 'Failed' : g.status === 'done' ? 'No picture' : 'Making…'}</div>}<figcaption className="hint">AI picture</figcaption></figure>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <div><strong>{g.visitor}</strong> <span className="hint">{g.phone} · {g.room} · V{g.version} · {new Date(g.createdAt).toLocaleString()}</span></div>
+              {(g.status === 'failed' || g.reused) && <div className="hint">{g.status === 'failed' ? `Failed${g.error ? `: ${g.error}` : ''}` : 'Re-used an earlier picture'} · not counted</div>}
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {g.changes.map((c, i) => <li key={i}>{c.label}{c.line ? `: ${c.line}` : ''}{c.hex ? <span style={{ display: 'inline-block', width: 10, height: 10, background: c.hex, marginLeft: 6, border: '1px solid #8886', borderRadius: 2 }} /> : null}</li>)}
+                {g.customText && <li>“{g.customText}”</li>}
+                {!g.changes.length && !g.customText && <li className="hint">No choices recorded</li>}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
   </>);
 }
 

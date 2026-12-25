@@ -203,6 +203,26 @@ export async function aiUsage(sql, only = null) {
     group by l.showroom_id`;
   return Object.fromEntries(rows.map((r) => [r.id, { today: r.today, total: r.total }]));
 }
+/** A workspace's AI pictures, newest first: who made it, the original photo, what they chose and the result. Same counting as aiUsage
+ *  (a failed try or a re-used picture does not use the limit; it is still listed, marked). { total, used, left, items } (left = null without a limit) */
+export async function aiHistory(sql, store, id, limit = 100) {
+  const rows = await sql`select g.id, g.version, g.status, g.selections, g.custom_text, g.created_at, g.error, (g.progress->>'cached') is not distinct from 'true' as reused,
+      l.name as lead_name, l.phone as lead_phone, r.source, r.demo_room, o.storage_key as original_key, w.storage_key as work_key, ri.storage_key as result_key
+    from generations g join leads l on l.id = g.client_id
+    join client_rooms r on r.id = g.room_id
+    left join images o on o.id = r.original_image_id left join images w on w.id = r.work_image_id left join images ri on ri.id = g.result_image_id
+    where l.showroom_id = ${id} order by g.created_at desc limit ${Math.min(Math.max(Number(limit) || 100, 1), 500)}`;
+  const used = (await aiUsage(sql, id))[id]?.total ?? 0;
+  const [s] = await sql`select branding->'ai' as ai from showrooms where id = ${id}`;
+  const total = cleanAiLimits(s?.ai)?.total ?? null;
+  const url = (k) => (k ? store.url(k) : null);
+  return { total, used, left: total == null ? null : Math.max(0, total - used), items: rows.map((r) => ({
+    id: r.id, version: r.version, status: r.status, reused: !!r.reused, createdAt: new Date(r.created_at).toISOString(), error: r.status === 'failed' ? r.error ?? null : null,
+    visitor: r.lead_name, phone: r.lead_phone, room: r.source === 'upload' ? 'Own photo' : String(r.demo_room ?? 'Sample room').replace(/[-_]+/g, ' '),
+    changes: (Array.isArray(r.selections) ? r.selections : []).filter((x) => x?.label || x?.line).map((x) => ({ label: String(x.label ?? ''), line: String(x.line ?? ''), hex: x.hex ?? null })),
+    customText: r.custom_text ?? null, originalUrl: url(r.work_key ?? r.original_key), resultUrl: r.status === 'done' ? url(r.result_key) : null,
+  })) };
+}
 const CAT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
 /** Which categories a workspace's visitors see and in which group: { primary: [ids], secondary: [ids] }. Null = everything, the old way. */
 export function cleanLayout(l) {
