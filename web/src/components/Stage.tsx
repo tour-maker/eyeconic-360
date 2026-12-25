@@ -329,6 +329,9 @@ export function Stage({ assets, data }: Props) {
     if (d.moved && canPan) setView((v) => ({ ...v, ...clampPan(d.px + dx, d.py + dy, v.zoom) }));
   };
   const canFinish = hasShape;
+  // a picture that was just generated gets the reveal effect (not one opened from the list)
+  const fresh = useRef(false);
+  if (aiRun) fresh.current = true;
   // what the visitor is drawing around, in their words: "Draw around the floor"
   const drawWhat = useStore((s) => s.drawCat?.name.toLowerCase()) ?? 'the part you want to change';
   const drawTip = moving ? 'Drag to move the marked part, then Done'
@@ -404,7 +407,7 @@ export function Stage({ assets, data }: Props) {
   // picture on top (.shot is 100% x 100%; preserveAspectRatio none on the drawings)
 
   return (
-    <div ref={wrapRef} className={`stage${drawMode ? ' drawing' : ''}`} data-testid="stage">
+    <div ref={wrapRef} className={`stage${drawMode ? ' drawing' : ''}`} data-testid="stage" data-pan={canPan ? '1' : undefined}>
       <div
         ref={frameRef}
         className="frame"
@@ -472,8 +475,8 @@ export function Stage({ assets, data }: Props) {
       {/* the AI picture at its own shape: whole (contain) and centred in the stage. It used to sit in the room photo's
           W x H box at 100% x 100% (stretched when its shape differs) and, on phones, in the fill-the-height fit (cropped). */}
       {aiShot && !drawMode && !selectedId && !compare && (
-        <button type="button" className="ai-view" onClick={() => setBig(aiShot)} aria-label="Open the AI picture full screen" data-testid="ai-view">
-          <img src={aiShot} className="ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />
+        <button type="button" className={`ai-view${fresh.current ? ' reveal' : ''}`} onAnimationEnd={(e) => { if (e.animationName === 'ai-sweep') { fresh.current = false; e.currentTarget.classList.remove('reveal'); } }} onClick={() => setBig(aiShot)} aria-label="Open the AI picture full screen" data-testid="ai-view">
+          <img key={aiShot} src={aiShot} className="ai-shot" alt="AI picture" draggable={false} data-testid="ai-shot" />
         </button>
       )}
       {big && <Lightbox src={big} onClose={() => setBig(null)} />}

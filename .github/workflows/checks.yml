@@ -1,0 +1,23 @@
+# Runs on every branch and pull request: typecheck, build and the tests that need no live service.
+name: Checks
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build && npm run build:server
+        working-directory: web
+      - run: for t in roles prompt zones rooms staff-auth; do node tests/$t.mjs || exit 1; done

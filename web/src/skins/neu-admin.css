@@ -1,6 +1,6 @@
 /* Skin "neu" for the ADMIN (a workspace owner's or editor's /admin). Same look as src/skins/neu.css, written against the admin's
    own variables (--a-*). Loaded only by the admin page; scoped to html[data-skin="neu"], which src/skin.ts sets after the
-   login for a workspace whose branding has skin "neu". The 360Eye super admin and other workspaces keep the dark admin. */
+   login for a workspace whose branding has skin "neu". It is now the default for every admin (src/skin.ts DEFAULT). */
 html[data-skin="neu"]{
   --a-bg:#F1E6DB;--a-node:#F1E6DB;--a-line:rgba(74,52,38,.10);--a-line-2:rgba(74,52,38,.16);--a-text:#4A3426;--a-muted:#8A7466;
   --a-red:var(--skin-accent,#D86B19);--a-red-strong:var(--skin-accent2,#CF4E0E);--a-green:#3B7A1E;
@@ -43,3 +43,35 @@ html[data-skin="neu"] .hint.warn{color:#A8630F}
 /* the workspace's own logo in place of the 360Eye mark (src/skin.ts sets --skin-logo) */
 html[data-skin-logo] .logo{width:auto!important;aspect-ratio:1;background:var(--skin-logo) center/contain no-repeat;border-radius:50%}
 html[data-skin-logo] .logo>svg{display:none}
+/* table headers, row hover and small panels that admin.css paints dark */
+html[data-skin="neu"] .leads th,html[data-skin="neu"] .pt-table th,html[data-skin="neu"] .drawer,html[data-skin="neu"] .modal,
+html[data-skin="neu"] .bulk,html[data-skin="neu"] .menu-panel,html[data-skin="neu"] .act-panel,html[data-skin="neu"] .rp-bar,
+html[data-skin="neu"] .rp-side,html[data-skin="neu"] .leads.narrow .lf-more,html[data-skin="neu"] .admin.narrow > .admin-tabs,
+html[data-skin="neu"] .react-flow__minimap,html[data-skin="neu"] .cr-ver pre{background:var(--a-bg);color:var(--a-text)}
+html[data-skin="neu"] .pt-row:hover,html[data-skin="neu"] .leads .client-row:hover,html[data-skin="neu"] .leads .client-row:focus-visible,
+html[data-skin="neu"] .act-item:hover:not(:disabled),html[data-skin="neu"] .menu-panel > .abtn:hover:not(:disabled),
+html[data-skin="neu"] .cr-note,html[data-skin="neu"] .cr-none{background:#EADBD0}
+html[data-skin="neu"] .admin-brand svg,html[data-skin="neu"] .admin-brand svg path{fill:var(--a-text)}
+/* canvas toolbar, category chips and column headings: admin.css paints these dark */
+html[data-skin="neu"] .ds-mode{border:0;background:var(--a-bg);box-shadow:var(--neu-down);border-radius:14px;padding:4px}
+html[data-skin="neu"] .ds-mode button{color:var(--a-muted);border-radius:10px}
+html[data-skin="neu"] .ds-mode button.on{background:linear-gradient(135deg,var(--a-red),var(--a-red-strong));color:#fff;font-weight:600}
+html[data-skin="neu"] .column-chips{padding-bottom:6px}
+html[data-skin="neu"] .column-chips .chip,html[data-skin="neu"] .chip{background:#FBF4EE;color:var(--a-text);border:1px solid var(--a-line-2);box-shadow:none}
+html[data-skin="neu"] .column-chips .chip:hover,html[data-skin="neu"] .chip:hover{border-color:var(--a-red);color:var(--a-red-strong)}
+html[data-skin="neu"] .column-chips .chip.active,html[data-skin="neu"] .chip.on:not(.s-hot,.s-warm,.s-cold){background:var(--a-red-strong);border-color:var(--a-red-strong);color:#fff}
+html[data-skin="neu"] .chip.on.s-hot{background:#e8542d;border-color:#e8542d;color:#fff}
+html[data-skin="neu"] .chip.on.s-warm{background:#f2b036;border-color:#f2b036;color:#1a1200}
+html[data-skin="neu"] .chip.on.s-cold{background:#5e7690;border-color:#5e7690;color:#fff}
+html[data-skin="neu"] .column-head{background:#E6D5C8;border:1px solid var(--a-line-2)}
+html[data-skin="neu"] .column-head span{color:var(--a-text)}
+html[data-skin="neu"] .column-bg{background:rgba(74,52,38,.035);border-color:var(--a-line)}
+html[data-skin="neu"] .node-edit,html[data-skin="neu"] .bar-warn{background:#FBF4EE}
+html[data-skin="neu"] .react-flow__controls-button{background:#FBF4EE;fill:var(--a-text)}
+html[data-skin="neu"] .column-chips .chip{min-height:32px;height:32px}
+html[data-skin="neu"] .node-thumb{background:#E6D5C8}
+html[data-skin="neu"] .react-flow__minimap svg{background:var(--a-bg)}
+html[data-skin="neu"] .react-flow__minimap-mask{fill:rgba(74,52,38,.12)}
+html[data-skin="neu"] .react-flow__controls-button svg{fill:var(--a-text)}
+/* a hovered main button keeps its colour (the plain hover made its white text unreadable) */
+html[data-skin="neu"] .abtn.primary:hover:not(:disabled){background:linear-gradient(135deg,var(--a-red),var(--a-red-strong));color:#fff}

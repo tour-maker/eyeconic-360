@@ -315,7 +315,7 @@ export function LeadsView({ notify }: { notify(m: string, ok?: boolean): void })
 /** A client's full history: details, a timeline per room (V1, V2, V3… with picture, changes, prompt, model, time, cost and
  *  the auto-check notes; device-only versions marked "quick preview"), and every visit. Click a picture: big view with
  *  before/after against the version before it. */
-function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose(): void; onDelete(): void }) {
+export function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose(): void; onDelete?(): void }) {
   const [rooms, setRooms] = useState<ClientRoom[] | null>(null);
   const [designs, setDesigns] = useState<ClientDesign[]>([]);
   const [err, setErr] = useState('');
@@ -342,7 +342,7 @@ function ClientPanel({ client, onClose, onDelete }: { client: Client; onClose():
             <p className="hint">{client.visits.length} {client.visits.length === 1 ? 'visit' : 'visits'} · first {when(client.first)} · last {when(client.last)}{rooms ? ` · ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} · ${pics} AI ${pics === 1 ? 'picture' : 'pictures'}` : ''}</p>
           </div>
           <div className="cp-btns">
-            <button className="abtn danger" onClick={onDelete} data-testid="client-delete">Delete client</button>
+            {onDelete && <button className="abtn danger" onClick={onDelete} data-testid="client-delete">Delete client</button>}
             <button className="abtn" onClick={onClose} aria-label="Close">Close</button>
           </div>
         </header>

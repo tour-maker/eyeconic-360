@@ -10,9 +10,10 @@ export const STAFF_COOKIE = 'eye_staff';
 export const STAFF_DAYS = 30;
 // was: export const ROLES = ['client', 'staff', 'admin', 'super'];
 // GUEST ACCESS (migration 020): 'guest' = anyone who signed in with Google and had no role (live-demo QR)
-export const ROLES = ['guest', 'client', 'staff', 'admin', 'super'];
-/** Roles that may open /admin and see the team (an allow-list: a new role never gets in by default). */
-export const ADMIN_ROLES = ['admin', 'super'];
+import { ROLES, rolesWith } from './roles.mjs';
+export { ROLES };
+/** Roles that may open /admin and see the team (db/roles.mjs). */
+export const ADMIN_ROLES = rolesWith('openAdmin');
 
 const secret = () => process.env.STAFF_SESSION_SECRET
   || createHash('sha256').update(`eye-staff-v1|${process.env.ADMIN_PASSWORD || ''}|${process.env.DATABASE_URL || ''}`).digest('hex');

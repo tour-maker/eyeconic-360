@@ -19,7 +19,7 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
   const blank = { name: '', email: '', role: 'staff' as Role, limit: '15', phone: '' };
   const [nu, setNu] = useState(blank);
   const isSuper = me?.role === 'super';
-  const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(e.message); }), []);
+  const load = useCallback(() => staffApi.list().then((r) => { setStaff(r.staff ?? []); setErr(''); }).catch((e) => { setStaff([]); setErr(/sign in/i.test(e.message) ? 'To see and manage the team, log out and sign in with Google.' : e.message); }), []);
   useEffect(() => { void load(); }, [load]);
   // GUEST ACCESS: the free AI designs per guest (admin setting, default 3), a Guests / Team filter, Reset count
   const [guestLimit, setGuestLimit] = useState<number | null>(null);

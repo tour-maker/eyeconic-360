@@ -1,6 +1,7 @@
 // Workspaces page (FEATURE_SHOWROOMS=1; "showroom" in the code and tables). Super admin: every workspace + "New workspace"
 // (name + owner; the owner gets an admin login). Workspace admin: only theirs (configs, export, branding). People: UsersView.
 // A config is edited in the Catalogue tab (onEdit).
+import { ClientPanel, groupClients, type Client } from './LeadsView';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { api, type AdminUser, type AiHistory, type CatalogueConfig, type Showroom } from './api';
 import { useDialog, type Dialogs } from './Dialog';
@@ -135,7 +136,8 @@ function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editin
       </div>
       {!master && <LayoutBox s={s} run={run} notify={notify} />}
       {!master && isSuper && <LimitsBox s={s} run={run} used={used} />}
-      <HistoryBox s={s} notify={notify} />
+      <AiHistoryBox s={s} notify={notify} />
+      <HistoryBox id={s.id} />
       <ExportBox s={s} master={master} configs={configs} notify={notify} />
       <h3>Branding (design-kit PDF)</h3>
       <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, skin: b.skin, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
@@ -163,6 +165,35 @@ function ShowroomCard({ s, master, isSuper, single, used, configs, owner, editin
   );
 }
 
+/** Everyone who used this workspace's link, newest first; a click opens their pictures and choices. Loaded on demand. */
+function HistoryBox({ id }: { id: string }) {
+  const [list, setList] = useState<Client[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState<Client | null>(null);
+  const load = async () => {
+    setBusy(true); setErr('');
+    try { setList(groupClients((await api.workspaceLeads(id)).leads ?? [])); } catch (e: any) { setErr(e?.message || 'Could not load the history.'); }
+    setBusy(false);
+  };
+  return (<>
+    <h3>History</h3>
+    <div style={row}>
+      <button type="button" className="abtn primary" disabled={busy} onClick={() => void load()} data-testid="workspace-history">{busy ? 'Loading…' : list ? 'Refresh' : 'Show history'}</button>
+      {list && <span className="hint">{list.length ? `${list.length} ${list.length === 1 ? 'person' : 'people'}` : 'Nobody has used this workspace yet.'}</span>}
+      {err && <span className="hint err" role="alert">{err}</span>}
+    </div>
+    {list?.map((c) => (
+      <div key={c.key} style={row}>
+        <strong style={{ minWidth: 220 }}>{c.name}</strong>
+        <span className="hint">{c.phone} · {c.email} · {c.visits.length} {c.visits.length === 1 ? 'visit' : 'visits'} · last {new Date(c.last).toLocaleString()}</span>
+        <button type="button" className="abtn" onClick={() => setOpen(c)} data-testid="workspace-history-open">Open</button>
+      </div>
+    ))}
+    {open && <ClientPanel client={open} onClose={() => setOpen(null)} />}
+  </>);
+}
+
 /** Super admin: change the workspace's name and its owner's name, phone and email (the owner logs in with the email). */
 function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: AdminUser; name: string; setName(v: string): void; run(fn: () => Promise<unknown>, ok: string): Promise<void> }) {
   const [o, setO] = useState({ name: owner?.name ?? s.owner?.name ?? '', phone: owner?.phone ?? s.owner?.phone ?? '', email: owner?.email ?? s.owner?.email ?? '' });
@@ -184,7 +215,7 @@ function OwnerBox({ s, owner, name, setName, run }: { s: Showroom; owner?: Admin
 }
 
 /** History: how many AI pictures are left and every picture made here: who, the original photo, what they picked, the result. */
-function HistoryBox({ s, notify }: { s: Showroom; notify(text: string, ok?: boolean): void }) {
+function AiHistoryBox({ s, notify }: { s: Showroom; notify(text: string, ok?: boolean): void }) {
   const [h, setH] = useState<AiHistory | null>(null), [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const load = async () => { setBusy(true); try { setH(await api.aiHistory(s.id)); } catch (e) { notify((e as Error).message); } finally { setBusy(false); } };
   const toggle = () => { const o = !open; setOpen(o); if (o) void load(); };
