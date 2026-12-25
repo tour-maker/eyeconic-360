@@ -2,7 +2,43 @@
 // Request shape taken from the test environment (run_tests.py call_muse). Key: META_MUSE.
 // Only 1024x768 is proven there; the portrait and square sizes below are untested guesses (override with MUSE_SIZE_*).
 import sharp from 'sharp';
-import { dataUrl, post } from './util.mjs';
+import { dataUrl, sleep } from './util.mjs';
+
+// Several keys, rotated when one is rate limited. Put them in META_MUSE separated by commas (or spaces/new lines),
+// and/or in META_MUSE_1, META_MUSE_2 ... Calls are spread round-robin; a key that answers 429/503/402 rests until its Retry-After
+// (default 60 s) while the others carry on. Only when every key is resting does the call wait for the soonest one.
+export const museKeys = () => {
+  const v = [process.env.META_MUSE, ...Array.from({ length: 20 }, (_, i) => process.env[`META_MUSE_${i + 1}`])];
+  return [...new Set(v.flatMap((x) => String(x || '').split(/[\s,;]+/)).filter(Boolean))];
+};
+const restUntil = new Map(); // key -> ms timestamp
+let rr = 0;
+const LIMITED = new Set([429, 503, 402]);
+
+async function postRotating(url, makeInit, rounds = 4) {
+  for (let round = 0; ; round++) {
+    const keys = museKeys();
+    if (!keys.length) throw new Error('muse: no key set (META_MUSE)');
+    const now = Date.now();
+    const order = keys.map((k, i) => keys[(rr + i) % keys.length]).filter((k) => (restUntil.get(k) || 0) <= now);
+    let lastRes = null;
+    for (const key of order) {
+      const res = await fetch(url, { ...makeInit(key), signal: AbortSignal.timeout(300_000) });
+      if (!LIMITED.has(res.status)) {
+        rr = (keys.indexOf(key) + 1) % keys.length; // next call starts on the next key
+        if (!res.ok) throw new Error(`muse HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+        return res;
+      }
+      const ra = Number(res.headers.get('retry-after'));
+      restUntil.set(key, Date.now() + (Number.isFinite(ra) && ra > 0 ? Math.min(ra, 600) : 60) * 1000);
+      console.warn(`muse: key ${keys.indexOf(key) + 1}/${keys.length} limited (HTTP ${res.status}), trying the next`);
+      lastRes = res;
+    }
+    if (round >= rounds - 1) throw new Error(`muse HTTP ${lastRes?.status ?? 429}: every key is rate limited`);
+    const soonest = Math.min(...keys.map((k) => restUntil.get(k) || 0));
+    await sleep(Math.min(60_000, Math.max(1000, soonest - Date.now())));
+  }
+}
 
 export const sizeFor = (w, h) => {
   const r = w / h;
@@ -35,9 +71,10 @@ ${note.trim()}` : ''), n: 1, response_format: 'b64_json',
     size, output_format: 'png',
     images: [{ image_url: await dataUrl(canvas, 1536) }, ...(await Promise.all(refs.map(async (r) => ({ image_url: await dataUrl(r, 1536) }))))],
   };
-  const res = await post('https://api.meta.ai/v1/images/edits', {
-    method: 'POST', headers: { Authorization: `Bearer ${process.env.META_MUSE}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  }, { label: 'muse' });
+  const payload = JSON.stringify(body);
+  const res = await postRotating('https://api.meta.ai/v1/images/edits', (key) => ({
+    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: payload,
+  }));
   const d = (await res.json())?.data?.[0];
   if (!d) throw new Error('muse returned no image');
   const raw = d.b64_json ? Buffer.from(d.b64_json, 'base64') : Buffer.from(await (await fetch(d.url, { signal: AbortSignal.timeout(120_000) })).arrayBuffer());

@@ -52,7 +52,7 @@ export async function pipelineInfo(sql: any | null) {
   const [museModel, nanoModel, verifyModel] = await Promise.all([envDefault('providers/muse.mjs', 'MUSE_MODEL'), envDefault('providers/nano.mjs', 'NANO_MODEL'), envDefault('verify.mjs', 'VERIFY_MODEL')]);
   const defaults: Record<string, string | null> = { muse: museModel, 'nano-banana-2': nanoModel, grok: null };
   const models = Object.entries(PROVIDERS as Record<string, any>).map(([id, p]) => ({
-    id, name: p.name, keyEnv: p.keyEnv, keySet: isSet(p.keyEnv), ready: !!p.ready, enabled: settings.enabled.includes(id), default: settings.default === id,
+    id, name: p.name, keyEnv: p.keyEnv, keySet: p.hasKey ? !!p.hasKey() : isSet(p.keyEnv), ready: !!p.ready, enabled: settings.enabled.includes(id), default: settings.default === id,
     available: avail.some((a: any) => a.id === id), costUsd: costOf(id), modelDefault: defaults[id],
     modelEnv: id === 'muse' ? 'MUSE_MODEL' : id === 'nano-banana-2' ? 'NANO_MODEL' : null,
   }));

@@ -5,7 +5,7 @@ import * as nano from './nano.mjs';
 import * as grok from './grok.mjs';
 
 export const PROVIDERS = {
-  muse: { name: 'Meta Muse', keyEnv: 'META_MUSE', edit: muse.edit, ready: true },
+  muse: { name: 'Meta Muse', keyEnv: 'META_MUSE', hasKey: () => muse.museKeys().length > 0, edit: muse.edit, ready: true },
   'nano-banana-2': { name: 'Nano Banana 2', keyEnv: 'GEMINI_KEY', edit: nano.edit, ready: true },
   grok: { name: 'Grok (Higgsfield)', keyEnv: 'HIGGSFIELD_KEY', edit: grok.edit, ready: grok.ready },
 };
@@ -42,7 +42,7 @@ export async function aiOn(sql, providers = PROVIDERS) {
 /** Models the visitor may pick, default first. */
 export async function available(sql, providers = PROVIDERS) {
   const s = await aiSettings(sql);
-  const ok = Object.keys(providers).filter((id) => s.enabled.includes(id) && providers[id].ready && process.env[providers[id].keyEnv]);
+  const ok = Object.keys(providers).filter((id) => s.enabled.includes(id) && providers[id].ready && (providers[id].hasKey ? providers[id].hasKey() : process.env[providers[id].keyEnv]));
   ok.sort((a, b) => (b === s.default) - (a === s.default));
   return ok.map((id, i) => ({ id, name: providers[id].name, default: i === 0 }));
 }
