@@ -1,6 +1,6 @@
 // GUEST ACCESS in the studio (auth.ts isGuest, Flow GuestDetails + guest home, CustomStart DemoRoomCard, Studio + GuestOut) at
 // 390x844 and 1440x900 (412x915 with SIZES=all). /api/auth/*, /api/lead and the AI are mocked (no database, no AI cost):
-//   A. sign-in screen: "Sign in with Google to try 3 free AI designs", Privacy + Terms links
+//   A. sign-in screen: "Sign in with Google to try 20 free AI designs", Privacy + Terms links
 //   B. a guest opened through the QR (/?src=qr): name + mobile, email = their Google email (read-only); the lead carries ref qr
 //   C. guest home: "Try the demo room" (16:9, shown whole) + "Upload your room"; no staff home / Start a new visitor
 //   D. the demo room opens in the studio; "2 free designs left" by Generate; after the AI picture the server says 0 left ->
@@ -43,7 +43,7 @@ for (const [W, H] of SIZES) {
     const p = await ctx.newPage();
     await p.goto(BASE + '/?src=qr');
     await p.waitForSelector('[data-testid=signin-screen]');
-    check(/Sign in with Google to try 3 free AI designs/.test(await p.locator('[data-testid=signin-pitch]').innerText()), `${tag} A: pitch text`);
+    check(/Sign in with Google to try 20 free AI designs/.test(await p.locator('[data-testid=signin-pitch]').innerText()), `${tag} A: pitch text`);
     check(await p.locator('[data-testid=signin-legal] a[href="/privacy"]').count() === 1 && await p.locator('[data-testid=signin-legal] a[href="/terms"]').count() === 1, `${tag} A: privacy/terms links`);
     check(await p.evaluate(() => localStorage.getItem('eye_src')) === 'qr', `${tag} A: ?src=qr not remembered`);
     await ctx.close();

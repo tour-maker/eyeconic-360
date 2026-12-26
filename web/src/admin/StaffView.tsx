@@ -78,7 +78,7 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
         <h3>Guests (live-demo QR)</h3>
         <p className="hint">Anyone who signs in with Google and is not on the team becomes a Guest. Each AI picture counts, also each picture of a compare.</p>
         <label>Free AI designs per guest{isSuper
-          ? <input type="number" min={0} max={1000} step={1} defaultValue={guestLimit ?? 3} key={`gl-${guestLimit}`} disabled={busy || guestLimit === null} data-testid="guest-limit"
+          ? <input type="number" min={0} max={1000} step={1} defaultValue={guestLimit ?? 20} key={`gl-${guestLimit}`} disabled={busy || guestLimit === null} data-testid="guest-limit"
               onBlur={(e) => saveGuestLimit(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
           : <b data-testid="guest-limit-text"> {guestLimit ?? '–'}</b>}</label>
       </div>
@@ -128,7 +128,7 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
                         onBlur={(e) => setPhone(s, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                     : <span className="hint">{s.phone ?? '–'}</span>}</td>
                   <td data-label="AI pictures" data-testid="staff-images">{s.role === 'guest'
-                    ? <span className="staff-limit"><span className="hint" data-testid="guest-used">{s.imageUsed ?? 0} of {s.imageLimit ?? guestLimit ?? 3} free</span>
+                    ? <span className="staff-limit"><span className="hint" data-testid="guest-used">{s.imageUsed ?? 0} of {s.imageLimit ?? guestLimit ?? 20} free</span>
                         {isSuper && <button className="abtn" disabled={busy || !s.imageUsed} onClick={() => void resetCount(s)} data-testid="staff-reset-count">Reset count</button>}</span>
                     : s.role !== 'client'
                     ? <span className="hint">Unlimited</span>

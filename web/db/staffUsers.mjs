@@ -71,7 +71,7 @@ export async function signInPerson(sql, g, opts = {}) {
   if (!sql) return null;
   // was: const [u] = await sql`select id, email, name, role from admin_users where lower(email) = ${email} and disabled_at is null order by id limit 1`;
   //      if (!u || !ROLES.includes(u.role)) return null;
-  // GUEST ACCESS: anyone with no row yet becomes a guest (3 free AI designs, live-demo QR). A disabled person stays out.
+  // GUEST ACCESS: anyone with no row yet becomes a guest (20 free AI designs, live-demo QR). A disabled person stays out.
   let [u] = await sql`select id, email, name, role, showroom_id, disabled_at from admin_users where lower(email) = ${email} order by disabled_at nulls first, id limit 1`;
   if (!u) {
     if (!EMAIL.test(email) || g.emailVerified === false) return null;
@@ -115,16 +115,16 @@ export async function listStaff(sql) {
  *   if (Number(row.image_used) >= Number(row.image_limit)) fail(429, `You have used all ${row.image_limit} of your AI pictures. Ask a super admin for more.`, 'quota');
  * }
  */
-// GUEST ACCESS: guests are limited too (admin setting, default 3, for life), and every picture counts (a compare = one per
+// GUEST ACCESS: guests are limited too (admin setting, default 20, for life), and every picture counts (a compare = one per
 // option). n = pictures about to be made. A guest who reaches the limit has their lead marked Hot. Guests together have a
 // daily cost cap (env GUEST_DAILY_USD, default 3).
-export const GUEST_LIMIT_DEFAULT = 3;
+export const GUEST_LIMIT_DEFAULT = 20;
 // was: export const PHONE_360EYE = '+91 70963 60360';
 export { PHONE_360EYE } from './contact.mjs';   // the one place: db/contact.mjs
 const guestDailyUsd = () => { const n = Number(process.env.GUEST_DAILY_USD); return Number.isFinite(n) && n >= 0 && process.env.GUEST_DAILY_USD !== '' ? n : 3; };
 const guestPictureUsd = () => { const n = Number(process.env.GUEST_PICTURE_USD); return Number.isFinite(n) && n > 0 ? n : 0.05; };
 
-/** The guest settings (admin > Staff): {limit}. Default 3 free AI designs per guest. */
+/** The guest settings (admin > Staff): {limit}. Default 20 free AI designs per guest. */
 export async function guestSettings(sql) {
   let v = null;
   try { v = (await sql`select value from settings where key = 'guest'`)[0]?.value; } catch { /* defaults */ }

@@ -7,7 +7,7 @@ import { can } from '../db/roles.mjs';
 import { create } from 'zustand';
 import { showroomSlug } from './showroom';
 
-// GUEST ACCESS: 'guest' = anyone who signed in with Google and had no role (live-demo QR, 3 free AI designs)
+// GUEST ACCESS: 'guest' = anyone who signed in with Google and had no role (live-demo QR, 20 free AI designs)
 export type Role = 'guest' | 'client' | 'staff' | 'admin' | 'super';
 export interface StaffUser { id: number | null; email: string; name: string; role: Role; picture: string | null; /** CLIENT PHONE: their own phone (admin > Staff) */ phone?: string | null; /** a customer workspace's own person: their workspace link, and whether they manage it */ workspace?: string; manages?: boolean }
 export type Score = 'hot' | 'warm' | 'cold';
@@ -67,7 +67,7 @@ export const canAdmin = (u: StaffUser | null) => can(u?.role, 'openAdmin');
 // was: export const isClient = (u: StaffUser | null | undefined) => u?.role === 'client';
 // GUEST ACCESS: a guest is their own visitor too (no staff home / menu / score sheet, their own History)
 export const isClient = (u: StaffUser | null | undefined) => can(u?.role, 'ownVisitor');
-/** A guest (live-demo QR): their details form first (name + mobile), the 2-choice home, 3 free AI designs. */
+/** A guest (live-demo QR): their details form first (name + mobile), the 2-choice home, 20 free AI designs. */
 export const isGuest = (u: StaffUser | null | undefined) => u?.role === 'guest';
 // was: export const PHONE_360EYE = '+91 70963 60360'; export const PHONE_360EYE_DIGITS = '917096360360';
 export { PHONE_360EYE, PHONE_360EYE_DIGITS } from '../db/contact.mjs';   // the one place: db/contact.mjs

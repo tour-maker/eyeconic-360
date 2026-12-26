@@ -45,7 +45,7 @@ export function SignIn() {
         <Logo h={72} />
         {/* was: <h1>Showroom studio</h1><p className="sub">Sign in with your work Google account</p> */}
         <h1>{skinName() ?? '360Eye AI Studio'}</h1>
-        <p className="sub" data-testid="signin-pitch">Sign in with Google to try 3 free AI designs</p>
+        <p className="sub" data-testid="signin-pitch">Sign in with Google to try 20 free AI designs</p>
         {online
           ? <div ref={btn} className="gsi-btn" data-testid="google-button" aria-busy={busy} />
           : <p className="sub signin-off" role="status" data-testid="signin-offline">Connect to the internet to sign in the first time.</p>}

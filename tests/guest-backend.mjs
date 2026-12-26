@@ -78,6 +78,9 @@ try {
 
   // ---- 2. quota + the guest's own lead ----
   let q = await call('/api/auth/quota', { cookie: G });
+  assert.deepEqual(q.j, { limited: true, limit: 20, used: 0, left: 20 }, 'default: 20 free designs');
+  await call('/api/auth/guest-settings', { cookie: SUP, body: { limit: 3 } });   // the rest of this test uses a small limit
+  q = await call('/api/auth/quota', { cookie: G });
   assert.deepEqual(q.j, { limited: true, limit: 3, used: 0, left: 3 });
   assert.equal((await call('/api/auth/quota', { cookie: STAFF })).j.limited, false, 'staff unlimited');
   const LEAD = 's_20261210_gst01';
