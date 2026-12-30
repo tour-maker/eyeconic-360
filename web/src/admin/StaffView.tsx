@@ -2,7 +2,7 @@
 // Super admin: add a person, change role, disable / enable (nobody is ever deleted: "Disable" keeps them, "Enable" undoes it).
 // Admin (or the old password login): read only. The server checks this too.
 // Same look as the Users page (UsersView, which is tied to FEATURE_SHOWROOMS workspaces).
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from './api';
 import { useDialog } from './Dialog';
 import { BrandingCard } from './BrandingCard';
@@ -11,7 +11,9 @@ import { BrandingCard } from './BrandingCard';
 const ROLES: Role[] = ['guest', 'client', 'staff', 'admin', 'super'];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
 
-export function StaffView({ me, notify, embedded = false }: { me: StaffUser | null; notify(text: string, ok?: boolean): void; embedded?: boolean }) {
+// The page is in parts (tabs): Team, Guests, Showroom logo, and (FEATURE_SHOWROOMS) the workspace logins (UsersView).
+type Part = 'team' | 'guest' | 'logo' | 'accounts';
+export function StaffView({ me, notify, accounts }: { me: StaffUser | null; notify(text: string, ok?: boolean): void; accounts?: ReactNode }) {
   const [dlg, dialogNode] = useDialog();
   const [staff, setStaff] = useState<StaffPerson[] | null>(null);
   const [err, setErr] = useState('');
@@ -23,7 +25,7 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
   useEffect(() => { void load(); }, [load]);
   // GUEST ACCESS: the free AI designs per guest (admin setting, default 3), a Guests / Team filter, Reset count
   const [guestLimit, setGuestLimit] = useState<number | null>(null);
-  const [show, setShow] = useState<'all' | 'team' | 'guest'>('all');
+  const [show, setShow] = useState<Part>(accounts ? 'accounts' : 'team');
   useEffect(() => { staffApi.guestSettings().then((r) => setGuestLimit(r.limit)).catch(() => setGuestLimit(null)); }, []);
   const saveGuestLimit = (raw: string) => {
     const v = Number(raw);
@@ -36,7 +38,8 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
     void run(() => staffApi.update({ id: s.id, resetCount: true }), `${s.name ?? s.email}: count reset.`);
   };
   const guests = staff?.filter((s) => s.role === 'guest').length ?? 0;
-  const shown = staff?.filter((s) => show === 'all' || (show === 'guest' ? s.role === 'guest' : s.role !== 'guest')) ?? null;
+  const shown = staff?.filter((s) => (show === 'guest' ? s.role === 'guest' : s.role !== 'guest')) ?? null;
+  const parts: [Part, string][] = [...(accounts ? [['accounts', 'Workspace logins'] as [Part, string]] : []), ['team', staff ? `Team · ${staff.length - guests}` : 'Team'], ['guest', staff ? `Guests · ${guests}` : 'Guests'], ['logo', 'Showroom logo']];
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -68,23 +71,27 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
   };
 
   return (
-    <div className={`view staff-view${embedded ? ' embedded' : ''}`} data-testid="staff-view"><div className="staff-wrap">
+    <div className="view staff-view" data-testid="staff-view"><div className="staff-wrap">
       <div className="staff-head">
-        <h2>{embedded ? 'The 360Eye team' : 'Staff'}{staff ? ` · ${staff.length}` : ''}</h2>
-        <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>
-        {!isSuper && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
+        <h2>{accounts ? 'People' : 'Staff'}</h2>
+        {show !== 'accounts' && <p className="hint" data-testid="staff-google-line">People sign in to the studio with Google using this email.</p>}
+        {!isSuper && show !== 'accounts' && <p className="hint" data-testid="staff-readonly">Only a super admin can add people or change them.</p>}
       </div>
-      <div className="staff-card guest-settings" data-testid="guest-settings">
+      <div className="staff-filter" role="tablist" aria-label="Show" data-testid="staff-filter">
+        {parts.map(([k, label]) => <button key={k} type="button" role="tab" className={`abtn${show === k ? ' primary' : ''}`} aria-selected={show === k} onClick={() => setShow(k)} data-testid={`staff-filter-${k}`}>{label}</button>)}
+      </div>
+      {show === 'accounts' && accounts}
+      {show === 'guest' && <div className="staff-card guest-settings" data-testid="guest-settings">
         <h3>Guests (live-demo QR)</h3>
         <p className="hint">Anyone who signs in with Google and is not on the team becomes a Guest. Each AI picture counts, also each picture of a compare.</p>
         <label>Free AI designs per guest{isSuper
           ? <input type="number" min={0} max={1000} step={1} defaultValue={guestLimit ?? 20} key={`gl-${guestLimit}`} disabled={busy || guestLimit === null} data-testid="guest-limit"
               onBlur={(e) => saveGuestLimit(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
           : <b data-testid="guest-limit-text"> {guestLimit ?? '–'}</b>}</label>
-      </div>
+      </div>}
       {/* the showroom logo on the saved design image (BrandingCard; works with workspaces off) */}
-      <BrandingCard notify={notify} />
-      {isSuper && (
+      {show === 'logo' && <BrandingCard notify={notify} />}
+      {show === 'team' && isSuper && (
         <form className="staff-card staff-add" data-testid="staff-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <h3>Add person</h3>
           <label>Name<input value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} data-testid="staff-new-name" autoComplete="off" /></label>
@@ -97,17 +104,12 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
           <button className="abtn primary" data-testid="staff-new-add" disabled={busy || nu.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nu.email.trim()) || (nu.role === 'client' && !!nu.phone.trim() && !PHONE.test(nu.phone.replace(/[\s()-]/g, '')))}>Add person</button>
         </form>
       )}
-      <div className="staff-card">
+      {(show === 'team' || show === 'guest') && <div className="staff-card">
         {!staff && <p className="hint">Loading…</p>}
         {err && <p className="hint err" role="alert">{err}</p>}
         {staff && !staff.length && !err && <p className="hint">Nobody yet.</p>}
-        {staff && staff.length > 0 && (
-          <div className="staff-filter" role="group" aria-label="Show" data-testid="staff-filter">
-            {(['all', 'team', 'guest'] as const).map((k) => <button key={k} type="button" className={`abtn${show === k ? ' primary' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)} data-testid={`staff-filter-${k}`}>
-              {k === 'all' ? 'All' : k === 'team' ? 'Team' : `Guests · ${guests}`}</button>)}
-          </div>
-        )}
-        {staff && staff.length > 0 && (
+        {staff && staff.length > 0 && !shown!.length && <p className="hint">{show === 'guest' ? 'No guests yet.' : 'Nobody yet.'}</p>}
+        {shown && shown.length > 0 && (
           <table className="staff-table">
             <thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Phone</th><th>AI pictures</th><th>Last seen</th><th>Status</th>{isSuper && <th />}</tr></thead>
             <tbody>
@@ -145,7 +147,7 @@ export function StaffView({ me, notify, embedded = false }: { me: StaffUser | nu
             </tbody>
           </table>
         )}
-      </div>
+      </div>}
     </div>{dialogNode}</div>
   );
 }

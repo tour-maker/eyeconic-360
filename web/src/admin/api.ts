@@ -132,7 +132,12 @@ async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T>
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data as T;
 }
+/** admin > History: who made the picture */
+export type PictureGroup = 'team' | 'client' | 'guest' | 'visitor';
+export interface Picture { id: string; version: number; createdAt: string; by: { id: number; name: string; role: Role } | null; visitor: string | null; phone: string | null; room: string; changes: string[]; customText: string | null; originalUrl: string | null; resultUrl: string | null }
+export interface PictureHistory { counts: Record<PictureGroup, number>; people: { id: number; name: string; role: Role; count: number }[]; items: Picture[]; more: boolean }
 export const staffApi = {
+  pictures: (group: PictureGroup, person: number | null, offset = 0) => auth<PictureHistory>(`pictures?group=${group}${person ? `&person=${person}` : ''}&offset=${offset}`),
   /** the Google-signed-in person, or null (401 / no server route yet) */
   me: () => auth<{ user?: StaffUser }>('me').then((r) => r.user ?? null).catch(() => null),
   list: () => auth<{ staff: StaffPerson[] }>('staff'),

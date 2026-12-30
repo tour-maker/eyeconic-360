@@ -111,7 +111,7 @@ try {
   check(!(await ap.getByTestId('tab-staff').count()), 'a separate Staff tab is still there');
   check(/People/.test(await ap.getByTestId('tab-users').textContent()), 'the Users tab is not called People');
   await ap.getByTestId('tab-users').click(); await ap.waitForSelector('[data-testid=user-row]');
-  check(await ap.locator('[data-testid=users-view] [data-testid=staff-view]').count() === 1, 'the 360Eye team is not on the People screen');
+  check(await ap.locator('[data-testid=staff-view] [data-testid=users-view]').count() === 1, 'the 360Eye team is not on the People screen');
   await ap.getByTestId('tab-showrooms').click(); await ap.waitForSelector('[data-testid=showroom-card][data-id=temple-co]');
   await card.locator('summary').click();
   await card.getByTestId('limit-total').fill('500'); await card.getByTestId('limits-save').click(); await ap.waitForTimeout(1200);

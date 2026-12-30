@@ -9,6 +9,7 @@
 //   POST /api/auth/staff?action=update {id,name?,role?,disabled?}  -> {person} (super; also ?action=staff-update)
 //   GET  /api/auth/history[?all=1]      -> {visitors:[{lead, rooms, designs, staffName?}]} (all: admin, super)
 //   POST /api/auth/score {leadId, score, note?, suggested?, signals?} -> {ok:true}
+//   GET  /api/auth/pictures?group=&person=&offset= -> {counts, people, items, more} (admin, super)
 //   GET  /api/auth/quota                -> {limited, limit, used, left} (GUEST ACCESS: "2 free designs left")
 //   GET/POST /api/auth/guest-settings {limit} -> {limit} (free AI designs per guest; GET admin+super, POST super)
 // GUEST ACCESS (migration 020): a Google account with no role becomes a 'guest' (db/staffUsers.mjs signInPerson).
@@ -18,7 +19,7 @@ import { storage } from '../db/storage.mjs';
 import { verifyGoogleToken } from '../db/google.mjs';
 import { readStaff, sessionCookie, clearCookie, type StaffSession } from '../db/staffSession.mjs';
 import { can } from '../db/roles.mjs';
-import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings } from '../db/staffUsers.mjs';
+import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings, pictureHistory } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -140,6 +141,16 @@ async function handle(req: Request): Promise<Response> {
     if (!dbOn()) return json({ visitors: [] });
     const all = new URL(req.url).searchParams.get('all') === '1' && can(u.role, 'seeAllHistory');
     return json({ visitors: await staffHistory(db(), storage(), u.uid, all) });
+  }
+
+  // admin > History: the AI pictures made by the team, clients, guests and visitors
+  if (what === 'pictures' && req.method === 'GET') {
+    const u = await me(req);
+    if (!u) return signedOut(req);
+    if (!can(u.role, 'seeAllHistory')) return json({ error: 'Only an admin can see this.' }, 403);
+    if (!dbOn()) return json({ error: 'Picture history needs the database.' }, 503);
+    const q = new URL(req.url).searchParams;
+    return json(await pictureHistory(db(), storage(), { group: q.get('group') ?? 'team', person: q.get('person'), offset: Number(q.get('offset') ?? 0) }));
   }
 
   if (what === 'score' && post) {

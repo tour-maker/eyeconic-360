@@ -2,7 +2,7 @@
 // Workspace admin: the people of their workspace; can add, edit and remove Staff only (the server checks this too).
 // Staff have no login: their phone or email typed in the visitor details form turns on staff mode on that device.
 // Admins and super admins log in with email + password (a temporary password is made when none is typed, shown once).
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { api, type AdminUser, type Role, type Showroom } from './api';
 import { useDialog } from './Dialog';
 
@@ -12,7 +12,7 @@ const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flex
 const PICK: Partial<Record<Role, string>> = { staff: 'Employee: shows the studio (no login)', editor: 'Temple editor: adds temples (login)', admin: 'Owner / admin: full control (login)', super: 'Super admin (360Eye)' };
 const ROLE: Record<Role, string> = { editor: 'Temple editor', guest: 'Guest', client: 'Client', staff: 'Staff', admin: 'Admin', super: 'Super admin' };
 
-export function UsersView({ user, notify, embedded = false, below }: { user: AdminUser; notify(text: string, ok?: boolean): void; embedded?: boolean; below?: ReactNode }) {
+export function UsersView({ user, notify, embedded = false }: { user: AdminUser; notify(text: string, ok?: boolean): void; embedded?: boolean }) {
   const [dlg, dialogNode] = useDialog();
   const [data, setData] = useState<{ showrooms: Showroom[]; users: AdminUser[]; master: string } | null>(null);
   const load = useCallback(() => api.showrooms().then(setData).catch((e) => notify(e.message)), [notify]);
@@ -52,7 +52,7 @@ export function UsersView({ user, notify, embedded = false, below }: { user: Adm
   const roles: Role[] = isSuper ? ['staff', 'editor', 'admin', 'super'] : ['staff', 'editor'];
 
   return (
-    <div style={embedded ? undefined : { height: '100%', overflow: 'auto' }} data-testid="users-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
+    <div style={embedded ? undefined : { height: '100%', overflow: 'auto' }} data-testid="users-view"><div style={embedded ? undefined : { padding: 24, maxWidth: 980, margin: '0 auto' }}>
       <div style={card}>
         <h2>Add a person</h2>
         <p className="hint">Employees need only a phone or an email (typed in the visitor details form they get the staff view). Everyone else signs in with email and password.</p>
@@ -88,6 +88,6 @@ export function UsersView({ user, notify, embedded = false, below }: { user: Adm
           </div>
         ))}
       </div>
-    </div>{below}{dialogNode}</div>
+    </div>{dialogNode}</div>
   );
 }

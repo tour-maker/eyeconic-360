@@ -299,6 +299,45 @@ export async function staffHistory(sql, store, uid, all = false) {
   }));
 }
 
+// ---------- picture history (admin > History) ----------
+export const PICTURE_GROUPS = ['team', 'client', 'guest', 'visitor'];
+/** Every finished AI picture, newest first, by who made it: team (staff, admin, super admin), client, guest, or visitor
+ *  (nobody signed in). The role is the person's role today. A picture kept from a compare, or copied in as the starting
+ *  picture of one, is the same picture twice: listed once. Deleted leads are left out.
+ *  {counts:{team,client,guest,visitor}, people:[{id,name,role,count}] (of this group), items, more} */
+export async function pictureHistory(sql, store, { group = 'team', person = null, offset = 0, limit = 48 } = {}) {
+  const grp = PICTURE_GROUPS.includes(group) ? group : 'team';
+  const who = Number.isSafeInteger(Number(person)) && Number(person) > 0 ? Number(person) : null;
+  const from = Math.min(Math.max(Math.floor(Number(offset)) || 0, 0), 100000), size = Math.min(Math.max(Math.floor(Number(limit)) || 48, 1), 100);
+  const base = sql`from generations g join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
+    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+    where g.status = 'done' and g.result_image_id is not null and g.kept_from is null and (g.progress->>'baseOf') is null and l.deleted_at is null`;
+  const kind = sql`case when u.id is null then 'visitor' when u.role in ('client', 'guest') then u.role else 'team' end`;
+  const counts = Object.fromEntries(PICTURE_GROUPS.map((k) => [k, 0]));
+  for (const c of await sql`select ${kind} as kind, count(*)::int as n ${base} group by 1`) counts[c.kind] = c.n;
+  const people = grp === 'visitor' ? [] : await sql`select u.id, coalesce(u.name, u.email) as name, u.role, count(*)::int as n ${base} and ${kind} = ${grp} group by u.id order by n desc`;
+  const rows = await sql`select g.id, g.version, g.created_at, g.selections, g.custom_text, u.id as user_id, coalesce(u.name, u.email) as user_name, u.role as user_role,
+      l.name as lead_name, l.phone as lead_phone, r.source, r.demo_room, o.storage_key as original_key, w.storage_key as work_key, ri.storage_key as result_key
+    from (select g.id as gid ${base} and ${kind} = ${grp} ${who ? sql`and u.id = ${who}` : sql``} order by g.created_at desc, g.id limit ${size + 1} offset ${from}) p
+    join generations g on g.id = p.gid join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
+    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+    left join images o on o.id = r.original_image_id left join images w on w.id = r.work_image_id left join images ri on ri.id = g.result_image_id
+    order by g.created_at desc, g.id`;
+  const url = (k) => (k ? store.url(k) : null);
+  return {
+    counts,
+    people: people.map((p) => ({ id: Number(p.id), name: p.name ?? '', role: p.role, count: p.n })),
+    more: rows.length > size,
+    items: rows.slice(0, size).map((r) => ({
+      id: r.id, version: r.version, createdAt: iso(r.created_at),
+      by: r.user_id == null ? null : { id: Number(r.user_id), name: r.user_name ?? '', role: r.user_role },
+      visitor: r.lead_name, phone: r.lead_phone, room: r.source === 'upload' ? 'Own photo' : String(r.demo_room ?? 'Sample room').replace(/[-_]+/g, ' '),
+      changes: (Array.isArray(r.selections) ? r.selections : []).map((x) => String(x?.label || x?.line || '')).filter(Boolean),
+      customText: r.custom_text ?? null, originalUrl: url(r.work_key ?? r.original_key), resultUrl: url(r.result_key),
+    })),
+  };
+}
+
 // ---------- lead score ----------
 export async function scoreLead(sql, me, { leadId, score, note, suggested, signals }) {
   if (typeof leadId !== 'string' || !/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(leadId)) fail(400, 'Unknown visitor.');
