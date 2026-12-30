@@ -24,4 +24,5 @@ export function tagDesignStaff(sql: any, clientId: string, roomKey: string, uid:
 export function staffHistory(sql: any, store: any, uid: number | null, all?: boolean): Promise<any[]>;
 export function scoreLead(sql: any, me: StaffSession, p: { leadId: unknown; score: unknown; note?: unknown; suggested?: unknown; signals?: unknown }): Promise<boolean>;
 export function tagGeneratedBy(sql: any, generationId: string | number, uid: number | null | undefined): Promise<boolean>;
+export function pictureStory(sql: any, store: any, id: unknown): Promise<any>;
 export function pictureHistory(sql: any, store: any, o?: { group?: string; person?: unknown; offset?: number; limit?: number }): Promise<any>;

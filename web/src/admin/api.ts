@@ -136,7 +136,12 @@ async function auth<T>(path: string, method = 'GET', body?: unknown): Promise<T>
 export type PictureGroup = 'team' | 'client' | 'guest' | 'visitor';
 export interface Picture { id: string; version: number; createdAt: string; by: { id: number; name: string; role: Role } | null; visitor: string | null; phone: string | null; room: string; changes: string[]; customText: string | null; originalUrl: string | null; resultUrl: string | null }
 export interface PictureHistory { counts: Record<PictureGroup, number>; people: { id: number; name: string; role: Role; count: number }[]; items: Picture[]; more: boolean }
+export interface StoryPicture { id: string; version: number; createdAt: string; compare: boolean; keptAs: number | null; by: Picture['by']; changes: string[]; customText: string | null; resultUrl: string | null }
+export interface PictureStory { visitor: string | null; phone: string | null; room: string; originalUrl: string | null; items: StoryPicture[] }
+/** whose pictures History shows (a name was pressed) */
+export interface HistoryPerson { id: number; name: string; role: Role }
 export const staffApi = {
+  story: (id: string) => auth<PictureStory>(`pictures?story=${encodeURIComponent(id)}`),
   pictures: (group: PictureGroup, person: number | null, offset = 0) => auth<PictureHistory>(`pictures?group=${group}${person ? `&person=${person}` : ''}&offset=${offset}`),
   /** the Google-signed-in person, or null (401 / no server route yet) */
   me: () => auth<{ user?: StaffUser }>('me').then((r) => r.user ?? null).catch(() => null),

@@ -6,7 +6,7 @@ import '../skins/neu-admin.css';
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dataset } from '../types';
-import { api, setTarget, staffApi, ROLE_NAME, type AdminUser, type StaffUser, type Storage } from './api';
+import { api, setTarget, staffApi, ROLE_NAME, type AdminUser, type HistoryPerson, type StaffUser, type Storage } from './api';
 import { StaffView } from './StaffView';
 import { HistoryView } from './HistoryView';
 import { authFetch } from '../authFetch';
@@ -158,6 +158,10 @@ function Admin() {
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
   type View = 'temple' | 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'history' | 'showrooms' | 'users' | 'staff';
+  // a name pressed on the People page: History opens with that person's pictures
+  const [historyOf, setHistoryOf] = useState<HistoryPerson | null>(null);
+  const [historyVisit, setHistoryVisit] = useState(0);   // pressing the History tab again starts over, with everyone
+  const openHistory = (p: HistoryPerson) => { setHistoryOf(p); setView('history'); };
   // deep links: /admin/#staff (the studio's "Staff list"), #leads and #history
   const fromHash = (): View | null => (location.hash === '#staff' ? 'staff' : location.hash === '#leads' ? 'leads' : location.hash === '#history' ? 'history' : null);
   const [view, setViewRaw] = useState<View>(() => fromHash() ?? 'dataset');
@@ -243,7 +247,7 @@ function Admin() {
       {/* DISABLED: Admin clean-up (Room pipeline tab: AI engine view, not used in the showroom flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'room-pipeline'} className={view === 'room-pipeline' ? 'active' : ''} onClick={() => setView('room-pipeline')} data-testid="tab-room-pipeline">Room pipeline</button>} */}
       {!editor && <button role="tab" aria-selected={view === 'leads'} className={view === 'leads' ? 'active' : ''} onClick={() => setView('leads')} data-testid="tab-leads">Leads</button>}
-      {!editor && !showroomAdmin && <button role="tab" aria-selected={view === 'history'} className={view === 'history' ? 'active' : ''} onClick={() => setView('history')} data-testid="tab-history">History</button>}
+      {!editor && !showroomAdmin && <button role="tab" aria-selected={view === 'history'} className={view === 'history' ? 'active' : ''} onClick={() => { setHistoryOf(null); setHistoryVisit((n) => n + 1); setView('history'); }} data-testid="tab-history">History</button>}
       {!editor && !showroomAdmin && !showrooms && <button role="tab" aria-selected={view === 'staff'} className={view === 'staff' ? 'active' : ''} onClick={() => setView('staff')} data-testid="tab-staff">Staff</button>}
     </nav>
     </>
@@ -326,9 +330,9 @@ function Admin() {
       {(view === 'temple' || editor) && user ? <AddTemple user={user} dataset={dataset} notify={notify} onAdded={() => api.dataset().then(setDataset).catch((e) => notify(e.message))} />
         : view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : view === 'users' && user ? (showroomAdmin ? <UsersView user={user} notify={notify} />
-          : <StaffView me={google} notify={notify} accounts={<UsersView user={user} notify={notify} embedded />} />)
-        : view === 'history' && !showroomAdmin ? <HistoryView />
-        : view === 'staff' ? <StaffView me={google} notify={notify} />
+          : <StaffView me={google} notify={notify} onHistory={openHistory} accounts={<UsersView user={user} notify={notify} embedded />} />)
+        : view === 'history' && !showroomAdmin ? <HistoryView key={historyVisit} of={historyOf} />
+        : view === 'staff' ? <StaffView me={google} notify={notify} onHistory={openHistory} />
         : !dataset ? <div className="view center">Loading</div> : view === 'dataset'
         ? <DatasetView d={dataset} setD={(fn) => setDataset((x) => fn(x!))} dirty={dirty} setDirty={setDirty} saving={saving} setSaving={setSaving} storage={storage} ai={ai} notify={notify} />
         // DISABLED: Admin clean-up (Room pipeline + Patches views; any other view falls back to Leads)

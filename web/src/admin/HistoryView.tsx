@@ -1,14 +1,20 @@
 // History: every AI picture, in tabs by who made it (the team, clients, guests, visitors). GET /api/auth/pictures
 // (admin and super admin signed in with Google).
 import { useEffect, useRef, useState } from 'react';
-import { ROLE_NAME, staffApi, type Picture, type PictureGroup, type PictureHistory } from './api';
+import { ROLE_NAME, staffApi, type HistoryPerson, type Picture, type PictureGroup, type PictureHistory } from './api';
+import { StoryDialog } from './StoryDialog';
 
 const GROUPS: [PictureGroup, string][] = [['team', 'Staff & Admin'], ['client', 'Clients'], ['guest', 'Guests'], ['visitor', 'Visitors']];
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 
-export function HistoryView() {
-  const [group, setGroup] = useState<PictureGroup>('team');
-  const [person, setPerson] = useState<number | null>(null);
+const groupOf = (role: HistoryPerson['role']): PictureGroup => (role === 'client' || role === 'guest' ? role : 'team');
+
+export function HistoryView({ of }: { of?: HistoryPerson | null }) {
+  const [group, setGroup] = useState<PictureGroup>(of ? groupOf(of.role) : 'team');
+  const [who, setWho] = useState<HistoryPerson | null>(of ?? null);
+  const person = who?.id ?? null;
+  const [story, setStory] = useState<string | null>(null);   // the picture whose room is open
+  const openPerson = (p: HistoryPerson) => { setStory(null); setGroup(groupOf(p.role)); setWho(p); };
   const [data, setData] = useState<PictureHistory | null>(null);
   const [items, setItems] = useState<Picture[]>([]);
   const [busy, setBusy] = useState(true);
@@ -35,17 +41,18 @@ export function HistoryView() {
     <div className="view staff-view" data-testid="history-view"><div className="staff-wrap">
       <div className="staff-head">
         <h2>History</h2>
-        <p className="hint">AI pictures made in the studio, newest first. Press a picture to open it full size.</p>
+        <p className="hint">AI pictures made in the studio, newest first. Press a picture to see its room's full history, or a name to see all of that person's pictures.</p>
       </div>
       <div className="pic-bar">
         <div className="staff-filter" role="tablist" aria-label="Made by">
           {GROUPS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={group === k} className={`abtn${group === k ? ' primary' : ''}`} data-testid={`history-tab-${k}`}
-            onClick={() => { setGroup(k); setPerson(null); }}>{label}{data ? ` · ${data.counts[k]}` : ''}</button>)}
+            onClick={() => { setGroup(k); setWho(null); }}>{label}{data ? ` · ${data.counts[k]}` : ''}</button>)}
         </div>
         <div className="staff-filter">
-          {group !== 'visitor' && data && data.people.length > 0 && (
-            <select aria-label="Person" value={person ?? ''} onChange={(e) => setPerson(Number(e.target.value) || null)} data-testid="history-person">
+          {group !== 'visitor' && data && (data.people.length > 0 || who) && (
+            <select aria-label="Person" value={person ?? ''} onChange={(e) => setWho(data.people.find((p) => p.id === Number(e.target.value)) ?? null)} data-testid="history-person">
               <option value="">Everyone</option>
+              {who && !data.people.some((p) => p.id === who.id) && <option value={who.id}>{who.name} (0)</option>}
               {data.people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.count})</option>)}
             </select>
           )}
@@ -57,9 +64,9 @@ export function HistoryView() {
       <div className="pic-grid">
         {items.map((p) => (
           <article key={p.id} className="pic" data-testid="history-picture">
-            {p.resultUrl && <a href={p.resultUrl} target="_blank" rel="noreferrer"><img src={p.resultUrl} alt={`AI picture of ${p.room}`} loading="lazy" /></a>}
+            {p.resultUrl && <button type="button" className="pic-open" onClick={() => setStory(p.id)} data-testid="history-open"><img src={p.resultUrl} alt={`AI picture of ${p.room}: open its history`} loading="lazy" /></button>}
             <div className="pic-body">
-              <span className="pic-who"><b>{p.by?.name ?? p.visitor ?? 'Visitor'}</b>{p.by && <span className="badge">{ROLE_NAME[p.by.role] ?? p.by.role}</span>}</span>
+              <span className="pic-who">{p.by ? <button type="button" className="name-link" onClick={() => openPerson(p.by!)} data-testid="history-name">{p.by.name}</button> : <b>{p.visitor ?? 'Visitor'}</b>}{p.by && <span className="badge">{ROLE_NAME[p.by.role] ?? p.by.role}</span>}</span>
               <p className="hint">{when(p.createdAt)} · {p.room} · V{p.version}</p>
               {p.by && p.visitor && <p className="hint">For {[p.visitor, p.phone].filter(Boolean).join(' · ')}</p>}
               {!p.by && p.phone && <p className="hint">{p.phone}</p>}
@@ -71,6 +78,6 @@ export function HistoryView() {
       </div>
       {busy && <p className="hint">Loading…</p>}
       {!busy && data?.more && <div className="pic-more"><button type="button" className="abtn" onClick={() => void load(items.length)} data-testid="history-more">Show more</button></div>}
-    </div></div>
+    </div>{story && <StoryDialog id={story} onClose={() => setStory(null)} onPerson={openPerson} />}</div>
   );
 }

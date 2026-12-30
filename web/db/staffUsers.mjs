@@ -301,6 +301,8 @@ export async function staffHistory(sql, store, uid, all = false) {
 
 // ---------- picture history (admin > History) ----------
 export const PICTURE_GROUPS = ['team', 'client', 'guest', 'visitor'];
+const roomName = (r) => (r.source === 'upload' ? 'Own photo' : String(r.demo_room ?? 'Sample room').replace(/[-_]+/g, ' '));
+const changesOf = (r) => (Array.isArray(r.selections) ? r.selections : []).map((x) => String(x?.label || x?.line || '')).filter(Boolean);
 /** Every finished AI picture, newest first, by who made it: team (staff, admin, super admin), client, guest, or visitor
  *  (nobody signed in). The role is the person's role today. A picture kept from a compare, or copied in as the starting
  *  picture of one, is the same picture twice: listed once. Deleted leads are left out.
@@ -331,9 +333,37 @@ export async function pictureHistory(sql, store, { group = 'team', person = null
     items: rows.slice(0, size).map((r) => ({
       id: r.id, version: r.version, createdAt: iso(r.created_at),
       by: r.user_id == null ? null : { id: Number(r.user_id), name: r.user_name ?? '', role: r.user_role },
-      visitor: r.lead_name, phone: r.lead_phone, room: r.source === 'upload' ? 'Own photo' : String(r.demo_room ?? 'Sample room').replace(/[-_]+/g, ' '),
-      changes: (Array.isArray(r.selections) ? r.selections : []).map((x) => String(x?.label || x?.line || '')).filter(Boolean),
+      visitor: r.lead_name, phone: r.lead_phone, room: roomName(r),
+      changes: changesOf(r),
       customText: r.custom_text ?? null, originalUrl: url(r.work_key ?? r.original_key), resultUrl: url(r.result_key),
+    })),
+  };
+}
+
+/** The full story of the room a picture belongs to: the original photo and every picture made of it, oldest first,
+ *  also the options of its compares (hidden copies of the room, migration 016). null = unknown or deleted. */
+export async function pictureStory(sql, store, id) {
+  if (!/^[0-9a-f-]{36}$/.test(String(id))) return null;
+  const [room] = await sql`select r.id, r.source, r.demo_room, l.name as lead_name, l.phone as lead_phone, o.storage_key as original_key, w.storage_key as work_key
+    from generations g join client_rooms c on c.id = g.room_id join client_rooms r on r.id = coalesce(c.compare_of, c.id)
+    join leads l on l.id = r.client_id left join images o on o.id = r.original_image_id left join images w on w.id = r.work_image_id
+    where g.id = ${id} and l.deleted_at is null`;
+  if (!room) return null;
+  const rows = await sql`select g.id, g.version, g.created_at, g.selections, g.custom_text, c.compare_of, ri.storage_key as result_key,
+      u.id as user_id, coalesce(u.name, u.email) as user_name, u.role as user_role,
+      (select k.version from generations k where k.kept_from = g.id and k.room_id = ${room.id} limit 1) as kept_as
+    from generations g join client_rooms c on c.id = g.room_id left join images ri on ri.id = g.result_image_id
+    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+    where (c.id = ${room.id} or c.compare_of = ${room.id}) and g.status = 'done' and g.result_image_id is not null
+      and g.kept_from is null and (g.progress->>'baseOf') is null
+    order by g.created_at, g.version`;
+  const url = (k) => (k ? store.url(k) : null);
+  return {
+    visitor: room.lead_name, phone: room.lead_phone, room: roomName(room), originalUrl: url(room.work_key ?? room.original_key),
+    items: rows.map((r) => ({
+      id: r.id, version: r.version, createdAt: iso(r.created_at), compare: !!r.compare_of, keptAs: r.kept_as ?? null,
+      by: r.user_id == null ? null : { id: Number(r.user_id), name: r.user_name ?? '', role: r.user_role },
+      changes: changesOf(r), customText: r.custom_text ?? null, resultUrl: url(r.result_key),
     })),
   };
 }

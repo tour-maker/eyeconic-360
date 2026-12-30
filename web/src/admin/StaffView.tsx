@@ -3,7 +3,7 @@
 // Admin (or the old password login): read only. The server checks this too.
 // Same look as the Users page (UsersView, which is tied to FEATURE_SHOWROOMS workspaces).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ROLE_NAME, staffApi, type Role, type StaffPerson, type StaffUser } from './api';
+import { ROLE_NAME, staffApi, type HistoryPerson, type Role, type StaffPerson, type StaffUser } from './api';
 import { useDialog } from './Dialog';
 import { BrandingCard } from './BrandingCard';
 
@@ -13,7 +13,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN'
 
 // The page is in parts (tabs): Team, Guests, Showroom logo, and (FEATURE_SHOWROOMS) the workspace logins (UsersView).
 type Part = 'team' | 'guest' | 'logo' | 'accounts';
-export function StaffView({ me, notify, accounts }: { me: StaffUser | null; notify(text: string, ok?: boolean): void; accounts?: ReactNode }) {
+export function StaffView({ me, notify, accounts, onHistory }: { me: StaffUser | null; notify(text: string, ok?: boolean): void; accounts?: ReactNode; onHistory?(p: HistoryPerson): void }) {
   const [dlg, dialogNode] = useDialog();
   const [staff, setStaff] = useState<StaffPerson[] | null>(null);
   const [err, setErr] = useState('');
@@ -116,7 +116,9 @@ export function StaffView({ me, notify, accounts }: { me: StaffUser | null; noti
               {/* was: {staff.map((s) => ( */}
               {shown!.map((s) => (
                 <tr key={s.id} data-testid="staff-row" data-role={s.role} className={s.disabled ? 'off' : ''}>
-                  <td data-label="Name"><b>{s.name ?? '–'}</b>{me && String(me.id) === String(s.id) && <span className="hint"> · you</span>}</td>
+                  <td data-label="Name">{onHistory && (me?.role === 'admin' || me?.role === 'super')
+                    ? <button type="button" className="name-link" title="See their pictures" onClick={() => onHistory({ id: Number(s.id), name: s.name ?? s.email, role: s.role })} data-testid="staff-history">{s.name ?? s.email}</button>
+                    : <b>{s.name ?? '–'}</b>}{me && String(me.id) === String(s.id) && <span className="hint"> · you</span>}</td>
                   <td data-label="Google email" className="staff-email">{s.email}</td>
                   <td data-label="Role">{isSuper
                     ? <select value={s.role} disabled={busy} aria-label={`Role of ${s.name ?? s.email}`} data-testid="staff-role" onChange={(e) => setRole(s, e.target.value as Role)}>
