@@ -6,6 +6,7 @@
 // pictures served, without changing or removing anything that was there. SHOTDIR=<folder> also saves screenshots.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 const BASE = process.argv[2] ?? 'http://localhost:4372';
 const PORT = new URL(BASE).port || '80', PGPORT = '5482';
@@ -13,6 +14,9 @@ const ROOT = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, 
 const PW = process.env.ADMIN_PASSWORD || 'ip-' + randomBytes(9).toString('hex');
 const problems = []; const check = (ok, m) => { if (!ok) problems.push(m); };
 const kids = [];
+// the server writes pictures and dataset.json into the repo folders: put them back when the test ends
+const KEEP = ['studio/catalogue/dataset.json', 'web/public/studio/catalogue/dataset.json'].map((f) => [ROOT + f, readFileSync(ROOT + f)]);
+const clean = () => { for (const [f, d] of KEEP) writeFileSync(f, d); for (const r of ['studio/catalogue', 'web/public/studio/catalogue']) rmSync(ROOT + r + '/previews/test-brand', { recursive: true, force: true }); };
 const start = (args, env, ready) => new Promise((ok, fail) => {
   const k = spawn(process.execPath, args, { cwd: ROOT + 'web', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   kids.push(k); let log = '';
@@ -21,7 +25,7 @@ const start = (args, env, ready) => new Promise((ok, fail) => {
   k.stderr.on('data', (b) => { log += b; });
   k.on('exit', (c) => { clearTimeout(t); fail(new Error(`${args[0]} exited ${c}\n${log}`)); });
 });
-process.on('exit', () => kids.forEach((k) => k.kill('SIGTERM')));
+process.on('exit', () => { kids.forEach((k) => k.kill('SIGTERM')); clean(); });
 let b;
 try {
   await start([ROOT + 'tests/pglite-server.mjs', PGPORT], {}, /ready/);
