@@ -27,7 +27,7 @@ import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
 import { usageToday } from '../../db/generate.mjs';
-import { showroomsOn } from '../../db/showrooms.mjs';
+import { showroomsOn, getShowroom, getConfig, saveConfig } from '../../db/showrooms.mjs';
 import { showroomsAdmin } from '../_showrooms.js';
 import { pipelineInfo, pipelinePreview } from '../_roomPipeline';
 import { readStaff, type StaffSession } from '../../db/staffSession.mjs';
@@ -579,6 +579,87 @@ async function handle(req: Request): Promise<Response> {
     const out = (await res.json().catch(() => ({}))) as { data?: { b64_json?: string }[]; error?: { message?: string } };
     if (!res.ok || !out.data?.[0]?.b64_json) return json({ error: `AI image failed: ${out.error?.message ?? res.status}` }, 502);
     return json({ ok: true, image: `data:image/png;base64,${out.data[0].b64_json}` });
+  }
+
+  if (action === 'pdf-read' && req.method === 'POST') {
+    // PDF import: ONE rendered page of a scanned PDF (JPEG, from the browser) -> the products on it, read by Gemini vision.
+    // The browser only asks this for pages with no readable text. Answer: {items: [{name, size, box: [x0,y0,x1,y1] in 0..1000}]}.
+    const key = process.env.GEMINI_KEY;
+    if (!key) return json({ error: 'No GEMINI_KEY is set on the server, so scanned pages cannot be read.' }, 503);
+    const { image } = (await req.json()) as { image?: string };
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
+    if (!m || m[1].length > 4_000_000) return json({ error: 'Send one JPEG page (max 3 MB).' }, 400);
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.PDF_MODEL || process.env.TAG_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: 'This is one page of a product catalogue. List every separate product that has its own photo on the page. Reply with a JSON array only: [{"name": the product name printed on the page (short, no brand), "size": the printed dimensions or "", "box": [x0, y0, x1, y1] a tight box around that product photo only (no text), numbers from 0 to 1000 relative to the image width and height, origin top-left}]. Skip logos, room scenes, icons and decoration. If the page has no product, reply [].' },
+          { inline_data: { mime_type: 'image/jpeg', data: m[1] } },
+        ] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4000 },
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) return json({ error: `The AI could not read this page (${res.status}).` }, 502);
+    const out = (await res.json().catch(() => ({}))) as any;
+    let list: any[] = [];
+    try { list = JSON.parse(String(out?.candidates?.[0]?.content?.parts?.[0]?.text ?? '[]')); } catch { /* not JSON: no items */ }
+    const num = (v: unknown) => Math.max(0, Math.min(1000, Number(v) || 0));
+    const items = (Array.isArray(list) ? list : []).slice(0, 40).map((x) => ({ name: String(x?.name ?? '').slice(0, 80), size: String(x?.size ?? '').slice(0, 120), box: Array.isArray(x?.box) ? x.box.slice(0, 4).map(num) : [] }))
+      .filter((x) => x.box.length === 4 && x.box[2] - x.box[0] > 20 && x.box[3] - x.box[1] > 20);
+    return json({ ok: true, items });
+  }
+
+  if (action === 'catalogue-import' && req.method === 'POST') {
+    // PDF import, last step: ADD products to a category of the main catalogue (showroomId empty) or of one workspace's active
+    // catalogue copy. Pictures were stored before by preview-batch. Add-only: existing ids are never changed or removed.
+    if (!dbOn() || mode() !== 'local') throw new HttpError(503, 'Import needs the server with its database.');
+    const b = (await req.json()) as any;
+    const brand = String(b.brand ?? '').trim().slice(0, 60);
+    if (!brand || !Array.isArray(b.types) || !b.types.length) return json({ error: 'Give a brand and at least one product.' }, 400);
+    const sid = b.showroomId ? String(b.showroomId) : null;
+    let cfgId = 0, dataset: any, rev: number | null = null;
+    if (sid) { const room = await getShowroom(db(), sid); if (room.activeConfigId == null) return json({ error: 'That workspace has no catalogue yet.' }, 404); cfgId = room.activeConfigId; dataset = structuredClone((await getConfig(db(), cfgId)).dataset); }
+    else { const r = await readDataset(db()); dataset = r.dataset; rev = r.rev; if (!dataset.categories?.length) dataset = JSON.parse(await readText('studio/catalogue/dataset.json', origin)); }
+    const cat = dataset.categories.find((c: any) => c.id === b.categoryId && Array.isArray(c.types));
+    if (!cat) return json({ error: 'Unknown category.' }, 400);
+    const taken = new Set<string>();
+    const walk = (n: any) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id != null) taken.add(String(n.id)); Object.values(n).forEach(walk); } };
+    walk(dataset.categories);
+    const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    const uniq = (base: string) => { let id = base || 'item', n = 2; while (taken.has(id)) id = `${base || 'item'}-${n++}`; taken.add(id); return id; };
+    const surface = ['floor', 'wall', 'ceiling'].includes(cat.id);
+    const prompt = surface ? `the ${cat.id} covered with {variant} exactly as in the reference, photorealistic, same camera angle, same lighting`
+      : `a {variant} ${String(cat.name || cat.id).toLowerCase()} exactly as in the reference, same shape, material and colour, photorealistic, same camera angle, same lighting`;
+    const hexOf = (v: unknown) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : '#B8AE9F');
+    let added = 0;
+    for (const t of b.types.slice(0, 40)) {
+      const tname = String(t.name ?? '').trim().slice(0, 80);
+      const vs = (Array.isArray(t.variants) ? t.variants : []).slice(0, 300);
+      if (tname.length < 2 || !vs.length) continue;
+      const variants = vs.map((v: any) => {
+        const path = String(v.preview ?? '');
+        if (!PREVIEW_PATH.test(path.split('?')[0])) throw new HttpError(400, 'Bad preview path.');
+        const name = String(v.name ?? '').trim().slice(0, 80) || tname;
+        const id = uniq(`${slug(brand)}-${slug(tname)}-${slug(name)}`);
+        const fields: Record<string, string> = { brand };
+        if (String(v.size ?? '').trim()) fields.size = String(v.size).trim().slice(0, 160);
+        if (String(v.code ?? '').trim()) fields.code = String(v.code).trim().slice(0, 120);
+        added++;
+        return { id, name, spec: `${fields.size ? fields.size + ' · ' : ''}${brand}`, preview: path, swatch: path, previewApproved: true,
+          palette: [{ id, name: 'As shown', hex: hexOf(v.hex), preview: path, previewApproved: true }], libraries: [], options: {}, fields };
+      });
+      cat.types.push({ id: uniq(`${slug(brand)}-${slug(tname)}`), name: tname, brand, preview: variants[0].preview, swatch: variants[0].preview, previewApproved: true, optionGroup: 'none',
+        fields: [['size', 'Size'], ['code', 'Catalogue code'], ['brand', 'Brand']].map(([id, label]) => ({ id, label, kind: 'text', show: true })), roomPrompt: prompt, variants });
+    }
+    if (!added) return json({ error: 'Nothing to add.' }, 400);
+    checkDataset(dataset);
+    if (sid) await saveConfig(db(), cfgId, dataset);
+    else {
+      try { await saveCatalogue(dataset, rev); }
+      catch (e: any) { if (e?.status === 409 || e?.status === 422) return json({ error: e.message }, e.status); throw e; }
+    }
+    return json({ ok: true, added, target: sid ?? 'main' });
   }
 
   if (action === 'generate' && req.method === 'POST') {

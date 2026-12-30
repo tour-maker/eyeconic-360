@@ -13,6 +13,7 @@ import { authFetch } from '../authFetch';
 import { ShowroomsView, saveConfigFlow, type Editing } from './ShowroomsView';
 import { UsersView } from './UsersView';
 import { AddTemple } from './AddTemple';
+import { PdfImport } from './PdfImport';
 import { useDialog } from './Dialog';
 import { DatasetView } from './DatasetView';
 import { LeadsView } from './LeadsView';
@@ -157,7 +158,7 @@ function Admin() {
   const [storage, setStorage] = useState<Storage | null>(null);
   const [ai, setAi] = useState(false);
   const [checked, setChecked] = useState(false);
-  type View = 'temple' | 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'history' | 'showrooms' | 'users' | 'staff';
+  type View = 'temple' | 'import' | 'dataset' | 'pipeline' | 'room-pipeline' | 'leads' | 'history' | 'showrooms' | 'users' | 'staff';
   // a name pressed on the People page: History opens with that person's pictures
   const [historyOf, setHistoryOf] = useState<HistoryPerson | null>(null);
   const [historyVisit, setHistoryVisit] = useState(0);   // pressing the History tab again starts over, with everyone
@@ -241,6 +242,7 @@ function Admin() {
       {showrooms && user && (editor || showroomAdmin) && <button role="tab" aria-selected={view === 'temple'} className={view === 'temple' ? 'active' : ''} onClick={() => setView('temple')} data-testid="tab-temple">Add temple</button>}
       {!editor && showrooms && user && <button role="tab" aria-selected={view === 'showrooms'} className={view === 'showrooms' ? 'active' : ''} onClick={() => setView('showrooms')} data-testid="tab-showrooms">{showroomAdmin ? 'My workspace' : 'Workspaces'}</button>}
       {!editor && showrooms && user && <button role="tab" aria-selected={view === 'users'} className={view === 'users' ? 'active' : ''} onClick={() => setView('users')} data-testid="tab-users">People</button>}
+      {!editor && !showroomAdmin && <button role="tab" aria-selected={view === 'import'} className={view === 'import' ? 'active' : ''} onClick={() => setView('import')} data-testid="tab-import">Import PDF</button>}
       {!editor && <button role="tab" aria-selected={view === 'dataset'} className={view === 'dataset' ? 'active' : ''} onClick={() => setView('dataset')} data-testid="tab-dataset">{showrooms ? 'Catalogue' : 'Dataset'}</button>}
       {/* DISABLED: Admin clean-up (Patches tab: ready-made patches per object, older demo-room flow) */}
       {/* {!showroomAdmin && <button role="tab" aria-selected={view === 'pipeline'} className={view === 'pipeline' ? 'active' : ''} onClick={() => setView('pipeline')} data-testid="tab-pipeline" title="Ready-made patches per object (older demo-room flow)">Patches</button>} */}
@@ -328,6 +330,7 @@ function Admin() {
       </header>
       {narrow && tabs}
       {(view === 'temple' || editor) && user ? <AddTemple user={user} dataset={dataset} notify={notify} onAdded={() => api.dataset().then(setDataset).catch((e) => notify(e.message))} />
+        : view === 'import' && !showroomAdmin ? <PdfImport dataset={dataset} notify={notify} />
         : view === 'showrooms' && user ? <ShowroomsView user={user} editing={editing} onEdit={edit} notify={notify} current={dataset} />
         : view === 'users' && user ? (showroomAdmin ? <UsersView user={user} notify={notify} />
           : <StaffView me={google} notify={notify} onHistory={openHistory} accounts={<UsersView user={user} notify={notify} embedded />} />)
