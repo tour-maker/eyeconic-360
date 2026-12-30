@@ -26,6 +26,7 @@ import { adminTimeline } from '../../db/history-admin.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
+import * as muse from '../../db/providers/muse.mjs';
 import { usageToday } from '../../db/generate.mjs';
 import { showroomsOn, getShowroom, getConfig, saveConfig } from '../../db/showrooms.mjs';
 import { showroomsAdmin } from '../_showrooms.js';
@@ -579,6 +580,23 @@ async function handle(req: Request): Promise<Response> {
     const out = (await res.json().catch(() => ({}))) as { data?: { b64_json?: string }[]; error?: { message?: string } };
     if (!res.ok || !out.data?.[0]?.b64_json) return json({ error: `AI image failed: ${out.error?.message ?? res.status}` }, 502);
     return json({ ok: true, image: `data:image/png;base64,${out.data[0].b64_json}` });
+  }
+
+  if (action === 'muse-clean' && req.method === 'POST') {
+    // PDF import, optional: ONE product picture (512 px WebP) -> the same product on a clean white background, redrawn by Meta Muse.
+    // Costs one Muse call (about US$ 0.01). The browser shows the result next to the original and the person chooses which to keep.
+    if (!muse.museKeys().length) return json({ error: 'No Muse key (META_MUSE) is set on the server.' }, 503);
+    const { image } = (await req.json()) as { image?: string };
+    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
+    if (!m || m[1].length > 1_400_000) return json({ error: 'Send one WebP picture (max 1 MB).' }, 400);
+    const sharp = (await import('sharp')).default;
+    const src = await sharp(Buffer.from(m[1], 'base64')).flatten({ background: '#ffffff' }).png().toBuffer();
+    const prompt = 'Product photo clean-up. Keep the product EXACTLY as it is: same shape, proportions, colour, material, texture, pattern, viewing angle and every detail. Remove everything that is not the product: the background, other objects, shadows of other things, text, labels, logos, watermarks and borders. Put the product alone on a pure white (#FFFFFF) seamless background, centred with a little white margin, with only a soft natural contact shadow under it. Do not redesign, add, remove or recolour any part of the product.';
+    try {
+      const out = await muse.edit({ room: src, refs: [], prompt, width: 512, height: 512 });
+      const webp = await sharp(out.image).resize(512, 512, { fit: 'contain', background: '#ffffff' }).webp({ quality: 86 }).toBuffer();
+      return json({ ok: true, image: `data:image/webp;base64,${webp.toString('base64')}` });
+    } catch (e) { return json({ error: `Muse could not clean this picture: ${(e as Error).message.slice(0, 160)}` }, 502); }
   }
 
   if (action === 'pdf-read' && req.method === 'POST') {

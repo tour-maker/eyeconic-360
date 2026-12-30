@@ -95,6 +95,7 @@ export const api = {
   showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
   showroomOwner: (id: string, p: { name?: string; phone?: string; email?: string }) => call<{ ok: true; showroom: Showroom }>('showroom-owner', 'POST', { id, ...p }),
   showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
+  museClean: (image: string) => call<{ ok: true; image: string }>('muse-clean', 'POST', { image }),
   pdfRead: (image: string) => call<{ ok: true; items: { name: string; size: string; box: number[] }[] }>('pdf-read', 'POST', { image }),
   catalogueImport: (b: { brand: string; categoryId: string; showroomId?: string | null; types: { name: string; variants: { name: string; size?: string; code?: string; hex?: string; preview: string }[] }[] }) =>
     call<{ ok: true; added: number; target: string }>('catalogue-import', 'POST', b),

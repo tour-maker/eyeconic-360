@@ -78,6 +78,11 @@ try {
   check(again.ok && again.added === 1, `second import: ${JSON.stringify(again)}`);
   check((await post({ brand: 'X', categoryId: catId, types: [{ name: 'Bad', variants: [{ name: 'a', preview: '../../etc/passwd' }] }] })).status === 400, 'bad path not refused');
   check((await post({}, {})).status === 401, 'import without login not refused');
+  // Muse clean-up: this test server has no META_MUSE key, so it must say so plainly (a login is needed either way)
+  const clean = (h) => fetch(BASE + '/api/admin/muse-clean', { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ image: 'data:image/webp;base64,AAAA' }) });
+  check((await clean({})).status === 401, 'muse-clean without login not refused');
+  const mc = await clean(cookies); const mj = await mc.json().catch(() => ({}));
+  check(mc.status === 503 && /META_MUSE/.test(mj.error ?? ''), `muse-clean without a key: ${mc.status} ${JSON.stringify(mj)}`);
 } catch (e) { problems.push(String(e.stack ?? e)); }
 await b?.close();
 if (problems.length) { console.log('FAILED\n' + problems.map((x) => ' - ' + x).join('\n')); process.exit(1); }
