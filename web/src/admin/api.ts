@@ -144,7 +144,10 @@ export interface StoryPicture { id: string; version: number; createdAt: string; 
 export interface PictureStory { visitor: string | null; phone: string | null; room: string; originalUrl: string | null; items: StoryPicture[] }
 /** whose pictures History shows (a name was pressed) */
 export interface HistoryPerson { id: number; name: string; role: Role }
+export interface PictureStats { days: number; unit: 'day' | 'month'; total: number; previous: number | null; people: number; clients: number; cost: number;
+  series: { key: string; count: number }[]; signups: { visitors: number; forms: number; guests: number; series: { key: string; count: number }[] }; groups: Record<PictureGroup, number>; topPeople: (HistoryPerson & { count: number })[]; products: { name: string; count: number }[]; parts: { name: string; count: number }[] }
 export const staffApi = {
+  stats: (days: number) => auth<PictureStats>(`pictures?stats=${days}`),
   story: (id: string) => auth<PictureStory>(`pictures?story=${encodeURIComponent(id)}`),
   pictures: (group: PictureGroup, person: number | null, offset = 0) => auth<PictureHistory>(`pictures?group=${group}${person ? `&person=${person}` : ''}&offset=${offset}`),
   /** the Google-signed-in person, or null (401 / no server route yet) */

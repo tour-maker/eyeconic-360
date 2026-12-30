@@ -303,6 +303,11 @@ export async function staffHistory(sql, store, uid, all = false) {
 export const PICTURE_GROUPS = ['team', 'client', 'guest', 'visitor'];
 const roomName = (r) => (r.source === 'upload' ? 'Own photo' : String(r.demo_room ?? 'Sample room').replace(/[-_]+/g, ' '));
 const changesOf = (r) => (Array.isArray(r.selections) ? r.selections : []).map((x) => String(x?.label || x?.line || '')).filter(Boolean);
+/** The pictures History counts (list and analytics), and the group of the person who made each. */
+const listed = (sql) => sql`from generations g join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
+  left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+  where g.status = 'done' and g.result_image_id is not null and g.kept_from is null and (g.progress->>'baseOf') is null and l.deleted_at is null`;
+const kindOf = (sql) => sql`case when u.id is null then 'visitor' when u.role in ('client', 'guest') then u.role else 'team' end`;
 /** Every finished AI picture, newest first, by who made it: team (staff, admin, super admin), client, guest, or visitor
  *  (nobody signed in). The role is the person's role today. A picture kept from a compare, or copied in as the starting
  *  picture of one, is the same picture twice: listed once. Deleted leads are left out.
@@ -311,10 +316,7 @@ export async function pictureHistory(sql, store, { group = 'team', person = null
   const grp = PICTURE_GROUPS.includes(group) ? group : 'team';
   const who = Number.isSafeInteger(Number(person)) && Number(person) > 0 ? Number(person) : null;
   const from = Math.min(Math.max(Math.floor(Number(offset)) || 0, 0), 100000), size = Math.min(Math.max(Math.floor(Number(limit)) || 48, 1), 100);
-  const base = sql`from generations g join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
-    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
-    where g.status = 'done' and g.result_image_id is not null and g.kept_from is null and (g.progress->>'baseOf') is null and l.deleted_at is null`;
-  const kind = sql`case when u.id is null then 'visitor' when u.role in ('client', 'guest') then u.role else 'team' end`;
+  const base = listed(sql), kind = kindOf(sql);
   const counts = Object.fromEntries(PICTURE_GROUPS.map((k) => [k, 0]));
   for (const c of await sql`select ${kind} as kind, count(*)::int as n ${base} group by 1`) counts[c.kind] = c.n;
   const people = grp === 'visitor' ? [] : await sql`select u.id, coalesce(u.name, u.email) as name, u.role, count(*)::int as n ${base} and ${kind} = ${grp} group by u.id order by n desc`;
@@ -366,6 +368,55 @@ export async function pictureStory(sql, store, id) {
       changes: changesOf(r), customText: r.custom_text ?? null, resultUrl: url(r.result_key),
     })),
   };
+}
+
+/** Numbers for the History analytics. days: 7, 30, 90, or 0 = all time. Days and months are India time.
+ *  {days, unit:'day'|'month', total, previous (the same length just before; null for all time), people, clients, cost,
+ *   series:[{key, count}] (no gaps),
+ *   signups:{visitors, forms, guests, series}: people who filled in the visitor details form (by phone, else email), and
+ *   new Google accounts that became guests, groups:{team,client,guest,visitor}, topPeople, products, parts} */
+export async function pictureStats(sql, { days = 30 } = {}) {
+  const n = [7, 30, 90, 0].includes(Number(days)) ? Number(days) : 30;
+  const unit = n ? 'day' : 'month';
+  const start = (back) => sql`((date_trunc('day', now() at time zone 'Asia/Kolkata') - make_interval(days => ${back}::int)) at time zone 'Asia/Kolkata')`;
+  const base = n ? sql`${listed(sql)} and g.created_at >= ${start(n - 1)}` : listed(sql);
+  const [sum] = await sql`select count(*)::int as total, count(distinct u.id)::int as people, count(distinct l.id)::int as clients, coalesce(sum(g.cost), 0)::float8 as cost ${base}`;
+  const previous = n ? (await sql`select count(*)::int as c ${listed(sql)} and g.created_at >= ${start(2 * n - 1)} and g.created_at < ${start(n - 1)}`)[0].c : null;
+  const found = await sql`select to_char(date_trunc(${unit}, g.created_at at time zone 'Asia/Kolkata'), 'YYYY-MM-DD') as key, count(*)::int as count ${base} group by 1 order by 1`;
+  const [{ today }] = await sql`select to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as today`;
+  // every day (or month) in the range, also the empty ones
+  const fill = (rows) => {
+    const at = new Date(`${today}T00:00:00Z`), out = [], by = new Map(rows.map((r) => [r.key, r.count]));
+    if (unit === 'month') at.setUTCDate(1);
+    const end = at.toISOString().slice(0, 10);
+    if (n) at.setUTCDate(at.getUTCDate() - (n - 1)); else if (rows.length) at.setTime(Date.parse(`${rows[0].key}T00:00:00Z`));
+    for (let key = at.toISOString().slice(0, 10); key <= end; key = at.toISOString().slice(0, 10)) {
+      out.push({ key, count: by.get(key) ?? 0 });
+      if (unit === 'day') at.setUTCDate(at.getUTCDate() + 1); else at.setUTCMonth(at.getUTCMonth() + 1);
+    }
+    return out;
+  };
+  const series = fill(found);
+  // visitor sign-ups: one person = one phone (else email), counted on the day they first signed up within the range
+  const since = (col) => (n ? sql`and ${col} >= ${start(n - 1)}` : sql``);
+  const who = sql`coalesce(nullif(phone, ''), nullif(lower(email), ''), id)`;
+  const [leads] = await sql`select count(distinct ${who})::int as visitors, count(*)::int as forms from leads where deleted_at is null ${since(sql`created_at`)}`;
+  const joined = await sql`select to_char(date_trunc(${unit}, first at time zone 'Asia/Kolkata'), 'YYYY-MM-DD') as key, count(*)::int as count
+    from (select min(created_at) as first from leads where deleted_at is null ${since(sql`created_at`)} group by ${who}) p group by 1 order by 1`;
+  const [{ guests }] = await sql`select count(*)::int as guests from admin_users where role = 'guest' ${since(sql`created_at`)}`;
+  const groups = Object.fromEntries(PICTURE_GROUPS.map((k) => [k, 0]));
+  for (const c of await sql`select ${kindOf(sql)} as kind, count(*)::int as n ${base} group by 1`) groups[c.kind] = c.n;
+  const topPeople = await sql`select u.id, coalesce(u.name, u.email) as name, u.role, count(*)::int as count ${base} and u.id is not null group by u.id order by count desc, u.id limit 8`;
+  // one row per choice of each picture (selections: [{label, line, variantId}])
+  const picks = sql`from (select g.selections ${base}) s cross join lateral jsonb_array_elements(case when jsonb_typeof(s.selections) = 'array' then s.selections else '[]'::jsonb end) x`;
+  const products = await sql`select concat_ws(' · ', nullif(split_part(x->>'line', ' · ', 1), ''), nullif(split_part(x->>'line', ' · ', 2), '')) as name, count(*)::int as count
+    ${picks} where x->>'variantId' is not null and coalesce(x->>'line', '') <> '' group by 1 order by count desc, name limit 8`;
+  const parts = await sql`select regexp_replace(x->>'label', ' [(]every .*$', '') as name, count(*)::int as count
+    ${picks} where coalesce(x->>'label', '') <> '' and x->>'label' not like 'Drawn area%' group by 1 order by count desc, name limit 8`;
+  return { days: n, unit, total: sum.total, previous, people: sum.people, clients: sum.clients, cost: sum.cost, series, groups,
+    signups: { visitors: leads.visitors, forms: leads.forms, guests, series: fill(joined) },
+    topPeople: topPeople.map((p) => ({ id: Number(p.id), name: p.name ?? '', role: p.role, count: p.count })),
+    products: products.map((p) => ({ name: p.name, count: p.count })), parts: parts.map((p) => ({ name: p.name, count: p.count })) };
 }
 
 // ---------- lead score ----------
