@@ -14,6 +14,7 @@ export const museKeys = () => {
 const restUntil = new Map(); // key -> ms timestamp
 let rr = 0;
 const LIMITED = new Set([429, 503, 402]);
+const REJECTED = new Set([401, 403]); // a dead/revoked key: skip it for an hour instead of failing the call
 
 async function postRotating(url, makeInit, rounds = 4) {
   for (let round = 0; ; round++) {
@@ -24,6 +25,12 @@ async function postRotating(url, makeInit, rounds = 4) {
     let lastRes = null;
     for (const key of order) {
       const res = await fetch(url, { ...makeInit(key), signal: AbortSignal.timeout(300_000) });
+      if (REJECTED.has(res.status)) {
+        restUntil.set(key, Date.now() + 3600_000);
+        console.warn(`muse: key ${keys.indexOf(key) + 1}/${keys.length} rejected (HTTP ${res.status}), skipping it for an hour`);
+        lastRes = res;
+        continue;
+      }
       if (!LIMITED.has(res.status)) {
         rr = (keys.indexOf(key) + 1) % keys.length; // next call starts on the next key
         if (!res.ok) throw new Error(`muse HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -34,7 +41,7 @@ async function postRotating(url, makeInit, rounds = 4) {
       console.warn(`muse: key ${keys.indexOf(key) + 1}/${keys.length} limited (HTTP ${res.status}), trying the next`);
       lastRes = res;
     }
-    if (round >= rounds - 1) throw new Error(`muse HTTP ${lastRes?.status ?? 429}: every key is rate limited`);
+    if (round >= rounds - 1) throw new Error(`muse HTTP ${lastRes?.status ?? 429}: every key is rate limited or rejected`);
     const soonest = Math.min(...keys.map((k) => restUntil.get(k) || 0));
     await sleep(Math.min(60_000, Math.max(1000, soonest - Date.now())));
   }
