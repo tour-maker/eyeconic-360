@@ -97,30 +97,71 @@ function sizeTable(nm: Line, lines: Line[], W: number, H: number): string {
   return txt + keep.join(' · ');
 }
 
-function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean): { name: string; size: string } {
-  let below: Line[] = [], above: Line[] = [], zone: Line[] = [];
+/** text lines over a picture (nearest first), wide enough to take a name set at the left of its pictures */
+function linesAbove(r: Rect, lines: Line[], H: number): Line[] {
+  const wide = { x0: r.x0 - (r.x1 - r.x0) * 0.7, x1: r.x1 + (r.x1 - r.x0) * 0.7 };
+  return lines.filter((l) => l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.2 && Math.min(l.x1, wide.x1) - Math.max(l.x0, wide.x0) > Math.min(l.x1 - l.x0, wide.x1 - wide.x0) * 0.4).sort((x, y) => y.y1 - x.y1);
+}
+/** a size line right over the picture */
+function sizeAbove(r: Rect, lines: Line[], H: number): boolean {
+  const u = linesAbove(r, lines, H)[0];
+  return !!u && r.y0 - u.y1 < H * 0.12 && isSize(u.text) && !/^(width|depth|height|seat)/i.test(u.text);
+}
+
+function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean, all: Rect[], aboveMode: boolean): { name: string; size: string } {
+  // a text line belongs to the picture it is closest to (the next product's heading sits under this picture but belongs to the next one)
+  const dd = (l: Line, q: Rect) => Math.max(0, q.y0 - l.y1, l.y0 - q.y1) + 0.5 * Math.max(0, q.x0 - l.x1, l.x0 - q.x1);
+  const others = all.filter((q) => q !== r && area(q) < W * H * 0.2);
+  const own = (l: Line) => { const mine = dd(l, r); return others.every((q) => dd(l, q) >= mine * 0.87 - 4); };
+  // a size line right ABOVE the picture means the layout is  "NAME / material / size" then the picture(s) under it
+  if (aboveMode) {
+    const up = linesAbove(r, lines, H);
+    if (sizeAbove(r, lines, H)) {
+      const block: Line[] = [up[0]];
+      for (const l of up.slice(1)) { const p = block[block.length - 1]; if (p.y0 - l.y1 > Math.max(l.size, p.size) * 2.2) break; block.push(l); }
+      const head = [...block].reverse().find((l) => isName(l.text) && !isSize(l.text) && !/^\s*(ø\s*\d|\d)/i.test(l.text));
+      if (head) return { name: title(head.text), size: block.filter((l) => isSize(l.text)).reverse().map((l) => tidySize(l.text)).slice(0, 3).join(' · ') };
+    }
+  }
+  let below: Line[] = [], belowAll: Line[] = [], above: Line[] = [], zone: Line[] = [];
   // first the text right under/over the picture; if there is none, text further to the side (a name set at the left of its card)
   for (const spread of [0.15, 0.7]) {
     const band = { x0: r.x0 - (r.x1 - r.x0) * spread, x1: r.x1 + (r.x1 - r.x0) * spread };
     const inBand = (l: Line) => Math.min(l.x1, band.x1) - Math.max(l.x0, band.x0) > Math.min(l.x1 - l.x0, band.x1 - band.x0) * 0.4;
     below = lines.filter((l) => inBand(l) && l.y0 >= r.y1 - Math.max(8, (r.y1 - r.y0) * 0.4) && l.y0 < r.y1 + H * (spread > 0.2 ? 0.1 : 0.22)).sort((a, b) => a.y0 - b.y0);
     above = lines.filter((l) => inBand(l) && l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.18).sort((a, b) => b.y1 - a.y1);
+    belowAll = below; below = below.filter(own); above = above.filter(own);
     zone = [...below, ...above];
     if (zone.some((l) => isName(l.text) && l.size >= 0 && !/^\s*(\d|(width|depth|height|seat height|dimensions?)\b)/i.test(l.text))) break;
   }
-  const okName = (l: Line) => isName(l.text) && !/^\s*((w|l|d|h|dia|width|length|depth|height|size|ø)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text) && !/^(width|depth|height|seat height|standard|customi[sz]ed|design registered|dimensions?)\b/i.test(l.text);
+  // a table row label has numbers to its right on the same line
+  const rowLabel = (l: Line) => lines.some((m) => m !== l && Math.abs(m.y1 - l.y1) < l.size * 0.6 && m.x0 > l.x1 && /^\d+([.,]\d+)?$/.test(m.text.trim()));
+  const okName = (l: Line) => isName(l.text) && !rowLabel(l) && !/^\s*(ø\s*\d|(w|l|d|h|dia|width|length|depth|height|size)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text) && !/^(width|depth|height|seat height|standard|customi[sz]ed|design registered|dimensions?)\b/i.test(l.text);
   // nearest wins unless a line further away is clearly bigger (a name is set bigger than size tables and colour labels)
   let top: Line | null = null;
   for (const l of below) if (okName(l) && (!top || l.size > top.size * 1.12)) top = l;
-  if (!top) for (const l of above) if (okName(l) && (!top || l.size > top.size * 1.12)) top = l;
+  if (!top) {
+    let prev: Line | null = null;
+    for (const l of above) {
+      if (prev && prev.y0 - l.y1 > Math.max(l.size, prev.size) * 2.2) break;
+      if (okName(l)) top = l;
+      prev = l;
+    }
+  }
   const sizes = lines.map((l) => l.size).sort((a, b) => a - b), median = sizes[Math.floor(sizes.length / 2)] ?? 0;
-  if (top && lines.length >= 10 && top.size < median * 1.12) top = null;
+  if (top && lines.length >= 10 && top.size < median * 0.95) top = null;
   let name = top?.text ?? '';
   if (!name && only) name = [...lines].filter((l) => isName(l.text) && l.text.length >= 3).sort((a, b) => b.size - a.size)[0]?.text ?? '';
   const table = top ? sizeTable(top, lines, W, H) : '';
   // size: every size-like line next to the picture (a size is often split into "W 60", "D 45", "H 80"), joined
   const parts: string[] = [];
-  for (const l of zone) { if (l.text !== name && isSize(l.text)) { const t = tidySize(l.text); if (t && !parts.includes(t)) parts.push(t); } if (parts.length >= 3) break; }
+  // the lines that follow the name under the picture (a size line may sit closer to the NEXT picture, but it belongs to this name)
+  let sizeLines = zone;
+  if (top && below.includes(top)) {
+    sizeLines = [top]; let prev = top;
+    for (const l of belowAll.filter((x) => x.y0 > top!.y0 + 1)) { if (l.y0 - prev.y1 > Math.max(l.size, prev.size) * 2.2) break; sizeLines.push(l); prev = l; }
+  }
+  for (const l of sizeLines) { if (l.text !== name && isSize(l.text)) { const t = tidySize(l.text); if (t && !parts.includes(t)) parts.push(t); } if (parts.length >= 3) break; }
   let size = table || parts.join(' · ');
   // the name line may carry the size itself: "Oak Table 60 x 45 x 80"
   const m = name.match(/^(.*?\S)\s+((?:\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?\s*(?:x|×)\s*)+\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?)$/i);
@@ -195,15 +236,21 @@ export async function readPdf(file: File, progress: (done: number, total: number
       }
       rects = rects.sort((a, b) => area(b) - area(a)).filter((r, i, all) => !all.slice(0, i).some((o) => overlap(r, o) > area(r) * 0.6));
       rects.sort((a, b) => Math.round(a.y0 / (H * 0.1)) - Math.round(b.y0 / (H * 0.1)) || a.x0 - b.x0);
+      // "NAME / material / size" ABOVE each picture (instead of the name under it): true when the first pictures of the columns (at least half of them) have a size line over it
+      const small = rects.filter((q) => area(q) < W * H * 0.2);
+      const colTops = small.filter((q) => !small.some((o) => o !== q && o.y1 <= q.y0 + 4 && Math.min(o.x1, q.x1) - Math.max(o.x0, q.x0) > 0));
+      const aboveMode = colTops.length > 0 && colTops.filter((q) => sizeAbove(q, lines, H)).length * 2 >= colTops.length;
       const textInside = (r: Rect) => { const ins = lines.filter((l) => (l.x0 + l.x1) / 2 > r.x0 + (r.x1 - r.x0) * 0.03 && (l.x0 + l.x1) / 2 < r.x1 - (r.x1 - r.x0) * 0.03 && (l.y0 + l.y1) / 2 > r.y0 + (r.y1 - r.y0) * 0.3 && (l.y0 + l.y1) / 2 < r.y0 + (r.y1 - r.y0) * 0.7); return ins.length >= 3 && ins.reduce((t, l) => t + l.text.length, 0) >= 25; };
       const offText = (r: Rect): Rect => {
         const h = r.y1 - r.y0, inX = (l: Line) => (l.x0 + l.x1) / 2 > r.x0 && (l.x0 + l.x1) / 2 < r.x1;
         const lo = lines.filter((l) => inX(l) && l.y0 > r.y0 + h * 0.4 && l.y1 <= r.y1 + 4), hi = lines.filter((l) => inX(l) && l.y1 < r.y0 + h * 0.3 && l.y0 >= r.y0 - 4);
         return { ...r, y0: hi.length ? Math.max(r.y0, ...hi.map((l) => l.y1)) + 2 : r.y0, y1: lo.length ? Math.min(r.y1, ...lo.map((l) => l.y0)) - 2 : r.y1 };
       };
-      found = rects.filter((r) => !(rects.length > 1 && textInside(r))).map((r) => ({ r: offText(r), ...nameAround(r, lines, W, H, rects.length === 1) }));
+      found = rects.filter((r) => !(rects.length > 1 && textInside(r))).map((r) => ({ r: offText(r), ...nameAround(r, lines, W, H, rects.length === 1, rects, aboveMode) }));
       // a catalogue page (lots of text): a picture with no name next to it is a logo, a colour swatch or decoration
       if (lines.length >= 10) found = found.filter((x) => x.name);
+      // two photos of one product (front and side view) carry the same name: keep the first
+      found = found.filter((x, i) => !x.name || found.findIndex((y) => y.name.toLowerCase() === x.name.toLowerCase()) === i);
     } else if (noKey) skipped++;
     else {
       progress(n - 1, doc.numPages, `Reading page ${n} with AI`);
