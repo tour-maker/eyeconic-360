@@ -144,9 +144,13 @@ export interface StoryPicture { id: string; version: number; createdAt: string; 
 export interface PictureStory { visitor: string | null; phone: string | null; room: string; originalUrl: string | null; items: StoryPicture[] }
 /** whose pictures History shows (a name was pressed) */
 export interface HistoryPerson { id: number; name: string; role: Role }
+export type LogKind = 'failed' | 'part' | 'model';
+export interface LogEntry { id: string; kind: LogKind; version: number; createdAt: string; by: HistoryPerson | null; visitor: string | null; phone: string | null; room: string; changes: string[]; customText: string | null; notes: string[]; error: string | null; model: string | null; secs: number | null; originalUrl: string | null; resultUrl: string | null }
+export interface PictureLog { days: number; counts: Record<LogKind, number>; items: LogEntry[]; more: boolean }
 export interface PictureStats { days: number; unit: 'day' | 'month'; total: number; previous: number | null; people: number; clients: number; cost: number;
   series: { key: string; count: number }[]; signups: { visitors: number; forms: number; guests: number; series: { key: string; count: number }[] }; groups: Record<PictureGroup, number>; topPeople: (HistoryPerson & { count: number })[]; products: { name: string; count: number }[]; parts: { name: string; count: number }[] }
 export const staffApi = {
+  log: (days: number, kind: LogKind | 'all', offset = 0) => auth<PictureLog>(`pictures?log=${days}&kind=${kind}&offset=${offset}`),
   stats: (days: number) => auth<PictureStats>(`pictures?stats=${days}`),
   story: (id: string) => auth<PictureStory>(`pictures?story=${encodeURIComponent(id)}`),
   pictures: (group: PictureGroup, person: number | null, offset = 0) => auth<PictureHistory>(`pictures?group=${group}${person ? `&person=${person}` : ''}&offset=${offset}`),

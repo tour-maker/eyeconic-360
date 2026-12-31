@@ -794,3 +794,19 @@ button.hbar:hover .hbar-name { text-decoration: underline; }
 .pic-bar .staff-filter { align-items: center; flex-wrap: nowrap; }
 .pic-bar .staff-filter[role="tablist"] { flex-wrap: wrap; }
 .pic-bar, .staff-head + .staff-filter { margin-top: 14px; }
+
+/* generation log (HistoryLogs) */
+.log-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; padding: 0; list-style: none; }
+.log { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--a-line); border-left: 3px solid var(--a-line); border-radius: 10px; }
+.log.failed { border-left-color: #ff8a80; }
+.log.part { border-left-color: #f0b45a; }
+.log-thumb img { display: block; width: 96px; height: 72px; object-fit: cover; border-radius: 6px; }
+.log-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.log-body .hint, .log-body p { margin: 0; }
+.log-kind { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 9px; border: 1px solid var(--a-line); color: var(--a-muted); }
+.log.failed .log-kind { color: color-mix(in srgb, #d93025 75%, var(--a-text)); border-color: currentColor; }
+.log.part .log-kind { color: color-mix(in srgb, #c77700 75%, var(--a-text)); border-color: currentColor; }
+.log details { font-size: 12px; color: var(--a-muted); }
+.log pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-links { display: flex; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 520px) { .log { grid-template-columns: minmax(0, 1fr); } }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ROLE_NAME, staffApi, type HistoryPerson, type Picture, type PictureGroup, type PictureHistory } from './api';
 import { StoryDialog } from './StoryDialog';
 import { HistoryStats } from './HistoryStats';
+import { HistoryLogs } from './HistoryLogs';
 
 const GROUPS: [PictureGroup, string][] = [['team', 'Staff & Admin'], ['client', 'Clients'], ['guest', 'Guests'], ['visitor', 'Visitors']];
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -14,7 +15,7 @@ export function HistoryView({ of }: { of?: HistoryPerson | null }) {
   const [group, setGroup] = useState<PictureGroup>(of ? groupOf(of.role) : 'team');
   const [who, setWho] = useState<HistoryPerson | null>(of ?? null);
   const person = who?.id ?? null;
-  const [show, setShow] = useState<'pictures' | 'analytics'>('pictures');
+  const [show, setShow] = useState<'pictures' | 'analytics' | 'logs'>('pictures');
   const [story, setStory] = useState<string | null>(null);   // the picture whose room is open
   const openPerson = (p: HistoryPerson) => { setStory(null); setShow('pictures'); setGroup(groupOf(p.role)); setWho(p); };
   const [data, setData] = useState<PictureHistory | null>(null);
@@ -46,9 +47,10 @@ export function HistoryView({ of }: { of?: HistoryPerson | null }) {
         <p className="hint">AI pictures made in the studio, newest first. Press a picture to see its room's full history, or a name to see all of that person's pictures.</p>
       </div>
       <div className="seg" role="group" aria-label="View">
-        {(['pictures', 'analytics'] as const).map((k) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} data-testid={`history-show-${k}`}>{k === 'pictures' ? 'Pictures' : 'Analytics'}</button>)}
+        {(['pictures', 'analytics', 'logs'] as const).map((k) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} data-testid={`history-show-${k}`}>{k === 'pictures' ? 'Pictures' : k === 'analytics' ? 'Analytics' : 'Logs'}</button>)}
       </div>
-      {show === 'analytics' ? <HistoryStats onPerson={openPerson} onGroup={(g) => { setGroup(g); setWho(null); setShow('pictures'); }} /> : <>
+      {show === 'analytics' ? <HistoryStats onPerson={openPerson} onGroup={(g) => { setGroup(g); setWho(null); setShow('pictures'); }} />
+        : show === 'logs' ? <HistoryLogs onPerson={openPerson} onStory={setStory} /> : <>
       <div className="pic-bar">
         <div className="staff-filter" role="tablist" aria-label="Made by">
           {GROUPS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={group === k} className={`abtn${group === k ? ' primary' : ''}`} data-testid={`history-tab-${k}`}

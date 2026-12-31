@@ -419,6 +419,47 @@ export async function pictureStats(sql, { days = 30 } = {}) {
     products: products.map((p) => ({ name: p.name, count: p.count })), parts: parts.map((p) => ({ name: p.name, count: p.count })) };
 }
 
+// ---------- generation log (admin > History > Logs) ----------
+export const LOG_KINDS = ['failed', 'part', 'model'];
+/** Every AI picture where something went wrong, newest first: 'failed' (no picture at all), 'part' (a picture, but a part
+ *  or area was missed: its notes say which) or 'model' (a picture, but a model answered with an error on the way).
+ *  Requests refused before they start (limits, AI off, area too small) have no row, so they are not here.
+ *  days: 7, 30, 90, or 0 = all time (India time). {days, counts:{failed,part,model}, items, more} */
+export async function pictureLog(sql, store, { kind = 'all', days = 30, offset = 0, limit = 30 } = {}) {
+  const only = LOG_KINDS.includes(kind) ? kind : null;
+  const n = [7, 30, 90, 0].includes(Number(days)) ? Number(days) : 30;
+  const from = Math.min(Math.max(Math.floor(Number(offset)) || 0, 0), 100000), size = Math.min(Math.max(Math.floor(Number(limit)) || 30, 1), 100);
+  const part = sql`exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(g.notes) = 'array' then g.notes else '[]'::jsonb end) t
+    where t like '%kept the quick preview%' or t like 'Checked: missed%' or t like 'The second try could not%')`;
+  const what = sql`case when g.status = 'failed' then 'failed' when ${part} then 'part' else 'model' end`;
+  const base = sql`from generations g join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
+    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+    where l.deleted_at is null and (g.status = 'failed' or (g.status = 'done' and g.kept_from is null and (g.error is not null or ${part})))
+    ${n ? sql`and g.created_at >= ((date_trunc('day', now() at time zone 'Asia/Kolkata') - make_interval(days => ${n - 1}::int)) at time zone 'Asia/Kolkata')` : sql``}`;
+  const counts = Object.fromEntries(LOG_KINDS.map((k) => [k, 0]));
+  for (const c of await sql`select ${what} as kind, count(*)::int as n ${base} group by 1`) counts[c.kind] = c.n;
+  const rows = await sql`select g.id, g.version, g.created_at, g.selections, g.custom_text, g.error, g.notes, g.provider, g.provider_used, g.secs, ${what} as kind,
+      u.id as user_id, coalesce(u.name, u.email) as user_name, u.role as user_role, l.name as lead_name, l.phone as lead_phone,
+      r.source, r.demo_room, o.storage_key as original_key, w.storage_key as work_key, ri.storage_key as result_key
+    from (select g.id as gid ${base} ${only ? sql`and ${what} = ${only}` : sql``} order by g.created_at desc, g.id limit ${size + 1} offset ${from}) p
+    join generations g on g.id = p.gid join leads l on l.id = g.client_id join client_rooms r on r.id = g.room_id
+    left join admin_users u on u.id = coalesce(g.generated_by, g.staff_user_id)
+    left join images o on o.id = r.original_image_id left join images w on w.id = r.work_image_id left join images ri on ri.id = g.result_image_id
+    order by g.created_at desc, g.id`;
+  const url = (k) => (k ? store.url(k) : null);
+  return {
+    days: n, counts, more: rows.length > size,
+    items: rows.slice(0, size).map((r) => ({
+      id: r.id, kind: r.kind, version: r.version, createdAt: iso(r.created_at),
+      by: r.user_id == null ? null : { id: Number(r.user_id), name: r.user_name ?? '', role: r.user_role },
+      visitor: r.lead_name, phone: r.lead_phone, room: roomName(r), changes: changesOf(r), customText: r.custom_text ?? null,
+      notes: Array.isArray(r.notes) ? r.notes.map(String).slice(0, 10) : [], error: r.error ?? null,
+      model: r.provider_used ?? r.provider ?? null, secs: r.secs == null ? null : Number(r.secs),
+      originalUrl: url(r.work_key ?? r.original_key), resultUrl: url(r.result_key),
+    })),
+  };
+}
+
 // ---------- lead score ----------
 export async function scoreLead(sql, me, { leadId, score, note, suggested, signals }) {
   if (typeof leadId !== 'string' || !/^s_[0-9]{8}_[a-z0-9]{3,10}$/.test(leadId)) fail(400, 'Unknown visitor.');

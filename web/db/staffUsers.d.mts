@@ -27,3 +27,4 @@ export function tagGeneratedBy(sql: any, generationId: string | number, uid: num
 export function pictureStory(sql: any, store: any, id: unknown): Promise<any>;
 export function pictureStats(sql: any, o?: { days?: number }): Promise<any>;
 export function pictureHistory(sql: any, store: any, o?: { group?: string; person?: unknown; offset?: number; limit?: number }): Promise<any>;
+export function pictureLog(sql: any, store: any, opts?: { kind?: string; days?: number; offset?: number; limit?: number }): Promise<any>;

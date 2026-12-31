@@ -12,6 +12,7 @@
 //   GET  /api/auth/pictures?group=&person=&offset= -> {counts, people, items, more} (admin, super)
 //   GET  /api/auth/pictures?story=<id>  -> {visitor, phone, room, originalUrl, items} (admin, super)
 //   GET  /api/auth/pictures?stats=7|30|90|0 -> analytics of those pictures (admin, super)
+//   GET  /api/auth/pictures?log=7|30|90|0&kind=&offset= -> failed pictures and parts (admin, super)
 //   GET  /api/auth/quota                -> {limited, limit, used, left} (GUEST ACCESS: "2 free designs left")
 //   GET/POST /api/auth/guest-settings {limit} -> {limit} (free AI designs per guest; GET admin+super, POST super)
 // GUEST ACCESS (migration 020): a Google account with no role becomes a 'guest' (db/staffUsers.mjs signInPerson).
@@ -21,7 +22,7 @@ import { storage } from '../db/storage.mjs';
 import { verifyGoogleToken } from '../db/google.mjs';
 import { readStaff, sessionCookie, clearCookie, type StaffSession } from '../db/staffSession.mjs';
 import { can } from '../db/roles.mjs';
-import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings, pictureHistory, pictureStory, pictureStats } from '../db/staffUsers.mjs';
+import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings, pictureHistory, pictureStory, pictureStats, pictureLog } from '../db/staffUsers.mjs';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -154,6 +155,8 @@ async function handle(req: Request): Promise<Response> {
     const q = new URL(req.url).searchParams;
     // ?stats=<7|30|90|0>: the analytics
     if (q.has('stats')) return json(await pictureStats(db(), { days: Number(q.get('stats')) }));
+    // ?log=<days>: pictures that failed, missed a part or met a model error
+    if (q.has('log')) return json(await pictureLog(db(), storage(), { kind: q.get('kind') ?? 'all', days: Number(q.get('log')), offset: Number(q.get('offset') ?? 0) }));
     // ?story=<picture id>: the whole story of that picture's room
     if (q.has('story')) { const s = await pictureStory(db(), storage(), q.get('story')); return s ? json(s) : json({ error: 'That picture is not available any more.' }, 404); }
     return json(await pictureHistory(db(), storage(), { group: q.get('group') ?? 'team', person: q.get('person'), offset: Number(q.get('offset') ?? 0) }));
