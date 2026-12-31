@@ -17,7 +17,8 @@ const MAX_THUMBS = 40;
 
 /** Small data-URL pictures of versions, by room + choices (kept in localStorage, so they show offline). */
 const readThumbs = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(THUMB_KEY) ?? '{}') ?? {}; } catch { return {}; } };
-const thumbKey = (roomId: string, choices: Record<string, Choice>, drawn: number) => `${roomId}|${drawn}|${verKey(choices)}`;
+// the photo is part of the key: every uploaded photo is called 'custom'
+const thumbKey = (roomId: string, photo: string, choices: Record<string, Choice>, drawn: number) => `${roomId}|${photo}|${drawn}|${verKey(choices)}`;
 function saveThumb(k: string, url: string) {
   const all = readThumbs(); delete all[k]; all[k] = url;
   const keys = Object.keys(all);
@@ -31,7 +32,7 @@ const shrink = (src: string, w = 240) => new Promise<string>((ok, no) => {
 });
 const busy = new Map<string, Promise<string>>();
 function thumbOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
-  const k = thumbKey(assets.room.id, choices, drawn?.length ?? 0);
+  const k = thumbKey(assets.room.id, assets.photo.src, choices, drawn?.length ?? 0);
   const have = readThumbs()[k];
   if (have) return Promise.resolve(have);
   if (!busy.has(k)) busy.set(k, shotOf(assets, data, choices, drawn).then((u) => shrink(u)).then((u) => { saveThumb(k, u); return u; }).finally(() => busy.delete(k)));
@@ -63,8 +64,11 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
   const rows: Row[] = versions.map((v, i) => {
     const from = v.base != null && v.base < i ? v.base : i - 1;
     const changes = i === 0 ? (Object.keys(v.choices).length ? [`Look → ${v.label}`] : []) : diff(versions[from].choices, v.choices);
-    const title = i === 0 ? (Object.keys(v.choices).length ? 'Starting look' : 'Original photo') : from === i - 1 ? `From V${from + 1}` : `Built on V${from + 1}`;
-    return { k: `v${i}`, n: `V${i + 1}`, title, changes, v, i, ai: aiOf(v) };
+    const g = aiOf(v);
+    // a picture from an earlier visit: no choices on this device, so it is listed with what the AI changed
+    const picture = v.label === 'AI picture' && !Object.keys(v.choices).length;
+    const title = picture ? 'AI picture' : i === 0 ? (Object.keys(v.choices).length ? 'Starting look' : 'Original photo') : from === i - 1 ? `From V${from + 1}` : `Built on V${from + 1}`;
+    return { k: `v${i}`, n: `V${i + 1}`, title, changes: picture ? (g?.changes ?? []).map((c) => `${c.label} → ${c.line}`) : changes, v, i, ai: g };
   });
   // AI pictures that belong to no version on this device (an earlier visit): listed too, with what the AI changed.
   // Each picture once: opening the same room, budget and theme again gives the same saved picture.
@@ -100,7 +104,7 @@ export function History({ assets, data, out, onClose, onContinue, onShowAi }: { 
               <div className="ht">
                 <b>{r.n}{r.ai ? <small> ✦ AI</small> : null}<span>{r.title}</span>{r.v && r.i === cur ? <em>On show</em> : null}</b>
                 {r.changes.length ? <ul data-testid={`history-changes-${r.k}`}>{r.changes.slice(0, 4).map((c, j) => <li key={j}>{c}</li>)}{r.changes.length > 4 && <li>+{r.changes.length - 4} more</li>}</ul>
-                  : <p>{r.v ? (r.i === 0 ? 'The photo as it is' : 'No changes') : 'Changes not listed'}</p>}
+                  : <p>{r.v && r.title !== 'AI picture' ? (r.i === 0 ? 'The photo as it is' : 'No changes') : 'Changes not listed'}</p>}
               </div>
             </div>
           ))}

@@ -183,6 +183,8 @@ interface State {
   /** show a saved version (its choices, no pending changes) */
   openVersion(i: number): void;
   /** an AI picture is on show and the visitor starts changing it: it becomes the current version */
+  /** every AI picture of the room that is no version yet becomes one */
+  adoptPictures(roomId: string): void;
   adoptViewed(): void;
   /** throw away the pending changes: back to the current version */
   discardPending(): void;
@@ -370,6 +372,8 @@ export const useStore = create<State>((set, get) => ({
         choices: { ...strip(s.choices), ...each(() => ({})) },
         drawn: { ...strip(s.drawn), ...each(() => []) },
         undo: s.undo.filter((u) => !isCustom(u.roomId)),
+        ai: strip(s.ai),        // the photo before had its own pictures under the same room ids
+        viewAi: null,
         redo: [],
         versions: { ...strip(s.versions), ...each(() => [{ label: 'Original', choices: {} }]) },
         verCur: { ...strip(s.verCur), ...each(() => 0) },
@@ -409,6 +413,24 @@ export const useStore = create<State>((set, get) => ({
   },
   // An "AI 3" picture from an earlier visit belongs to no version here, so editing it used to work on the version
   // underneath (often the original photo). It is made a version first; changes not generated yet come along.
+  // An earlier room reopened: EVERY AI picture made for it is a version (V2, V3…, oldest first), not only the newest one,
+  // so the versions row holds as many pictures as the Start screen's History counted.
+  adoptPictures: (roomId) => {
+    const { versions, ai } = get();
+    const list: Version[] = versions[roomId] ?? [{ label: 'Original', choices: {} }];
+    const urlOf = (key?: string) => (ai[roomId] ?? []).find((g) => `ai${g.version}` === key)?.resultUrl;
+    const seen = new Set(list.map((v) => urlOf(v.ai)).filter(Boolean)), have = new Set(list.map((v) => v.ai));
+    const added: Version[] = [];
+    for (const g of [...(ai[roomId] ?? [])].sort((a, b) => a.version - b.version)) {
+      if (!g.resultUrl || have.has(`ai${g.version}`) || seen.has(g.resultUrl)) continue;   // the same saved picture only once
+      seen.add(g.resultUrl);
+      added.push({ label: 'AI picture', choices: {}, id: `v${Date.now().toString(36)}${g.version}${Math.random().toString(36).slice(2, 6)}`, base: 0, changed: {}, ai: `ai${g.version}` });
+    }
+    if (!added.length) return;
+    let next = [...list, ...added];
+    if (next.length > 20) next = [next[0], ...next.slice(-19)];
+    set({ versions: { ...versions, [roomId]: next } });
+  },
   adoptViewed: () => {
     const { roomId, viewAi, versions, verCur, choices } = get();
     if (!viewAi || viewAi.roomId !== roomId) return;

@@ -101,18 +101,18 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
   const [group, setGroup] = useState<'primary' | 'secondary'>('primary');   // the category bar of a workspace with a Temple category
   const { out, close } = useCloser();
   useHistoryThumbs(assets, data);
-  // A saved design opened from "Your earlier work" shows its newest picture at once (no sheet asking which version): the newest
-  // version, else the newest AI picture. The visitor can still open History to look at the others. (The pictures may arrive a
-  // moment after the room, so this looks a moment later.)
+  // A saved design opened from "Your earlier work": all its AI pictures become versions and the newest one is on show (no
+  // sheet asking which version); with no picture, the newest version. (The pictures may arrive a moment after the room, so
+  // this looks a moment later.)
   useEffect(() => {
     if (!takeHistoryNext()) return;
     window.setTimeout(() => {
-      const st = useStore.getState();
-      if (st.roomId !== roomId) return;
-      const vs = st.versions[roomId] ?? [], last = vs.length - 1;
-      if (last > 0) { st.openVersion(last); st.setViewAi(roomId, vs[last].ai ? Number(vs[last].ai.slice(2)) : null); return; }
-      const g = (st.ai[roomId] ?? []).filter((x) => x.resultUrl).sort((a, b) => b.version - a.version)[0];
-      if (g) { st.setViewAi(roomId, g.version); useStore.getState().adoptViewed(); useStore.getState().setViewAi(roomId, g.version); }
+      if (useStore.getState().roomId !== roomId) return;
+      useStore.getState().adoptPictures(roomId);
+      const st = useStore.getState(), vs = st.versions[roomId] ?? [];
+      const no = (v: Version) => (v.ai ? Number(v.ai.slice(2)) : 0);
+      const at = vs.reduce((best, v, i) => (no(v) >= no(vs[best]) ? i : best), 0);   // newest AI picture, else the last version
+      if (at > 0) { st.openVersion(at); st.setViewAi(roomId, no(vs[at]) || null); }
     }, 150);
   }, [roomId]);
   const [draft, setDraft] = useState('');
@@ -805,7 +805,8 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
 /** Composite a set of choices into an image (for compare). Cached per design. */
 const shots = new Map<string, Promise<string>>();
 export function shotOf(assets: RoomAssets, data: StudioData, choices: Record<string, Choice>, drawn: ReturnType<typeof useStore.getState>['drawn'][string]): Promise<string> {
-  const k = `${assets.room.id}|${key(choices)}|${JSON.stringify(drawn?.map((d) => [d.id, d.polygon, d.strokes]) ?? [])}`;
+  // the photo is part of the key: every uploaded photo is called 'custom'
+  const k = `${assets.room.id}|${assets.photo.src}|${key(choices)}|${JSON.stringify(drawn?.map((d) => [d.id, d.polygon, d.strokes]) ?? [])}`;
   if (!shots.has(k)) {
     if (!Object.keys(choices).length) { shots.set(k, Promise.resolve(assets.photo.src)); return shots.get(k)!; }
     const [W, H] = assets.room.size;
