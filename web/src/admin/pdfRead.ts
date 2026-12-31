@@ -59,7 +59,11 @@ function textLines(pdfjs: any, items: any[], vt: number[]): Line[] {
 }
 
 const isName = (s: string) => /[A-Za-z0-9ऀ-ॿ]{2}/.test(s) && s.split(' ').length <= 6 && !/[.,;:]$/.test(s) && !/^[\d\s.,x×X*/-]+(cm|mm|in|inch|ft)?$/i.test(s) && !/^(code|page|size|dimensions?|finishes?|made in|effective|click|index|www|http|tel|email|contact)\b/i.test(s) && s.length <= 60;
-const SIZE = /\d+([.,]\d+)?\s*(x|×)\s*\d+/i;
+const SIZE = /\d+([.,]\d+)?\s*(cm|mm|in|inch|ft|m)?\s*(x|×|\*)\s*\d+/i;
+// other ways a catalogue writes a size: "W 60 D 45 H 80", "Width: 60 cm", "Dia 60", "Ø60", "Size: 12 in", "60 cm", "H 45"
+const DIM = /(\b(w|l|d|h|dia|diameter|width|length|depth|height|size|sizes|dimension|dimensions|seat height)\b\.?\s*[:=-]?\s*\d)|ø\s*\d|(\d+([.,]\d+)?\s*(cm|mm|inch|inches|ft|feet|in)\b)|(\b\d{2,4}\s*[hwdl]\b)/i;
+const isSize = (s: string) => s.length <= 70 && (SIZE.test(s) || DIM.test(s)) && !/\b(page|code|ref|price|rs|inr|mrp)\b/i.test(s);
+const tidySize = (s: string) => s.replace(/^(sizes?|dimensions?)\s*[:=-]?\s*/i, '').replace(/\s+/g, ' ').trim();
 const title = (s: string) => (s === s.toUpperCase() && /[A-Z]/.test(s) && !/\d/.test(s) ? s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : s).trim();
 
 function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean): { name: string; size: string } {
@@ -68,9 +72,18 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean)
   const below = lines.filter((l) => inBand(l) && l.y0 >= r.y1 - 8 && l.y0 < r.y1 + H * 0.22).sort((a, b) => a.y0 - b.y0);
   const above = lines.filter((l) => inBand(l) && l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.18).sort((a, b) => b.y1 - a.y1);
   const zone = [...below, ...above];
-  let name = zone.find((l) => isName(l.text))?.text ?? '';
+  let name = zone.find((l) => isName(l.text) && !/^\s*((w|l|d|h|dia|width|length|depth|height|size|ø)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text))?.text ?? '';
   if (!name && only) name = [...lines].filter((l) => isName(l.text) && l.text.length >= 3).sort((a, b) => b.size - a.size)[0]?.text ?? '';
-  return { name: title(name), size: zone.find((l) => SIZE.test(l.text) && l.text.length <= 70)?.text ?? '' };
+  // size: every size-like line next to the picture (a size is often split into "W 60", "D 45", "H 80"), joined
+  const parts: string[] = [];
+  for (const l of zone) { if (l.text !== name && isSize(l.text)) { const t = tidySize(l.text); if (t && !parts.includes(t)) parts.push(t); } if (parts.length >= 3) break; }
+  let size = parts.join(' · ');
+  // the name line may carry the size itself: "Oak Table 60 x 45 x 80"
+  const m = name.match(/^(.*?\S)\s+((?:\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?\s*(?:x|×)\s*)+\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?)$/i);
+  if (m) { name = m[1]; if (!size) size = m[2]; }
+  // one picture on the page: look at the whole page
+  if (!size && only) size = lines.filter((l) => l.text !== name && isSize(l.text)).slice(0, 3).map((l) => tidySize(l.text)).join(' · ');
+  return { name: title(name), size };
 }
 
 function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | null {
