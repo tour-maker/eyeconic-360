@@ -119,7 +119,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
               <img src={r.useClean && r.clean ? r.clean : r.thumb} alt={r.name} title={r.clean ? 'Press to switch between the AI-cleaned and the original picture' : undefined} onClick={() => r.clean && set(r.id, { useClean: !r.useClean })} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, background: '#fff', cursor: r.clean ? 'pointer' : 'default' }} data-testid="imp-img" />
               {r.clean && <span className="hint" style={{ fontSize: 11 }}>{r.useClean ? 'AI-cleaned (press for original)' : 'Original (press for AI-cleaned)'}</span>}
               <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={80} aria-label="Name" />
-              <input value={r.size} onChange={(e) => set(r.id, { size: e.target.value })} maxLength={80} placeholder="Size" aria-label="Size" />
+              <input value={r.size} onChange={(e) => set(r.id, { size: e.target.value })} maxLength={160} placeholder="Size" aria-label="Size" />
               <input value={r.group} onChange={(e) => set(r.id, { group: e.target.value })} maxLength={60} placeholder={group || 'Group'} aria-label="Group" />
             </div>
           ))}

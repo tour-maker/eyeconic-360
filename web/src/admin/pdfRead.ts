@@ -66,18 +66,62 @@ const isSize = (s: string) => s.length <= 70 && (SIZE.test(s) || DIM.test(s)) &&
 const tidySize = (s: string) => s.replace(/^(sizes?|dimensions?)\s*[:=-]?\s*/i, '').replace(/\s+/g, ' ').trim();
 const title = (s: string) => (s === s.toUpperCase() && /[A-Z]/.test(s) && !/\d/.test(s) ? s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : s).trim();
 
+/** A size table under the name:  "Dimensions (in cm)  Width  Depth  Height" then rows "1 Seater  100  99.5  98" -> "W×D×H cm: 1 Seater 100×99.5×98 · ...". */
+function sizeTable(nm: Line, lines: Line[], W: number, H: number): string {
+  const cells = lines.filter((l) => l !== nm && l.y0 >= nm.y1 - 2 && l.y0 < nm.y1 + H * 0.16 && l.x0 >= nm.x0 - 12 && l.x0 < nm.x0 + W * 0.4);
+  const rows: Line[][] = [];
+  for (const c of cells.sort((a, b) => a.y1 - b.y1 || a.x0 - b.x0)) {
+    const r = rows.find((x) => Math.abs(x[0].y1 - c.y1) < Math.max(3, c.size * 0.6));
+    if (r) r.push(c); else rows.push([c]);
+  }
+  const num = (t: string) => /^\d+([.,]\d+)?$/.test(t.trim());
+  const dash = (t: string) => /^[–—-]$/.test(t.trim());
+  const head = rows.find((r) => r.some((c) => /^width$/i.test(c.text)));
+  if (!head) return '';
+  const cols = head.filter((c) => /^(width|depth|height|length|diameter|dia)$/i.test(c.text)).sort((a, b) => a.x0 - b.x0).slice(0, 3).map((c) => c.text[0].toUpperCase());
+  const unit = (rows.flat().map((c) => c.text.match(/\((?:in\s*)?(cm|mm|inch|inches|in|ft|m)\)/i)?.[1]).find(Boolean) ?? '').toLowerCase();
+  const out: string[] = [];
+  for (const r of rows.slice(rows.indexOf(head) + 1, rows.indexOf(head) + 9)) {
+    const cs = r.sort((a, b) => a.x0 - b.x0);
+    const nums = cs.filter((c) => num(c.text) || dash(c.text));
+    const label = cs.filter((c) => !num(c.text) && !dash(c.text)).map((c) => c.text).join(' ');
+    if (nums.length < Math.min(2, cols.length) || /design registered|warranty/i.test(label)) break;
+    if (!label && out.length === 0 && nums.length < 3) break;
+    const v = nums.slice(0, cols.length).map((c) => c.text.trim().replace(',', '.')).join('×');
+    out.push(`${label ? label + ' ' : ''}${v}`);
+  }
+  if (!out.length) return '';
+  let txt = `${cols.join('×')}${unit ? ' ' + unit : ''}: `;
+  const keep: string[] = [];
+  for (const o of out) { if ((txt + [...keep, o].join(' · ')).length > 158) break; keep.push(o); }
+  return txt + keep.join(' · ');
+}
+
 function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean): { name: string; size: string } {
-  const band = { x0: r.x0 - (r.x1 - r.x0) * 0.15, x1: r.x1 + (r.x1 - r.x0) * 0.15 };
-  const inBand = (l: Line) => Math.min(l.x1, band.x1) - Math.max(l.x0, band.x0) > Math.min(l.x1 - l.x0, band.x1 - band.x0) * 0.4;
-  const below = lines.filter((l) => inBand(l) && l.y0 >= r.y1 - 8 && l.y0 < r.y1 + H * 0.22).sort((a, b) => a.y0 - b.y0);
-  const above = lines.filter((l) => inBand(l) && l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.18).sort((a, b) => b.y1 - a.y1);
-  const zone = [...below, ...above];
-  let name = zone.find((l) => isName(l.text) && !/^\s*((w|l|d|h|dia|width|length|depth|height|size|ø)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text))?.text ?? '';
+  let below: Line[] = [], above: Line[] = [], zone: Line[] = [];
+  // first the text right under/over the picture; if there is none, text further to the side (a name set at the left of its card)
+  for (const spread of [0.15, 0.7]) {
+    const band = { x0: r.x0 - (r.x1 - r.x0) * spread, x1: r.x1 + (r.x1 - r.x0) * spread };
+    const inBand = (l: Line) => Math.min(l.x1, band.x1) - Math.max(l.x0, band.x0) > Math.min(l.x1 - l.x0, band.x1 - band.x0) * 0.4;
+    below = lines.filter((l) => inBand(l) && l.y0 >= r.y1 - Math.max(8, (r.y1 - r.y0) * 0.4) && l.y0 < r.y1 + H * (spread > 0.2 ? 0.1 : 0.22)).sort((a, b) => a.y0 - b.y0);
+    above = lines.filter((l) => inBand(l) && l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.18).sort((a, b) => b.y1 - a.y1);
+    zone = [...below, ...above];
+    if (zone.some((l) => isName(l.text) && l.size >= 0 && !/^\s*(\d|(width|depth|height|seat height|dimensions?)\b)/i.test(l.text))) break;
+  }
+  const okName = (l: Line) => isName(l.text) && !/^\s*((w|l|d|h|dia|width|length|depth|height|size|ø)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text) && !/^(width|depth|height|seat height|standard|customi[sz]ed|design registered|dimensions?)\b/i.test(l.text);
+  // nearest wins unless a line further away is clearly bigger (a name is set bigger than size tables and colour labels)
+  let top: Line | null = null;
+  for (const l of below) if (okName(l) && (!top || l.size > top.size * 1.12)) top = l;
+  if (!top) for (const l of above) if (okName(l) && (!top || l.size > top.size * 1.12)) top = l;
+  const sizes = lines.map((l) => l.size).sort((a, b) => a - b), median = sizes[Math.floor(sizes.length / 2)] ?? 0;
+  if (top && lines.length >= 10 && top.size < median * 1.12) top = null;
+  let name = top?.text ?? '';
   if (!name && only) name = [...lines].filter((l) => isName(l.text) && l.text.length >= 3).sort((a, b) => b.size - a.size)[0]?.text ?? '';
+  const table = top ? sizeTable(top, lines, W, H) : '';
   // size: every size-like line next to the picture (a size is often split into "W 60", "D 45", "H 80"), joined
   const parts: string[] = [];
   for (const l of zone) { if (l.text !== name && isSize(l.text)) { const t = tidySize(l.text); if (t && !parts.includes(t)) parts.push(t); } if (parts.length >= 3) break; }
-  let size = parts.join(' · ');
+  let size = table || parts.join(' · ');
   // the name line may carry the size itself: "Oak Table 60 x 45 x 80"
   const m = name.match(/^(.*?\S)\s+((?:\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?\s*(?:x|×)\s*)+\d+([.,]\d+)?\s*(?:cm|mm|in|ft)?)$/i);
   if (m) { name = m[1]; if (!size) size = m[2]; }
@@ -139,9 +183,27 @@ export async function readPdf(file: File, progress: (done: number, total: number
           if (stackedV || stackedH) { rects.splice(j, 1); rects[i] = { x0: Math.min(a.x0, c.x0), y0: Math.min(a.y0, c.y0), x1: Math.max(a.x1, c.x1), y1: Math.max(a.y1, c.y1) }; again = true; }
         }
       }
+      for (let again = true; again;) {
+        again = false;
+        for (let i = 0; i < rects.length && !again; i++) for (let j = i + 1; j < rects.length && !again; j++) {
+          const a = rects[i], c = rects[j], gap = Math.max(a.x0, c.x0) - Math.min(a.x1, c.x1), sy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0);
+          const hA = a.y1 - a.y0, hC = c.y1 - c.y0, wA = a.x1 - a.x0, wC = c.x1 - c.x0;
+          if (gap > -6 && gap < W * 0.015 && sy > Math.min(hA, hC) * 0.6 && (Math.abs(wA - wC) > Math.max(wA, wC) * 0.2 || Math.abs(hA - hC) > Math.max(hA, hC) * 0.2)) {
+            rects[i] = { x0: Math.min(a.x0, c.x0), y0: Math.min(a.y0, c.y0), x1: Math.max(a.x1, c.x1), y1: Math.max(a.y1, c.y1) }; rects.splice(j, 1); again = true;
+          }
+        }
+      }
       rects = rects.sort((a, b) => area(b) - area(a)).filter((r, i, all) => !all.slice(0, i).some((o) => overlap(r, o) > area(r) * 0.6));
       rects.sort((a, b) => Math.round(a.y0 / (H * 0.1)) - Math.round(b.y0 / (H * 0.1)) || a.x0 - b.x0);
-      found = rects.map((r) => ({ r, ...nameAround(r, lines, W, H, rects.length === 1) }));
+      const textInside = (r: Rect) => { const ins = lines.filter((l) => (l.x0 + l.x1) / 2 > r.x0 + (r.x1 - r.x0) * 0.03 && (l.x0 + l.x1) / 2 < r.x1 - (r.x1 - r.x0) * 0.03 && (l.y0 + l.y1) / 2 > r.y0 + (r.y1 - r.y0) * 0.3 && (l.y0 + l.y1) / 2 < r.y0 + (r.y1 - r.y0) * 0.7); return ins.length >= 3 && ins.reduce((t, l) => t + l.text.length, 0) >= 25; };
+      const offText = (r: Rect): Rect => {
+        const h = r.y1 - r.y0, inX = (l: Line) => (l.x0 + l.x1) / 2 > r.x0 && (l.x0 + l.x1) / 2 < r.x1;
+        const lo = lines.filter((l) => inX(l) && l.y0 > r.y0 + h * 0.4 && l.y1 <= r.y1 + 4), hi = lines.filter((l) => inX(l) && l.y1 < r.y0 + h * 0.3 && l.y0 >= r.y0 - 4);
+        return { ...r, y0: hi.length ? Math.max(r.y0, ...hi.map((l) => l.y1)) + 2 : r.y0, y1: lo.length ? Math.min(r.y1, ...lo.map((l) => l.y0)) - 2 : r.y1 };
+      };
+      found = rects.filter((r) => !(rects.length > 1 && textInside(r))).map((r) => ({ r: offText(r), ...nameAround(r, lines, W, H, rects.length === 1) }));
+      // a catalogue page (lots of text): a picture with no name next to it is a logo, a colour swatch or decoration
+      if (lines.length >= 10) found = found.filter((x) => x.name);
     } else if (noKey) skipped++;
     else {
       progress(n - 1, doc.numPages, `Reading page ${n} with AI`);
@@ -155,7 +217,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
     }
     found.forEach((f, k) => {
       const c = cut(canvas, f.r);
-      if (c) items.push({ id: `${n}-${k}`, page: n, name: f.name || `Page ${n} item ${k + 1}`, size: f.size.slice(0, 80), ...c });
+      if (c) items.push({ id: `${n}-${k}`, page: n, name: f.name || `Page ${n} item ${k + 1}`, size: f.size.slice(0, 160), ...c });
     });
     page.cleanup();
     if (items.length >= 400) break;
