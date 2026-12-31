@@ -67,6 +67,28 @@ async function padToCanvas(room, size) {
   return { buf: padded, crop: { pw, ph, left, top, w, h } };
 }
 
+/** The model redraws the bars thinner or thicker than we sent them (it stretches the room a little), so cutting at
+ *  the sent position trims the room and every edit looks more zoomed. Find where the bars really are in its picture.
+ *  `before`/`after` are the sent bar thicknesses on the two ends, in this picture's pixels. */
+async function findContent(raw, axis, before, after) {
+  const { data, info } = await sharp(raw).removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H, channels: C } = info;
+  const len = axis === 'y' ? H : W, span = axis === 'y' ? W : H;
+  const black = (i) => {
+    let lit = 0;
+    for (let j = 0; j < span; j++) if (data[(axis === 'y' ? i * W + j : j * W + i) * C] > 16) lit++;
+    return lit <= span * 0.01;
+  };
+  // trust what is found only near the sent size: no bar at all, or a huge one (a dark room), keeps the sent position
+  const bar = (sent, at) => {
+    let n = 0;
+    while (n < sent * 1.5 && black(at(n))) n++;
+    return (n >= sent * 0.3 && n < sent * 1.5 ? n : Math.round(sent)) + 2; // +2: the soft edge between bar and room
+  };
+  const start = bar(before, (n) => n), end = bar(after, (n) => len - 1 - n);
+  return { start, size: len - start - end };
+}
+
 export async function edit({ room, refs, prompt, width, height }) {
   const size = sizeFor(width, height);
   const { buf: canvas, crop } = await padToCanvas(room, size);
@@ -87,7 +109,12 @@ ${note.trim()}` : ''), n: 1, response_format: 'b64_json',
   const raw = d.b64_json ? Buffer.from(d.b64_json, 'base64') : Buffer.from(await (await fetch(d.url, { signal: AbortSignal.timeout(120_000) })).arrayBuffer());
   const meta = await sharp(raw).metadata(); // really an image?
   if (!crop) return { image: raw, model: body.model };
-  const k = meta.width / crop.pw, l = Math.round(crop.left * k), t = Math.round(crop.top * (meta.height / crop.ph));
-  const image = await sharp(raw).extract({ left: l, top: t, width: Math.min(meta.width - l, Math.round(crop.w * k)), height: Math.min(meta.height - t, Math.round(crop.h * (meta.height / crop.ph))) }).png().toBuffer();
+  const kx = meta.width / crop.pw, ky = meta.height / crop.ph;
+  let left = 0, top = 0, cw = meta.width, ch = meta.height;
+  if (crop.ph > crop.h) ({ start: top, size: ch } = await findContent(raw, 'y', crop.top * ky, (crop.ph - crop.h - crop.top) * ky));
+  else ({ start: left, size: cw } = await findContent(raw, 'x', crop.left * kx, (crop.pw - crop.w - crop.left) * kx));
+  // back to the photo's own shape, which undoes the model's stretch
+  const image = await sharp(raw).extract({ left, top, width: cw, height: ch })
+    .resize(Math.round(crop.w * kx), Math.round(crop.h * ky), { fit: 'fill' }).png().toBuffer();
   return { image, model: body.model };
 }
