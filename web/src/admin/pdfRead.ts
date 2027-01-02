@@ -135,7 +135,7 @@ function sizeAbove(r: Rect, lines: Line[], H: number): boolean {
   return !!u && r.y0 - u.y1 < H * 0.12 && isSize(u.text) && !/^(width|depth|height|seat)/i.test(u.text);
 }
 
-function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean, all: Rect[], aboveMode: boolean): { name: string; size: string; colour: string; cl: { name: string; cx: number; y: number; h: number }[] } {
+function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean, all: Rect[], aboveMode: boolean): { name: string; size: string; colour: string; cl: { name: string; cx: number; y: number; h: number }[]; anchor: { x0: number; y1: number } | null } {
   // a text line belongs to the picture it is closest to (the next product's heading sits under this picture but belongs to the next one)
   const dd = (l: Line, q: Rect) => Math.max(0, q.y0 - l.y1, l.y0 - q.y1) + 0.5 * Math.max(0, q.x0 - l.x1, l.x0 - q.x1);
   const others = all.filter((q) => q !== r && area(q) < W * H * 0.2);
@@ -147,7 +147,7 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean,
       const block: Line[] = [up[0]];
       for (const l of up.slice(1)) { const p = block[block.length - 1]; if (p.y0 - l.y1 > Math.max(l.size, p.size) * 2.2) break; block.push(l); }
       const head = [...block].reverse().find((l) => isName(l.text) && !isSize(l.text) && !/^\s*(ø\s*\d|\d)/i.test(l.text));
-      if (head) return { name: title(head.text), size: block.filter((l) => isSize(l.text)).reverse().map((l) => tidySize(l.text)).slice(0, 3).join(' · '), colour: '', cl: [] };
+      if (head) return { name: title(head.text), size: block.filter((l) => isSize(l.text)).reverse().map((l) => tidySize(l.text)).slice(0, 3).join(' · '), colour: '', cl: [], anchor: null };
     }
   }
   let below: Line[] = [], belowAll: Line[] = [], above: Line[] = [], zone: Line[] = [];
@@ -204,7 +204,7 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean,
     cl = cols.sort((a, b) => a[0].x0 - b[0].x0).map((g) => ({ name: g.map((l) => l.text).join(' ').replace(/\s+/g, ' ').replace(/\s*&\s*$/, ''), cx: g.reduce((t, l) => t + (l.x0 + l.x1) / 2, 0) / g.length, y: g[0].y0, h: g[0].size })).filter((c, i, a) => a.findIndex((d) => d.name.toLowerCase() === c.name.toLowerCase()) === i).slice(0, 12);
     colour = cl.map((c) => c.name).join(' / ').slice(0, 80);
   }
-  return { name: title(name), size, colour, cl };
+  return { name: title(name), size, colour, cl, anchor: top ? { x0: top.x0, y1: top.y1 } : null };
 }
 
 function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | null {
@@ -256,6 +256,45 @@ function swatchHex(src: HTMLCanvasElement, cx: number, y: number, h: number): st
   return `#${hx(r)}${hx(g)}${hx(b)}`.toUpperCase();
 }
 
+/** The colour squares printed under a product's size table, each with its name under it ("Dark Brown", "Brick" over "Red"): the solid squares are found
+ *  on the page picture, the name is the short text right under each square, the colour is the average colour of the square. */
+function colourSquares(src: HTMLCanvasElement, lines: Line[], ax: number, ay: number, rx1: number, limY: number, W: number, H: number): { name: string; hex: string }[] | null {
+  const x0 = Math.max(0, Math.floor(ax - 10)), x1 = Math.min(src.width, Math.ceil(rx1 + W * 0.07)), y0 = Math.max(0, Math.floor(ay)), y1 = Math.min(src.height, Math.floor(Math.min(ay + H * 0.32, limY)));
+  const w = x1 - x0, h = y1 - y0;
+  if (w < 60 || h < 60) return null;
+  const d = src.getContext('2d')!.getImageData(x0, y0, w, h).data;
+  const ink = (x: number, y: number) => { const o = (y * w + x) * 4; return d[o] < 225 || d[o + 1] < 225 || d[o + 2] < 225; };
+  type Blk = { a: number; b: number; top: number; bot: number };
+  let open: Blk[] = []; const done: Blk[] = [];
+  for (let y = 0; y < h; y++) {
+    const runs: [number, number][] = []; let st = -1;
+    for (let x = 0; x <= w; x++) { const on = x < w && ink(x, y); if (on && st < 0) st = x; else if (!on && st >= 0) { if (x - st >= 9) runs.push([st, x - 1]); st = -1; } }
+    const next: Blk[] = [];
+    for (const [a, b] of runs) { const m = open.find((k) => Math.abs(k.a - a) <= 3 && Math.abs(k.b - b) <= 3 && k.bot === y - 1); if (m) { m.bot = y; next.push(m); } else next.push({ a, b, top: y, bot: y }); }
+    for (const k of open) if (!next.includes(k)) done.push(k);
+    open = next;
+  }
+  done.push(...open);
+  const sq = done.filter((k) => { const bw = k.b - k.a + 1, bh = k.bot - k.top + 1; if (bw > W * 0.06 || bh < 9 || bh / bw < 0.6 || bh / bw > 1.5) return false; let k2 = 0; for (let y = k.top; y <= k.bot; y++) for (let x = k.a; x <= k.b; x++) if (ink(x, y)) k2++; return k2 / (bw * bh) >= 0.8; }).sort((p, q) => Math.round(p.top / 20) - Math.round(q.top / 20) || p.a - q.a).slice(0, 14);
+  const out: { name: string; hex: string }[] = [];
+  for (const k of sq) {
+    const bw = k.b - k.a + 1, cx = x0 + (k.a + k.b) / 2, yb = y0 + k.bot;
+    // text lines under the squares (a line may run over two squares: "Brown Grey &"), so the words are placed by their position in the line
+    const words: { t: string; x: number; y: number }[] = [];
+    for (const l of lines) {
+      if (!(l.y0 >= yb - 2 && l.y0 < yb + bw * 2.2) || !/^[A-Za-z][A-Za-z&' -]{1,40}$/.test(l.text) || /^(width|depth|height|seat|dimensions?|standard|customi[sz]ed|design|warranty|years?)\b/i.test(l.text)) continue;
+      let at = 0; for (const t of l.text.split(' ')) { const c = l.x0 + ((at + t.length / 2) / l.text.length) * (l.x1 - l.x0); at += t.length + 1; if (Math.abs(c - cx) < bw * 1.1) words.push({ t, x: c, y: l.y0 }); }
+    }
+    const name = words.sort((p, q) => p.y - q.y).map((q) => q.t).join(' ').replace(/\s*&\s*$/, '').trim();
+    if (!name) continue;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = k.top; y <= k.bot; y++) for (let x = k.a; x <= k.b; x++) { const o = (y * w + x) * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; n++; }
+    const hx = (v: number) => Math.round(v / n).toString(16).padStart(2, '0');
+    if (!out.some((c) => c.name.toLowerCase() === name.toLowerCase())) out.push({ name: name.slice(0, 40), hex: `#${hx(r)}${hx(g)}${hx(b)}`.toUpperCase() });
+  }
+  return out.length ? out : null;
+}
+
 const median = (a: number[]) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)] ?? 0;
 
 export async function readPdf(file: File, progress: (done: number, total: number, note: string) => void, stop: () => boolean): Promise<{ items: Candidate[]; skipped: number }> {
@@ -285,7 +324,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    let found: { r: Rect; name: string; size: string; code?: string; colour?: string; cl?: { name: string; cx: number; y: number; h: number }[] }[] = [];
+    let found: { r: Rect; name: string; size: string; code?: string; colour?: string; cl?: { name: string; cx: number; y: number; h: number }[]; anchor?: { x0: number; y1: number } | null }[] = [];
     {
       let rects = (await imageRects(pdfjs, page, vp.transform)).filter((r) => r.x1 - r.x0 > W * 0.05 && r.y1 - r.y0 > W * 0.05 && area(r) < W * H * 0.5 && (r.x1 - r.x0) / (r.y1 - r.y0) < 8 && (r.y1 - r.y0) / (r.x1 - r.x0) < 8);
       // one picture cut in two halves that touch (same width, no gap) is ONE product
@@ -366,8 +405,9 @@ export async function readPdf(file: File, progress: (done: number, total: number
     }
     if (!hasText && !found.length) skipped++;
     found.forEach((f, k) => {
+      const sq = hasText && f.size && f.anchor ? colourSquares(canvas, lines, f.anchor.x0, f.anchor.y1, f.r.x1, Math.min(H, ...found.filter((g) => g !== f && g.r.y0 > f.r.y1 - 4 && Math.min(g.r.x1, f.r.x1 + W * 0.07) - Math.max(g.r.x0, f.r.x0) > 0).map((g) => g.r.y0)), W, H) : null;
       const c = cut(canvas, f.r);
-      if (c) items.push({ id: `${n}-${k}`, page: n, name: (f.name || `Page ${n} item ${k + 1}`).replace(/[*\s]+$/, ''), size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), colour: (f.colour ?? '').slice(0, 80), colours: (f.cl ?? []).map((c) => ({ name: c.name.slice(0, 40), hex: swatchHex(canvas, c.cx, c.y, c.h) })), group: hasText ? range.slice(0, 60) : '', ...c });
+      if (c) items.push({ id: `${n}-${k}`, page: n, name: (f.name || `Page ${n} item ${k + 1}`).replace(/[*\s]+$/, ''), size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), colour: (sq ?? (f.cl ?? []).map((c) => ({ name: c.name.slice(0, 40), hex: swatchHex(canvas, c.cx, c.y, c.h) }))).map((c) => c.name).join(' / ').slice(0, 160), colours: sq ?? (f.cl ?? []).map((c) => ({ name: c.name.slice(0, 40), hex: swatchHex(canvas, c.cx, c.y, c.h) })), group: hasText ? range.slice(0, 60) : '', ...c });
     });
     page.cleanup();
     if (items.length >= 400) break;
