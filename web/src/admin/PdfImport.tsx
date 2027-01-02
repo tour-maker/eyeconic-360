@@ -63,7 +63,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
       for (let i = 0; i < files.length; i += 20) { setProg({ done: i, total: files.length, note: `Saving pictures ${i + 1}–${Math.min(files.length, i + 20)} of ${files.length}` }); await api.previewBatch(files.slice(i, i + 20)); }
       setProg({ done: files.length, total: files.length, note: 'Adding to the catalogue' });
       const out = await api.catalogueImport({ brand: b, categoryId: cat, showroomId: target || null,
-        types: [...groups].map(([name, list]) => ({ name, variants: list.map((r) => ({ name: r.name, size: r.size, code: r.code, colour: r.colour, hex: r.hex, preview: paths.get(r.id)! })) })) });
+        types: [...groups].map(([name, list]) => ({ name, variants: list.map((r) => ({ name: r.name, size: r.size, code: r.code, colour: r.colour, colours: r.colours.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), hex: c.hex || r.hex })), hex: r.hex, preview: paths.get(r.id)! })) })) });
       notify(`${out.added} products added to ${label}.`, true);
       setRows([]); setInfo('');
       api.dataset().then(() => {}).catch(() => {});
@@ -115,7 +115,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
               <img src={r.thumb} alt={r.name} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, background: '#fff' }} data-testid="imp-img" />
               <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={80} aria-label="Name" />
               <input value={r.size} onChange={(e) => set(r.id, { size: e.target.value })} maxLength={160} placeholder="Size" aria-label="Size" />
-              <input value={r.colour} onChange={(e) => set(r.id, { colour: e.target.value })} maxLength={80} placeholder="Colour" aria-label="Colour" />
+              {r.colours.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }} data-testid="imp-colours">{r.colours.map((c, i) => <span key={i} title="Press to remove this colour" onClick={() => set(r.id, { colours: r.colours.filter((_, j) => j !== i), colour: r.colours.filter((_, j) => j !== i).map((x) => x.name).join(' / ') })} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, border: '1px solid var(--a-line)', borderRadius: 12, padding: '1px 7px 1px 3px', cursor: 'pointer' }}><i style={{ width: 12, height: 12, borderRadius: 6, background: c.hex || '#ccc', border: '1px solid rgba(0,0,0,.25)' }} />{c.name} ✕</span>)}</div>}
               <input value={r.code} onChange={(e) => set(r.id, { code: e.target.value })} maxLength={60} placeholder="Code" aria-label="Code" />
             </div>
               ))}

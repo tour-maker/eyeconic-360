@@ -617,9 +617,11 @@ async function handle(req: Request): Promise<Response> {
         if (String(v.size ?? '').trim()) fields.size = String(v.size).trim().slice(0, 160);
         if (String(v.code ?? '').trim()) fields.code = String(v.code).trim().slice(0, 120);
         if (String(v.colour ?? '').trim()) fields.colour = String(v.colour).trim().slice(0, 80);
+        const cols = (Array.isArray(v.colours) ? v.colours : []).slice(0, 12).map((c: any) => ({ name: String(c?.name ?? '').trim().slice(0, 40), hex: hexOf(c?.hex) })).filter((c: any) => c.name);
+        if (cols.length) fields.colour = cols.map((c: any) => c.name).join(' / ').slice(0, 160);
         added++;
         return { id, name, spec: `${fields.size ? fields.size + ' · ' : ''}${fields.colour ? fields.colour + ' · ' : ''}${brand}`, preview: path, swatch: path, previewApproved: true,
-          palette: [{ id, name: 'As shown', hex: hexOf(v.hex), preview: path, previewApproved: true }], libraries: [], options: {}, fields };
+          palette: (cols.length ? cols : [{ name: 'As shown', hex: hexOf(v.hex) }]).map((c: any, i: number) => ({ id: i === 0 ? id : uniq(`${id}-${slug(c.name) || i}`), name: c.name, hex: c.hex, preview: path, previewApproved: true })), libraries: [], options: {}, fields };
       });
       cat.types.push({ id: uniq(`${slug(brand)}-${slug(tname)}`), name: tname, brand, preview: variants[0].preview, swatch: variants[0].preview, previewApproved: true, optionGroup: 'none',
         fields: [['size', 'Size'], ['colour', 'Colour'], ['code', 'Catalogue code'], ['brand', 'Brand']].map(([id, label]) => ({ id, label, kind: 'text', show: true })), roomPrompt: prompt, variants });

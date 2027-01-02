@@ -95,7 +95,7 @@ export const api = {
   showroomCreate: (id: string, name: string, owner?: Person & { password?: string }) => call<{ ok: true; showroom: Showroom; owner?: AdminUser; tempPassword?: string }>('showroom-create', 'POST', { id: id || undefined, name, owner }),
   showroomOwner: (id: string, p: { name?: string; phone?: string; email?: string }) => call<{ ok: true; showroom: Showroom }>('showroom-owner', 'POST', { id, ...p }),
   showroomUpdate: (id: string, patch: { name?: string; branding?: Branding }) => call<{ ok: true; showroom: Showroom }>('showroom-update', 'POST', { id, ...patch }),
-  catalogueImport: (b: { brand: string; categoryId: string; showroomId?: string | null; types: { name: string; variants: { name: string; size?: string; code?: string; colour?: string; hex?: string; preview: string }[] }[] }) =>
+  catalogueImport: (b: { brand: string; categoryId: string; showroomId?: string | null; types: { name: string; variants: { name: string; size?: string; code?: string; colour?: string; colours?: { name: string; hex: string }[]; hex?: string; preview: string }[] }[] }) =>
     call<{ ok: true; added: number; target: string }>('catalogue-import', 'POST', b),
   templeAdd: (b: { name: string; categoryId?: string; description?: string; size?: string; material?: string; code?: string; price?: string | number; photo?: string; colours?: { name: string; hex: string }[] }) =>
     call<{ ok: true; type: { id: string; name: string; category: string; categoryName: string }; configId: number }>('temple-add', 'POST', b),
