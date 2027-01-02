@@ -4,7 +4,7 @@
 //    (tesseract.js, runs in the browser from /ocr/, no server and no AI service)
 // Nothing is saved here: the screen shows the result for review first.
 
-export interface Candidate { id: string; page: number; name: string; size: string; code: string; thumb: string; hex: string }
+export interface Candidate { id: string; page: number; name: string; size: string; code: string; group: string; thumb: string; hex: string }
 
 type Ocr = { recognize(img: HTMLCanvasElement): Promise<{ data: { text: string; confidence: number } }>; terminate(): Promise<unknown> };
 async function startOcr(): Promise<Ocr> {
@@ -86,7 +86,7 @@ function textLines(pdfjs: any, items: any[], vt: number[]): Line[] {
 const isName = (s: string) => /[A-Za-z0-9ऀ-ॿ]{2}/.test(s) && s.split(' ').length <= 6 && !/[.,;:]$/.test(s) && !/^[\d\s.,x×X*/-]+(cm|mm|in|inch|ft)?$/i.test(s) && !/^(code|page|size|dimensions?|finishes?|made in|effective|click|index|www|http|tel|email|contact)\b/i.test(s) && s.length <= 60;
 const SIZE = /\d+([.,]\d+)?\s*(cm|mm|in|inch|ft|m)?\s*(x|×|\*)\s*\d+/i;
 // other ways a catalogue writes a size: "W 60 D 45 H 80", "Width: 60 cm", "Dia 60", "Ø60", "Size: 12 in", "60 cm", "H 45"
-const DIM = /(\b(w|l|d|h|dia|diameter|width|length|depth|height|size|sizes|dimension|dimensions|seat height)\b\.?\s*[:=-]?\s*\d)|ø\s*\d|(\d+([.,]\d+)?\s*(cm|mm|inch|inches|ft|feet|in)\b)|(\b\d{2,4}\s*[hwdl]\b)/i;
+const DIM = /(\b(w|l|d|h|dia|diameter|width|length|depth|height|size|sizes|dimension|dimensions|seat height)\b\.?\s*[:=-]?\s*\d{1,4}(?!\d))|ø\s*\d|(\d+([.,]\d+)?\s*(cm|mm|inch|inches|ft|feet|in)\b)|(\b\d{2,4}\s*[hwdl]\b)/i;
 const isSize = (s: string) => s.length <= 70 && (SIZE.test(s) || DIM.test(s)) && !/\b(page|code|ref|price|rs|inr|mrp)\b/i.test(s);
 const tidySize = (s: string) => s.replace(/^(sizes?|dimensions?)\s*[:=-]?\s*/i, '').replace(/\s+/g, ' ').trim();
 const title = (s: string) => (s === s.toUpperCase() && /[A-Z]/.test(s) && !/\d/.test(s) ? s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : s).trim();
@@ -157,11 +157,11 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean,
     above = lines.filter((l) => inBand(l) && l.y1 <= r.y0 + 8 && l.y1 > r.y0 - H * 0.18).sort((a, b) => b.y1 - a.y1);
     belowAll = below; below = below.filter(own); above = above.filter(own);
     zone = [...below, ...above];
-    if (zone.some((l) => isName(l.text) && l.size >= 0 && !/^\s*(\d|(width|depth|height|seat height|dimensions?)\b)/i.test(l.text))) break;
+    if (zone.some((l) => (isName(l.text) || /^\d{4,8}$/.test(l.text)) && !/^\s*(\d(?!\d{3,7}$)|(width|depth|height|seat height|dimensions?)\b)/i.test(l.text))) break;
   }
   // a table row label has numbers to its right on the same line
-  const rowLabel = (l: Line) => lines.some((m) => m !== l && Math.abs(m.y1 - l.y1) < l.size * 0.6 && m.x0 > l.x1 && /^\d+([.,]\d+)?$/.test(m.text.trim()));
-  const okName = (l: Line) => isName(l.text) && !rowLabel(l) && !/^\s*(ø\s*\d|(w|l|d|h|dia|width|length|depth|height|size)\b\.?\s*[:=-]?\s*\d|\d)/i.test(l.text) && !/^(width|depth|height|seat height|standard|customi[sz]ed|design registered|dimensions?)\b/i.test(l.text);
+  const rowLabel = (l: Line) => lines.some((m) => m !== l && Math.abs(m.y1 - l.y1) < l.size * 0.6 && m.x0 > l.x1 && /^\d{1,3}([.,]\d+)?$/.test(m.text.trim()));
+  const okName = (l: Line) => (isName(l.text) || /^\d{4,8}$/.test(l.text)) && !rowLabel(l) && !/^\s*(ø\s*\d|(w|l|d|h|dia|width|length|depth|height|size)\b\.?\s*[:=-]?\s*\d{1,4}(?!\d)|\d(?!\d{3,7}$))/i.test(l.text) && !/^(width|depth|height|seat height|standard|customi[sz]ed|design registered|dimensions?)\b/i.test(l.text);
   // nearest wins unless a line further away is clearly bigger (a name is set bigger than size tables and colour labels)
   let top: Line | null = null;
   for (const l of below) if (okName(l) && (!top || l.size > top.size * 1.12)) top = l;
@@ -222,7 +222,7 @@ function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | 
 export async function readPdf(file: File, progress: (done: number, total: number, note: string) => void, stop: () => boolean): Promise<{ items: Candidate[]; skipped: number }> {
   const { pdfjs, doc } = await load(file);
   if (doc.numPages > 400) throw new Error('This PDF has more than 400 pages. Please split it first.');
-  const items: Candidate[] = []; let skipped = 0; let ocr: Ocr | null = null;
+  const items: Candidate[] = []; let skipped = 0; let ocr: Ocr | null = null; let range = '';
   try {
   for (let n = 1; n <= doc.numPages && !stop(); n++) {
     progress(n - 1, doc.numPages, `Reading page ${n} of ${doc.numPages}`);
@@ -232,6 +232,16 @@ export async function readPdf(file: File, progress: (done: number, total: number
     const W = Math.round(vp.width), H = Math.round(vp.height);
     const tc = await page.getTextContent();
     const lines = textLines(pdfjs, tc.items as any[], vp.transform);
+    // a range heading at the top of the page (ROBUST, ORNATE ...): the products on this and the next pages without a heading belong to it.
+    // It counts unless a picture of the page carries that very name and the page has fewer than 2 other named pictures (then it is a product name at the top of its page, not a range).
+    let hdr = '';
+    {
+      const ls = lines.map((l) => l.size).sort((a, b) => a - b), med = ls[Math.floor(ls.length / 2)] ?? 0;
+      // a font that lost its letters shows as "!\"#$%" or a replacement character: drop those, and a thickness ("2.00 mm") is not part of the name
+      const clean = (t: string) => t.replace(/(?<=[A-Za-z])[^A-Za-z0-9 &'+/.-](?=[A-Za-z])/g, "'").replace(/[^A-Za-z0-9 &'+/.-]/g, ' ').replace(/\s\d+([.,]\d+)?\s*mm$/i, '').split(' ').filter((w) => /[A-Za-z0-9]/.test(w)).join(' ').trim();
+      const h = lines.filter((l) => l.y1 < H * 0.17 && l.x0 < W * 0.6 && l.size >= med * 1.3).map((l) => ({ l, t: clean(l.text) })).filter((x) => /^[A-Za-z][A-Za-z0-9 &'+/-]{2,30}$/.test(x.t) && x.t.split(' ').length <= 3 && !/scan|disclaimer|salient|edition|features|website|visit|page|our /i.test(x.t)).sort((a, b) => b.l.size - a.l.size)[0];
+      if (h) hdr = h.t.replace(/[A-Z]{2,}/g, (w) => (w.length >= 4 ? w[0] + w.slice(1).toLowerCase() : w));
+    }
     const hasText = lines.reduce((s, l) => s + l.text.length, 0) >= 4;
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -275,6 +285,12 @@ export async function readPdf(file: File, progress: (done: number, total: number
       found = rects.filter((r) => !(rects.length > 1 && textInside(r))).map((r) => ({ r: offText(r), ...nameAround(r, lines, W, H, rects.length === 1, rects, aboveMode) }));
       // a catalogue page (lots of text): a picture with no name next to it is a logo, a colour swatch or decoration
       if (lines.length >= 10) found = found.filter((x) => x.name);
+      // the big photo of the range (named like the heading) is not a swatch
+      // and neither are the page's own heading and subtitle ("Commercial Flooring"), nor "Thickness: 2 mm", "Salient features", "About us" ...
+      const top = new Set(lines.filter((l) => l.y1 < H * 0.17).map((l) => l.text.toLowerCase()));
+      const isHdr = (x: { name: string }) => !!hdr && x.name.toLowerCase() === hdr.toLowerCase();
+      if (hdr && (!found.some(isHdr) || found.filter((x) => x.name && !isHdr(x) && !top.has(x.name.toLowerCase())).length >= 2)) { range = hdr; found = found.filter((x) => !isHdr(x) && !top.has(x.name.toLowerCase())); }
+      found = found.filter((x) => !/^(thickness|salient features|about us|scan this|our clients|width\s*:)/i.test(x.name));
       // two photos of one product (front and side view) carry the same name: keep the first
       found = found.filter((x, i) => !x.name || found.findIndex((y) => y.name.toLowerCase() === x.name.toLowerCase()) === i);
     }
@@ -287,7 +303,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
     if (!hasText && !found.length) skipped++;
     found.forEach((f, k) => {
       const c = cut(canvas, f.r);
-      if (c) items.push({ id: `${n}-${k}`, page: n, name: f.name || `Page ${n} item ${k + 1}`, size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), ...c });
+      if (c) items.push({ id: `${n}-${k}`, page: n, name: (f.name || `Page ${n} item ${k + 1}`).replace(/[*\s]+$/, ''), size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), group: hasText ? range.slice(0, 60) : '', ...c });
     });
     page.cleanup();
     if (items.length >= 400) break;

@@ -39,8 +39,8 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
       const out = await readPdf(file, (done, total, note) => setProg({ done, total, note }), () => stopped.current);
       // when most products carry a catalogue code, a picture without one is probably a room photo or a logo: start it unticked
       const coded = out.items.filter((i) => i.code).length > out.items.length / 2;
-      setRows(out.items.map((i) => ({ ...i, on: !coded || !!i.code, group: '' })));
-      setInfo(`${out.items.length} products found${out.skipped ? `, ${out.skipped} page${out.skipped > 1 ? 's' : ''} with no product picture and readable label skipped` : ''}. Untick what is not a product and fix the names.`);
+      setRows(out.items.map((i) => ({ ...i, on: (!coded || !!i.code) && !/^Page \d+ item \d+$/.test(i.name), group: i.group })));
+      setInfo(`${out.items.length} products found${out.skipped ? `, ${out.skipped} page${out.skipped > 1 ? 's' : ''} with no product picture and readable label skipped` : ''}. ${new Set(out.items.map((i) => i.group).filter(Boolean)).size > 1 ? `They are sorted into ${new Set(out.items.map((i) => i.group).filter(Boolean)).size} groups by the range heading of each page. ` : ''}Untick what is not a product and fix the names.`);
     } catch (e) { notify((e as Error).message); } finally { setBusy(false); setProg(null); if (fileRef.current) fileRef.current.value = ''; }
   };
 
@@ -68,6 +68,8 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
     } catch (e) { notify((e as Error).message); } finally { setBusy(false); setProg(null); }
   };
 
+  const groupNames = [...new Set(rows.map((r) => r.group))].filter(Boolean);
+  const renameGroup = (from: string, to: string) => setRows((all) => all.map((r) => (r.group === from ? { ...r, group: to.trim() } : r)));
   const set = (id: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   return (
     <div style={{ height: '100%', overflow: 'auto' }} data-testid="pdf-import-view"><div style={{ padding: 24, maxWidth: 1180, margin: '0 auto' }}>
@@ -78,7 +80,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
           <label style={lbl}>Category<select value={cat} onChange={(e) => setCatId(e.target.value)} data-testid="imp-category">{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label style={lbl}>Add to<select value={target} onChange={(e) => setTarget(e.target.value)} data-testid="imp-target"><option value="">Main studio</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name} (workspace)</option>)}</select></label>
           <label style={lbl}>Brand *<input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} placeholder="e.g. Godrej Interio" data-testid="imp-brand" /></label>
-          <label style={lbl}>Group name (default)<input value={group} onChange={(e) => setGroup(e.target.value)} maxLength={60} placeholder="e.g. Platinum series" data-testid="imp-group" /></label>
+          <label style={lbl}>Group name (when the PDF has no range headings)<input value={group} onChange={(e) => setGroup(e.target.value)} maxLength={60} placeholder="e.g. Platinum series" data-testid="imp-group" /></label>
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <input ref={fileRef} type="file" accept="application/pdf" style={{ display: 'none' }} data-testid="imp-file" onChange={(e) => void pick(e.target.files?.[0])} />
@@ -95,6 +97,9 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
           <span style={{ flex: 1 }} />
           <button className="abtn primary" disabled={busy || !on.length} onClick={() => void add()} data-testid="imp-add">{busy ? 'Adding…' : `Add ${on.length} to catalogue`}</button>
         </div>
+        {groupNames.length > 1 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }} data-testid="imp-groups">
+          {groupNames.map((g) => <label key={g} className="hint" style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input defaultValue={g} maxLength={60} style={{ width: 150 }} aria-label={`Group ${g}`} onBlur={(e) => { if (e.target.value.trim() && e.target.value.trim() !== g) renameGroup(g, e.target.value); }} />{rows.filter((r) => r.group === g && r.on).length}</label>)}
+        </div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 10 }}>
           {rows.map((r) => (
             <div key={r.id} style={{ border: '1px solid var(--a-line)', borderRadius: 8, padding: 8, opacity: r.on ? 1 : 0.4, display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="imp-card">

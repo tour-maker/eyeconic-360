@@ -66,7 +66,8 @@ try {
   const after = await dataset();
   const cat = after.categories.find((c) => c.id === catId);
   const ty = cat.types.find((t) => t.brand === 'Test Brand');
-  check(ty && ty.name === 'Wood series' && ty.variants.length === 5, `type: ${JSON.stringify(ty)?.slice(0, 300)}`);
+  // the page heading of the PDF (SAMPLE COLLECTION) is the group, not the default typed above
+  check(ty && ty.name === 'Sample Collection' && ty.variants.length === 5, `type: ${JSON.stringify(ty)?.slice(0, 300)}`);
   check(ty?.variants[0].name === 'Oak Table' && ty.variants[0].fields.brand === 'Test Brand' && /60 x 45 x 80 cm/.test(ty.variants[0].fields.size), `variant: ${JSON.stringify(ty?.variants[0])?.slice(0, 300)}`);
   const img = await fetch(BASE + '/studio/catalogue/' + ty.variants[0].preview);
   check(img.status === 200 && (img.headers.get('content-type') ?? '').includes('webp'), `picture: ${img.status} ${img.headers.get('content-type')}`);
@@ -74,7 +75,7 @@ try {
   check(oldIds.every((i) => newIds.has(i)), 'something that was there is gone');
   // the same import again must not clash (ids are made unique)
   const post = (body, h = cookies) => fetch(BASE + '/api/admin/catalogue-import', { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(body) });
-  const again = await (await post({ brand: 'Test Brand', categoryId: catId, types: [{ name: 'Wood series', variants: [{ name: 'Oak Table', preview: ty.variants[0].preview }] }] })).json();
+  const again = await (await post({ brand: 'Test Brand', categoryId: catId, types: [{ name: ty.name, variants: [{ name: 'Oak Table', preview: ty.variants[0].preview }] }] })).json();
   check(again.ok && again.added === 1, `second import: ${JSON.stringify(again)}`);
   check((await post({ brand: 'X', categoryId: catId, types: [{ name: 'Bad', variants: [{ name: 'a', preview: '../../etc/passwd' }] }] })).status === 400, 'bad path not refused');
   check((await post({}, {})).status === 401, 'import without login not refused');
