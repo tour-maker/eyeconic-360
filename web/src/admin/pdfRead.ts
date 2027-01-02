@@ -209,6 +209,18 @@ function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | 
     if (d[i] < 242 || d[i + 1] < 242 || d[i + 2] < 242) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; if (((x + y) & 7) === 0) { rs += d[i]; gs += d[i + 1]; bs += d[i + 2]; n++; } }
   }
   if (e <= a || f <= b) return null;
+  // a line of caption text printed inside the picture's own white margin (separated from the picture by a white gap) is not part of the product
+  {
+    const frac = (y: number) => { let k = 0; for (let x = a; x <= e; x++) { const i = (y * w + x) * 4; if (d[i] < 242 || d[i + 1] < 242 || d[i + 2] < 242) k++; } return k / (e - a + 1); };
+    for (const dir of [1, -1]) {
+      let y = dir > 0 ? b : f, peak = 0;
+      const end = () => (dir > 0 ? y > f : y < b);
+      while (!end() && frac(y) >= 0.002) { peak = Math.max(peak, frac(y)); y += dir; }
+      const band = Math.abs(y - (dir > 0 ? b : f));
+      let z = y; while (!(dir > 0 ? z > f : z < b) && frac(z) < 0.002) z += dir;
+      if (!end() && !(dir > 0 ? z > f : z < b) && z !== y && peak < 0.5 && band < (f - b) * 0.25) { if (dir > 0) b = z; else f = z; }
+    }
+  }
   const cw = e - a + 1, ch = f - b + 1, side = Math.round(Math.max(cw, ch) * 1.08);
   const out = document.createElement('canvas'); out.width = out.height = 512;
   const o = out.getContext('2d')!; o.fillStyle = '#fff'; o.fillRect(0, 0, 512, 512); o.imageSmoothingQuality = 'high';
@@ -278,7 +290,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
       const aboveMode = colTops.length > 0 && colTops.filter((q) => sizeAbove(q, lines, H)).length * 2 >= colTops.length;
       const textInside = (r: Rect) => { const ins = lines.filter((l) => (l.x0 + l.x1) / 2 > r.x0 + (r.x1 - r.x0) * 0.03 && (l.x0 + l.x1) / 2 < r.x1 - (r.x1 - r.x0) * 0.03 && (l.y0 + l.y1) / 2 > r.y0 + (r.y1 - r.y0) * 0.3 && (l.y0 + l.y1) / 2 < r.y0 + (r.y1 - r.y0) * 0.7); return ins.length >= 3 && ins.reduce((t, l) => t + l.text.length, 0) >= 25; };
       const offText = (r: Rect): Rect => {
-        const h = r.y1 - r.y0, inX = (l: Line) => (l.x0 + l.x1) / 2 > r.x0 && (l.x0 + l.x1) / 2 < r.x1;
+        const h = r.y1 - r.y0, inX = (l: Line) => l.x1 > r.x0 + 2 && l.x0 < r.x1 - 2;
         const lo = lines.filter((l) => inX(l) && l.y0 > r.y0 + h * 0.4 && l.y1 <= r.y1 + 4), hi = lines.filter((l) => inX(l) && l.y1 < r.y0 + h * 0.3 && l.y0 >= r.y0 - 4);
         return { ...r, y0: hi.length ? Math.max(r.y0, ...hi.map((l) => l.y1)) + 2 : r.y0, y1: lo.length ? Math.min(r.y1, ...lo.map((l) => l.y0)) - 2 : r.y1 };
       };

@@ -68,8 +68,8 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
     } catch (e) { notify((e as Error).message); } finally { setBusy(false); setProg(null); }
   };
 
-  const groupNames = [...new Set(rows.map((r) => r.group))].filter(Boolean);
-  const renameGroup = (from: string, to: string) => setRows((all) => all.map((r) => (r.group === from ? { ...r, group: to.trim() } : r)));
+  const sections = [...new Set(rows.map((r) => r.group))].map((g) => [g, rows.filter((r) => r.group === g)] as [string, Row[]]);
+  const renameGroup = (from: string, to: string) => setRows((all) => all.map((r) => (r.group === from ? { ...r, group: to } : r)));
   const set = (id: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   return (
     <div style={{ height: '100%', overflow: 'auto' }} data-testid="pdf-import-view"><div style={{ padding: 24, maxWidth: 1180, margin: '0 auto' }}>
@@ -97,21 +97,28 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
           <span style={{ flex: 1 }} />
           <button className="abtn primary" disabled={busy || !on.length} onClick={() => void add()} data-testid="imp-add">{busy ? 'Adding…' : `Add ${on.length} to catalogue`}</button>
         </div>
-        {groupNames.length > 1 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }} data-testid="imp-groups">
-          {groupNames.map((g) => <label key={g} className="hint" style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input defaultValue={g} maxLength={60} style={{ width: 150 }} aria-label={`Group ${g}`} onBlur={(e) => { if (e.target.value.trim() && e.target.value.trim() !== g) renameGroup(g, e.target.value); }} />{rows.filter((r) => r.group === g && r.on).length}</label>)}
-        </div>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 10 }}>
-          {rows.map((r) => (
+        {sections.map(([g, list]) => (
+          <div key={g || '(none)'} style={{ marginBottom: 22 }} data-testid="imp-section">
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', margin: '0 0 10px', borderBottom: '2px solid var(--a-line)' }}>
+              <input defaultValue={g} key={g} maxLength={60} placeholder="Group name" aria-label={`Group ${g || '(none)'}`} style={{ fontSize: 18, fontWeight: 700, minWidth: 220 }} onBlur={(e) => { const v = e.target.value.trim(); if (v !== g) renameGroup(g, v); }} />
+              <span className="hint">{list.filter((r) => r.on).length} of {list.length} products</span>
+              <span style={{ flex: 1 }} />
+              <button className="abtn small" onClick={() => setRows((all) => all.map((r) => (r.group === g ? { ...r, on: true } : r)))}>Tick group</button>
+              <button className="abtn small" onClick={() => setRows((all) => all.map((r) => (r.group === g ? { ...r, on: false } : r)))}>Untick group</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 10 }}>
+              {list.map((r) => (
             <div key={r.id} style={{ border: '1px solid var(--a-line)', borderRadius: 8, padding: 8, opacity: r.on ? 1 : 0.4, display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="imp-card">
               <label style={{ display: 'flex', gap: 6, fontSize: 12, alignItems: 'center' }}><input type="checkbox" checked={r.on} onChange={(e) => set(r.id, { on: e.target.checked })} /> page {r.page}</label>
               <img src={r.thumb} alt={r.name} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, background: '#fff' }} data-testid="imp-img" />
               <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={80} aria-label="Name" />
               <input value={r.size} onChange={(e) => set(r.id, { size: e.target.value })} maxLength={160} placeholder="Size" aria-label="Size" />
               <input value={r.code} onChange={(e) => set(r.id, { code: e.target.value })} maxLength={60} placeholder="Code" aria-label="Code" />
-              <input value={r.group} onChange={(e) => set(r.id, { group: e.target.value })} maxLength={60} placeholder={group || 'Group'} aria-label="Group" />
             </div>
-          ))}
-        </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>}
     </div></div>
   );
