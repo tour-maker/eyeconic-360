@@ -616,12 +616,13 @@ async function handle(req: Request): Promise<Response> {
         const fields: Record<string, string> = { brand };
         if (String(v.size ?? '').trim()) fields.size = String(v.size).trim().slice(0, 160);
         if (String(v.code ?? '').trim()) fields.code = String(v.code).trim().slice(0, 120);
+        if (String(v.colour ?? '').trim()) fields.colour = String(v.colour).trim().slice(0, 80);
         added++;
-        return { id, name, spec: `${fields.size ? fields.size + ' · ' : ''}${brand}`, preview: path, swatch: path, previewApproved: true,
+        return { id, name, spec: `${fields.size ? fields.size + ' · ' : ''}${fields.colour ? fields.colour + ' · ' : ''}${brand}`, preview: path, swatch: path, previewApproved: true,
           palette: [{ id, name: 'As shown', hex: hexOf(v.hex), preview: path, previewApproved: true }], libraries: [], options: {}, fields };
       });
       cat.types.push({ id: uniq(`${slug(brand)}-${slug(tname)}`), name: tname, brand, preview: variants[0].preview, swatch: variants[0].preview, previewApproved: true, optionGroup: 'none',
-        fields: [['size', 'Size'], ['code', 'Catalogue code'], ['brand', 'Brand']].map(([id, label]) => ({ id, label, kind: 'text', show: true })), roomPrompt: prompt, variants });
+        fields: [['size', 'Size'], ['colour', 'Colour'], ['code', 'Catalogue code'], ['brand', 'Brand']].map(([id, label]) => ({ id, label, kind: 'text', show: true })), roomPrompt: prompt, variants });
     }
     if (!added) return json({ error: 'Nothing to add.' }, 400);
     checkDataset(dataset);

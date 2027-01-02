@@ -4,7 +4,7 @@
 //    (tesseract.js, runs in the browser from /ocr/, no server and no AI service)
 // Nothing is saved here: the screen shows the result for review first.
 
-export interface Candidate { id: string; page: number; name: string; size: string; code: string; group: string; thumb: string; hex: string }
+export interface Candidate { id: string; page: number; name: string; size: string; code: string; colour: string; group: string; thumb: string; hex: string }
 
 type Ocr = { recognize(img: HTMLCanvasElement): Promise<{ data: { text: string; confidence: number } }>; terminate(): Promise<unknown> };
 async function startOcr(): Promise<Ocr> {
@@ -84,6 +84,8 @@ function textLines(pdfjs: any, items: any[], vt: number[]): Line[] {
 }
 
 const isName = (s: string) => /[A-Za-z0-9ऀ-ॿ]{2}/.test(s) && s.split(' ').length <= 6 && !/[.,;:]$/.test(s) && !/^[\d\s.,x×X*/-]+(cm|mm|in|inch|ft)?$/i.test(s) && !/^(code|page|size|dimensions?|finishes?|made in|effective|click|index|www|http|tel|email|contact)\b/i.test(s) && s.length <= 60;
+const COLOUR_WORDS = /^(burgundy|purple|grey|gray|black|white|brown|beige|cream|ivory|red|blue|green|yellow|orange|pink|maroon|claret|cappuccino|tan|teal|mustard|golden|gold|silver|wine|coffee|chocolate|walnut|teak|oak|natural|ash|charcoal|turquoise|violet|lavender|lilac|peach|rust|copper|bronze|khaki|olive|navy|brick|sand|stone|pearl|aqua|mint|coral|saffron|sapphire|ruby|emerald|dark|light|deep|pale|royal|sky|and|&|\/|-)$/i;
+const isColourLine = (s: string) => /[a-z]/i.test(s) && s.split(/\s+/).length <= 3 && s.split(/\s+/).every((w) => COLOUR_WORDS.test(w));
 const SIZE = /\d+([.,]\d+)?\s*(cm|mm|in|inch|ft|m)?\s*(x|×|\*)\s*\d+/i;
 // other ways a catalogue writes a size: "W 60 D 45 H 80", "Width: 60 cm", "Dia 60", "Ø60", "Size: 12 in", "60 cm", "H 45"
 const DIM = /(\b(w|l|d|h|dia|diameter|width|length|depth|height|size|sizes|dimension|dimensions|seat height)\b\.?\s*[:=-]?\s*\d{1,4}(?!\d))|ø\s*\d|(\d+([.,]\d+)?\s*(cm|mm|inch|inches|ft|feet|in)\b)|(\b\d{2,4}\s*[hwdl]\b)/i;
@@ -109,7 +111,7 @@ function sizeTable(nm: Line, lines: Line[], W: number, H: number): string {
   for (const r of rows.slice(rows.indexOf(head) + 1, rows.indexOf(head) + 9)) {
     const cs = r.sort((a, b) => a.x0 - b.x0);
     const nums = cs.filter((c) => num(c.text) || dash(c.text));
-    const label = cs.filter((c) => !num(c.text) && !dash(c.text)).map((c) => c.text).join(' ');
+    const label = cs.filter((c) => !num(c.text) && !dash(c.text) && !isColourLine(c.text)).map((c) => c.text).join(' ');
     if (nums.length < Math.min(2, cols.length) || /design registered|warranty/i.test(label)) break;
     if (!label && out.length === 0 && nums.length < 3) break;
     const v = nums.slice(0, cols.length).map((c) => c.text.trim().replace(',', '.')).join('×');
@@ -133,7 +135,7 @@ function sizeAbove(r: Rect, lines: Line[], H: number): boolean {
   return !!u && r.y0 - u.y1 < H * 0.12 && isSize(u.text) && !/^(width|depth|height|seat)/i.test(u.text);
 }
 
-function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean, all: Rect[], aboveMode: boolean): { name: string; size: string } {
+function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean, all: Rect[], aboveMode: boolean): { name: string; size: string; colour: string } {
   // a text line belongs to the picture it is closest to (the next product's heading sits under this picture but belongs to the next one)
   const dd = (l: Line, q: Rect) => Math.max(0, q.y0 - l.y1, l.y0 - q.y1) + 0.5 * Math.max(0, q.x0 - l.x1, l.x0 - q.x1);
   const others = all.filter((q) => q !== r && area(q) < W * H * 0.2);
@@ -145,7 +147,7 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean,
       const block: Line[] = [up[0]];
       for (const l of up.slice(1)) { const p = block[block.length - 1]; if (p.y0 - l.y1 > Math.max(l.size, p.size) * 2.2) break; block.push(l); }
       const head = [...block].reverse().find((l) => isName(l.text) && !isSize(l.text) && !/^\s*(ø\s*\d|\d)/i.test(l.text));
-      if (head) return { name: title(head.text), size: block.filter((l) => isSize(l.text)).reverse().map((l) => tidySize(l.text)).slice(0, 3).join(' · ') };
+      if (head) return { name: title(head.text), size: block.filter((l) => isSize(l.text)).reverse().map((l) => tidySize(l.text)).slice(0, 3).join(' · '), colour: '' };
     }
   }
   let below: Line[] = [], belowAll: Line[] = [], above: Line[] = [], zone: Line[] = [];
@@ -193,7 +195,15 @@ function nameAround(r: Rect, lines: Line[], W: number, H: number, only: boolean,
   if (m) { name = m[1]; if (!size) size = m[2]; }
   // one picture on the page: look at the whole page
   if (!size && only) size = lines.filter((l) => l.text !== name && isSize(l.text)).slice(0, 3).map((l) => tidySize(l.text)).join(' · ');
-  return { name: title(name), size };
+  // colour names printed next to the size table ("Burgundy", "Claret & Black", "Dark" over "Grey"): only for products that carry a size, and only the lines of this picture
+  let colour = '';
+  if (top && size && below.includes(top)) {
+    const near = lines.filter((l) => l !== top && own(l) && l.y0 >= top!.y1 - 2 && l.y1 < top!.y1 + H * 0.25 && l.x0 >= top!.x0 - 10 && l.x0 < top!.x0 + W * 0.48 && l.size <= top!.size * 0.95 && isColourLine(l.text));
+    const cols: Line[][] = [];
+    for (const l of near.sort((a, b) => a.y0 - b.y0)) { const c = cols.find((g) => Math.abs((g[0].x0 + g[0].x1) / 2 - (l.x0 + l.x1) / 2) < l.size * 3 && l.y0 - g[g.length - 1].y1 < l.size * 1.6); if (c) c.push(l); else cols.push([l]); }
+    colour = [...new Set(cols.sort((a, b) => a[0].x0 - b[0].x0).map((g) => g.map((l) => l.text).join(' ').replace(/\s+/g, ' ').replace(/\s*&\s*$/, '')))].join(' / ').slice(0, 80);
+  }
+  return { name: title(name), size, colour };
 }
 
 function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | null {
@@ -231,6 +241,8 @@ function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | 
   return { thumb, hex: `#${hx(rs)}${hx(gs)}${hx(bs)}`.toUpperCase() };
 }
 
+const median = (a: number[]) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)] ?? 0;
+
 export async function readPdf(file: File, progress: (done: number, total: number, note: string) => void, stop: () => boolean): Promise<{ items: Candidate[]; skipped: number }> {
   const { pdfjs, doc } = await load(file);
   if (doc.numPages > 400) throw new Error('This PDF has more than 400 pages. Please split it first.');
@@ -258,7 +270,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    let found: { r: Rect; name: string; size: string; code?: string }[] = [];
+    let found: { r: Rect; name: string; size: string; code?: string; colour?: string }[] = [];
     {
       let rects = (await imageRects(pdfjs, page, vp.transform)).filter((r) => r.x1 - r.x0 > W * 0.05 && r.y1 - r.y0 > W * 0.05 && area(r) < W * H * 0.5 && (r.x1 - r.x0) / (r.y1 - r.y0) < 8 && (r.y1 - r.y0) / (r.x1 - r.x0) < 8);
       // one picture cut in two halves that touch (same width, no gap) is ONE product
@@ -305,6 +317,31 @@ export async function readPdf(file: File, progress: (done: number, total: number
       found = found.filter((x) => !/^(thickness|salient features|about us|scan this|our clients|width\s*:)/i.test(x.name));
       // two photos of one product (front and side view) carry the same name: keep the first
       found = found.filter((x, i) => !x.name || found.findIndex((y) => y.name.toLowerCase() === x.name.toLowerCase()) === i);
+      // swatches laid out as a grid whose pictures are bigger images clipped to a square (the PDF has one big picture behind several swatches): the
+      // labels in regular rows are the reliable part, so each label that found no picture gets the swatch standing right above it
+      if (hasText) {
+        const sm = lines.filter((l) => l.size <= median(lines.map((q) => q.size)) * 1.15 && isName(l.text) && l.text.split(' ').length <= 3 && l.y0 > H * 0.2);
+        const rowsL: Line[][] = [];
+        for (const l of sm) { const r = rowsL.find((x) => Math.abs(x[0].y1 - l.y1) < 3); if (r) r.push(l); else rowsL.push([l]); }
+        const grid = rowsL.filter((r) => r.length >= 2).map((r) => r.sort((p, q) => p.x0 - q.x0));
+        const pitches = grid.flatMap((r) => r.slice(1).map((l, i) => l.x0 - r[i].x0));
+        const pitch = median(pitches);
+        // a label has its picture when a picture of that name ends just above it
+        const missing = grid.flat().filter((l) => !found.some((x) => x.name.toLowerCase() === title(l.text).toLowerCase() && x.r.y1 <= l.y0 + 6 && x.r.y1 > l.y0 - H * 0.05 && x.r.x1 - x.r.x0 < pitch * 1.15 && x.r.y1 - x.r.y0 < pitch * 1.15 && x.r.x1 > l.x0 && x.r.x0 < l.x1));
+        if (grid.flat().length >= 3 && missing.length >= 2 && pitches.length && pitches.every((p) => Math.abs(p - pitch) < pitch * 0.08)) {
+          const px = (x: number, y: number) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return cd[i] < 242 || cd[i + 1] < 242 || cd[i + 2] < 242; };
+          const cd = ctx.getImageData(0, 0, W, H).data;
+          const rowInk = (y: number, x0: number, x1: number) => { let k = 0; for (let x = x0; x < x1; x += 2) if (px(x, y)) k++; return k / ((x1 - x0) / 2) > 0.02; };
+          const cells: typeof found = [];
+          for (const l of missing) {
+            const x0 = Math.max(0, Math.floor(l.x0 - 3)), x1 = Math.min(W - 1, Math.floor(l.x0 + pitch - 4));
+            let y = Math.floor(l.y0 - 2); while (y > 0 && y > l.y0 - 20 && !rowInk(y, x0, x1)) y--;
+            const bottom = y; while (y > 0 && rowInk(y, x0, x1)) y--;
+            if (bottom - y >= 40) cells.push({ r: { x0, y0: y + 1, x1, y1: bottom }, name: title(l.text), size: '' });
+          }
+          if (cells.length >= 2) found = [...found.filter((x) => !cells.some((c) => overlap(x.r, c.r) > area(c.r) * 0.5)), ...cells];
+        }
+      }
     }
     if (!hasText && found.length) {
       progress(n - 1, doc.numPages, ocr ? `Reading the labels on page ${n}` : 'Loading the text reader (first time only, a few MB)');
@@ -315,7 +352,7 @@ export async function readPdf(file: File, progress: (done: number, total: number
     if (!hasText && !found.length) skipped++;
     found.forEach((f, k) => {
       const c = cut(canvas, f.r);
-      if (c) items.push({ id: `${n}-${k}`, page: n, name: (f.name || `Page ${n} item ${k + 1}`).replace(/[*\s]+$/, ''), size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), group: hasText ? range.slice(0, 60) : '', ...c });
+      if (c) items.push({ id: `${n}-${k}`, page: n, name: (f.name || `Page ${n} item ${k + 1}`).replace(/[*\s]+$/, ''), size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), colour: (f.colour ?? '').slice(0, 80), group: hasText ? range.slice(0, 60) : '', ...c });
     });
     page.cleanup();
     if (items.length >= 400) break;

@@ -39,7 +39,9 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
       const out = await readPdf(file, (done, total, note) => setProg({ done, total, note }), () => stopped.current);
       // when most products carry a catalogue code, a picture without one is probably a room photo or a logo: start it unticked
       const coded = out.items.filter((i) => i.code).length > out.items.length / 2;
-      setRows(out.items.map((i) => ({ ...i, on: (!coded || !!i.code) && !/^Page \d+ item \d+$/.test(i.name), group: i.group })));
+      // when the pages have range headings, a picture on a page without one (cover, contacts, logos) starts unticked
+      const grouped = out.items.filter((i) => i.group).length > out.items.length / 2;
+      setRows(out.items.map((i) => ({ ...i, on: (!coded || !!i.code) && !/^Page \d+ item \d+$/.test(i.name) && (!grouped || !!i.group), group: i.group })));
       setInfo(`${out.items.length} products found${out.skipped ? `, ${out.skipped} page${out.skipped > 1 ? 's' : ''} with no product picture and readable label skipped` : ''}. ${new Set(out.items.map((i) => i.group).filter(Boolean)).size > 1 ? `They are sorted into ${new Set(out.items.map((i) => i.group).filter(Boolean)).size} groups by the range heading of each page. ` : ''}Untick what is not a product and fix the names.`);
     } catch (e) { notify((e as Error).message); } finally { setBusy(false); setProg(null); if (fileRef.current) fileRef.current.value = ''; }
   };
@@ -61,7 +63,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
       for (let i = 0; i < files.length; i += 20) { setProg({ done: i, total: files.length, note: `Saving pictures ${i + 1}–${Math.min(files.length, i + 20)} of ${files.length}` }); await api.previewBatch(files.slice(i, i + 20)); }
       setProg({ done: files.length, total: files.length, note: 'Adding to the catalogue' });
       const out = await api.catalogueImport({ brand: b, categoryId: cat, showroomId: target || null,
-        types: [...groups].map(([name, list]) => ({ name, variants: list.map((r) => ({ name: r.name, size: r.size, code: r.code, hex: r.hex, preview: paths.get(r.id)! })) })) });
+        types: [...groups].map(([name, list]) => ({ name, variants: list.map((r) => ({ name: r.name, size: r.size, code: r.code, colour: r.colour, hex: r.hex, preview: paths.get(r.id)! })) })) });
       notify(`${out.added} products added to ${label}.`, true);
       setRows([]); setInfo('');
       api.dataset().then(() => {}).catch(() => {});
@@ -113,6 +115,7 @@ export function PdfImport({ dataset, notify }: { dataset: Dataset | null; notify
               <img src={r.thumb} alt={r.name} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, background: '#fff' }} data-testid="imp-img" />
               <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={80} aria-label="Name" />
               <input value={r.size} onChange={(e) => set(r.id, { size: e.target.value })} maxLength={160} placeholder="Size" aria-label="Size" />
+              <input value={r.colour} onChange={(e) => set(r.id, { colour: e.target.value })} maxLength={80} placeholder="Colour" aria-label="Colour" />
               <input value={r.code} onChange={(e) => set(r.id, { code: e.target.value })} maxLength={60} placeholder="Code" aria-label="Code" />
             </div>
               ))}
