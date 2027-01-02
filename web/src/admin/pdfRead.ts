@@ -1,10 +1,35 @@
 // PDF import, reading side (runs in the browser): finds the product pictures of every page and a name (and size) for each.
 //  - a page WITH text: every picture of a sensible size is a product; its name is the nearest text line under (else over) it
-//  - a page WITHOUT text (scanned): the server's AI reads the page (api.pdfRead) and returns boxes + names
+//  - a page WITHOUT text (labels drawn as outlines or pictures): the pictures are found the same way and the label under each is read by OCR
+//    (tesseract.js, runs in the browser from /ocr/, no server and no AI service)
 // Nothing is saved here: the screen shows the result for review first.
-import { api } from './api';
 
-export interface Candidate { id: string; page: number; name: string; size: string; thumb: string; hex: string }
+export interface Candidate { id: string; page: number; name: string; size: string; code: string; thumb: string; hex: string }
+
+type Ocr = { recognize(img: HTMLCanvasElement): Promise<{ data: { text: string; confidence: number } }>; terminate(): Promise<unknown> };
+async function startOcr(): Promise<Ocr> {
+  const { createWorker } = await import('tesseract.js');
+  const base = `${location.origin}/ocr/`;
+  const w = await createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, workerBlobURL: false });
+  await w.setParameters({ tessedit_pageseg_mode: '7' as never, preserve_interword_spaces: '1' });
+  return w as unknown as Ocr;
+}
+/** the printed label under a picture ("Golden Oak (WT)     3055") -> name + catalogue code */
+async function readLabel(w: Ocr, src: HTMLCanvasElement, r: Rect): Promise<{ name: string; code: string }> {
+  const ww = r.x1 - r.x0, hh = r.y1 - r.y0;
+  const x0 = Math.max(0, Math.floor(r.x0 - ww * 0.03)), x1 = Math.min(src.width, Math.ceil(r.x1 + ww * 0.08));
+  const y0 = Math.min(src.height - 1, Math.ceil(r.y1 + 3)), y1 = Math.min(src.height, Math.ceil(r.y1 + Math.min(hh * 0.32, 80)));
+  if (y1 - y0 < 12 || x1 - x0 < 30) return { name: '', code: '' };
+  const c = document.createElement('canvas'); c.width = (x1 - x0) * 2; c.height = (y1 - y0) * 2;
+  const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+  g.drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+  const { text, confidence } = (await w.recognize(c)).data;
+  if (confidence < 75) return { name: '', code: '' }; // a crisp printed label reads at 85+; garbage from a photo reads much lower
+  const line = text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).find((l) => /[A-Za-z]{3}/.test(l)) ?? '';
+  const code = /(\d{3,5})\s*\*?\s*$/.exec(line)?.[1] ?? '';
+  const name = line.replace(/(\d{3,5})\s*\*?\s*$/, '').replace(/[|_~=]+/g, ' ').replace(/\s+/g, ' ').replace(/^[^A-Za-z0-9(]+|[^A-Za-z0-9)*.]+$/g, '').trim();
+  return { name: /[A-Za-z]{3}/.test(name) && /^[A-Za-z0-9 ()&.'*+,\/-]+$/.test(name) ? name : '', code };
+}
 
 const SIDE = 2200; // pixels of a page's longest side while cutting pictures out
 type Rect = { x0: number; y0: number; x1: number; y1: number };
@@ -194,10 +219,11 @@ function cut(src: HTMLCanvasElement, r: Rect): { thumb: string; hex: string } | 
   return { thumb, hex: `#${hx(rs)}${hx(gs)}${hx(bs)}`.toUpperCase() };
 }
 
-export async function readPdf(file: File, progress: (done: number, total: number, note: string) => void, stop: () => boolean): Promise<{ items: Candidate[]; ai: number; skipped: number; noKey: boolean }> {
+export async function readPdf(file: File, progress: (done: number, total: number, note: string) => void, stop: () => boolean): Promise<{ items: Candidate[]; skipped: number }> {
   const { pdfjs, doc } = await load(file);
   if (doc.numPages > 400) throw new Error('This PDF has more than 400 pages. Please split it first.');
-  const items: Candidate[] = []; let ai = 0, skipped = 0, noKey = false;
+  const items: Candidate[] = []; let skipped = 0; let ocr: Ocr | null = null;
+  try {
   for (let n = 1; n <= doc.numPages && !stop(); n++) {
     progress(n - 1, doc.numPages, `Reading page ${n} of ${doc.numPages}`);
     const page = await doc.getPage(n);
@@ -210,8 +236,8 @@ export async function readPdf(file: File, progress: (done: number, total: number
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    let found: { r: Rect; name: string; size: string }[] = [];
-    if (hasText) {
+    let found: { r: Rect; name: string; size: string; code?: string }[] = [];
+    {
       let rects = (await imageRects(pdfjs, page, vp.transform)).filter((r) => r.x1 - r.x0 > W * 0.05 && r.y1 - r.y0 > W * 0.05 && area(r) < W * H * 0.5 && (r.x1 - r.x0) / (r.y1 - r.y0) < 8 && (r.y1 - r.y0) / (r.x1 - r.x0) < 8);
       // one picture cut in two halves that touch (same width, no gap) is ONE product
       for (let again = true; again;) {
@@ -251,24 +277,22 @@ export async function readPdf(file: File, progress: (done: number, total: number
       if (lines.length >= 10) found = found.filter((x) => x.name);
       // two photos of one product (front and side view) carry the same name: keep the first
       found = found.filter((x, i) => !x.name || found.findIndex((y) => y.name.toLowerCase() === x.name.toLowerCase()) === i);
-    } else if (noKey) skipped++;
-    else {
-      progress(n - 1, doc.numPages, `Reading page ${n} with AI`);
-      const small = document.createElement('canvas'); const s = Math.min(1, 1600 / Math.max(W, H)); small.width = Math.round(W * s); small.height = Math.round(H * s);
-      small.getContext('2d')!.drawImage(canvas, 0, 0, small.width, small.height);
-      try {
-        const r = await api.pdfRead(small.toDataURL('image/jpeg', 0.8));
-        ai++;
-        found = r.items.map((x) => ({ r: { x0: x.box[0] / 1000 * W, y0: x.box[1] / 1000 * H, x1: x.box[2] / 1000 * W, y1: x.box[3] / 1000 * H }, name: title(x.name), size: x.size }));
-      } catch (e) { if (/GEMINI_KEY/.test((e as Error).message)) noKey = true; skipped++; }
     }
+    if (!hasText && found.length) {
+      progress(n - 1, doc.numPages, ocr ? `Reading the labels on page ${n}` : 'Loading the text reader (first time only, a few MB)');
+      ocr ??= await startOcr();
+      for (const f of found) { const t = await readLabel(ocr, canvas, f.r); f.name = title(t.name); f.code = t.code; }
+      found = found.filter((f) => f.name);
+    }
+    if (!hasText && !found.length) skipped++;
     found.forEach((f, k) => {
       const c = cut(canvas, f.r);
-      if (c) items.push({ id: `${n}-${k}`, page: n, name: f.name || `Page ${n} item ${k + 1}`, size: f.size.slice(0, 160), ...c });
+      if (c) items.push({ id: `${n}-${k}`, page: n, name: f.name || `Page ${n} item ${k + 1}`, size: f.size.slice(0, 160), code: (f.code ?? '').slice(0, 60), ...c });
     });
     page.cleanup();
     if (items.length >= 400) break;
   }
+  } finally { await ocr?.terminate().catch(() => {}); }
   progress(doc.numPages, doc.numPages, 'Done');
-  return { items, ai, skipped, noKey };
+  return { items, skipped };
 }

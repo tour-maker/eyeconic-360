@@ -26,7 +26,6 @@ import { adminTimeline } from '../../db/history-admin.mjs';
 import { connect } from '../../db/client.mjs';
 import { readDataset, saveDataset } from '../../db/sync.mjs';
 import { storage } from '../../db/storage.mjs';
-import * as muse from '../../db/providers/muse.mjs';
 import { usageToday } from '../../db/generate.mjs';
 import { showroomsOn, getShowroom, getConfig, saveConfig } from '../../db/showrooms.mjs';
 import { showroomsAdmin } from '../_showrooms.js';
@@ -580,52 +579,6 @@ async function handle(req: Request): Promise<Response> {
     const out = (await res.json().catch(() => ({}))) as { data?: { b64_json?: string }[]; error?: { message?: string } };
     if (!res.ok || !out.data?.[0]?.b64_json) return json({ error: `AI image failed: ${out.error?.message ?? res.status}` }, 502);
     return json({ ok: true, image: `data:image/png;base64,${out.data[0].b64_json}` });
-  }
-
-  if (action === 'muse-clean' && req.method === 'POST') {
-    // PDF import, optional: ONE product picture (512 px WebP) -> the same product on a clean white background, redrawn by Meta Muse.
-    // Costs one Muse call (about US$ 0.01). The browser shows the result next to the original and the person chooses which to keep.
-    if (!muse.museKeys().length) return json({ error: 'No Muse key (META_MUSE) is set on the server.' }, 503);
-    const { image } = (await req.json()) as { image?: string };
-    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
-    if (!m || m[1].length > 1_400_000) return json({ error: 'Send one WebP picture (max 1 MB).' }, 400);
-    const sharp = (await import('sharp')).default;
-    const src = await sharp(Buffer.from(m[1], 'base64')).flatten({ background: '#ffffff' }).png().toBuffer();
-    const prompt = 'Product photo clean-up. Keep the product EXACTLY as it is: same shape, proportions, colour, material, texture, pattern, viewing angle and every detail. Remove everything that is not the product: the background, other objects, shadows of other things, text, labels, logos, watermarks and borders. Put the product alone on a pure white (#FFFFFF) seamless background, centred with a little white margin, with only a soft natural contact shadow under it. Do not redesign, add, remove or recolour any part of the product.';
-    try {
-      const out = await muse.edit({ room: src, refs: [], prompt, width: 512, height: 512 });
-      const webp = await sharp(out.image).resize(512, 512, { fit: 'contain', background: '#ffffff' }).webp({ quality: 86 }).toBuffer();
-      return json({ ok: true, image: `data:image/webp;base64,${webp.toString('base64')}` });
-    } catch (e) { return json({ error: `Muse could not clean this picture: ${(e as Error).message.slice(0, 160)}` }, 502); }
-  }
-
-  if (action === 'pdf-read' && req.method === 'POST') {
-    // PDF import: ONE rendered page of a scanned PDF (JPEG, from the browser) -> the products on it, read by Gemini vision.
-    // The browser only asks this for pages with no readable text. Answer: {items: [{name, size, box: [x0,y0,x1,y1] in 0..1000}]}.
-    const key = process.env.GEMINI_KEY;
-    if (!key) return json({ error: 'No GEMINI_KEY is set on the server, so scanned pages cannot be read.' }, 503);
-    const { image } = (await req.json()) as { image?: string };
-    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
-    if (!m || m[1].length > 4_000_000) return json({ error: 'Send one JPEG page (max 3 MB).' }, 400);
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.PDF_MODEL || process.env.TAG_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ parts: [
-          { text: 'This is one page of a product catalogue. List every separate product that has its own photo on the page. Reply with a JSON array only: [{"name": the product name printed on the page (short, no brand), "size": the printed dimensions or "", "box": [x0, y0, x1, y1] a tight box around that product photo only (no text), numbers from 0 to 1000 relative to the image width and height, origin top-left}]. Skip logos, room scenes, icons and decoration. If the page has no product, reply [].' },
-          { inline_data: { mime_type: 'image/jpeg', data: m[1] } },
-        ] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4000 },
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
-    if (!res.ok) return json({ error: `The AI could not read this page (${res.status}).` }, 502);
-    const out = (await res.json().catch(() => ({}))) as any;
-    let list: any[] = [];
-    try { list = JSON.parse(String(out?.candidates?.[0]?.content?.parts?.[0]?.text ?? '[]')); } catch { /* not JSON: no items */ }
-    const num = (v: unknown) => Math.max(0, Math.min(1000, Number(v) || 0));
-    const items = (Array.isArray(list) ? list : []).slice(0, 40).map((x) => ({ name: String(x?.name ?? '').slice(0, 80), size: String(x?.size ?? '').slice(0, 120), box: Array.isArray(x?.box) ? x.box.slice(0, 4).map(num) : [] }))
-      .filter((x) => x.box.length === 4 && x.box[2] - x.box[0] > 20 && x.box[3] - x.box[1] > 20);
-    return json({ ok: true, items });
   }
 
   if (action === 'catalogue-import' && req.method === 'POST') {

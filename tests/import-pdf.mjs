@@ -78,11 +78,14 @@ try {
   check(again.ok && again.added === 1, `second import: ${JSON.stringify(again)}`);
   check((await post({ brand: 'X', categoryId: catId, types: [{ name: 'Bad', variants: [{ name: 'a', preview: '../../etc/passwd' }] }] })).status === 400, 'bad path not refused');
   check((await post({}, {})).status === 401, 'import without login not refused');
-  // Muse clean-up: this test server has no META_MUSE key, so it must say so plainly (a login is needed either way)
-  const clean = (h) => fetch(BASE + '/api/admin/muse-clean', { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ image: 'data:image/webp;base64,AAAA' }) });
-  check((await clean({})).status === 401, 'muse-clean without login not refused');
-  const mc = await clean(cookies); const mj = await mc.json().catch(() => ({}));
-  check(mc.status === 503 && /META_MUSE/.test(mj.error ?? ''), `muse-clean without a key: ${mc.status} ${JSON.stringify(mj)}`);
+  // a page whose product pictures and labels are all pictures (no text in the PDF): pictures found, labels read by OCR in the browser,
+  // and NO AI request of any kind may be made
+  const reqs = []; p.on('request', (r) => reqs.push(r.url()));
+  await p.setInputFiles('[data-testid=imp-file]', ROOT + 'tests/samples/labels-as-pictures.pdf');
+  await p.waitForFunction(() => /products found/.test(document.querySelector('[data-testid=imp-info]')?.textContent ?? ''), null, { timeout: 120000 });
+  const scanned = await p.$$eval('[data-testid=imp-card]', (e) => e.map((c) => ({ name: c.querySelector('input[aria-label=Name]').value, code: c.querySelector('input[aria-label=Code]').value })));
+  check(JSON.stringify(scanned) === JSON.stringify([{ name: 'Golden Oak (WT)', code: '3055' }, { name: 'Chocolate Oak (WT)', code: '3056' }, { name: 'Oak Cherry (WT)', code: '3058' }, { name: 'Antique Oak (DD)', code: '3066' }]), `labels read by OCR: ${JSON.stringify(scanned)}`);
+  check(!reqs.some((u) => /pdf-read|muse-clean|generativelanguage|meta\.ai/.test(u)), `an AI request was made: ${reqs.filter((u) => /pdf-read|muse|generativelanguage|meta\.ai/.test(u)).join(', ')}`);
 } catch (e) { problems.push(String(e.stack ?? e)); }
 await b?.close();
 if (problems.length) { console.log('FAILED\n' + problems.map((x) => ' - ' + x).join('\n')); process.exit(1); }
